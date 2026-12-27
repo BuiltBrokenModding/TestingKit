@@ -54,6 +54,10 @@ The test-driven workflow (write a failing test first, confirm it fails, then imp
 
 Start at the [developer guide index](docs/dev/README.md) for the project layout, the facts that are specific to this project (Java 8 wrapper, Spotless, PMD, the pre-commit hook, MCP setup), and the verification checklist.
 
+## Changelog and Documentation
+
+After completing a task or a coherent scope of work, update the relevant project documentation to reflect added or changed behavior and features. Update `CHANGELOG.md` only for user-facing library changes, including features and API surfaces; documentation, agent-guidance, and AI-only changes do not need changelog entries. Make applicable updates before considering that task or scope complete rather than deferring them to unrelated work.
+
 ## User-Specific / Local Instructions
 
 Check `.scratch/USER_NOTES.md` (if present) at the start of a session for user-specific, local-only instructions that should not be committed. See `development/agent-workflow/work-log.md` in the guidance repo for how local notes are used.
