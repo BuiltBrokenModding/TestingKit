@@ -13,6 +13,57 @@
  */
 namespace java com.builtbroken.mc.testing.harness.thrift
 
+/**
+ * One change of the game's lifecycle phase as seen by the harness mod.
+ */
+struct PhaseTransition {
+    /** Phase name, see GameStatus.phase. */
+    1: string phase,
+    /** Wall-clock time of the change, in milliseconds since the Unix epoch. */
+    2: i64 epochMillis,
+    /** Milliseconds between JVM start and the change; shows how long the game took to boot up to this phase. */
+    3: i64 millisSinceJvmStart
+}
+
+/**
+ * A progress message recorded by Forge's own early-loading tracker (the text shown on the loading screen).
+ * Forge records these before any mod code runs, so they cover phases the harness mod cannot observe itself.
+ */
+struct StartupMessage {
+    1: string text,
+    /** Milliseconds between the message being recorded and this status being taken. */
+    2: i64 ageMillis
+}
+
+/**
+ * Snapshot of how far the game has got in starting up.
+ */
+struct GameStatus {
+    /** Same value as HarnessService.isReady(). */
+    1: bool ready,
+    /**
+     * Latest lifecycle phase seen by the harness mod, one of: MOD_CONSTRUCT, REGISTRIES_CREATED, REGISTRY_POPULATION,
+     * COMMON_SETUP, SIDED_SETUP, ENQUEUE_IMC, PROCESS_IMC, LOAD_COMPLETE, MAIN_MENU, SERVER_STARTING,
+     * SERVER_STARTED, or UNKNOWN if none has been recorded yet. The harness is a mod, so MOD_CONSTRUCT is the first
+     * phase it can report itself; everything earlier is only visible through startupMessages and jvmUptimeMillis.
+     */
+    2: string phase,
+    /** CLIENT or DEDICATED_SERVER. */
+    3: string side,
+    /** Milliseconds since the JVM started. */
+    4: i64 jvmUptimeMillis,
+    /** Every phase change seen so far, oldest first. */
+    5: list<PhaseTransition> phases,
+    /** Forge's startup progress messages, oldest first. */
+    6: list<StartupMessage> startupMessages,
+    /** Client only: simple class name of the screen currently shown (for example MainMenuScreen); empty if none. */
+    7: string screen,
+    /** True when Forge reported that mod loading failed. */
+    8: bool loadingFailed,
+    /** Number of mod loading warnings Forge has recorded. */
+    9: i32 loadingWarnings
+}
+
 service HarnessService {
 
     /**
@@ -22,4 +73,10 @@ service HarnessService {
      * overlay is still shown) and true once loading has completed.
      */
     bool isReady()
+
+    /**
+     * Reports how far the game has got in starting up: the current lifecycle phase, a timeline of phase
+     * changes, and Forge's own startup messages. Can be called as soon as the harness mod has been constructed.
+     */
+    GameStatus getStatus()
 }
