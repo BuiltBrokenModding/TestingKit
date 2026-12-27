@@ -3,6 +3,12 @@
 
 Record of version changes for developers
 
+## Unreleased
+
+* Added: Live-game harness mod (`testkit_harness`) with an opt-in Apache Thrift server (system property `testkit.harness.thrift.port`) exposing an `isReady` call that reports whether the game has fully loaded
+* Added: `libthrift` dependency and `src/main/thrift/harness.thrift` service definition; the generated Java is kept in `src/generated/java`, separate from hand-written sources
+* Added: `generateThrift` Gradle task that regenerates the checked-in Thrift Java whenever `harness.thrift` changes (requires Thrift 0.19.0 via `thrift` on the PATH, `THRIFT_COMPILER`, or `-PthriftCompiler`); it is skipped when no compiler is available
+
 ## 1.6.0 - Dec 25th, 2026
 
 Breaking change for previous versions: the library now targets Minecraft 1.14.4 with Forge, and the artifact was renamed.

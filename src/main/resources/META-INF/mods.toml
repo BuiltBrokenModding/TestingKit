@@ -1,0 +1,11 @@
+modLoader="javafml"
+loaderVersion="[28,)"
+license="See LICENSE"
+
+[[mods]]
+modId="testkit_harness"
+version="${file.jarVersion}"
+displayName="BuiltBroken Test Harness"
+description='''
+Forge mod entry point for the BuiltBroken MC Mod TestKit live-game harness.
+'''

@@ -1,0 +1,77 @@
+// Apache Thrift support for the live-game harness. Applied from build.gradle with `apply from: 'gradle/thrift.gradle'`.
+//
+// Scope:
+//  * src/main/thrift/harness.thrift is the service definition (IDL).
+//  * The Java generated from it lives in src/generated/java, apart from hand-written code. It is compiled but neither
+//    analysed (PMD) nor reformatted (Spotless).
+//  * The generated Java is checked in so building never requires the Thrift compiler. When a compiler is available
+//    (-PthriftCompiler=<path>, the THRIFT_COMPILER environment variable, or `thrift` on the PATH) the generateThrift task
+//    re-runs it whenever the .thrift file changes, and the refreshed output should be committed. Without a compiler the
+//    task is skipped.
+
+// thriftVersion comes from gradle.properties and is shared with the libthrift runtime dependency in build.gradle,
+// because the generated code must match the runtime.
+def thriftIdl = file('src/main/thrift/harness.thrift')
+def thriftOutputDir = file('src/generated/java')
+def thriftCompilerCommand = project.findProperty('thriftCompiler') ?: System.getenv('THRIFT_COMPILER') ?: 'thrift'
+
+// Compile the generated sources with the rest of main, but keep them out of static analysis and formatting.
+sourceSets {
+    main {
+        java {
+            srcDir thriftOutputDir
+        }
+    }
+}
+
+tasks.withType(Pmd) {
+    exclude 'com/builtbroken/mc/testing/harness/thrift/**'
+}
+
+spotless {
+    java {
+        targetExclude 'src/generated/**'
+    }
+}
+
+def thriftCompilerVersion = {
+    try {
+        def output = new ByteArrayOutputStream()
+        def result = project.exec {
+            commandLine thriftCompilerCommand, '-version'
+            standardOutput = output
+            ignoreExitValue = true
+        }
+        return result.exitValue == 0 ? output.toString().trim() : null
+    } catch (Exception ignored) {
+        return null
+    }
+}
+
+task generateThrift {
+    description = 'Regenerates the checked-in Thrift Java sources when harness.thrift changes (needs the Thrift compiler).'
+    group = 'build'
+    inputs.file thriftIdl
+    outputs.dir thriftOutputDir
+    onlyIf {
+        def available = thriftCompilerVersion() != null
+        if (!available) {
+            logger.lifecycle("Thrift compiler '${thriftCompilerCommand}' not found; using the checked-in sources in src/generated/java. " +
+                    "If you changed ${thriftIdl.name}, install Thrift ${thriftVersion} (or set -PthriftCompiler) and rebuild.")
+        }
+        available
+    }
+    doLast {
+        def actualVersion = thriftCompilerVersion()
+        if (!actualVersion.endsWith(thriftVersion)) {
+            throw new GradleException("Thrift compiler '${thriftCompilerCommand}' reports '${actualVersion}' but ${thriftVersion} is required " +
+                    'to match the libthrift runtime dependency.')
+        }
+        project.exec {
+            workingDir projectDir
+            commandLine thriftCompilerCommand, '--gen', 'java:generated_annotations=suppress',
+                    '-out', 'src/generated/java', 'src/main/thrift/harness.thrift'
+        }
+    }
+}
+compileJava.dependsOn generateThrift

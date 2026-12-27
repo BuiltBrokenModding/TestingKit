@@ -50,6 +50,9 @@ spotless {
     }
 }
 
+// Apache Thrift service definition and generated sources for the live-game harness (generateThrift task).
+apply from: 'gradle/thrift.gradle'
+
 def javaVersion = JavaVersion.VERSION_1_8
 def ideaJdkName = javaVersion.toString()
 
@@ -57,6 +60,9 @@ sourceCompatibility = targetCompatibility = compileJava.sourceCompatibility = co
 
 dependencies {
     minecraft "net.minecraftforge:forge:${minecraftVersion}-28.2.26"
+
+    //Apache Thrift (live-game harness RPC server)
+    implementation "org.apache.thrift:libthrift:${thriftVersion}"
 
     //Lombok
     compileOnly 'org.projectlombok:lombok:1.18.48'
@@ -97,6 +103,7 @@ minecraft {
             workingDirectory project.file('run')
             property 'forge.logging.markers', 'SCAN,REGISTRIES,REGISTRYDUMP'
             property 'forge.logging.console.level', 'debug'
+            property 'testkit.harness.thrift.port', '9090'
             if (project.findProperty('mcpRemoteControl') == 'true') {
                 property 'mcp.remote_control', 'true'
                 property 'mcp.background_input', 'true'
@@ -106,6 +113,7 @@ minecraft {
         server {
             property 'forge.logging.markers', 'SCAN,REGISTRIES,REGISTRYDUMP'
             property 'forge.logging.console.level', 'debug'
+            property 'testkit.harness.thrift.port', '9091'
         }
     }
 }
