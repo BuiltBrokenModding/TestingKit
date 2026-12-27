@@ -1,0 +1,120 @@
+# Developer Guide
+
+This index is for human contributors and coding agents working on the TestKit library itself. It is not documentation for using the library; for that, see the [documentation guide map](../index.md). It records what is specific to this project and does not repeat values that live elsewhere.
+
+## Read first
+
+| Document                                | Read it when                                                          |
+|-----------------------------------------|-----------------------------------------------------------------------|
+| [AGENTS.md](../../AGENTS.md)            | Always, for agents: which shared rules apply to which files, and logs |
+| [Getting started](../getting-started.md) | Setting up a consumer project or publishing locally                  |
+
+## Shared guidelines
+
+Project-independent guidance is kept in the shared [Minecraft-Modding-Guidance](https://github.com/DarkGuardsman/Minecraft-Modding-Guidance) repository so several projects can use the same rules. Clone it once per machine into a sibling folder of the projects (for example `../Minecraft-Modding-Guidance`).
+
+The repository is required for this project. If it is not cloned, agents must stop and tell the user instead of guessing the rules; see [AGENTS.md](../../AGENTS.md#shared-guidance-rules) for the check and the clone command.
+
+| Path in the guidance repository    | Covers                                                                      |
+|------------------------------------|-----------------------------------------------------------------------------|
+| `development/java`                 | K.I.S.S., focused classes, Lombok, one type per file, static analysis       |
+| `development/testing`              | Test levels, test-first, focus, Arrange-Act-Assert, fixtures, playbooks     |
+| `development/junit5`               | Test naming, organization, `@Nested`, `@DisplayName`, `@Tag`                |
+| `development/conventional-commits` | Commit message format, types, scopes, and breaking-change markers           |
+| `development/git-hooks`            | Storing and enabling Git hooks, and staged-only checks                      |
+| `development/markdown`             | Writing rules (facts with sources, small files) and Markdown linting        |
+| `development/agent-workflow`       | Which pages apply to which files, work logs, and local notes                |
+| `minecraft/mcp-ui-testing.md`      | Driving a development client through Minecraft Mod MCP                      |
+| `minecraft/forge`                  | Forge `build.gradle` setup                                                  |
+| `minecraft/forge/1.14`             | Forge 1.14 testing, containers, and Java 8 Gradle notes                     |
+
+Treat the guidance repository as read-only: propose changes to a human instead of editing it. When this project's docs and a shared page disagree, this project's docs win.
+
+## Project facts live in a few files
+
+Versions and identifiers are intentionally not repeated in the docs. Read them from the source of truth:
+
+| Fact                                   | Where                                                  |
+|----------------------------------------|--------------------------------------------------------|
+| Project name                           | `settings.gradle`                                      |
+| Version, artifact metadata             | `gradle.properties`, `build.gradle`                    |
+| Minecraft, Forge, and Java settings    | `build.gradle`                                         |
+| Test working directory and run configs | `build.gradle` (`test` block and `minecraft.runs`)     |
+| Spotless and PMD configuration         | `build.gradle`, `spotless.eclipseformat.xml`, `config/pmd` |
+| CI                                     | `.github/workflows`                                    |
+
+## Layout
+
+| Path                    | Holds                                                                          |
+|-------------------------|--------------------------------------------------------------------------------|
+| `src/main/java`         | Library code (`TestManager`, helpers, fake server and world)                   |
+| `src/test/java`         | Tests, including example tests used by the feature docs                        |
+| `src/generated/java`    | Generated Thrift harness code                                                  |
+| `docs/`                 | Documentation for library users, plus this developer folder                    |
+| `config/pmd`            | PMD rulesets, including the custom Lombok rules                                |
+| `.githooks/`            | The Spotless pre-commit hook                                                   |
+| `run_tests/`            | Working directory for tests (ignored by Git)                                   |
+| `.scratch/`             | Local-only notes and work log (ignored by Git)                                 |
+
+## Java 8 and Gradle
+
+The wrapper requires a Java 8 JDK to run Gradle. [AGENTS.md](../../AGENTS.md#common-commands) records the `JAVA8_HOME` behavior of `gradlew.bat`. The shared page `minecraft/forge/1.14/java-gradle.md` explains why the JVM that runs Gradle matters.
+
+## Formatting, analysis, and the commit hook
+
+- Run `.\gradlew.bat spotlessApply` before committing Java changes, and `.\gradlew.bat spotlessCheck` to check the whole tree.
+- Run `.\gradlew.bat pmdMain pmdTest` (or `check`) when changing Java code. The `pmd` block in `build.gradle` applies the `errorprone` and `bestpractices` rulesets plus the custom Lombok rules in `config/pmd/lombok-rules.xml`. Follow the shared static-analysis rules in `development/java/static-analysis.md`.
+- The pre-commit hook in `.githooks/pre-commit` checks only staged Java files. Enable it once per clone:
+
+  ```powershell
+  git config core.hooksPath .githooks
+  ```
+
+- The hook refuses a commit when a staged Java file also has unstaged edits. If it reports a formatting violation, run `.\gradlew.bat spotlessApply -PspotlessFiles=path/to/File.java` and stage the file again. The `spotlessFiles` property is deprecated in Spotless 4.5.1, so revisit the targeting when the plugin is upgraded.
+- On platforms that need the executable bit, run `chmod +x .githooks/pre-commit` from Git Bash.
+- This project has no `commit-msg` hook. Follow the shared Conventional Commits page by hand.
+
+## Testing
+
+Tests use JUnit 5 and run with `run_tests` as the working directory. Library tests create a `TestManager` and clean it up between tests and after the class; see the existing tests such as `TestCrafting` for the lifecycle.
+
+Existing test classes use the prefix form `Test<Target>` (for example `TestFurnace`), while the shared JUnit 5 page recommends the `<Target>Test` suffix. Do not rename existing tests only to make them uniform. Pick the shared suffix convention for new test classes unless the maintainers decide otherwise.
+
+Existing tests do not use `@DisplayName`, `@Tag`, or `@Nested`. Apply the shared conventions to new and changed tests rather than rewriting old ones.
+
+## Minecraft Mod MCP
+
+Minecraft Mod MCP can optionally help compare behavior exercised by mocked tests with the real Minecraft client. The general rules are in `minecraft/mcp-ui-testing.md` of the guidance repository. The project-specific setup:
+
+- `.junie/mcp/mcp.json` starts the pinned `minecraft-mod-mcp@0.4.40` bridge.
+- For the Forge 1.14.4 development client, install the matching [v0.4.40 Forge mod JAR](https://github.com/langyo/minecraft-mod-mcp/releases/download/v0.4.40/minecraft-mcp-1.14.4-forge-v0.4.40.jar) in the ignored `run/mods` directory. Its SHA-256 is `d7f44c8f14e66b5e316429c273a426f4ddb300957b6492dd93cfd53bf9b43ec0`.
+- Launch the client with remote control enabled for that run only:
+
+  ```powershell
+  .\gradlew.bat runClient -PmcpRemoteControl=true
+  ```
+
+- After configuring the MCP server, reload or restart the agent session so its tools become available, then connect to the running game. Keep in-game observations distinct from mock-test results.
+
+## Verify every change
+
+Run the check that matches what you changed, and record what you ran in the work log described in [AGENTS.md](../../AGENTS.md).
+
+| Change                           | Check                                                                              |
+|----------------------------------|------------------------------------------------------------------------------------|
+| Behavior or bug fix              | Write a failing test first, then make it pass (shared `development/testing`)       |
+| Any Java change                  | Run `.\gradlew.bat spotlessCheck`, then `.\gradlew.bat test`                       |
+| Before finishing a code change   | Run `.\gradlew.bat pmdMain pmdTest`, then the full `.\gradlew.bat test`            |
+| Build or dependency change       | Run `.\gradlew.bat build`                                                          |
+| Markdown or documentation change | Re-read it and check relative links by hand; there is no lint task in this project |
+| Commit                           | Follow the shared Conventional Commits page                                        |
+
+If a command cannot be run in your environment, say so explicitly instead of reporting the result as passing.
+
+## Working conventions at a glance
+
+- When changing executable code, follow the test-driven workflow in `development/testing` of the shared guidance repo. It does not apply to Markdown-only changes.
+- Keep classes and methods focused and simple; see `development/java`.
+- Use Lombok constructor annotations rather than hand-written empty constructors; see `development/java`.
+- Make the smallest change that solves the task, and keep unrelated cleanups in separate changes.
+- Do not commit `.scratch/`, `run/`, `run_tests/`, or build output. They are ignored by `.gitignore`.

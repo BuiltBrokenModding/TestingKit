@@ -24,3 +24,7 @@ This documentation is organized around common tasks when writing tests for Minec
 | Inventory layout and schematic pixel checks | Test-only example | [Inventory-screen checks](features/inventory-screens.md) | [`InventoryScreenTestHelper`](../src/test/java/com/builtbroken/mc/testing/junit/helpers/InventoryScreenTestHelper.java) | [`TestFurnaceUi`](../src/test/java/com/builtbroken/tests/example/TestFurnaceUi.java) |
 
 The per-station recipe guides are linked from the [recipe testing guide](features/crafting/recipes.md).
+
+## Developing this project
+
+The [developer guide](dev/README.md) is for contributors and coding agents working on the TestKit itself, not for using the library. It links the shared Minecraft-Modding-Guidance rules and records this project's build, formatting, analysis, and testing facts.

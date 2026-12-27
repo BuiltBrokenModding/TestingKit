@@ -71,6 +71,7 @@ See the [getting-started guide](docs/getting-started.md) for dependency setup an
 - [Verifying signed releases](docs/developer-signing.md)
 - [Change log](CHANGELOG.md)
 - [Contributor and agent guidance](AGENTS.md)
+- [Developer guide](docs/dev/README.md) (for working on this project, including the shared guidance rules)
 
 ## Building the library
 
