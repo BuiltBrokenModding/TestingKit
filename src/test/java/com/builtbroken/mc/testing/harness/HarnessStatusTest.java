@@ -12,7 +12,9 @@ import java.net.InetAddress;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicLong;
 import org.apache.thrift.TException;
 import org.apache.thrift.protocol.TBinaryProtocol;
@@ -260,6 +262,12 @@ class HarnessStatusTest
 		private boolean failed;
 		private int warnings;
 		private List<StartupMessage> messages = Collections.emptyList();
+
+		@Override
+		public Set<HarnessEnvironment> activeEnvironments()
+		{
+			return EnumSet.of(HarnessEnvironment.CLIENT);
+		}
 
 		@Override
 		public String side()

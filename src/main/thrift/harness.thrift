@@ -64,6 +64,45 @@ struct GameStatus {
     9: i32 loadingWarnings
 }
 
+/**
+ * Thrown when an endpoint is called in a game environment it cannot work in, for example a client-only call made
+ * against a dedicated server. HarnessService.getEndpoints() lists which calls are usable before calling them.
+ */
+exception EndpointUnavailable {
+    /** Name of the endpoint that was called. */
+    1: string endpoint,
+    /** Why the endpoint cannot be used right now. */
+    2: string reason
+}
+
+/**
+ * One harness endpoint and where it works.
+ */
+struct EndpointInfo {
+    /** Method name as declared in HarnessService, for example isReady. */
+    1: string name,
+    /** One-line description of what the endpoint does. */
+    2: string description,
+    /** Environments the endpoint supports: any of CLIENT, LAN_SERVER, DEDICATED_SERVER. */
+    3: list<string> supportedEnvironments,
+    /** True when the endpoint can be called right now, that is, a supported environment is currently active. */
+    4: bool available,
+    /** Why the endpoint is not available; empty when available is true. */
+    5: string unavailableReason
+}
+
+/**
+ * Every harness endpoint together with the environments the game is running in right now.
+ */
+struct EndpointCatalog {
+    /**
+     * Environments active right now. A physical client is always CLIENT, and also LAN_SERVER while it is hosting an
+     * integrated server (a single-player world or a world opened to LAN). A dedicated server is DEDICATED_SERVER.
+     */
+    1: list<string> activeEnvironments,
+    2: list<EndpointInfo> endpoints
+}
+
 service HarnessService {
 
     /**
@@ -72,11 +111,17 @@ service HarnessService {
      * Returns false while Forge is still loading mods (and, on the client, while the loading
      * overlay is still shown) and true once loading has completed.
      */
-    bool isReady()
+    bool isReady() throws (1: EndpointUnavailable unavailable)
 
     /**
      * Reports how far the game has got in starting up: the current lifecycle phase, a timeline of phase
      * changes, and Forge's own startup messages. Can be called as soon as the harness mod has been constructed.
      */
-    GameStatus getStatus()
+    GameStatus getStatus() throws (1: EndpointUnavailable unavailable)
+
+    /**
+     * Lists every endpoint with the environments it supports and whether it can be called right now, so a test
+     * runner can skip calls that cannot work. Always available.
+     */
+    EndpointCatalog getEndpoints()
 }

@@ -1,0 +1,538 @@
+package com.builtbroken.mc.testing.harness;
+
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.builtbroken.mc.testing.harness.thrift.EndpointCatalog;
+import com.builtbroken.mc.testing.harness.thrift.EndpointInfo;
+import com.builtbroken.mc.testing.harness.thrift.EndpointUnavailable;
+import com.builtbroken.mc.testing.harness.thrift.HarnessService;
+import com.builtbroken.mc.testing.harness.thrift.StartupMessage;
+import java.net.InetAddress;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.EnumSet;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import org.apache.thrift.TException;
+import org.apache.thrift.protocol.TBinaryProtocol;
+import org.apache.thrift.transport.TSocket;
+import org.apache.thrift.transport.TTransport;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
+
+class HarnessEndpointsTest
+{
+	private static final String CLIENT = "CLIENT";
+	private static final String LAN_SERVER = "LAN_SERVER";
+	private static final String DEDICATED_SERVER = "DEDICATED_SERVER";
+	private static final List<String> ALL_NAMES = Arrays.asList(CLIENT, LAN_SERVER, DEDICATED_SERVER);
+
+	private static final String CLIENT_ONLY_CALL = "screenshot";
+	private static final String LAN_ONLY_CALL = "listPlayers";
+	private static final String NO_SUCH_CALL = "noSuchCall";
+
+	private static final Set<HarnessEnvironment> CLIENT_ONLY = EnumSet.of(HarnessEnvironment.CLIENT);
+	private static final Set<HarnessEnvironment> DEDICATED_ONLY = EnumSet.of(HarnessEnvironment.DEDICATED_SERVER);
+	private static final Set<HarnessEnvironment> EVERYWHERE = EnumSet.allOf(HarnessEnvironment.class);
+
+	private FakeEnvironmentProbe probe;
+
+	@BeforeEach
+	void setUp()
+	{
+		probe = new FakeEnvironmentProbe(CLIENT_ONLY);
+	}
+
+	@Test
+	void environmentNamesAreStableOnTheWire()
+	{
+		assertEquals(ALL_NAMES, names(EVERYWHERE), "The environment names are part of the wire API");
+	}
+
+	@Test
+	void catalogReportsActiveEnvironmentsInDeclaredOrder()
+	{
+		// Arrange
+		probe.environments = EnumSet.of(HarnessEnvironment.LAN_SERVER, HarnessEnvironment.CLIENT);
+
+		// Act
+		final EndpointCatalog catalog = defaultHandler().getEndpoints();
+
+		// Assert
+		assertEquals(Arrays.asList(CLIENT, LAN_SERVER), catalog.getActiveEnvironments(),
+				"A client hosting an integrated server is both CLIENT and LAN_SERVER");
+	}
+
+	@Test
+	void catalogListsEveryDefaultEndpoint()
+	{
+		// Act
+		final EndpointCatalog catalog = defaultHandler().getEndpoints();
+
+		// Assert
+		assertEquals(Arrays.asList("isReady", "getStatus", "getEndpoints"), endpointNames(catalog),
+				"The catalog must list each call of the service");
+	}
+
+	@Test
+	void defaultEndpointsAreAvailableInEveryEnvironment()
+	{
+		// Act
+		final List<String> unavailable = new ArrayList<>();
+		for (HarnessEnvironment environment : HarnessEnvironment.values())
+		{
+			probe.environments = EnumSet.of(environment);
+			for (EndpointInfo info : defaultHandler().getEndpoints().getEndpoints())
+			{
+				if (!info.isAvailable())
+				{
+					unavailable.add(info.getName() + " on " + environment);
+				}
+			}
+		}
+
+		// Assert
+		assertTrue(unavailable.isEmpty(), "Every default endpoint must work everywhere, but not: " + unavailable);
+	}
+
+	@Test
+	void defaultEndpointsListAllEnvironmentsAsSupported()
+	{
+		// Act
+		final Set<List<String>> supported = new HashSet<>();
+		for (EndpointInfo info : defaultHandler().getEndpoints().getEndpoints())
+		{
+			supported.add(info.getSupportedEnvironments());
+		}
+
+		// Assert
+		assertEquals(Collections.singleton(ALL_NAMES), supported,
+				"Every default endpoint must list all three environments as supported");
+	}
+
+	@Test
+	void availableEndpointHasNoUnavailableReason()
+	{
+		// Act
+		final EndpointInfo info = find(restrictedHandler().getEndpoints(), CLIENT_ONLY_CALL);
+
+		// Assert
+		assertEquals("", info.getUnavailableReason(), "An available endpoint has no unavailable reason");
+	}
+
+	@Test
+	void endpointNotSupportedByActiveEnvironmentIsListedAsUnavailable()
+	{
+		// Arrange
+		probe.environments = DEDICATED_ONLY;
+
+		// Act
+		final EndpointInfo info = find(restrictedHandler().getEndpoints(), CLIENT_ONLY_CALL);
+
+		// Assert
+		assertFalse(info.isAvailable(), "A client-only call must not be usable on a dedicated server");
+	}
+
+	@Test
+	void unavailableReasonNamesTheEnvironmentThatIsNeeded()
+	{
+		// Arrange
+		probe.environments = DEDICATED_ONLY;
+
+		// Act
+		final EndpointInfo info = find(restrictedHandler().getEndpoints(), CLIENT_ONLY_CALL);
+
+		// Assert
+		assertTrue(info.getUnavailableReason().contains(CLIENT), "Reason must name the environment that is needed");
+	}
+
+	@Test
+	void unavailableReasonNamesTheEnvironmentThatIsActive()
+	{
+		// Arrange
+		probe.environments = DEDICATED_ONLY;
+
+		// Act
+		final EndpointInfo info = find(restrictedHandler().getEndpoints(), CLIENT_ONLY_CALL);
+
+		// Assert
+		assertTrue(info.getUnavailableReason().contains(DEDICATED_SERVER),
+				"Reason must name the environment that is active");
+	}
+
+	@Test
+	void endpointListsItsSupportedEnvironments()
+	{
+		// Act
+		final EndpointInfo info = find(restrictedHandler().getEndpoints(), CLIENT_ONLY_CALL);
+
+		// Assert
+		assertEquals(Collections.singletonList(CLIENT), info.getSupportedEnvironments(),
+				"The supported environments must be listed even when the endpoint is usable");
+	}
+
+	@Test
+	void endpointSupportedByActiveEnvironmentIsListedAsAvailable()
+	{
+		// Act
+		final EndpointInfo info = find(restrictedHandler().getEndpoints(), CLIENT_ONLY_CALL);
+
+		// Assert
+		assertTrue(info.isAvailable(), "A client-only call must be usable on a client");
+	}
+
+	@Test
+	void lanServerCallIsUnavailableOnClientWithoutIntegratedServer()
+	{
+		// Act
+		final EndpointInfo info = find(restrictedHandler().getEndpoints(), LAN_ONLY_CALL);
+
+		// Assert
+		assertFalse(info.isAvailable(), "A call needing an integrated server is unusable before a world is loaded");
+	}
+
+	@Test
+	void lanServerCallBecomesAvailableOnceIntegratedServerRuns()
+	{
+		// Arrange
+		final HarnessServiceHandler handler = restrictedHandler();
+		probe.environments = EnumSet.of(HarnessEnvironment.CLIENT, HarnessEnvironment.LAN_SERVER);
+
+		// Act
+		final EndpointInfo info = find(handler.getEndpoints(), LAN_ONLY_CALL);
+
+		// Assert
+		assertTrue(info.isAvailable(), "Availability is evaluated on every call, not cached at startup");
+	}
+
+	@Test
+	void lanServerCallBecomesUnavailableAgainWhenTheWorldCloses()
+	{
+		// Arrange
+		final HarnessServiceHandler handler = restrictedHandler();
+		probe.environments = EnumSet.of(HarnessEnvironment.CLIENT, HarnessEnvironment.LAN_SERVER);
+		handler.getEndpoints();
+		probe.environments = CLIENT_ONLY;
+
+		// Act
+		final EndpointInfo info = find(handler.getEndpoints(), LAN_ONLY_CALL);
+
+		// Assert
+		assertFalse(info.isAvailable(), "Closing the world must make LAN server calls unavailable again");
+	}
+
+	@Test
+	void callingUnsupportedEndpointIsRefusedWithItsName()
+	{
+		// Act
+		final EndpointUnavailable refusal = refusalFor(CLIENT_ONLY_CALL, DEDICATED_ONLY);
+
+		// Assert
+		assertEquals(CLIENT_ONLY_CALL, refusal.getEndpoint(), "The refusal must name the endpoint that was called");
+	}
+
+	@Test
+	void callingUnsupportedEndpointIsRefusedWithAReason()
+	{
+		// Act
+		final EndpointUnavailable refusal = refusalFor(CLIENT_ONLY_CALL, DEDICATED_ONLY);
+
+		// Assert
+		assertTrue(refusal.getReason().contains(CLIENT), "The refusal must say which environment is needed");
+	}
+
+	@Test
+	void callingSupportedEndpointIsAllowed()
+	{
+		assertDoesNotThrow(() -> restrictedRegistry().require(CLIENT_ONLY_CALL, CLIENT_ONLY),
+				"A call that the active environment supports must not be refused");
+	}
+
+	@Test
+	void requiringAnEndpointNobodyDefinedIsAProgrammingError()
+	{
+		assertThrows(IllegalArgumentException.class, () -> restrictedRegistry().require(NO_SUCH_CALL, EVERYWHERE),
+				"An undefined endpoint name must be reported as a bug, not as an unavailable call");
+	}
+
+	@Test
+	void isReadyIsRefusedWhenItsEnvironmentIsNotActive()
+	{
+		// Arrange
+		final HarnessServiceHandler handler = clientOnlyHandler();
+		probe.environments = DEDICATED_ONLY;
+
+		// Act
+		final EndpointUnavailable refusal = refusalOf(handler::isReady);
+
+		// Assert
+		assertEquals(EndpointRegistry.IS_READY, refusal.getEndpoint(), "The refusal must name isReady");
+	}
+
+	@Test
+	void getStatusIsRefusedWhenItsEnvironmentIsNotActive()
+	{
+		// Arrange
+		final HarnessServiceHandler handler = clientOnlyHandler();
+		probe.environments = DEDICATED_ONLY;
+
+		// Act
+		final EndpointUnavailable refusal = refusalOf(handler::getStatus);
+
+		// Assert
+		assertEquals(EndpointRegistry.GET_STATUS, refusal.getEndpoint(), "The refusal must name getStatus");
+	}
+
+	@Test
+	void getEndpointsStaysCallableWhenOtherCallsAreRefused()
+	{
+		// Arrange
+		final HarnessServiceHandler handler = clientOnlyHandler();
+		probe.environments = DEDICATED_ONLY;
+
+		// Act
+		final EndpointCatalog catalog = handler.getEndpoints();
+
+		// Assert
+		assertEquals(3, catalog.getEndpoints().size(),
+				"getEndpoints must stay callable so a runner can ask what works");
+	}
+
+	@Test
+	void gatedCallsStillWorkWhenTheirEnvironmentIsActive()
+	{
+		// Arrange
+		final HarnessServiceHandler handler = clientOnlyHandler();
+
+		// Assert
+		assertDoesNotThrow(handler::isReady, "isReady must run in a supported environment");
+	}
+
+	private static EndpointUnavailable refusalOf(Executable call)
+	{
+		return assertThrows(EndpointUnavailable.class, call, "The call must be refused in this environment");
+	}
+
+	private static EndpointUnavailable refusalFor(String name, Set<HarnessEnvironment> active)
+	{
+		return assertThrows(EndpointUnavailable.class, () -> restrictedRegistry().require(name, active),
+				name + " must be refused in " + active);
+	}
+
+	private HarnessServiceHandler defaultHandler()
+	{
+		return new HarnessServiceHandler(new GameLoadState(), new GamePhaseTracker(), probe);
+	}
+
+	private HarnessServiceHandler restrictedHandler()
+	{
+		return new HarnessServiceHandler(new GameLoadState(), new GamePhaseTracker(), probe, restrictedRegistry());
+	}
+
+	private HarnessServiceHandler clientOnlyHandler()
+	{
+		return new HarnessServiceHandler(new GameLoadState(), new GamePhaseTracker(), probe, clientOnlyRegistry());
+	}
+
+	private static EndpointRegistry restrictedRegistry()
+	{
+		return new EndpointRegistry(Arrays.asList(new EndpointDefinition(CLIENT_ONLY_CALL, "client only", CLIENT_ONLY),
+				new EndpointDefinition(LAN_ONLY_CALL, "needs integrated server",
+						EnumSet.of(HarnessEnvironment.LAN_SERVER)),
+				new EndpointDefinition(EndpointRegistry.GET_ENDPOINTS, "list", EVERYWHERE)));
+	}
+
+	/**
+	 * isReady and getStatus only work on a client; getEndpoints works everywhere.
+	 */
+	private static EndpointRegistry clientOnlyRegistry()
+	{
+		return new EndpointRegistry(
+				Arrays.asList(new EndpointDefinition(EndpointRegistry.IS_READY, "ready", CLIENT_ONLY),
+						new EndpointDefinition(EndpointRegistry.GET_STATUS, "status", CLIENT_ONLY),
+						new EndpointDefinition(EndpointRegistry.GET_ENDPOINTS, "list", EVERYWHERE)));
+	}
+
+	private static EndpointInfo find(EndpointCatalog catalog, String name)
+	{
+		for (EndpointInfo info : catalog.getEndpoints())
+		{
+			if (info.getName().equals(name))
+			{
+				return info;
+			}
+		}
+		throw new AssertionError("Catalog does not list " + name);
+	}
+
+	private static List<String> endpointNames(EndpointCatalog catalog)
+	{
+		final List<String> names = new ArrayList<>();
+		for (EndpointInfo info : catalog.getEndpoints())
+		{
+			names.add(info.getName());
+		}
+		return names;
+	}
+
+	private static List<String> names(Set<HarnessEnvironment> environments)
+	{
+		final List<String> names = new ArrayList<>();
+		for (HarnessEnvironment environment : environments)
+		{
+			names.add(environment.name());
+		}
+		return names;
+	}
+
+	private static class FakeEnvironmentProbe implements EnvironmentProbe
+	{
+		private Set<HarnessEnvironment> environments;
+
+		FakeEnvironmentProbe(Set<HarnessEnvironment> environments)
+		{
+			this.environments = environments;
+		}
+
+		@Override
+		public Set<HarnessEnvironment> activeEnvironments()
+		{
+			return environments;
+		}
+
+		@Override
+		public String side()
+		{
+			return CLIENT;
+		}
+
+		@Override
+		public String currentScreen()
+		{
+			return "";
+		}
+
+		@Override
+		public boolean loadingFailed()
+		{
+			return false;
+		}
+
+		@Override
+		public int loadingWarnings()
+		{
+			return 0;
+		}
+
+		@Override
+		public List<StartupMessage> startupMessages()
+		{
+			return Collections.emptyList();
+		}
+	}
+
+	/**
+	 * Calls a handler on a dedicated server, where isReady is client-only, through
+	 * a real loopback socket.
+	 */
+	@org.junit.jupiter.api.Nested
+	class WireTest
+	{
+		private HarnessThriftServer server;
+		private TTransport transport;
+		private HarnessService.Client client;
+
+		@BeforeEach
+		void startServer() throws TException
+		{
+			probe.environments = DEDICATED_ONLY;
+			final HarnessServiceHandler handler = new HarnessServiceHandler(new GameLoadState(), new GamePhaseTracker(),
+					probe, wireRegistry());
+			server = new HarnessThriftServer(0, handler);
+			server.start();
+			transport = new TSocket(InetAddress.getLoopbackAddress().getHostAddress(), server.getPort(), 5000);
+			transport.open();
+			client = new HarnessService.Client(new TBinaryProtocol(transport));
+		}
+
+		@AfterEach
+		void stopServer()
+		{
+			transport.close();
+			server.stop();
+		}
+
+		@Test
+		void catalogActiveEnvironmentsTravelOverTheWire() throws TException
+		{
+			// Act
+			final EndpointCatalog catalog = client.getEndpoints();
+
+			// Assert
+			assertEquals(Collections.singletonList(DEDICATED_SERVER), catalog.getActiveEnvironments(),
+					"The catalog must report the dedicated server environment");
+		}
+
+		@Test
+		void catalogMarksRefusedEndpointUnavailableOverTheWire() throws TException
+		{
+			// Act
+			final EndpointInfo info = find(client.getEndpoints(), EndpointRegistry.IS_READY);
+
+			// Assert
+			assertFalse(info.isAvailable(), "isReady is client-only in this registry");
+		}
+
+		@Test
+		void refusalTravelsOverTheWire()
+		{
+			// Act
+			final EndpointUnavailable refusal = refusalOf(client::isReady);
+
+			// Assert
+			assertEquals(EndpointRegistry.IS_READY, refusal.getEndpoint(), "The refusal must name isReady");
+		}
+
+		@Test
+		void availableCallsStillWorkAfterARefusal() throws TException
+		{
+			// Arrange
+			isReadyWasRefused();
+
+			// Act
+			final String phase = client.getStatus().getPhase();
+
+			// Assert
+			assertNotNull(phase, "getStatus must still answer on the same connection");
+		}
+
+		private boolean isReadyWasRefused() throws TException
+		{
+			try
+			{
+				client.isReady();
+				return false;
+			} catch (EndpointUnavailable refusal)
+			{
+				return true;
+			}
+		}
+
+		private EndpointRegistry wireRegistry()
+		{
+			return new EndpointRegistry(
+					Arrays.asList(new EndpointDefinition(EndpointRegistry.IS_READY, "ready", CLIENT_ONLY),
+							new EndpointDefinition(EndpointRegistry.GET_STATUS, "status", EVERYWHERE),
+							new EndpointDefinition(EndpointRegistry.GET_ENDPOINTS, "list", EVERYWHERE)));
+		}
+	}
+}

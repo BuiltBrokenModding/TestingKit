@@ -11,7 +11,7 @@ This index is for human contributors and coding agents working on the TestKit li
 
 ## Shared guidelines
 
-Project-independent guidance is kept in the shared [Minecraft-Modding-Guidance](https://github.com/DarkGuardsman/Minecraft-Modding-Guidance) repository so several projects can use the same rules. Clone it once per machine into a sibling folder of the projects (for example `../Minecraft-Modding-Guidance`).
+Project-independent guidance is kept in the shared [Minecraft-Modding-Guidance](https://github.com/DarkGuardsman/Minecraft-Modding-Guidance) repository so several projects can use the same rules. Clone it once per machine at `../../Minecraft-Modding-Guidance` relative to this repository.
 
 The repository is required for this project. If it is not cloned, agents must stop and tell the user instead of guessing the rules; see [AGENTS.md](../../AGENTS.md#shared-guidance-rules) for the check and the clone command.
 

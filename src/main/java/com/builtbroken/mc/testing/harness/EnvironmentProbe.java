@@ -2,7 +2,9 @@ package com.builtbroken.mc.testing.harness;
 
 import com.builtbroken.mc.testing.harness.thrift.StartupMessage;
 import java.util.Collections;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Reads the parts of the game status that come from Forge and Minecraft, so the
@@ -10,9 +12,18 @@ import java.util.List;
  */
 public interface EnvironmentProbe
 {
-	/** Probe for when no game is running; reports nothing. */
+	/**
+	 * Probe for when no game is running; reports nothing. As no environment can be
+	 * ruled out, every endpoint counts as usable.
+	 */
 	EnvironmentProbe NONE = new EnvironmentProbe()
 	{
+		@Override
+		public Set<HarnessEnvironment> activeEnvironments()
+		{
+			return EnumSet.allOf(HarnessEnvironment.class);
+		}
+
 		@Override
 		public String side()
 		{
@@ -43,6 +54,14 @@ public interface EnvironmentProbe
 			return Collections.emptyList();
 		}
 	};
+
+	/**
+	 * Evaluated on every call, because a client gains and loses its integrated
+	 * server as worlds are opened and closed.
+	 *
+	 * @return the environments the game is running in right now
+	 */
+	Set<HarnessEnvironment> activeEnvironments();
 
 	/**
 	 * @return {@code CLIENT} or {@code DEDICATED_SERVER}

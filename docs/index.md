@@ -25,6 +25,16 @@ This documentation is organized around common tasks when writing tests for Minec
 
 The per-station recipe guides are linked from the [recipe testing guide](features/crafting/recipes.md).
 
+## Live-game harness
+
+The [live-game harness](harness/README.md) is a Forge mod that exposes an Apache Thrift server from a running client or dedicated server. The overview covers starting it and making calls; each endpoint has its own page.
+
+| Endpoint | Guide |
+| --- | --- |
+| `isReady()` | [isReady](harness/endpoints/is-ready.md) |
+| `getStatus()` | [getStatus](harness/endpoints/get-status.md) |
+| `getEndpoints()` | [getEndpoints](harness/endpoints/get-endpoints.md) |
+
 ## Developing this project
 
 The [developer guide](dev/README.md) is for contributors and coding agents working on the TestKit itself, not for using the library. It links the shared Minecraft-Modding-Guidance rules and records this project's build, formatting, analysis, and testing facts.

@@ -1,0 +1,111 @@
+package com.builtbroken.mc.testing.harness;
+
+import com.builtbroken.mc.testing.harness.thrift.EndpointCatalog;
+import com.builtbroken.mc.testing.harness.thrift.EndpointInfo;
+import com.builtbroken.mc.testing.harness.thrift.EndpointUnavailable;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * Knows which environments each harness endpoint works in, so the harness can
+ * list the calls that are usable right now and refuse the ones that are not.
+ * <p>
+ * Every endpoint of {@code HarnessService} needs an entry here; the handler
+ * checks it before running a gated call.
+ */
+public final class EndpointRegistry
+{
+	public static final String IS_READY = "isReady";
+	public static final String GET_STATUS = "getStatus";
+	public static final String GET_ENDPOINTS = "getEndpoints";
+
+	private final List<EndpointDefinition> definitions;
+
+	public EndpointRegistry(List<EndpointDefinition> definitions)
+	{
+		this.definitions = Collections.unmodifiableList(new ArrayList<>(definitions));
+	}
+
+	/**
+	 * @return the endpoints this harness ships; all of them only read Forge state
+	 *         that exists in every environment
+	 */
+	public static EndpointRegistry defaults()
+	{
+		final Set<HarnessEnvironment> everywhere = EnumSet.allOf(HarnessEnvironment.class);
+		return new EndpointRegistry(Arrays.asList(
+				new EndpointDefinition(IS_READY, "Reports whether the game has fully loaded", everywhere),
+				new EndpointDefinition(GET_STATUS, "Reports how far the game has got in starting up", everywhere),
+				new EndpointDefinition(GET_ENDPOINTS,
+						"Lists every endpoint and whether it can be called in the current environment", everywhere)));
+	}
+
+	/**
+	 * @param active
+	 *            environments the game is running in right now
+	 * @return every endpoint, with whether it is usable in {@code active}
+	 */
+	public EndpointCatalog catalog(Set<HarnessEnvironment> active)
+	{
+		final List<EndpointInfo> endpoints = new ArrayList<>();
+		for (EndpointDefinition definition : definitions)
+		{
+			final boolean usable = definition.isUsableIn(active);
+			endpoints.add(new EndpointInfo(definition.getName(), definition.getDescription(),
+					names(definition.getSupportedEnvironments()), usable, usable ? "" : reason(definition, active)));
+		}
+		return new EndpointCatalog(names(active), endpoints);
+	}
+
+	/**
+	 * @param name
+	 *            endpoint being called
+	 * @param active
+	 *            environments the game is running in right now
+	 * @throws EndpointUnavailable
+	 *             if the endpoint does not work in any of them
+	 * @throws IllegalArgumentException
+	 *             if no endpoint has that name
+	 */
+	public void require(String name, Set<HarnessEnvironment> active) throws EndpointUnavailable
+	{
+		for (EndpointDefinition definition : definitions)
+		{
+			if (definition.getName().equals(name))
+			{
+				if (!definition.isUsableIn(active))
+				{
+					throw new EndpointUnavailable(name, reason(definition, active));
+				}
+				return;
+			}
+		}
+		throw new IllegalArgumentException("No harness endpoint is defined with the name " + name);
+	}
+
+	private static String reason(EndpointDefinition definition, Set<HarnessEnvironment> active)
+	{
+		return definition.getName() + " requires one of " + names(definition.getSupportedEnvironments())
+				+ " but the active environments are " + names(active);
+	}
+
+	/**
+	 * @return the names in declaration order, whatever the order of the input set
+	 */
+	private static List<String> names(Set<HarnessEnvironment> environments)
+	{
+		final List<String> names = new ArrayList<>();
+		for (HarnessEnvironment environment : HarnessEnvironment.values())
+		{
+			if (environments.contains(environment))
+			{
+				names.add(environment.name());
+			}
+		}
+		return names;
+	}
+}

@@ -28,6 +28,15 @@ final class ClientLoadCheck
 	}
 
 	/**
+	 * @return true while the client hosts an integrated server, that is, while a
+	 *         single-player world (which can be opened to LAN) is loaded
+	 */
+	static boolean isIntegratedServerRunning()
+	{
+		return Minecraft.getInstance().getIntegratedServer() != null;
+	}
+
+	/**
 	 * @return simple class name of the screen being shown, or an empty string when
 	 *         there is none (or Minecraft is not created yet)
 	 */

@@ -3,7 +3,9 @@ package com.builtbroken.mc.testing.harness;
 import com.builtbroken.mc.testing.harness.thrift.StartupMessage;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.fml.ModLoader;
@@ -17,6 +19,26 @@ import org.apache.commons.lang3.tuple.Pair;
  */
 public class ForgeEnvironmentProbe implements EnvironmentProbe
 {
+	/**
+	 * A dedicated server is only {@code DEDICATED_SERVER}. A client is always
+	 * {@code CLIENT}, and also {@code LAN_SERVER} while it hosts an integrated
+	 * server.
+	 */
+	@Override
+	public Set<HarnessEnvironment> activeEnvironments()
+	{
+		if (FMLEnvironment.dist != Dist.CLIENT)
+		{
+			return EnumSet.of(HarnessEnvironment.DEDICATED_SERVER);
+		}
+		final Set<HarnessEnvironment> active = EnumSet.of(HarnessEnvironment.CLIENT);
+		if (DistExecutor.runForDist(() -> () -> ClientLoadCheck.isIntegratedServerRunning(), () -> () -> false))
+		{
+			active.add(HarnessEnvironment.LAN_SERVER);
+		}
+		return active;
+	}
+
 	@Override
 	public String side()
 	{

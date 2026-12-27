@@ -1,10 +1,14 @@
 package com.builtbroken.mc.testing.harness;
 
+import com.builtbroken.mc.testing.harness.thrift.EndpointCatalog;
+import com.builtbroken.mc.testing.harness.thrift.EndpointUnavailable;
 import com.builtbroken.mc.testing.harness.thrift.GameStatus;
 import com.builtbroken.mc.testing.harness.thrift.HarnessService;
 
 /**
- * Implementation of the {@link HarnessService} Thrift API.
+ * Implementation of the {@link HarnessService} Thrift API. Each call is checked
+ * against the {@link EndpointRegistry} first, so a call that cannot work in the
+ * current environment is refused with {@link EndpointUnavailable}.
  */
 public class HarnessServiceHandler implements HarnessService.Iface
 {
@@ -14,6 +18,7 @@ public class HarnessServiceHandler implements HarnessService.Iface
 	private final GameLoadState loadState;
 	private final GamePhaseTracker phaseTracker;
 	private final EnvironmentProbe probe;
+	private final EndpointRegistry registry;
 
 	public HarnessServiceHandler(GameLoadState loadState)
 	{
@@ -22,22 +27,31 @@ public class HarnessServiceHandler implements HarnessService.Iface
 
 	public HarnessServiceHandler(GameLoadState loadState, GamePhaseTracker phaseTracker, EnvironmentProbe probe)
 	{
+		this(loadState, phaseTracker, probe, EndpointRegistry.defaults());
+	}
+
+	public HarnessServiceHandler(GameLoadState loadState, GamePhaseTracker phaseTracker, EnvironmentProbe probe,
+			EndpointRegistry registry)
+	{
 		this.loadState = loadState;
 		this.phaseTracker = phaseTracker;
 		this.probe = probe;
+		this.registry = registry;
 	}
 
 	@Override
-	public boolean isReady()
+	public boolean isReady() throws EndpointUnavailable
 	{
+		registry.require(EndpointRegistry.IS_READY, probe.activeEnvironments());
 		return loadState.isFullyLoaded();
 	}
 
 	@Override
-	public GameStatus getStatus()
+	public GameStatus getStatus() throws EndpointUnavailable
 	{
+		registry.require(EndpointRegistry.GET_STATUS, probe.activeEnvironments());
 		final GameStatus status = new GameStatus();
-		status.setReady(isReady());
+		status.setReady(loadState.isFullyLoaded());
 		status.setPhase(phaseTracker.current().map(GamePhase::name).orElse(UNKNOWN_PHASE));
 		status.setSide(probe.side());
 		status.setJvmUptimeMillis(phaseTracker.jvmUptimeMillis());
@@ -47,5 +61,14 @@ public class HarnessServiceHandler implements HarnessService.Iface
 		status.setLoadingFailed(probe.loadingFailed());
 		status.setLoadingWarnings(probe.loadingWarnings());
 		return status;
+	}
+
+	/**
+	 * Not gated: it is how a test runner finds out which other calls work.
+	 */
+	@Override
+	public EndpointCatalog getEndpoints()
+	{
+		return registry.catalog(probe.activeEnvironments());
 	}
 }
