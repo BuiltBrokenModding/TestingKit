@@ -173,6 +173,10 @@ finally:
     client.stop()
 ```
 
+[`capture_creative_tabs.py`](../../src/test/python/capture_creative_tabs.py) is a complete end-to-end example. `python src/test/python/capture_creative_tabs.py` starts the client, creates a creative Superflat world named `creative tab test` when `.tests/client/saves` does not have one (otherwise it opens that world), then runs chat commands to set peaceful difficulty, force day, clear the weather and turn off the daylight and weather cycles. It then opens the creative inventory and saves one PNG per creative tab, plus `00_world.png` and `00_command_feedback.png`, into a timestamped `.tests/creative_tab_test_*` directory. All input goes through the harness. The script sets `tutorialStep:none` in `.tests/client/options.txt` for the run so the tutorial hint stays out of the shots, and restores the file afterwards. Pass `--attach` to use an already running client (with `TESTKIT_HARNESS_TOKEN` set), or `--keep-running` to leave a client that the script started running. Tab positions are derived from the creative screen's search field, so the script assumes the vanilla 1.14.4 creative layout.
+
+Add `--record` to `capture_creative_tabs.py` (Windows, ffmpeg on the `PATH`) to also film the game window and render `composed.mp4` into the same directory. The recorder captures a screen region, so the script keeps the game window above all other windows while recording.
+
 To replay a run, record the client window together with its inputs and every harness call, and render them into one annotated video; see [Recording a client run](recording.md).
 
 The screenshot CLI and test utilities are examples in `src/test/python`; they are not included in the Java library artifact. Run the tests with `python -m unittest discover -s src/test/python -p 'test_*.py'` or through Gradle's `testPythonExamples` task; both source roots are configured for the tests.

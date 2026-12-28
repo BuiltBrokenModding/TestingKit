@@ -100,6 +100,8 @@ class Win32Api:
 		user32.ClientToScreen.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.POINT)]
 		user32.GetAsyncKeyState.argtypes = [ctypes.c_int]
 		user32.GetAsyncKeyState.restype = ctypes.c_short
+		user32.SetWindowPos.argtypes = [wintypes.HWND, wintypes.HWND, ctypes.c_int, ctypes.c_int, ctypes.c_int,
+			ctypes.c_int, wintypes.UINT]
 
 	def find_window(self, title_prefix):
 		ctypes = self._ctypes
@@ -131,6 +133,12 @@ class Win32Api:
 
 	def foreground_window(self):
 		return self._user32.GetForegroundWindow()
+
+	def set_topmost(self, window, topmost):
+		"""Keeps the window above all others (or stops doing so), so a desktop capture of its area shows it."""
+		insert_after = self._wintypes.HWND(-1 if topmost else -2)
+		no_size_no_move_show = 0x0001 | 0x0002 | 0x0040
+		self._user32.SetWindowPos(window, insert_after, 0, 0, 0, 0, no_size_no_move_show)
 
 	def cursor_position(self):
 		point = self._wintypes.POINT()
