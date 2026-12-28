@@ -30,7 +30,7 @@ Verify the wrapper is using Java 8 with `.\gradlew.bat --version`; the `JVM` lin
 * Format Java: `.\gradlew.bat spotlessApply` (check with `.\gradlew.bat spotlessCheck`)
 * Static analysis: `.\gradlew.bat pmdMain pmdTest`
 
-Gradle's test task uses JUnit Platform and runs with `run_tests` as its working directory; this is configured in `build.gradle`. ForgeGradle client and server runs are also configured there for manual runtime verification when needed.
+Gradle's test task uses JUnit Platform and runs with `.tests/junit` as its working directory; this is configured in `build.gradle`. ForgeGradle client and server runs are also configured there (working directories `.tests/client` and `.tests/server`) for manual runtime verification when needed.
 
 ## Shared Guidance Rules
 

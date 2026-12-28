@@ -73,7 +73,7 @@ A manager is not thread-safe. Use a separate manager (with a different name) for
 
 `FakeWorldServer.setBlockCallback` is called before every `setBlockState`, which is how `lockToCenterChunk` works.
 
-Fake files are written below `FakeWorldServer.baseFolder`, which is relative to the working directory (`run_tests` for Gradle test runs).
+Fake files are written below `FakeWorldServer.baseFolder`, which is relative to the working directory (`.tests/junit` for Gradle test runs).
 
 ## Fake player
 

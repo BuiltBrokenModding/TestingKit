@@ -86,7 +86,6 @@ idea {
     }
     module {
         jdkName = ideaJdkName
-        testOutputDir = file('output_tests')
         inheritOutputDirs = true
         downloadJavadoc = true
         downloadSources = true
@@ -100,7 +99,7 @@ minecraft {
 
     runs {
         client {
-            workingDirectory project.file('run')
+            workingDirectory project.file('.tests/client')
             property 'forge.logging.markers', 'SCAN,REGISTRIES,REGISTRYDUMP'
             property 'forge.logging.console.level', 'debug'
             property 'testkit.harness.thrift.port', project.findProperty('testkitHarnessPort') ?: '9090'
@@ -120,6 +119,7 @@ minecraft {
         }
 
         server {
+            workingDirectory project.file('.tests/server')
             property 'forge.logging.markers', 'SCAN,REGISTRIES,REGISTRYDUMP'
             property 'forge.logging.console.level', 'debug'
             property 'testkit.harness.thrift.port', '9091'
@@ -133,8 +133,8 @@ test {
 
     maxHeapSize = '1G'
     failFast = false
-    workingDir = './run_tests'
-    mkdir './run_tests'
+    workingDir = project.file('.tests/junit')
+    mkdir workingDir
 }
 
 def defaultPythonExecutable = System.getProperty('os.name').toLowerCase().contains('windows') ? 'python' : 'python3'

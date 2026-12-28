@@ -8,7 +8,7 @@ services:
       TESTKIT_HARNESS_TOKEN: "${TESTKIT_HARNESS_TOKEN:?Set TESTKIT_HARNESS_TOKEN before running docker compose}"
     volumes:
       - gradle-cache:/home/minecraft/.gradle
-      - client-run:/workspace/run
+      - client-run:/workspace/.tests/client
     init: true
 
 volumes:

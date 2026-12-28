@@ -53,12 +53,16 @@ Versions and identifiers are intentionally not repeated in the docs. Read them f
 | `docs/`                 | Documentation for library users, plus this developer folder                    |
 | `config/pmd`            | PMD rulesets, including the custom Lombok rules                                |
 | `.githooks/`            | The Spotless pre-commit hook                                                   |
-| `run_tests/`            | Working directory for tests (ignored by Git)                                   |
+| `.tests/`               | Working directories: `junit`, `client`, `server` (ignored by Git)              |
 | `.scratch/`             | Local-only notes and work log (ignored by Git)                                 |
 
 ## Java 8 and Gradle
 
 The wrapper requires a Java 8 JDK to run Gradle. [AGENTS.md](../../AGENTS.md#common-commands) records the `JAVA8_HOME` behavior of `gradlew.bat`. The shared page `minecraft/forge/1.14/java-gradle.md` explains why the JVM that runs Gradle matters.
+
+## IntelliJ IDEA
+
+Import the project as a Gradle project and use the Gradle wrapper. Set IntelliJ's Gradle JVM and Project SDK to Java 8, and delegate build, run, and test actions to Gradle; this preserves the configured Forge tasks and the `.tests/junit` test working directory. ForgeGradle controls the compiled output directories (`inheritOutputDirs` is enabled). The `idea` block in `build.gradle` supplies the Java version name to generated IDEA metadata, but does not select the JVM that runs Gradle. These IDE selections are per-user; do not commit a machine-specific JDK path.
 
 ## Adjusting the client window size
 
@@ -88,7 +92,7 @@ Minecraft 1.14.4's `GameSettings` startup logic applies `overrideWidth` and `ove
 
 ## Testing
 
-Tests use JUnit 5 and run with `run_tests` as the working directory. Library tests create a `TestManager` and clean it up between tests and after the class; see the existing tests such as `TestCrafting` for the lifecycle.
+Tests use JUnit 5 and run with `.tests/junit` as the working directory. The client run uses `.tests/client` and the server run uses `.tests/server`, so runtime files stay out of the project root. Library tests create a `TestManager` and clean it up between tests and after the class; see the existing tests such as `TestCrafting` for the lifecycle.
 
 Existing test classes use the prefix form `Test<Target>` (for example `TestFurnace`), while the shared JUnit 5 page recommends the `<Target>Test` suffix. Do not rename existing tests only to make them uniform. Pick the shared suffix convention for new test classes unless the maintainers decide otherwise.
 
@@ -99,7 +103,7 @@ Existing tests do not use `@DisplayName`, `@Tag`, or `@Nested`. Apply the shared
 Minecraft Mod MCP can optionally help compare behavior exercised by mocked tests with the real Minecraft client. The general rules are in `minecraft/mcp-ui-testing.md` of the guidance repository. The project-specific setup:
 
 - `.junie/mcp/mcp.json` starts the pinned `minecraft-mod-mcp@0.4.40` bridge.
-- For the Forge 1.14.4 development client, install the matching [v0.4.40 Forge mod JAR](https://github.com/langyo/minecraft-mod-mcp/releases/download/v0.4.40/minecraft-mcp-1.14.4-forge-v0.4.40.jar) in the ignored `run/mods` directory. Its SHA-256 is `d7f44c8f14e66b5e316429c273a426f4ddb300957b6492dd93cfd53bf9b43ec0`.
+- For the Forge 1.14.4 development client, install the matching [v0.4.40 Forge mod JAR](https://github.com/langyo/minecraft-mod-mcp/releases/download/v0.4.40/minecraft-mcp-1.14.4-forge-v0.4.40.jar) in the ignored `.tests/client/mods` directory. Its SHA-256 is `d7f44c8f14e66b5e316429c273a426f4ddb300957b6492dd93cfd53bf9b43ec0`.
 - Launch the client with remote control enabled for that run only:
 
   ```powershell
@@ -133,4 +137,4 @@ If a command cannot be run in your environment, say so explicitly instead of rep
 - Keep classes and methods focused and simple; see `development/java`.
 - Use Lombok constructor annotations rather than hand-written empty constructors; see `development/java`.
 - Make the smallest change that solves the task, and keep unrelated cleanups in separate changes.
-- Do not commit `.scratch/`, `run/`, `run_tests/`, or build output. They are ignored by `.gitignore`.
+- Do not commit `.scratch/`, `.tests/`, or build output. They are ignored by `.gitignore`.

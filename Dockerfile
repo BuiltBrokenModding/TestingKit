@@ -30,8 +30,8 @@ RUN groupadd --gid 10001 minecraft \
 WORKDIR /workspace
 COPY --chown=minecraft:minecraft . /workspace
 
-RUN mkdir -p /home/minecraft/.gradle run \
-    && chown -R minecraft:minecraft /home/minecraft/.gradle run
+RUN mkdir -p /home/minecraft/.gradle .tests/client \
+    && chown -R minecraft:minecraft /home/minecraft/.gradle .tests
 
 ENV LIBGL_ALWAYS_SOFTWARE=1 \
     GALLIUM_DRIVER=llvmpipe

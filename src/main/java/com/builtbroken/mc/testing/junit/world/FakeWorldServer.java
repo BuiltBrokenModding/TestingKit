@@ -32,8 +32,8 @@ public class FakeWorldServer extends ServerWorld
 
 	/**
 	 * Folder used as the root for fake servers and worlds, relative to the working
-	 * directory ({@code run_tests} for Gradle test runs). Change it before creating
-	 * servers or worlds to redirect their files.
+	 * directory ({@code .tests/junit} for Gradle test runs). Change it before
+	 * creating servers or worlds to redirect their files.
 	 */
 	public static File baseFolder = new File(new File("."), "out/test/FakeWorldWithServer/");
 	/**

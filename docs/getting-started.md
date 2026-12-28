@@ -78,7 +78,7 @@ The [test environment guide](features/test-environment.md) explains the lifecycl
 
 ## Running tests
 
-Gradle's `test` task runs the JUnit Platform. The fake server and worlds write files relative to the test working directory; this project runs tests in `run_tests`, which is configured in its `build.gradle`. Configure `test { workingDir = ... }` in your own project if you want those files out of your project root.
+Gradle's `test` task runs the JUnit Platform. The fake server and worlds write files relative to the test working directory; this project runs tests in `.tests/junit`, which is configured in its `build.gradle`. Configure `test { workingDir = ... }` in your own project if you want those files out of your project root.
 
 Run the tests with the Java 8 JDK:
 
