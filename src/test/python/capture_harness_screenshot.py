@@ -143,8 +143,7 @@ def _read_application_exception(connection):
 	return "Thrift application exception {}".format(exception_type)
 
 
-def _read_endpoint_unavailable(connection):
-	endpoint = "takeScreenshot"
+def _read_endpoint_unavailable(connection, endpoint):
 	reason = "endpoint is unavailable"
 	while True:
 		field_type, field_id = _read_field_begin(connection)
@@ -161,11 +160,24 @@ def _read_endpoint_unavailable(connection):
 	return "{} is unavailable: {}".format(endpoint, reason)
 
 
-def _request_screenshot(host, port, token):
+def _read_invalid_screenshot_region(connection):
+	reason = "coordinates are outside the active framebuffer"
+	while True:
+		field_type, field_id = _read_field_begin(connection)
+		if field_type == T_STOP:
+			break
+		if field_id == 1 and field_type == T_STRING:
+			reason = _read_binary(connection).decode("utf-8", errors="replace")
+		else:
+			_skip(connection, field_type)
+	return "Invalid screenshot region: {}".format(reason)
+
+
+def _request_screenshot(host, port, token, region=None):
 	token_bytes = token.encode("utf-8")
 	if len(token_bytes) > MAX_BINARY_LENGTH:
 		raise ValueError("Harness token is too long")
-	method = b"takeScreenshot"
+	method = b"takeScreenshot" if region is None else b"takeScreenshotRegion"
 	sequence_id = 1
 	request = bytearray(struct.pack(">i", len(token_bytes)))
 	request.extend(token_bytes)
@@ -173,13 +185,18 @@ def _request_screenshot(host, port, token):
 	request.extend(struct.pack(">i", len(method)))
 	request.extend(method)
 	request.extend(struct.pack(">i", sequence_id))
+	if region is not None:
+		for field_id, coordinate in enumerate(region, start=1):
+			request.append(T_I32)
+			request.extend(struct.pack(">h", field_id))
+			request.extend(struct.pack(">i", coordinate))
 	request.append(T_STOP)
 
 	with socket.create_connection((host, port), SOCKET_TIMEOUT_SECONDS) as connection:
 		connection.settimeout(SOCKET_TIMEOUT_SECONDS)
 		connection.sendall(request)
 		response_method, message_type, response_sequence_id = _read_message_begin(connection)
-		if response_method != "takeScreenshot" or response_sequence_id != sequence_id:
+		if response_method != method.decode("ascii") or response_sequence_id != sequence_id:
 			raise HarnessScreenshotError("Harness returned a mismatched Thrift response")
 		if message_type == MESSAGE_EXCEPTION:
 			raise HarnessScreenshotError(_read_application_exception(connection))
@@ -188,6 +205,7 @@ def _request_screenshot(host, port, token):
 
 		screenshot = None
 		unavailable = None
+		invalid_region = None
 		while True:
 			field_type, field_id = _read_field_begin(connection)
 			if field_type == T_STOP:
@@ -195,11 +213,15 @@ def _request_screenshot(host, port, token):
 			if field_id == 0 and field_type == T_STRING:
 				screenshot = _read_binary(connection)
 			elif field_id == 1 and field_type == T_STRUCT:
-				unavailable = _read_endpoint_unavailable(connection)
+				unavailable = _read_endpoint_unavailable(connection, response_method)
+			elif field_id == 2 and field_type == T_STRUCT:
+				invalid_region = _read_invalid_screenshot_region(connection)
 			else:
 				_skip(connection, field_type)
 		if unavailable is not None:
 			raise HarnessScreenshotError(unavailable)
+		if invalid_region is not None:
+			raise HarnessScreenshotError(invalid_region)
 		if screenshot is None:
 			raise HarnessScreenshotError("Harness response did not contain screenshot bytes")
 		return screenshot
@@ -255,7 +277,7 @@ def _validate_png(image):
 	raise HarnessScreenshotError("PNG response is missing its IEND chunk")
 
 
-def download_screenshot(host, port, token, output_file):
+def download_screenshot(host, port, token, output_file, region=None):
 	if not isinstance(host, str) or not host.strip():
 		raise ValueError("Harness host must not be empty")
 	if not isinstance(port, int) or port < 1 or port > 65535:
@@ -264,9 +286,15 @@ def download_screenshot(host, port, token, output_file):
 		raise ValueError("Harness launch token must not be empty")
 	if output_file is None:
 		raise ValueError("Screenshot output path must not be null")
+	if region is not None:
+		if not isinstance(region, (tuple, list)) or len(region) != 4 \
+				or any(type(coordinate) is not int for coordinate in region):
+			raise ValueError("Screenshot region must contain four integer framebuffer coordinates")
+		if region[0] < 0 or region[1] < 0 or region[2] <= region[0] or region[3] <= region[1]:
+			raise ValueError("Screenshot region must be a non-empty rectangle with non-negative coordinates")
 
 	try:
-		png = _request_screenshot(host, port, token)
+		png = _request_screenshot(host, port, token, region)
 	except (OSError, UnicodeDecodeError, struct.error) as error:
 		raise HarnessScreenshotError("Could not read screenshot from harness: {}".format(error)) from error
 	_validate_png(png)
@@ -283,12 +311,15 @@ def main(argv=None):
 	parser.add_argument("--port", type=int, default=DEFAULT_PORT, help="Harness port (default: %(default)s)")
 	parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT,
 			help="PNG destination (default: %(default)s)")
+	parser.add_argument("--region", type=int, nargs=4,
+			metavar=("START_X", "START_Y", "END_X", "END_Y"),
+			help="Capture this framebuffer-pixel rectangle; end coordinates are exclusive")
 	args = parser.parse_args(argv)
 	token = os.environ.get("TESTKIT_HARNESS_TOKEN")
 	if token is None or not token.strip():
 		parser.error("TESTKIT_HARNESS_TOKEN is not set or is empty")
 	try:
-		saved_file = download_screenshot(args.host, args.port, token, args.output)
+		saved_file = download_screenshot(args.host, args.port, token, args.output, args.region)
 	except (HarnessScreenshotError, OSError, ValueError) as error:
 		parser.exit(1, "Error: {}\n".format(error))
 	print("Saved PNG screenshot to {}".format(saved_file))

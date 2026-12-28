@@ -25,6 +25,7 @@ public final class EndpointRegistry
 	public static final String GET_MOUSE_POSITION = "getMousePosition";
 	public static final String SET_MOUSE_POSITION = "setMousePosition";
 	public static final String TAKE_SCREENSHOT = "takeScreenshot";
+	public static final String TAKE_SCREENSHOT_REGION = "takeScreenshotRegion";
 	public static final String GET_ENDPOINTS = "getEndpoints";
 
 	private final List<EndpointDefinition> definitions;
@@ -41,17 +42,17 @@ public final class EndpointRegistry
 	{
 		final Set<HarnessEnvironment> everywhere = EnumSet.allOf(HarnessEnvironment.class);
 		final Set<HarnessEnvironment> client = EnumSet.of(HarnessEnvironment.CLIENT);
-		return new EndpointRegistry(
-				Arrays.asList(new EndpointDefinition(IS_READY, "Reports whether the game has fully loaded", everywhere),
-						new EndpointDefinition(GET_STATUS, "Reports how far the game has got in starting up",
-								everywhere),
-						new EndpointDefinition(GET_SCREEN, "Reports the active client screen and its UI items", client),
-						new EndpointDefinition(GET_MOUSE_POSITION, "Reports the client mouse cursor position", client),
-						new EndpointDefinition(SET_MOUSE_POSITION, "Moves the client mouse cursor", client),
-						new EndpointDefinition(TAKE_SCREENSHOT, "Captures the client window as a PNG image", client),
-						new EndpointDefinition(GET_ENDPOINTS,
-								"Lists every endpoint and whether it can be called in the current environment",
-								everywhere)));
+		return new EndpointRegistry(Arrays.asList(
+				new EndpointDefinition(IS_READY, "Reports whether the game has fully loaded", everywhere),
+				new EndpointDefinition(GET_STATUS, "Reports how far the game has got in starting up", everywhere),
+				new EndpointDefinition(GET_SCREEN, "Reports the active client screen and its UI items", client),
+				new EndpointDefinition(GET_MOUSE_POSITION, "Reports the client mouse cursor position", client),
+				new EndpointDefinition(SET_MOUSE_POSITION, "Moves the client mouse cursor", client),
+				new EndpointDefinition(TAKE_SCREENSHOT, "Captures the client window as a PNG image", client),
+				new EndpointDefinition(TAKE_SCREENSHOT_REGION, "Captures a client framebuffer region as a PNG image",
+						client),
+				new EndpointDefinition(GET_ENDPOINTS,
+						"Lists every endpoint and whether it can be called in the current environment", everywhere)));
 	}
 
 	/**

@@ -123,6 +123,11 @@ exception EndpointUnavailable {
     2: string reason
 }
 
+/** Thrown when a requested screenshot rectangle is empty or outside the active framebuffer. */
+exception InvalidScreenshotRegion {
+    1: string reason
+}
+
 /**
  * One harness endpoint and where it works.
  */
@@ -180,6 +185,10 @@ service HarnessService {
 
     /** Captures the current client window as PNG bytes. Only works in a physical client. */
     binary takeScreenshot() throws (1: EndpointUnavailable unavailable)
+
+    /** Captures a framebuffer-pixel rectangle as PNG bytes; end coordinates are exclusive. Only works in a client. */
+    binary takeScreenshotRegion(1: i32 startX, 2: i32 startY, 3: i32 endX, 4: i32 endY)
+        throws (1: EndpointUnavailable unavailable, 2: InvalidScreenshotRegion invalidRegion)
 
     /**
      * Lists every endpoint with the environments it supports and whether it can be called right now, so a test

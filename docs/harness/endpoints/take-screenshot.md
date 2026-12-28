@@ -43,7 +43,7 @@ The example and its tests live in `src/test/python`, so they are maintained with
 python src\test\python\capture_harness_screenshot.py --host 127.0.0.1 --port 9090 --output .scratch\screenshots\inventory.png
 ```
 
-The script reports an error instead of writing a file when the endpoint is unavailable or returns invalid PNG data. Gradle runs the dependency-free loopback tests through `testPythonExamples`, which is part of `check`. It selects `python` on Windows and `python3` elsewhere by default; set `-PpythonExecutable=<command-or-path>` if Python 3 uses a different command. To run the tests directly, use `python -m unittest discover -s src/test/python -p "test_*.py"` on Windows or `python3 -m unittest discover -s src/test/python -p 'test_*.py'` on macOS or Linux.
+To capture only part of the framebuffer, use [`takeScreenshotRegion`](take-screenshot-region.md) or pass a region to this script. Coordinates are framebuffer pixels with an exclusive end; for example, `python src/test/python/capture_harness_screenshot.py --region 100 80 500 300 --output .scratch/screenshots/region.png`. The script reports an error instead of writing a file when the endpoint is unavailable or returns invalid PNG data. Gradle runs the dependency-free loopback tests through `testPythonExamples`, which is part of `check`. It selects `python` on Windows and `python3` elsewhere by default; set `-PpythonExecutable=<command-or-path>` if Python 3 uses a different command. To run the tests directly, use `python -m unittest discover -s src/test/python -p "test_*.py"` on Windows or `python3 -m unittest discover -s src/test/python -p 'test_*.py'` on macOS or Linux.
 
 ## Source and tests
 

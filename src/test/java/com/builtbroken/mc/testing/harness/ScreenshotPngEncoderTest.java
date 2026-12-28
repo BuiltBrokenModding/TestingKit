@@ -64,6 +64,41 @@ class ScreenshotPngEncoderTest
 				"Screenshot dimensions must be positive");
 	}
 
+	@Test
+	@DisplayName("encodes only the requested rectangle")
+	void encodesRequestedRegion() throws Exception
+	{
+		// Arrange
+		final BufferedImage image = ScreenshotPngEncoder.toImage(2, 2, new int[]
+		{0xFFFF0000, 0xFF00FF00, 0xFF0000FF, 0xFFFFFF00});
+
+		// Act
+		final BufferedImage cropped = ImageIO
+				.read(new ByteArrayInputStream(ScreenshotPngEncoder.encodeRegion(image, 1, 0, 2, 2)));
+
+		// Assert
+		assertCroppedPixels(cropped);
+	}
+
+	@Test
+	@DisplayName("rejects a region outside the framebuffer")
+	void rejectsRegionOutsideImage()
+	{
+		// Arrange
+		// Act and assert
+		assertThrows(IllegalArgumentException.class,
+				() -> ScreenshotPngEncoder.encodeRegion(ScreenshotPngEncoder.toImage(2, 2, new int[4]), 1, 1, 3, 2),
+				"A requested screenshot region must fit inside the framebuffer");
+	}
+
+	private static void assertCroppedPixels(BufferedImage cropped)
+	{
+		assertEquals(1, cropped.getWidth(), "The crop width must be endX minus startX");
+		assertEquals(2, cropped.getHeight(), "The crop height must be endY minus startY");
+		assertEquals(0xFF00FF00, cropped.getRGB(0, 0), "The crop must begin at its requested top-left pixel");
+		assertEquals(0xFFFFFF00, cropped.getRGB(0, 1), "The crop must include pixels before its exclusive end");
+	}
+
 	private static BufferedImage decodedPng() throws Exception
 	{
 		final byte[] png = ScreenshotPngEncoder.encode(2, 1, new int[]

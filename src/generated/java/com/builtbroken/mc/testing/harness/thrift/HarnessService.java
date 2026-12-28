@@ -49,6 +49,16 @@ public class HarnessService {
     public java.nio.ByteBuffer takeScreenshot() throws EndpointUnavailable, org.apache.thrift.TException;
 
     /**
+     * Captures a framebuffer-pixel rectangle as PNG bytes; end coordinates are exclusive. Only works in a client.
+     * 
+     * @param startX
+     * @param startY
+     * @param endX
+     * @param endY
+     */
+    public java.nio.ByteBuffer takeScreenshotRegion(int startX, int startY, int endX, int endY) throws EndpointUnavailable, InvalidScreenshotRegion, org.apache.thrift.TException;
+
+    /**
      * Lists every endpoint with the environments it supports and whether it can be called right now, so a test
      * runner can skip calls that cannot work. Always available.
      */
@@ -69,6 +79,8 @@ public class HarnessService {
     public void setMousePosition(double x, double y, org.apache.thrift.async.AsyncMethodCallback<Void> resultHandler) throws org.apache.thrift.TException;
 
     public void takeScreenshot(org.apache.thrift.async.AsyncMethodCallback<java.nio.ByteBuffer> resultHandler) throws org.apache.thrift.TException;
+
+    public void takeScreenshotRegion(int startX, int startY, int endX, int endY, org.apache.thrift.async.AsyncMethodCallback<java.nio.ByteBuffer> resultHandler) throws org.apache.thrift.TException;
 
     public void getEndpoints(org.apache.thrift.async.AsyncMethodCallback<EndpointCatalog> resultHandler) throws org.apache.thrift.TException;
 
@@ -249,6 +261,39 @@ public class HarnessService {
         throw result.unavailable;
       }
       throw new org.apache.thrift.TApplicationException(org.apache.thrift.TApplicationException.MISSING_RESULT, "takeScreenshot failed: unknown result");
+    }
+
+    @Override
+    public java.nio.ByteBuffer takeScreenshotRegion(int startX, int startY, int endX, int endY) throws EndpointUnavailable, InvalidScreenshotRegion, org.apache.thrift.TException
+    {
+      send_takeScreenshotRegion(startX, startY, endX, endY);
+      return recv_takeScreenshotRegion();
+    }
+
+    public void send_takeScreenshotRegion(int startX, int startY, int endX, int endY) throws org.apache.thrift.TException
+    {
+      takeScreenshotRegion_args args = new takeScreenshotRegion_args();
+      args.setStartX(startX);
+      args.setStartY(startY);
+      args.setEndX(endX);
+      args.setEndY(endY);
+      sendBase("takeScreenshotRegion", args);
+    }
+
+    public java.nio.ByteBuffer recv_takeScreenshotRegion() throws EndpointUnavailable, InvalidScreenshotRegion, org.apache.thrift.TException
+    {
+      takeScreenshotRegion_result result = new takeScreenshotRegion_result();
+      receiveBase(result, "takeScreenshotRegion");
+      if (result.isSetSuccess()) {
+        return result.success;
+      }
+      if (result.unavailable != null) {
+        throw result.unavailable;
+      }
+      if (result.invalidRegion != null) {
+        throw result.invalidRegion;
+      }
+      throw new org.apache.thrift.TApplicationException(org.apache.thrift.TApplicationException.MISSING_RESULT, "takeScreenshotRegion failed: unknown result");
     }
 
     @Override
@@ -493,6 +538,50 @@ public class HarnessService {
     }
 
     @Override
+    public void takeScreenshotRegion(int startX, int startY, int endX, int endY, org.apache.thrift.async.AsyncMethodCallback<java.nio.ByteBuffer> resultHandler) throws org.apache.thrift.TException {
+      checkReady();
+      takeScreenshotRegion_call method_call = new takeScreenshotRegion_call(startX, startY, endX, endY, resultHandler, this, ___protocolFactory, ___transport);
+      this.___currentMethod = method_call;
+      ___manager.call(method_call);
+    }
+
+    public static class takeScreenshotRegion_call extends org.apache.thrift.async.TAsyncMethodCall<java.nio.ByteBuffer> {
+      private int startX;
+      private int startY;
+      private int endX;
+      private int endY;
+      public takeScreenshotRegion_call(int startX, int startY, int endX, int endY, org.apache.thrift.async.AsyncMethodCallback<java.nio.ByteBuffer> resultHandler, org.apache.thrift.async.TAsyncClient client, org.apache.thrift.protocol.TProtocolFactory protocolFactory, org.apache.thrift.transport.TNonblockingTransport transport) throws org.apache.thrift.TException {
+        super(client, protocolFactory, transport, resultHandler, false);
+        this.startX = startX;
+        this.startY = startY;
+        this.endX = endX;
+        this.endY = endY;
+      }
+
+      @Override
+      public void write_args(org.apache.thrift.protocol.TProtocol prot) throws org.apache.thrift.TException {
+        prot.writeMessageBegin(new org.apache.thrift.protocol.TMessage("takeScreenshotRegion", org.apache.thrift.protocol.TMessageType.CALL, 0));
+        takeScreenshotRegion_args args = new takeScreenshotRegion_args();
+        args.setStartX(startX);
+        args.setStartY(startY);
+        args.setEndX(endX);
+        args.setEndY(endY);
+        args.write(prot);
+        prot.writeMessageEnd();
+      }
+
+      @Override
+      public java.nio.ByteBuffer getResult() throws EndpointUnavailable, InvalidScreenshotRegion, org.apache.thrift.TException {
+        if (getState() != org.apache.thrift.async.TAsyncMethodCall.State.RESPONSE_READ) {
+          throw new java.lang.IllegalStateException("Method call not finished!");
+        }
+        org.apache.thrift.transport.TMemoryInputTransport memoryTransport = new org.apache.thrift.transport.TMemoryInputTransport(getFrameBuffer().array());
+        org.apache.thrift.protocol.TProtocol prot = client.getProtocolFactory().getProtocol(memoryTransport);
+        return (new Client(prot)).recv_takeScreenshotRegion();
+      }
+    }
+
+    @Override
     public void getEndpoints(org.apache.thrift.async.AsyncMethodCallback<EndpointCatalog> resultHandler) throws org.apache.thrift.TException {
       checkReady();
       getEndpoints_call method_call = new getEndpoints_call(resultHandler, this, ___protocolFactory, ___transport);
@@ -543,6 +632,7 @@ public class HarnessService {
       processMap.put("getMousePosition", new getMousePosition());
       processMap.put("setMousePosition", new setMousePosition());
       processMap.put("takeScreenshot", new takeScreenshot());
+      processMap.put("takeScreenshotRegion", new takeScreenshotRegion());
       processMap.put("getEndpoints", new getEndpoints());
       return processMap;
     }
@@ -740,6 +830,40 @@ public class HarnessService {
       }
     }
 
+    public static class takeScreenshotRegion<I extends Iface> extends org.apache.thrift.ProcessFunction<I, takeScreenshotRegion_args> {
+      public takeScreenshotRegion() {
+        super("takeScreenshotRegion");
+      }
+
+      @Override
+      public takeScreenshotRegion_args getEmptyArgsInstance() {
+        return new takeScreenshotRegion_args();
+      }
+
+      @Override
+      protected boolean isOneway() {
+        return false;
+      }
+
+      @Override
+      protected boolean rethrowUnhandledExceptions() {
+        return false;
+      }
+
+      @Override
+      public takeScreenshotRegion_result getResult(I iface, takeScreenshotRegion_args args) throws org.apache.thrift.TException {
+        takeScreenshotRegion_result result = new takeScreenshotRegion_result();
+        try {
+          result.success = iface.takeScreenshotRegion(args.startX, args.startY, args.endX, args.endY);
+        } catch (EndpointUnavailable unavailable) {
+          result.unavailable = unavailable;
+        } catch (InvalidScreenshotRegion invalidRegion) {
+          result.invalidRegion = invalidRegion;
+        }
+        return result;
+      }
+    }
+
     public static class getEndpoints<I extends Iface> extends org.apache.thrift.ProcessFunction<I, getEndpoints_args> {
       public getEndpoints() {
         super("getEndpoints");
@@ -787,6 +911,7 @@ public class HarnessService {
       processMap.put("getMousePosition", new getMousePosition());
       processMap.put("setMousePosition", new setMousePosition());
       processMap.put("takeScreenshot", new takeScreenshot());
+      processMap.put("takeScreenshotRegion", new takeScreenshotRegion());
       processMap.put("getEndpoints", new getEndpoints());
       return processMap;
     }
@@ -1214,6 +1339,81 @@ public class HarnessService {
       @Override
       public void start(I iface, takeScreenshot_args args, org.apache.thrift.async.AsyncMethodCallback<java.nio.ByteBuffer> resultHandler) throws org.apache.thrift.TException {
         iface.takeScreenshot(resultHandler);
+      }
+    }
+
+    public static class takeScreenshotRegion<I extends AsyncIface> extends org.apache.thrift.AsyncProcessFunction<I, takeScreenshotRegion_args, java.nio.ByteBuffer> {
+      public takeScreenshotRegion() {
+        super("takeScreenshotRegion");
+      }
+
+      @Override
+      public takeScreenshotRegion_args getEmptyArgsInstance() {
+        return new takeScreenshotRegion_args();
+      }
+
+      @Override
+      public org.apache.thrift.async.AsyncMethodCallback<java.nio.ByteBuffer> getResultHandler(final org.apache.thrift.server.AbstractNonblockingServer.AsyncFrameBuffer fb, final int seqid) {
+        final org.apache.thrift.AsyncProcessFunction fcall = this;
+        return new org.apache.thrift.async.AsyncMethodCallback<java.nio.ByteBuffer>() { 
+          @Override
+          public void onComplete(java.nio.ByteBuffer o) {
+            takeScreenshotRegion_result result = new takeScreenshotRegion_result();
+            result.success = o;
+            try {
+              fcall.sendResponse(fb, result, org.apache.thrift.protocol.TMessageType.REPLY,seqid);
+            } catch (org.apache.thrift.transport.TTransportException e) {
+              _LOGGER.error("TTransportException writing to internal frame buffer", e);
+              fb.close();
+            } catch (java.lang.Exception e) {
+              _LOGGER.error("Exception writing to internal frame buffer", e);
+              onError(e);
+            }
+          }
+          @Override
+          public void onError(java.lang.Exception e) {
+            byte msgType = org.apache.thrift.protocol.TMessageType.REPLY;
+            org.apache.thrift.TSerializable msg;
+            takeScreenshotRegion_result result = new takeScreenshotRegion_result();
+            if (e instanceof EndpointUnavailable) {
+              result.unavailable = (EndpointUnavailable) e;
+              result.setUnavailableIsSet(true);
+              msg = result;
+            } else if (e instanceof InvalidScreenshotRegion) {
+              result.invalidRegion = (InvalidScreenshotRegion) e;
+              result.setInvalidRegionIsSet(true);
+              msg = result;
+            } else if (e instanceof org.apache.thrift.transport.TTransportException) {
+              _LOGGER.error("TTransportException inside handler", e);
+              fb.close();
+              return;
+            } else if (e instanceof org.apache.thrift.TApplicationException) {
+              _LOGGER.error("TApplicationException inside handler", e);
+              msgType = org.apache.thrift.protocol.TMessageType.EXCEPTION;
+              msg = (org.apache.thrift.TApplicationException)e;
+            } else {
+              _LOGGER.error("Exception inside handler", e);
+              msgType = org.apache.thrift.protocol.TMessageType.EXCEPTION;
+              msg = new org.apache.thrift.TApplicationException(org.apache.thrift.TApplicationException.INTERNAL_ERROR, e.getMessage());
+            }
+            try {
+              fcall.sendResponse(fb,msg,msgType,seqid);
+            } catch (java.lang.Exception ex) {
+              _LOGGER.error("Exception writing to internal frame buffer", ex);
+              fb.close();
+            }
+          }
+        };
+      }
+
+      @Override
+      protected boolean isOneway() {
+        return false;
+      }
+
+      @Override
+      public void start(I iface, takeScreenshotRegion_args args, org.apache.thrift.async.AsyncMethodCallback<java.nio.ByteBuffer> resultHandler) throws org.apache.thrift.TException {
+        iface.takeScreenshotRegion(args.startX, args.startY, args.endX, args.endY,resultHandler);
       }
     }
 
@@ -5907,6 +6107,1273 @@ public class HarnessService {
           struct.unavailable = new EndpointUnavailable();
           struct.unavailable.read(iprot);
           struct.setUnavailableIsSet(true);
+        }
+      }
+    }
+
+    private static <S extends org.apache.thrift.scheme.IScheme> S scheme(org.apache.thrift.protocol.TProtocol proto) {
+      return (org.apache.thrift.scheme.StandardScheme.class.equals(proto.getScheme()) ? STANDARD_SCHEME_FACTORY : TUPLE_SCHEME_FACTORY).getScheme();
+    }
+  }
+
+  @SuppressWarnings({"cast", "rawtypes", "serial", "unchecked", "unused"})
+  public static class takeScreenshotRegion_args implements org.apache.thrift.TBase<takeScreenshotRegion_args, takeScreenshotRegion_args._Fields>, java.io.Serializable, Cloneable, Comparable<takeScreenshotRegion_args>   {
+    private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("takeScreenshotRegion_args");
+
+    private static final org.apache.thrift.protocol.TField START_X_FIELD_DESC = new org.apache.thrift.protocol.TField("startX", org.apache.thrift.protocol.TType.I32, (short)1);
+    private static final org.apache.thrift.protocol.TField START_Y_FIELD_DESC = new org.apache.thrift.protocol.TField("startY", org.apache.thrift.protocol.TType.I32, (short)2);
+    private static final org.apache.thrift.protocol.TField END_X_FIELD_DESC = new org.apache.thrift.protocol.TField("endX", org.apache.thrift.protocol.TType.I32, (short)3);
+    private static final org.apache.thrift.protocol.TField END_Y_FIELD_DESC = new org.apache.thrift.protocol.TField("endY", org.apache.thrift.protocol.TType.I32, (short)4);
+
+    private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new takeScreenshotRegion_argsStandardSchemeFactory();
+    private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new takeScreenshotRegion_argsTupleSchemeFactory();
+
+    public int startX; // required
+    public int startY; // required
+    public int endX; // required
+    public int endY; // required
+
+    /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
+    public enum _Fields implements org.apache.thrift.TFieldIdEnum {
+      START_X((short)1, "startX"),
+      START_Y((short)2, "startY"),
+      END_X((short)3, "endX"),
+      END_Y((short)4, "endY");
+
+      private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
+
+      static {
+        for (_Fields field : java.util.EnumSet.allOf(_Fields.class)) {
+          byName.put(field.getFieldName(), field);
+        }
+      }
+
+      /**
+       * Find the _Fields constant that matches fieldId, or null if its not found.
+       */
+      @org.apache.thrift.annotation.Nullable
+      public static _Fields findByThriftId(int fieldId) {
+        switch(fieldId) {
+          case 1: // START_X
+            return START_X;
+          case 2: // START_Y
+            return START_Y;
+          case 3: // END_X
+            return END_X;
+          case 4: // END_Y
+            return END_Y;
+          default:
+            return null;
+        }
+      }
+
+      /**
+       * Find the _Fields constant that matches fieldId, throwing an exception
+       * if it is not found.
+       */
+      public static _Fields findByThriftIdOrThrow(int fieldId) {
+        _Fields fields = findByThriftId(fieldId);
+        if (fields == null) throw new java.lang.IllegalArgumentException("Field " + fieldId + " doesn't exist!");
+        return fields;
+      }
+
+      /**
+       * Find the _Fields constant that matches name, or null if its not found.
+       */
+      @org.apache.thrift.annotation.Nullable
+      public static _Fields findByName(java.lang.String name) {
+        return byName.get(name);
+      }
+
+      private final short _thriftId;
+      private final java.lang.String _fieldName;
+
+      _Fields(short thriftId, java.lang.String fieldName) {
+        _thriftId = thriftId;
+        _fieldName = fieldName;
+      }
+
+      @Override
+      public short getThriftFieldId() {
+        return _thriftId;
+      }
+
+      @Override
+      public java.lang.String getFieldName() {
+        return _fieldName;
+      }
+    }
+
+    // isset id assignments
+    private static final int __STARTX_ISSET_ID = 0;
+    private static final int __STARTY_ISSET_ID = 1;
+    private static final int __ENDX_ISSET_ID = 2;
+    private static final int __ENDY_ISSET_ID = 3;
+    private byte __isset_bitfield = 0;
+    public static final java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> metaDataMap;
+    static {
+      java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
+      tmpMap.put(_Fields.START_X, new org.apache.thrift.meta_data.FieldMetaData("startX", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.I32)));
+      tmpMap.put(_Fields.START_Y, new org.apache.thrift.meta_data.FieldMetaData("startY", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.I32)));
+      tmpMap.put(_Fields.END_X, new org.apache.thrift.meta_data.FieldMetaData("endX", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.I32)));
+      tmpMap.put(_Fields.END_Y, new org.apache.thrift.meta_data.FieldMetaData("endY", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.I32)));
+      metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
+      org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(takeScreenshotRegion_args.class, metaDataMap);
+    }
+
+    public takeScreenshotRegion_args() {
+    }
+
+    public takeScreenshotRegion_args(
+      int startX,
+      int startY,
+      int endX,
+      int endY)
+    {
+      this();
+      this.startX = startX;
+      setStartXIsSet(true);
+      this.startY = startY;
+      setStartYIsSet(true);
+      this.endX = endX;
+      setEndXIsSet(true);
+      this.endY = endY;
+      setEndYIsSet(true);
+    }
+
+    /**
+     * Performs a deep copy on <i>other</i>.
+     */
+    public takeScreenshotRegion_args(takeScreenshotRegion_args other) {
+      __isset_bitfield = other.__isset_bitfield;
+      this.startX = other.startX;
+      this.startY = other.startY;
+      this.endX = other.endX;
+      this.endY = other.endY;
+    }
+
+    @Override
+    public takeScreenshotRegion_args deepCopy() {
+      return new takeScreenshotRegion_args(this);
+    }
+
+    @Override
+    public void clear() {
+      setStartXIsSet(false);
+      this.startX = 0;
+      setStartYIsSet(false);
+      this.startY = 0;
+      setEndXIsSet(false);
+      this.endX = 0;
+      setEndYIsSet(false);
+      this.endY = 0;
+    }
+
+    public int getStartX() {
+      return this.startX;
+    }
+
+    public takeScreenshotRegion_args setStartX(int startX) {
+      this.startX = startX;
+      setStartXIsSet(true);
+      return this;
+    }
+
+    public void unsetStartX() {
+      __isset_bitfield = org.apache.thrift.EncodingUtils.clearBit(__isset_bitfield, __STARTX_ISSET_ID);
+    }
+
+    /** Returns true if field startX is set (has been assigned a value) and false otherwise */
+    public boolean isSetStartX() {
+      return org.apache.thrift.EncodingUtils.testBit(__isset_bitfield, __STARTX_ISSET_ID);
+    }
+
+    public void setStartXIsSet(boolean value) {
+      __isset_bitfield = org.apache.thrift.EncodingUtils.setBit(__isset_bitfield, __STARTX_ISSET_ID, value);
+    }
+
+    public int getStartY() {
+      return this.startY;
+    }
+
+    public takeScreenshotRegion_args setStartY(int startY) {
+      this.startY = startY;
+      setStartYIsSet(true);
+      return this;
+    }
+
+    public void unsetStartY() {
+      __isset_bitfield = org.apache.thrift.EncodingUtils.clearBit(__isset_bitfield, __STARTY_ISSET_ID);
+    }
+
+    /** Returns true if field startY is set (has been assigned a value) and false otherwise */
+    public boolean isSetStartY() {
+      return org.apache.thrift.EncodingUtils.testBit(__isset_bitfield, __STARTY_ISSET_ID);
+    }
+
+    public void setStartYIsSet(boolean value) {
+      __isset_bitfield = org.apache.thrift.EncodingUtils.setBit(__isset_bitfield, __STARTY_ISSET_ID, value);
+    }
+
+    public int getEndX() {
+      return this.endX;
+    }
+
+    public takeScreenshotRegion_args setEndX(int endX) {
+      this.endX = endX;
+      setEndXIsSet(true);
+      return this;
+    }
+
+    public void unsetEndX() {
+      __isset_bitfield = org.apache.thrift.EncodingUtils.clearBit(__isset_bitfield, __ENDX_ISSET_ID);
+    }
+
+    /** Returns true if field endX is set (has been assigned a value) and false otherwise */
+    public boolean isSetEndX() {
+      return org.apache.thrift.EncodingUtils.testBit(__isset_bitfield, __ENDX_ISSET_ID);
+    }
+
+    public void setEndXIsSet(boolean value) {
+      __isset_bitfield = org.apache.thrift.EncodingUtils.setBit(__isset_bitfield, __ENDX_ISSET_ID, value);
+    }
+
+    public int getEndY() {
+      return this.endY;
+    }
+
+    public takeScreenshotRegion_args setEndY(int endY) {
+      this.endY = endY;
+      setEndYIsSet(true);
+      return this;
+    }
+
+    public void unsetEndY() {
+      __isset_bitfield = org.apache.thrift.EncodingUtils.clearBit(__isset_bitfield, __ENDY_ISSET_ID);
+    }
+
+    /** Returns true if field endY is set (has been assigned a value) and false otherwise */
+    public boolean isSetEndY() {
+      return org.apache.thrift.EncodingUtils.testBit(__isset_bitfield, __ENDY_ISSET_ID);
+    }
+
+    public void setEndYIsSet(boolean value) {
+      __isset_bitfield = org.apache.thrift.EncodingUtils.setBit(__isset_bitfield, __ENDY_ISSET_ID, value);
+    }
+
+    @Override
+    public void setFieldValue(_Fields field, @org.apache.thrift.annotation.Nullable java.lang.Object value) {
+      switch (field) {
+      case START_X:
+        if (value == null) {
+          unsetStartX();
+        } else {
+          setStartX((java.lang.Integer)value);
+        }
+        break;
+
+      case START_Y:
+        if (value == null) {
+          unsetStartY();
+        } else {
+          setStartY((java.lang.Integer)value);
+        }
+        break;
+
+      case END_X:
+        if (value == null) {
+          unsetEndX();
+        } else {
+          setEndX((java.lang.Integer)value);
+        }
+        break;
+
+      case END_Y:
+        if (value == null) {
+          unsetEndY();
+        } else {
+          setEndY((java.lang.Integer)value);
+        }
+        break;
+
+      }
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    @Override
+    public java.lang.Object getFieldValue(_Fields field) {
+      switch (field) {
+      case START_X:
+        return getStartX();
+
+      case START_Y:
+        return getStartY();
+
+      case END_X:
+        return getEndX();
+
+      case END_Y:
+        return getEndY();
+
+      }
+      throw new java.lang.IllegalStateException();
+    }
+
+    /** Returns true if field corresponding to fieldID is set (has been assigned a value) and false otherwise */
+    @Override
+    public boolean isSet(_Fields field) {
+      if (field == null) {
+        throw new java.lang.IllegalArgumentException();
+      }
+
+      switch (field) {
+      case START_X:
+        return isSetStartX();
+      case START_Y:
+        return isSetStartY();
+      case END_X:
+        return isSetEndX();
+      case END_Y:
+        return isSetEndY();
+      }
+      throw new java.lang.IllegalStateException();
+    }
+
+    @Override
+    public boolean equals(java.lang.Object that) {
+      if (that instanceof takeScreenshotRegion_args)
+        return this.equals((takeScreenshotRegion_args)that);
+      return false;
+    }
+
+    public boolean equals(takeScreenshotRegion_args that) {
+      if (that == null)
+        return false;
+      if (this == that)
+        return true;
+
+      boolean this_present_startX = true;
+      boolean that_present_startX = true;
+      if (this_present_startX || that_present_startX) {
+        if (!(this_present_startX && that_present_startX))
+          return false;
+        if (this.startX != that.startX)
+          return false;
+      }
+
+      boolean this_present_startY = true;
+      boolean that_present_startY = true;
+      if (this_present_startY || that_present_startY) {
+        if (!(this_present_startY && that_present_startY))
+          return false;
+        if (this.startY != that.startY)
+          return false;
+      }
+
+      boolean this_present_endX = true;
+      boolean that_present_endX = true;
+      if (this_present_endX || that_present_endX) {
+        if (!(this_present_endX && that_present_endX))
+          return false;
+        if (this.endX != that.endX)
+          return false;
+      }
+
+      boolean this_present_endY = true;
+      boolean that_present_endY = true;
+      if (this_present_endY || that_present_endY) {
+        if (!(this_present_endY && that_present_endY))
+          return false;
+        if (this.endY != that.endY)
+          return false;
+      }
+
+      return true;
+    }
+
+    @Override
+    public int hashCode() {
+      int hashCode = 1;
+
+      hashCode = hashCode * 8191 + startX;
+
+      hashCode = hashCode * 8191 + startY;
+
+      hashCode = hashCode * 8191 + endX;
+
+      hashCode = hashCode * 8191 + endY;
+
+      return hashCode;
+    }
+
+    @Override
+    public int compareTo(takeScreenshotRegion_args other) {
+      if (!getClass().equals(other.getClass())) {
+        return getClass().getName().compareTo(other.getClass().getName());
+      }
+
+      int lastComparison = 0;
+
+      lastComparison = java.lang.Boolean.compare(isSetStartX(), other.isSetStartX());
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+      if (isSetStartX()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.startX, other.startX);
+        if (lastComparison != 0) {
+          return lastComparison;
+        }
+      }
+      lastComparison = java.lang.Boolean.compare(isSetStartY(), other.isSetStartY());
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+      if (isSetStartY()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.startY, other.startY);
+        if (lastComparison != 0) {
+          return lastComparison;
+        }
+      }
+      lastComparison = java.lang.Boolean.compare(isSetEndX(), other.isSetEndX());
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+      if (isSetEndX()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.endX, other.endX);
+        if (lastComparison != 0) {
+          return lastComparison;
+        }
+      }
+      lastComparison = java.lang.Boolean.compare(isSetEndY(), other.isSetEndY());
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+      if (isSetEndY()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.endY, other.endY);
+        if (lastComparison != 0) {
+          return lastComparison;
+        }
+      }
+      return 0;
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    @Override
+    public _Fields fieldForId(int fieldId) {
+      return _Fields.findByThriftId(fieldId);
+    }
+
+    @Override
+    public void read(org.apache.thrift.protocol.TProtocol iprot) throws org.apache.thrift.TException {
+      scheme(iprot).read(iprot, this);
+    }
+
+    @Override
+    public void write(org.apache.thrift.protocol.TProtocol oprot) throws org.apache.thrift.TException {
+      scheme(oprot).write(oprot, this);
+    }
+
+    @Override
+    public java.lang.String toString() {
+      java.lang.StringBuilder sb = new java.lang.StringBuilder("takeScreenshotRegion_args(");
+      boolean first = true;
+
+      sb.append("startX:");
+      sb.append(this.startX);
+      first = false;
+      if (!first) sb.append(", ");
+      sb.append("startY:");
+      sb.append(this.startY);
+      first = false;
+      if (!first) sb.append(", ");
+      sb.append("endX:");
+      sb.append(this.endX);
+      first = false;
+      if (!first) sb.append(", ");
+      sb.append("endY:");
+      sb.append(this.endY);
+      first = false;
+      sb.append(")");
+      return sb.toString();
+    }
+
+    public void validate() throws org.apache.thrift.TException {
+      // check for required fields
+      // check for sub-struct validity
+    }
+
+    private void writeObject(java.io.ObjectOutputStream out) throws java.io.IOException {
+      try {
+        write(new org.apache.thrift.protocol.TCompactProtocol(new org.apache.thrift.transport.TIOStreamTransport(out)));
+      } catch (org.apache.thrift.TException te) {
+        throw new java.io.IOException(te);
+      }
+    }
+
+    private void readObject(java.io.ObjectInputStream in) throws java.io.IOException, java.lang.ClassNotFoundException {
+      try {
+        // it doesn't seem like you should have to do this, but java serialization is wacky, and doesn't call the default constructor.
+        __isset_bitfield = 0;
+        read(new org.apache.thrift.protocol.TCompactProtocol(new org.apache.thrift.transport.TIOStreamTransport(in)));
+      } catch (org.apache.thrift.TException te) {
+        throw new java.io.IOException(te);
+      }
+    }
+
+    private static class takeScreenshotRegion_argsStandardSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+      @Override
+      public takeScreenshotRegion_argsStandardScheme getScheme() {
+        return new takeScreenshotRegion_argsStandardScheme();
+      }
+    }
+
+    private static class takeScreenshotRegion_argsStandardScheme extends org.apache.thrift.scheme.StandardScheme<takeScreenshotRegion_args> {
+
+      @Override
+      public void read(org.apache.thrift.protocol.TProtocol iprot, takeScreenshotRegion_args struct) throws org.apache.thrift.TException {
+        org.apache.thrift.protocol.TField schemeField;
+        iprot.readStructBegin();
+        while (true)
+        {
+          schemeField = iprot.readFieldBegin();
+          if (schemeField.type == org.apache.thrift.protocol.TType.STOP) { 
+            break;
+          }
+          switch (schemeField.id) {
+            case 1: // START_X
+              if (schemeField.type == org.apache.thrift.protocol.TType.I32) {
+                struct.startX = iprot.readI32();
+                struct.setStartXIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
+            case 2: // START_Y
+              if (schemeField.type == org.apache.thrift.protocol.TType.I32) {
+                struct.startY = iprot.readI32();
+                struct.setStartYIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
+            case 3: // END_X
+              if (schemeField.type == org.apache.thrift.protocol.TType.I32) {
+                struct.endX = iprot.readI32();
+                struct.setEndXIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
+            case 4: // END_Y
+              if (schemeField.type == org.apache.thrift.protocol.TType.I32) {
+                struct.endY = iprot.readI32();
+                struct.setEndYIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
+            default:
+              org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+          }
+          iprot.readFieldEnd();
+        }
+        iprot.readStructEnd();
+
+        // check for required fields of primitive type, which can't be checked in the validate method
+        struct.validate();
+      }
+
+      @Override
+      public void write(org.apache.thrift.protocol.TProtocol oprot, takeScreenshotRegion_args struct) throws org.apache.thrift.TException {
+        struct.validate();
+
+        oprot.writeStructBegin(STRUCT_DESC);
+        oprot.writeFieldBegin(START_X_FIELD_DESC);
+        oprot.writeI32(struct.startX);
+        oprot.writeFieldEnd();
+        oprot.writeFieldBegin(START_Y_FIELD_DESC);
+        oprot.writeI32(struct.startY);
+        oprot.writeFieldEnd();
+        oprot.writeFieldBegin(END_X_FIELD_DESC);
+        oprot.writeI32(struct.endX);
+        oprot.writeFieldEnd();
+        oprot.writeFieldBegin(END_Y_FIELD_DESC);
+        oprot.writeI32(struct.endY);
+        oprot.writeFieldEnd();
+        oprot.writeFieldStop();
+        oprot.writeStructEnd();
+      }
+
+    }
+
+    private static class takeScreenshotRegion_argsTupleSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+      @Override
+      public takeScreenshotRegion_argsTupleScheme getScheme() {
+        return new takeScreenshotRegion_argsTupleScheme();
+      }
+    }
+
+    private static class takeScreenshotRegion_argsTupleScheme extends org.apache.thrift.scheme.TupleScheme<takeScreenshotRegion_args> {
+
+      @Override
+      public void write(org.apache.thrift.protocol.TProtocol prot, takeScreenshotRegion_args struct) throws org.apache.thrift.TException {
+        org.apache.thrift.protocol.TTupleProtocol oprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
+        java.util.BitSet optionals = new java.util.BitSet();
+        if (struct.isSetStartX()) {
+          optionals.set(0);
+        }
+        if (struct.isSetStartY()) {
+          optionals.set(1);
+        }
+        if (struct.isSetEndX()) {
+          optionals.set(2);
+        }
+        if (struct.isSetEndY()) {
+          optionals.set(3);
+        }
+        oprot.writeBitSet(optionals, 4);
+        if (struct.isSetStartX()) {
+          oprot.writeI32(struct.startX);
+        }
+        if (struct.isSetStartY()) {
+          oprot.writeI32(struct.startY);
+        }
+        if (struct.isSetEndX()) {
+          oprot.writeI32(struct.endX);
+        }
+        if (struct.isSetEndY()) {
+          oprot.writeI32(struct.endY);
+        }
+      }
+
+      @Override
+      public void read(org.apache.thrift.protocol.TProtocol prot, takeScreenshotRegion_args struct) throws org.apache.thrift.TException {
+        org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
+        java.util.BitSet incoming = iprot.readBitSet(4);
+        if (incoming.get(0)) {
+          struct.startX = iprot.readI32();
+          struct.setStartXIsSet(true);
+        }
+        if (incoming.get(1)) {
+          struct.startY = iprot.readI32();
+          struct.setStartYIsSet(true);
+        }
+        if (incoming.get(2)) {
+          struct.endX = iprot.readI32();
+          struct.setEndXIsSet(true);
+        }
+        if (incoming.get(3)) {
+          struct.endY = iprot.readI32();
+          struct.setEndYIsSet(true);
+        }
+      }
+    }
+
+    private static <S extends org.apache.thrift.scheme.IScheme> S scheme(org.apache.thrift.protocol.TProtocol proto) {
+      return (org.apache.thrift.scheme.StandardScheme.class.equals(proto.getScheme()) ? STANDARD_SCHEME_FACTORY : TUPLE_SCHEME_FACTORY).getScheme();
+    }
+  }
+
+  @SuppressWarnings({"cast", "rawtypes", "serial", "unchecked", "unused"})
+  public static class takeScreenshotRegion_result implements org.apache.thrift.TBase<takeScreenshotRegion_result, takeScreenshotRegion_result._Fields>, java.io.Serializable, Cloneable, Comparable<takeScreenshotRegion_result>   {
+    private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("takeScreenshotRegion_result");
+
+    private static final org.apache.thrift.protocol.TField SUCCESS_FIELD_DESC = new org.apache.thrift.protocol.TField("success", org.apache.thrift.protocol.TType.STRING, (short)0);
+    private static final org.apache.thrift.protocol.TField UNAVAILABLE_FIELD_DESC = new org.apache.thrift.protocol.TField("unavailable", org.apache.thrift.protocol.TType.STRUCT, (short)1);
+    private static final org.apache.thrift.protocol.TField INVALID_REGION_FIELD_DESC = new org.apache.thrift.protocol.TField("invalidRegion", org.apache.thrift.protocol.TType.STRUCT, (short)2);
+
+    private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new takeScreenshotRegion_resultStandardSchemeFactory();
+    private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new takeScreenshotRegion_resultTupleSchemeFactory();
+
+    public @org.apache.thrift.annotation.Nullable java.nio.ByteBuffer success; // required
+    public @org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable; // required
+    public @org.apache.thrift.annotation.Nullable InvalidScreenshotRegion invalidRegion; // required
+
+    /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
+    public enum _Fields implements org.apache.thrift.TFieldIdEnum {
+      SUCCESS((short)0, "success"),
+      UNAVAILABLE((short)1, "unavailable"),
+      INVALID_REGION((short)2, "invalidRegion");
+
+      private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
+
+      static {
+        for (_Fields field : java.util.EnumSet.allOf(_Fields.class)) {
+          byName.put(field.getFieldName(), field);
+        }
+      }
+
+      /**
+       * Find the _Fields constant that matches fieldId, or null if its not found.
+       */
+      @org.apache.thrift.annotation.Nullable
+      public static _Fields findByThriftId(int fieldId) {
+        switch(fieldId) {
+          case 0: // SUCCESS
+            return SUCCESS;
+          case 1: // UNAVAILABLE
+            return UNAVAILABLE;
+          case 2: // INVALID_REGION
+            return INVALID_REGION;
+          default:
+            return null;
+        }
+      }
+
+      /**
+       * Find the _Fields constant that matches fieldId, throwing an exception
+       * if it is not found.
+       */
+      public static _Fields findByThriftIdOrThrow(int fieldId) {
+        _Fields fields = findByThriftId(fieldId);
+        if (fields == null) throw new java.lang.IllegalArgumentException("Field " + fieldId + " doesn't exist!");
+        return fields;
+      }
+
+      /**
+       * Find the _Fields constant that matches name, or null if its not found.
+       */
+      @org.apache.thrift.annotation.Nullable
+      public static _Fields findByName(java.lang.String name) {
+        return byName.get(name);
+      }
+
+      private final short _thriftId;
+      private final java.lang.String _fieldName;
+
+      _Fields(short thriftId, java.lang.String fieldName) {
+        _thriftId = thriftId;
+        _fieldName = fieldName;
+      }
+
+      @Override
+      public short getThriftFieldId() {
+        return _thriftId;
+      }
+
+      @Override
+      public java.lang.String getFieldName() {
+        return _fieldName;
+      }
+    }
+
+    // isset id assignments
+    public static final java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> metaDataMap;
+    static {
+      java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
+      tmpMap.put(_Fields.SUCCESS, new org.apache.thrift.meta_data.FieldMetaData("success", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.STRING          , true)));
+      tmpMap.put(_Fields.UNAVAILABLE, new org.apache.thrift.meta_data.FieldMetaData("unavailable", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, EndpointUnavailable.class)));
+      tmpMap.put(_Fields.INVALID_REGION, new org.apache.thrift.meta_data.FieldMetaData("invalidRegion", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, InvalidScreenshotRegion.class)));
+      metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
+      org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(takeScreenshotRegion_result.class, metaDataMap);
+    }
+
+    public takeScreenshotRegion_result() {
+    }
+
+    public takeScreenshotRegion_result(
+      java.nio.ByteBuffer success,
+      EndpointUnavailable unavailable,
+      InvalidScreenshotRegion invalidRegion)
+    {
+      this();
+      this.success = org.apache.thrift.TBaseHelper.copyBinary(success);
+      this.unavailable = unavailable;
+      this.invalidRegion = invalidRegion;
+    }
+
+    /**
+     * Performs a deep copy on <i>other</i>.
+     */
+    public takeScreenshotRegion_result(takeScreenshotRegion_result other) {
+      if (other.isSetSuccess()) {
+        this.success = org.apache.thrift.TBaseHelper.copyBinary(other.success);
+      }
+      if (other.isSetUnavailable()) {
+        this.unavailable = new EndpointUnavailable(other.unavailable);
+      }
+      if (other.isSetInvalidRegion()) {
+        this.invalidRegion = new InvalidScreenshotRegion(other.invalidRegion);
+      }
+    }
+
+    @Override
+    public takeScreenshotRegion_result deepCopy() {
+      return new takeScreenshotRegion_result(this);
+    }
+
+    @Override
+    public void clear() {
+      this.success = null;
+      this.unavailable = null;
+      this.invalidRegion = null;
+    }
+
+    public byte[] getSuccess() {
+      setSuccess(org.apache.thrift.TBaseHelper.rightSize(success));
+      return success == null ? null : success.array();
+    }
+
+    public java.nio.ByteBuffer bufferForSuccess() {
+      return org.apache.thrift.TBaseHelper.copyBinary(success);
+    }
+
+    public takeScreenshotRegion_result setSuccess(byte[] success) {
+      this.success = success == null ? (java.nio.ByteBuffer)null     : java.nio.ByteBuffer.wrap(success.clone());
+      return this;
+    }
+
+    public takeScreenshotRegion_result setSuccess(@org.apache.thrift.annotation.Nullable java.nio.ByteBuffer success) {
+      this.success = org.apache.thrift.TBaseHelper.copyBinary(success);
+      return this;
+    }
+
+    public void unsetSuccess() {
+      this.success = null;
+    }
+
+    /** Returns true if field success is set (has been assigned a value) and false otherwise */
+    public boolean isSetSuccess() {
+      return this.success != null;
+    }
+
+    public void setSuccessIsSet(boolean value) {
+      if (!value) {
+        this.success = null;
+      }
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    public EndpointUnavailable getUnavailable() {
+      return this.unavailable;
+    }
+
+    public takeScreenshotRegion_result setUnavailable(@org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable) {
+      this.unavailable = unavailable;
+      return this;
+    }
+
+    public void unsetUnavailable() {
+      this.unavailable = null;
+    }
+
+    /** Returns true if field unavailable is set (has been assigned a value) and false otherwise */
+    public boolean isSetUnavailable() {
+      return this.unavailable != null;
+    }
+
+    public void setUnavailableIsSet(boolean value) {
+      if (!value) {
+        this.unavailable = null;
+      }
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    public InvalidScreenshotRegion getInvalidRegion() {
+      return this.invalidRegion;
+    }
+
+    public takeScreenshotRegion_result setInvalidRegion(@org.apache.thrift.annotation.Nullable InvalidScreenshotRegion invalidRegion) {
+      this.invalidRegion = invalidRegion;
+      return this;
+    }
+
+    public void unsetInvalidRegion() {
+      this.invalidRegion = null;
+    }
+
+    /** Returns true if field invalidRegion is set (has been assigned a value) and false otherwise */
+    public boolean isSetInvalidRegion() {
+      return this.invalidRegion != null;
+    }
+
+    public void setInvalidRegionIsSet(boolean value) {
+      if (!value) {
+        this.invalidRegion = null;
+      }
+    }
+
+    @Override
+    public void setFieldValue(_Fields field, @org.apache.thrift.annotation.Nullable java.lang.Object value) {
+      switch (field) {
+      case SUCCESS:
+        if (value == null) {
+          unsetSuccess();
+        } else {
+          if (value instanceof byte[]) {
+            setSuccess((byte[])value);
+          } else {
+            setSuccess((java.nio.ByteBuffer)value);
+          }
+        }
+        break;
+
+      case UNAVAILABLE:
+        if (value == null) {
+          unsetUnavailable();
+        } else {
+          setUnavailable((EndpointUnavailable)value);
+        }
+        break;
+
+      case INVALID_REGION:
+        if (value == null) {
+          unsetInvalidRegion();
+        } else {
+          setInvalidRegion((InvalidScreenshotRegion)value);
+        }
+        break;
+
+      }
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    @Override
+    public java.lang.Object getFieldValue(_Fields field) {
+      switch (field) {
+      case SUCCESS:
+        return getSuccess();
+
+      case UNAVAILABLE:
+        return getUnavailable();
+
+      case INVALID_REGION:
+        return getInvalidRegion();
+
+      }
+      throw new java.lang.IllegalStateException();
+    }
+
+    /** Returns true if field corresponding to fieldID is set (has been assigned a value) and false otherwise */
+    @Override
+    public boolean isSet(_Fields field) {
+      if (field == null) {
+        throw new java.lang.IllegalArgumentException();
+      }
+
+      switch (field) {
+      case SUCCESS:
+        return isSetSuccess();
+      case UNAVAILABLE:
+        return isSetUnavailable();
+      case INVALID_REGION:
+        return isSetInvalidRegion();
+      }
+      throw new java.lang.IllegalStateException();
+    }
+
+    @Override
+    public boolean equals(java.lang.Object that) {
+      if (that instanceof takeScreenshotRegion_result)
+        return this.equals((takeScreenshotRegion_result)that);
+      return false;
+    }
+
+    public boolean equals(takeScreenshotRegion_result that) {
+      if (that == null)
+        return false;
+      if (this == that)
+        return true;
+
+      boolean this_present_success = true && this.isSetSuccess();
+      boolean that_present_success = true && that.isSetSuccess();
+      if (this_present_success || that_present_success) {
+        if (!(this_present_success && that_present_success))
+          return false;
+        if (!this.success.equals(that.success))
+          return false;
+      }
+
+      boolean this_present_unavailable = true && this.isSetUnavailable();
+      boolean that_present_unavailable = true && that.isSetUnavailable();
+      if (this_present_unavailable || that_present_unavailable) {
+        if (!(this_present_unavailable && that_present_unavailable))
+          return false;
+        if (!this.unavailable.equals(that.unavailable))
+          return false;
+      }
+
+      boolean this_present_invalidRegion = true && this.isSetInvalidRegion();
+      boolean that_present_invalidRegion = true && that.isSetInvalidRegion();
+      if (this_present_invalidRegion || that_present_invalidRegion) {
+        if (!(this_present_invalidRegion && that_present_invalidRegion))
+          return false;
+        if (!this.invalidRegion.equals(that.invalidRegion))
+          return false;
+      }
+
+      return true;
+    }
+
+    @Override
+    public int hashCode() {
+      int hashCode = 1;
+
+      hashCode = hashCode * 8191 + ((isSetSuccess()) ? 131071 : 524287);
+      if (isSetSuccess())
+        hashCode = hashCode * 8191 + success.hashCode();
+
+      hashCode = hashCode * 8191 + ((isSetUnavailable()) ? 131071 : 524287);
+      if (isSetUnavailable())
+        hashCode = hashCode * 8191 + unavailable.hashCode();
+
+      hashCode = hashCode * 8191 + ((isSetInvalidRegion()) ? 131071 : 524287);
+      if (isSetInvalidRegion())
+        hashCode = hashCode * 8191 + invalidRegion.hashCode();
+
+      return hashCode;
+    }
+
+    @Override
+    public int compareTo(takeScreenshotRegion_result other) {
+      if (!getClass().equals(other.getClass())) {
+        return getClass().getName().compareTo(other.getClass().getName());
+      }
+
+      int lastComparison = 0;
+
+      lastComparison = java.lang.Boolean.compare(isSetSuccess(), other.isSetSuccess());
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+      if (isSetSuccess()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.success, other.success);
+        if (lastComparison != 0) {
+          return lastComparison;
+        }
+      }
+      lastComparison = java.lang.Boolean.compare(isSetUnavailable(), other.isSetUnavailable());
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+      if (isSetUnavailable()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.unavailable, other.unavailable);
+        if (lastComparison != 0) {
+          return lastComparison;
+        }
+      }
+      lastComparison = java.lang.Boolean.compare(isSetInvalidRegion(), other.isSetInvalidRegion());
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+      if (isSetInvalidRegion()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.invalidRegion, other.invalidRegion);
+        if (lastComparison != 0) {
+          return lastComparison;
+        }
+      }
+      return 0;
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    @Override
+    public _Fields fieldForId(int fieldId) {
+      return _Fields.findByThriftId(fieldId);
+    }
+
+    @Override
+    public void read(org.apache.thrift.protocol.TProtocol iprot) throws org.apache.thrift.TException {
+      scheme(iprot).read(iprot, this);
+    }
+
+    public void write(org.apache.thrift.protocol.TProtocol oprot) throws org.apache.thrift.TException {
+      scheme(oprot).write(oprot, this);
+      }
+
+    @Override
+    public java.lang.String toString() {
+      java.lang.StringBuilder sb = new java.lang.StringBuilder("takeScreenshotRegion_result(");
+      boolean first = true;
+
+      sb.append("success:");
+      if (this.success == null) {
+        sb.append("null");
+      } else {
+        org.apache.thrift.TBaseHelper.toString(this.success, sb);
+      }
+      first = false;
+      if (!first) sb.append(", ");
+      sb.append("unavailable:");
+      if (this.unavailable == null) {
+        sb.append("null");
+      } else {
+        sb.append(this.unavailable);
+      }
+      first = false;
+      if (!first) sb.append(", ");
+      sb.append("invalidRegion:");
+      if (this.invalidRegion == null) {
+        sb.append("null");
+      } else {
+        sb.append(this.invalidRegion);
+      }
+      first = false;
+      sb.append(")");
+      return sb.toString();
+    }
+
+    public void validate() throws org.apache.thrift.TException {
+      // check for required fields
+      // check for sub-struct validity
+    }
+
+    private void writeObject(java.io.ObjectOutputStream out) throws java.io.IOException {
+      try {
+        write(new org.apache.thrift.protocol.TCompactProtocol(new org.apache.thrift.transport.TIOStreamTransport(out)));
+      } catch (org.apache.thrift.TException te) {
+        throw new java.io.IOException(te);
+      }
+    }
+
+    private void readObject(java.io.ObjectInputStream in) throws java.io.IOException, java.lang.ClassNotFoundException {
+      try {
+        read(new org.apache.thrift.protocol.TCompactProtocol(new org.apache.thrift.transport.TIOStreamTransport(in)));
+      } catch (org.apache.thrift.TException te) {
+        throw new java.io.IOException(te);
+      }
+    }
+
+    private static class takeScreenshotRegion_resultStandardSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+      @Override
+      public takeScreenshotRegion_resultStandardScheme getScheme() {
+        return new takeScreenshotRegion_resultStandardScheme();
+      }
+    }
+
+    private static class takeScreenshotRegion_resultStandardScheme extends org.apache.thrift.scheme.StandardScheme<takeScreenshotRegion_result> {
+
+      @Override
+      public void read(org.apache.thrift.protocol.TProtocol iprot, takeScreenshotRegion_result struct) throws org.apache.thrift.TException {
+        org.apache.thrift.protocol.TField schemeField;
+        iprot.readStructBegin();
+        while (true)
+        {
+          schemeField = iprot.readFieldBegin();
+          if (schemeField.type == org.apache.thrift.protocol.TType.STOP) { 
+            break;
+          }
+          switch (schemeField.id) {
+            case 0: // SUCCESS
+              if (schemeField.type == org.apache.thrift.protocol.TType.STRING) {
+                struct.success = iprot.readBinary();
+                struct.setSuccessIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
+            case 1: // UNAVAILABLE
+              if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
+                struct.unavailable = new EndpointUnavailable();
+                struct.unavailable.read(iprot);
+                struct.setUnavailableIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
+            case 2: // INVALID_REGION
+              if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
+                struct.invalidRegion = new InvalidScreenshotRegion();
+                struct.invalidRegion.read(iprot);
+                struct.setInvalidRegionIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
+            default:
+              org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+          }
+          iprot.readFieldEnd();
+        }
+        iprot.readStructEnd();
+
+        // check for required fields of primitive type, which can't be checked in the validate method
+        struct.validate();
+      }
+
+      @Override
+      public void write(org.apache.thrift.protocol.TProtocol oprot, takeScreenshotRegion_result struct) throws org.apache.thrift.TException {
+        struct.validate();
+
+        oprot.writeStructBegin(STRUCT_DESC);
+        if (struct.success != null) {
+          oprot.writeFieldBegin(SUCCESS_FIELD_DESC);
+          oprot.writeBinary(struct.success);
+          oprot.writeFieldEnd();
+        }
+        if (struct.unavailable != null) {
+          oprot.writeFieldBegin(UNAVAILABLE_FIELD_DESC);
+          struct.unavailable.write(oprot);
+          oprot.writeFieldEnd();
+        }
+        if (struct.invalidRegion != null) {
+          oprot.writeFieldBegin(INVALID_REGION_FIELD_DESC);
+          struct.invalidRegion.write(oprot);
+          oprot.writeFieldEnd();
+        }
+        oprot.writeFieldStop();
+        oprot.writeStructEnd();
+      }
+
+    }
+
+    private static class takeScreenshotRegion_resultTupleSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+      @Override
+      public takeScreenshotRegion_resultTupleScheme getScheme() {
+        return new takeScreenshotRegion_resultTupleScheme();
+      }
+    }
+
+    private static class takeScreenshotRegion_resultTupleScheme extends org.apache.thrift.scheme.TupleScheme<takeScreenshotRegion_result> {
+
+      @Override
+      public void write(org.apache.thrift.protocol.TProtocol prot, takeScreenshotRegion_result struct) throws org.apache.thrift.TException {
+        org.apache.thrift.protocol.TTupleProtocol oprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
+        java.util.BitSet optionals = new java.util.BitSet();
+        if (struct.isSetSuccess()) {
+          optionals.set(0);
+        }
+        if (struct.isSetUnavailable()) {
+          optionals.set(1);
+        }
+        if (struct.isSetInvalidRegion()) {
+          optionals.set(2);
+        }
+        oprot.writeBitSet(optionals, 3);
+        if (struct.isSetSuccess()) {
+          oprot.writeBinary(struct.success);
+        }
+        if (struct.isSetUnavailable()) {
+          struct.unavailable.write(oprot);
+        }
+        if (struct.isSetInvalidRegion()) {
+          struct.invalidRegion.write(oprot);
+        }
+      }
+
+      @Override
+      public void read(org.apache.thrift.protocol.TProtocol prot, takeScreenshotRegion_result struct) throws org.apache.thrift.TException {
+        org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
+        java.util.BitSet incoming = iprot.readBitSet(3);
+        if (incoming.get(0)) {
+          struct.success = iprot.readBinary();
+          struct.setSuccessIsSet(true);
+        }
+        if (incoming.get(1)) {
+          struct.unavailable = new EndpointUnavailable();
+          struct.unavailable.read(iprot);
+          struct.setUnavailableIsSet(true);
+        }
+        if (incoming.get(2)) {
+          struct.invalidRegion = new InvalidScreenshotRegion();
+          struct.invalidRegion.read(iprot);
+          struct.setInvalidRegionIsSet(true);
         }
       }
     }

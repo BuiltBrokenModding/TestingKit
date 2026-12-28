@@ -85,6 +85,13 @@ public class ForgeEnvironmentProbe implements EnvironmentProbe
 	}
 
 	@Override
+	public byte[] takeScreenshotRegion(int startX, int startY, int endX, int endY)
+	{
+		return DistExecutor.runForDist(() -> () -> ClientScreenshotCheck.captureRegion(startX, startY, endX, endY),
+				() -> () -> new byte[0]);
+	}
+
+	@Override
 	public boolean loadingFailed()
 	{
 		return DistExecutor.runForDist(() -> () -> ClientLoadCheck.hasLoadingErrors(),

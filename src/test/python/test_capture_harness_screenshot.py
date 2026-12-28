@@ -43,17 +43,42 @@ class _ScreenshotHandler(socketserver.StreamRequestHandler):
         self.server.request_name = _read_string(self.rfile).decode("utf-8")
         sequence_id = struct.unpack(">i", _read_exact(self.rfile, 4))[0]
         self.server.request_sequence_id = sequence_id
-        self.server.empty_args = _read_exact(self.rfile, 1) == b"\x00"
+        self.server.request_region = []
+        expected_field_id = 1
+        while True:
+            field_type = _read_exact(self.rfile, 1)[0]
+            if field_type == 0:
+                break
+            field_id = struct.unpack(">h", _read_exact(self.rfile, 2))[0]
+            self.assert_field_type(field_type, 8)
+            if field_id != expected_field_id:
+                raise AssertionError("Unexpected Thrift argument field id: {}".format(field_id))
+            self.server.request_region.append(struct.unpack(">i", _read_exact(self.rfile, 4))[0])
+            expected_field_id += 1
 
         response = bytearray(struct.pack(">I", 0x80010002))
-        response.extend(_write_string(b"takeScreenshot"))
+        response.extend(_write_string(self.server.request_name.encode("utf-8")))
         response.extend(struct.pack(">i", sequence_id))
-        response.extend(b"\x0b")
-        response.extend(struct.pack(">h", 0))
-        response.extend(_write_string(self.server.screenshot))
+        invalid_region_reason = getattr(self.server, "invalid_region_reason", None)
+        if invalid_region_reason is None:
+            response.extend(b"\x0b")
+            response.extend(struct.pack(">h", 0))
+            response.extend(_write_string(self.server.screenshot))
+        else:
+            response.extend(b"\x0c")
+            response.extend(struct.pack(">h", 2))
+            response.extend(b"\x0b")
+            response.extend(struct.pack(">h", 1))
+            response.extend(_write_string(invalid_region_reason.encode("utf-8")))
+            response.extend(b"\x00")
         response.extend(b"\x00")
         self.wfile.write(response)
         self.wfile.flush()
+
+    @staticmethod
+    def assert_field_type(actual, expected):
+        if actual != expected:
+            raise AssertionError("Unexpected Thrift argument type: {}".format(actual))
 
 
 class HarnessScreenshotClientTest(unittest.TestCase):
@@ -74,7 +99,47 @@ class HarnessScreenshotClientTest(unittest.TestCase):
                 self.assertEqual("takeScreenshot", server.request_name)
                 self.assertEqual(1, server.request_type)
                 self.assertEqual(1, server.request_sequence_id)
-                self.assertTrue(server.empty_args)
+                self.assertEqual([], server.request_region)
+        finally:
+            server.shutdown()
+            server.server_close()
+            server_thread.join()
+
+    def test_downloads_requested_region_with_exclusive_end_coordinates(self):
+        server = socketserver.ThreadingTCPServer(("127.0.0.1", 0), _ScreenshotHandler)
+        server.daemon_threads = True
+        server.screenshot = _sample_png()
+        server_thread = threading.Thread(target=server.serve_forever)
+        server_thread.start()
+        try:
+            with tempfile.TemporaryDirectory() as temp_directory:
+                output_file = Path(temp_directory) / "screenshots" / "region.png"
+                saved_file = download_screenshot("127.0.0.1", server.server_address[1], "test-token", output_file,
+                        region=(4, 7, 10, 12))
+
+                self.assertEqual(output_file, saved_file)
+                self.assertEqual("takeScreenshotRegion", server.request_name)
+                self.assertEqual([4, 7, 10, 12], server.request_region)
+                self.assertEqual(server.screenshot, saved_file.read_bytes())
+        finally:
+            server.shutdown()
+            server.server_close()
+            server_thread.join()
+
+    def test_reports_invalid_region_without_creating_output_file(self):
+        server = socketserver.ThreadingTCPServer(("127.0.0.1", 0), _ScreenshotHandler)
+        server.daemon_threads = True
+        server.screenshot = b""
+        server.invalid_region_reason = "Region exceeds framebuffer dimensions"
+        server_thread = threading.Thread(target=server.serve_forever)
+        server_thread.start()
+        try:
+            with tempfile.TemporaryDirectory() as temp_directory:
+                output_file = Path(temp_directory) / "screenshots" / "region.png"
+                with self.assertRaisesRegex(HarnessScreenshotError, "Region exceeds framebuffer dimensions"):
+                    download_screenshot("127.0.0.1", server.server_address[1], "test-token", output_file,
+                            region=(4, 7, 10, 12))
+                self.assertFalse(output_file.exists())
         finally:
             server.shutdown()
             server.server_close()

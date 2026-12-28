@@ -117,6 +117,15 @@ public interface EnvironmentProbe
 	}
 
 	/**
+	 * @return the requested framebuffer-pixel rectangle as PNG bytes, or an empty
+	 *         byte array when the probe cannot capture a client window
+	 */
+	default byte[] takeScreenshotRegion(int startX, int startY, int endX, int endY)
+	{
+		return new byte[0];
+	}
+
+	/**
 	 * @return true if Forge reported that mod loading failed
 	 */
 	boolean loadingFailed();

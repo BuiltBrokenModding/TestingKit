@@ -1,10 +1,12 @@
 package com.builtbroken.mc.testing.harness;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.builtbroken.mc.testing.harness.thrift.EndpointUnavailable;
 import com.builtbroken.mc.testing.harness.thrift.HarnessService;
+import com.builtbroken.mc.testing.harness.thrift.InvalidScreenshotRegion;
 import com.builtbroken.mc.testing.harness.thrift.StartupMessage;
 import java.net.InetAddress;
 import java.nio.ByteBuffer;
@@ -56,6 +58,21 @@ class HarnessScreenshotTest
 	}
 
 	@Test
+	@DisplayName("returns PNG bytes for the requested framebuffer region")
+	void returnsProbeRegionScreenshot() throws Exception
+	{
+		// Arrange
+		probe.regionScreenshot = ScreenshotPngEncoder.encode(1, 1, new int[]
+		{0xFF336699});
+
+		// Act
+		final ByteBuffer screenshot = handler.takeScreenshotRegion(2, 3, 10, 12);
+
+		// Assert
+		assertRegionResponse(probe.regionScreenshot, bytes(screenshot), probe, 2, 3, 10, 12);
+	}
+
+	@Test
 	@DisplayName("refuses screenshot capture on a dedicated server")
 	void refusesDedicatedServerScreenshot()
 	{
@@ -67,6 +84,38 @@ class HarnessScreenshotTest
 		// Act and assert
 		assertThrows(EndpointUnavailable.class, () -> handler.takeScreenshot(),
 				"A dedicated server must not capture a client window");
+	}
+
+	@Test
+	@DisplayName("refuses region capture on a dedicated server")
+	void refusesDedicatedServerRegionScreenshot()
+	{
+		// Arrange
+		probe.environments = EnumSet.of(HarnessEnvironment.DEDICATED_SERVER);
+
+		// Act and assert
+		assertThrows(EndpointUnavailable.class, () -> handler.takeScreenshotRegion(0, 0, 1, 1),
+				"A dedicated server must not capture a client window region");
+	}
+
+	@Test
+	@DisplayName("reports an invalid region with a typed Thrift exception")
+	void rejectsInvalidRegionOverThrift() throws Exception
+	{
+		// Arrange
+		final HarnessThriftServer server = new HarnessThriftServer(0, handler, HarnessThriftTestClient.TEST_TOKEN);
+		server.start();
+
+		// Act and assert
+		try (TTransport transport = openTransport(server.getPort()))
+		{
+			final HarnessService.Client client = HarnessThriftTestClient.authenticated(transport,
+					HarnessThriftTestClient.TEST_TOKEN);
+			assertInvalidRegion(client);
+		} finally
+		{
+			server.stop();
+		}
 	}
 
 	@Test
@@ -94,6 +143,33 @@ class HarnessScreenshotTest
 
 		// Assert
 		assertArrayEquals(probe.screenshot, screenshot, "PNG bytes must be preserved across the Thrift wire");
+	}
+
+	@Test
+	@Tag("integration")
+	@DisplayName("preserves region PNG bytes and bounds over the authenticated Thrift wire")
+	void screenshotRegionSurvivesAThriftRoundTrip() throws Exception
+	{
+		// Arrange
+		probe.regionScreenshot = ScreenshotPngEncoder.encode(1, 1, new int[]
+		{0xFF336699});
+		final HarnessThriftServer server = new HarnessThriftServer(0, handler, HarnessThriftTestClient.TEST_TOKEN);
+		server.start();
+
+		// Act
+		final byte[] screenshot;
+		try (TTransport transport = openTransport(server.getPort()))
+		{
+			final HarnessService.Client client = HarnessThriftTestClient.authenticated(transport,
+					HarnessThriftTestClient.TEST_TOKEN);
+			screenshot = bytes(client.takeScreenshotRegion(2, 3, 10, 12));
+		} finally
+		{
+			server.stop();
+		}
+
+		// Assert
+		assertRegionResponse(probe.regionScreenshot, screenshot, probe, 2, 3, 10, 12);
 	}
 
 	@Test
@@ -132,6 +208,26 @@ class HarnessScreenshotTest
 		return bytes;
 	}
 
+	private static void assertRegionResponse(byte[] expectedScreenshot, byte[] actualScreenshot, FakeProbe probe,
+			int startX, int startY, int endX, int endY)
+	{
+		assertArrayEquals(expectedScreenshot, actualScreenshot,
+				"Region PNG bytes must be preserved by the endpoint and Thrift wire");
+		assertEquals(startX, probe.regionStartX, "The endpoint must forward the start X coordinate");
+		assertEquals(startY, probe.regionStartY, "The endpoint must forward the start Y coordinate");
+		assertEquals(endX, probe.regionEndX, "The endpoint must forward the exclusive end X coordinate");
+		assertEquals(endY, probe.regionEndY, "The endpoint must forward the exclusive end Y coordinate");
+	}
+
+	private static void assertInvalidRegion(HarnessService.Client client) throws Exception
+	{
+		final InvalidScreenshotRegion error = assertThrows(InvalidScreenshotRegion.class,
+				() -> client.takeScreenshotRegion(5, 5, 5, 10),
+				"An empty rectangle must be rejected with a typed exception");
+		assertEquals("Coordinates must define a non-empty rectangle with non-negative origin", error.getReason(),
+				"The exception must explain the invalid bounds");
+	}
+
 	private static TTransport openTransport(int port) throws TTransportException
 	{
 		final TTransport transport = new TSocket(InetAddress.getLoopbackAddress().getHostAddress(), port, 5000);
@@ -143,6 +239,11 @@ class HarnessScreenshotTest
 	{
 		private Set<HarnessEnvironment> environments = EnumSet.of(HarnessEnvironment.CLIENT);
 		private byte[] screenshot = new byte[0];
+		private byte[] regionScreenshot = new byte[0];
+		private int regionStartX;
+		private int regionStartY;
+		private int regionEndX;
+		private int regionEndY;
 
 		@Override
 		public Set<HarnessEnvironment> activeEnvironments()
@@ -166,6 +267,16 @@ class HarnessScreenshotTest
 		public byte[] takeScreenshot()
 		{
 			return screenshot.clone();
+		}
+
+		@Override
+		public byte[] takeScreenshotRegion(int startX, int startY, int endX, int endY)
+		{
+			regionStartX = startX;
+			regionStartY = startY;
+			regionEndX = endX;
+			regionEndY = endY;
+			return regionScreenshot.clone();
 		}
 
 		@Override

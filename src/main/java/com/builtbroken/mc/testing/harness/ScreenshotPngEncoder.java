@@ -41,4 +41,24 @@ final class ScreenshotPngEncoder
 			throw new IllegalStateException("Unable to encode screenshot as PNG", e);
 		}
 	}
+
+	static byte[] encodeRegion(BufferedImage image, int startX, int startY, int endX, int endY)
+	{
+		if (image == null)
+		{
+			throw new IllegalArgumentException("Screenshot image must not be null");
+		}
+		validateRegion(image.getWidth(), image.getHeight(), startX, startY, endX, endY);
+		return encode(image.getSubimage(startX, startY, endX - startX, endY - startY));
+	}
+
+	static void validateRegion(int framebufferWidth, int framebufferHeight, int startX, int startY, int endX, int endY)
+	{
+		if (framebufferWidth <= 0 || framebufferHeight <= 0 || startX < 0 || startY < 0 || endX <= startX
+				|| endY <= startY || endX > framebufferWidth || endY > framebufferHeight)
+		{
+			throw new IllegalArgumentException(
+					"Screenshot region must be a non-empty rectangle inside the framebuffer");
+		}
+	}
 }

@@ -4,6 +4,7 @@ import com.builtbroken.mc.testing.harness.thrift.EndpointCatalog;
 import com.builtbroken.mc.testing.harness.thrift.EndpointUnavailable;
 import com.builtbroken.mc.testing.harness.thrift.GameStatus;
 import com.builtbroken.mc.testing.harness.thrift.HarnessService;
+import com.builtbroken.mc.testing.harness.thrift.InvalidScreenshotRegion;
 import com.builtbroken.mc.testing.harness.thrift.ScreenInfo;
 import com.builtbroken.mc.testing.harness.thrift.MousePosition;
 import java.nio.ByteBuffer;
@@ -91,6 +92,31 @@ public class HarnessServiceHandler implements HarnessService.Iface
 	{
 		registry.require(EndpointRegistry.TAKE_SCREENSHOT, probe.activeEnvironments());
 		return ByteBuffer.wrap(probe.takeScreenshot());
+	}
+
+	@Override
+	public ByteBuffer takeScreenshotRegion(int startX, int startY, int endX, int endY)
+			throws EndpointUnavailable, InvalidScreenshotRegion
+	{
+		registry.require(EndpointRegistry.TAKE_SCREENSHOT_REGION, probe.activeEnvironments());
+		if (startX < 0 || startY < 0 || endX <= startX || endY <= startY)
+		{
+			throw invalidScreenshotRegion("Coordinates must define a non-empty rectangle with non-negative origin");
+		}
+		try
+		{
+			return ByteBuffer.wrap(probe.takeScreenshotRegion(startX, startY, endX, endY));
+		} catch (IllegalArgumentException e)
+		{
+			final InvalidScreenshotRegion invalidRegion = invalidScreenshotRegion(e.getMessage());
+			invalidRegion.initCause(e);
+			throw invalidRegion;
+		}
+	}
+
+	private static InvalidScreenshotRegion invalidScreenshotRegion(String reason)
+	{
+		return new InvalidScreenshotRegion().setReason(reason);
 	}
 
 	/**

@@ -1,5 +1,6 @@
 package com.builtbroken.mc.testing.harness;
 
+import java.awt.image.BufferedImage;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
@@ -23,7 +24,18 @@ final class ClientScreenshotCheck
 
 	static byte[] capture()
 	{
-		return ScreenshotPngEncoder.encode(callOnClientThread(() ->
+		return ScreenshotPngEncoder.encode(captureImage(0, 0, 0, 0, false));
+	}
+
+	static byte[] captureRegion(int startX, int startY, int endX, int endY)
+	{
+		return ScreenshotPngEncoder.encodeRegion(captureImage(startX, startY, endX, endY, true), startX, startY, endX,
+				endY);
+	}
+
+	private static BufferedImage captureImage(int startX, int startY, int endX, int endY, boolean crop)
+	{
+		return callOnClientThread(() ->
 		{
 			final Minecraft minecraft = Minecraft.getInstance();
 			final MainWindow window = minecraft.mainWindow;
@@ -37,12 +49,16 @@ final class ClientScreenshotCheck
 			{
 				throw new IllegalStateException("The Minecraft framebuffer dimensions are not available");
 			}
+			if (crop)
+			{
+				ScreenshotPngEncoder.validateRegion(width, height, startX, startY, endX, endY);
+			}
 			try (NativeImage screenshot = ScreenShotHelper.createScreenshot(width, height, minecraft.getFramebuffer()))
 			{
 				return ScreenshotPngEncoder.toImage(screenshot.getWidth(), screenshot.getHeight(),
 						screenshot.makePixelArray());
 			}
-		}));
+		});
 	}
 
 	@SuppressWarnings("PMD.CloseResource") // Minecraft is a process-wide client singleton managed by Forge.

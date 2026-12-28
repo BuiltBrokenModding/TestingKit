@@ -36,9 +36,9 @@ class HarnessEndpointsTest
 	private static final String LAN_SERVER = "LAN_SERVER";
 	private static final String DEDICATED_SERVER = "DEDICATED_SERVER";
 	private static final List<String> ALL_NAMES = Arrays.asList(CLIENT, LAN_SERVER, DEDICATED_SERVER);
-	private static final Set<String> CLIENT_ONLY_DEFAULT_CALLS = new HashSet<>(
-			Arrays.asList(EndpointRegistry.GET_SCREEN, EndpointRegistry.GET_MOUSE_POSITION,
-					EndpointRegistry.SET_MOUSE_POSITION, EndpointRegistry.TAKE_SCREENSHOT));
+	private static final Set<String> CLIENT_ONLY_DEFAULT_CALLS = new HashSet<>(Arrays.asList(
+			EndpointRegistry.GET_SCREEN, EndpointRegistry.GET_MOUSE_POSITION, EndpointRegistry.SET_MOUSE_POSITION,
+			EndpointRegistry.TAKE_SCREENSHOT, EndpointRegistry.TAKE_SCREENSHOT_REGION));
 
 	private static final String CLIENT_ONLY_CALL = "screenshot";
 	private static final String LAN_ONLY_CALL = "listPlayers";
@@ -85,7 +85,7 @@ class HarnessEndpointsTest
 		// Assert
 		assertEquals(
 				Arrays.asList("isReady", "getStatus", "getScreen", "getMousePosition", "setMousePosition",
-						"takeScreenshot", "getEndpoints"),
+						"takeScreenshot", "takeScreenshotRegion", "getEndpoints"),
 				endpointNames(catalog), "The catalog must list each call of the service");
 	}
 
@@ -164,6 +164,30 @@ class HarnessEndpointsTest
 
 		// Assert
 		assertFalse(info.isAvailable(), "Screenshot capture must not be available on a dedicated server");
+	}
+
+	@Test
+	void screenshotRegionEndpointListsClientAsItsOnlySupportedEnvironment()
+	{
+		// Act
+		final EndpointInfo info = find(defaultHandler().getEndpoints(), EndpointRegistry.TAKE_SCREENSHOT_REGION);
+
+		// Assert
+		assertEquals(Collections.singletonList(CLIENT), info.getSupportedEnvironments(),
+				"Region screenshot capture is only supported by a physical client");
+	}
+
+	@Test
+	void screenshotRegionEndpointIsUnavailableOnDedicatedServer()
+	{
+		// Arrange
+		probe.environments = DEDICATED_ONLY;
+
+		// Act
+		final EndpointInfo info = find(defaultHandler().getEndpoints(), EndpointRegistry.TAKE_SCREENSHOT_REGION);
+
+		// Assert
+		assertFalse(info.isAvailable(), "Region screenshot capture must not be available on a dedicated server");
 	}
 
 	@Test
