@@ -85,7 +85,8 @@ class StartClientTest(unittest.TestCase):
             command = popen.call_args.args[0]
             process_options = popen.call_args.kwargs
             self.assertEqual(str(project_root / "gradlew.bat" if os.name == "nt" else project_root / "gradlew"), command[0])
-            self.assertEqual(["--no-daemon", "runClient", "-PtestkitHarnessPort=9092", "-PmcWidth=1280"], command[1:])
+            self.assertEqual(["--no-daemon", "runClient", "-PtestkitHarnessPort=9092", "-PtestkitBlockOsInput=true",
+                              "-PmcWidth=1280"], command[1:])
             self.assertEqual(str(project_root), process_options["cwd"])
             self.assertEqual("fresh-token", process_options["env"]["TESTKIT_HARNESS_TOKEN"])
             self.assertEqual("old-token", environment["TESTKIT_HARNESS_TOKEN"])
@@ -116,7 +117,8 @@ class StartClientTest(unittest.TestCase):
     def test_sizes_the_client_window_to_half_of_the_active_display(self):
         command = self._started_command((2560, 1440))
 
-        self.assertEqual(["--no-daemon", "runClient", "-PtestkitHarnessPort=9090", "-PmcWidth=1280", "-PmcHeight=720"], command)
+        self.assertEqual(["--no-daemon", "runClient", "-PtestkitHarnessPort=9090", "-PtestkitBlockOsInput=true",
+                          "-PmcWidth=1280", "-PmcHeight=720"], command)
 
     def test_rounds_odd_display_sizes_down(self):
         command = self._started_command((1921, 1081))
@@ -134,7 +136,19 @@ class StartClientTest(unittest.TestCase):
     def test_leaves_window_size_alone_when_the_display_size_is_unknown(self):
         command = self._started_command(None)
 
-        self.assertEqual(["--no-daemon", "runClient", "-PtestkitHarnessPort=9090"], command)
+        self.assertEqual(["--no-daemon", "runClient", "-PtestkitHarnessPort=9090", "-PtestkitBlockOsInput=true"],
+                         command)
+
+    def test_blocks_operating_system_input_by_default(self):
+        command = self._started_command(None)
+
+        self.assertIn("-PtestkitBlockOsInput=true", command)
+
+    def test_keeps_an_explicit_input_blocking_choice(self):
+        command = self._started_command(None, ("-PtestkitBlockOsInput=false",))
+
+        self.assertEqual(["-PtestkitBlockOsInput=false"],
+                         [argument for argument in command if argument.startswith("-PtestkitBlockOsInput=")])
 
     def test_rejects_invalid_port_before_creating_output_directory(self):
         with tempfile.TemporaryDirectory() as temp_directory:

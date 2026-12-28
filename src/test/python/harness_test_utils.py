@@ -15,6 +15,7 @@ HARNESS_TOKEN_ENVIRONMENT_VARIABLE = "TESTKIT_HARNESS_TOKEN"
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 WINDOW_WIDTH_PROPERTY = "-PmcWidth="
 WINDOW_HEIGHT_PROPERTY = "-PmcHeight="
+BLOCK_OS_INPUT_PROPERTY = "-PtestkitBlockOsInput="
 
 
 def half_display_size(display_size):
@@ -156,6 +157,8 @@ def start_client(test_name, port=DEFAULT_CLIENT_PORT, gradle_arguments=(),
 		"runClient",
 		"-PtestkitHarnessPort={}".format(port),
 	]
+	if not any(argument.startswith(BLOCK_OS_INPUT_PROPERTY) for argument in gradle_arguments):
+		command.append(BLOCK_OS_INPUT_PROPERTY + "true")
 	display_size = get_active_display_size()
 	if display_size is not None:
 		width, height = half_display_size(display_size)

@@ -24,6 +24,21 @@ Each endpoint declares the environments it supports: `CLIENT`, `LAN_SERVER` (a c
 
 Mouse input is injected into the game's own mouse handler, so tests never move the operating system cursor or send OS clicks. That keeps the machine usable during a run and allows several clients at once.
 
+### Blocking operating system input
+
+A client can also refuse the real mouse and keyboard, so a person using the machine cannot disturb a test. Set the system property `testkit.harness.block.os.input` to `true`. The `runClient` task takes `-PtestkitBlockOsInput=true` and defaults to `false`, so manual `runClient` play keeps working. The Python `start_client` helper turns it on by default; put `-PtestkitBlockOsInput=false` in `gradle_arguments` to opt out.
+
+On the first client tick the harness removes the game's GLFW key, character, cursor, button and scroll callbacks. On Windows it also disables the game window, which stops the system sending it input and so also stops the keys Minecraft reads by polling (such as Shift and Control). Harness calls are unaffected because they go straight to the game's handlers. See [`ClientInputBlock`](../../src/main/java/com/builtbroken/mc/testing/harness/ClientInputBlock.java).
+
+Limits:
+
+- There is no keyboard endpoint yet, so with blocking on a test cannot type or press keys at all.
+- On Linux and macOS only the callback layer applies, so a held key can still be seen where Minecraft polls it. This has not been run on those systems.
+- Input that arrives before the first client tick is not blocked.
+- A disabled Windows window also ignores its own title bar and close button, so close it by stopping the client.
+- If the window loses focus in-world, Minecraft's own pause-on-lost-focus still applies.
+- A grabbed mouse (in-world play) has not been checked.
+
 ## Starting the harness
 
 The mod id is `testkit_harness` and the entry point is [`TestHarnessMod`](../../src/main/java/com/builtbroken/mc/testing/harness/TestHarnessMod.java). The Thrift server starts when the system property `testkit.harness.thrift.port` is set to a port number and the `TESTKIT_HARNESS_TOKEN` environment variable is non-empty. If the port is absent the mod loads without starting the server; if the token is absent, server startup fails closed. It binds to the loopback interface by default; set `testkit.harness.thrift.bind` to an IP address or hostname to select a different interface.
@@ -127,6 +142,8 @@ For a CLI that saves `takeScreenshot()` output under `.tests/`, validates the PN
 Python-driven checks can reuse `create_test_output_directory` and `start_client` from [`harness_test_utils.py`](../../src/test/python/harness_test_utils.py). `start_client(test_name)` creates a unique `.tests/{test_name}_{YYYY_MM_DD_HHMM}` directory, starts `runClient` asynchronously, and returns a handle containing the process, harness port, fresh token, and output directory. Pass the handle's token to `download_screenshot` (or another harness client) and save captures into its output directory; poll the harness for readiness before making calls. Use the handle as a context manager or call `stop()` in a `finally` block so the client is interrupted and stopped after the check:
 
 `start_client` also sizes the game window to half the width and half the height of the display that holds the focused window (for example 1920x1080 on a 3840x2160 display), by passing `-PmcWidth` and `-PmcHeight` to `runClient`. Put either property in `gradle_arguments` to choose that dimension yourself. If the display size cannot be read, the window size is left to Minecraft's default.
+
+`start_client` also passes `-PtestkitBlockOsInput=true`, so the client ignores the real mouse and keyboard; see [Blocking operating system input](#blocking-operating-system-input).
 
 ```python
 from capture_harness_screenshot import download_screenshot, screenshot_output_path

@@ -25,6 +25,7 @@ Record of version changes for developers
 * Added: Python example scripts that record the Minecraft window with ffmpeg, log keys, mouse input, and harness calls, and render an annotated replay video; see `docs/harness/recording.md`
 * Changed: The recording overlay also draws the cursor and click rings for harness `setMousePosition` and `setMouseButton` calls, which the input log cannot see
 * Changed: The Python `start_client` helper now opens the game window at half the width and height of the active display; explicit `-PmcWidth` or `-PmcHeight` arguments still win
+* Added: Opt-in blocking of operating system mouse and keyboard input for the game client (system property `testkit.harness.block.os.input`, Gradle `-PtestkitBlockOsInput=true`); harness calls still work. The Python `start_client` helper turns it on by default
 * Changed: Screen inspection fields have been removed from `getStatus`; use `getScreen` instead
 * Changed: Renamed the screen inspection Thrift type from `UIItem` to `ScreenElement`
 * Changed: `ScreenElement.type` is now the `ScreenElementType` enum instead of a string; this changes the Thrift wire type

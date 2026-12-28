@@ -35,7 +35,7 @@ harness.setMouseButton(0, False)
 ## Limits
 
 - Only the mouse is covered. There is no keyboard endpoint yet, so key presses still need another route.
-- A person moving the real mouse over a focused game window still moves the game cursor.
+- Unless [OS input blocking](../README.md#blocking-operating-system-input) is on, a person moving the real mouse over a focused game window still moves the game cursor. `start_client` turns blocking on.
 - Checked live on the main menu: a harness click on the first menu button opened the world selection screen while the Windows cursor stayed put. In-world play with the mouse grabbed has not been checked.
 
 ## Source and tests

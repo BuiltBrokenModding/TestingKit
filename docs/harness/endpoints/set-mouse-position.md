@@ -12,7 +12,7 @@ The `x` and `y` arguments are the horizontal and vertical cursor positions, meas
 
 The position must be finite and within the current scaled window bounds (`0` through the scaled width/height). Invalid coordinates are rejected as a Thrift application error. The request runs on the Minecraft client thread and returns after Minecraft's own mouse handler has processed the move.
 
-The move is delivered to the same handler GLFW calls for real input, so screens see hover, drag and click positions as usual, but the Windows cursor stays where the user left it. A test does not need the game window to be focused or the machine to be idle, and it does not disturb other work. If a person moves the real mouse over a focused game window, that real movement still reaches the game and overrides the injected position. While Minecraft has grabbed the mouse, a move can affect player look instead of screen interaction.
+The move is delivered to the same handler GLFW calls for real input, so screens see hover, drag and click positions as usual, but the Windows cursor stays where the user left it. A test does not need the game window to be focused or the machine to be idle, and it does not disturb other work. Unless [OS input blocking](../README.md#blocking-operating-system-input) is on, a real mouse moved over a focused game window still reaches the game and overrides the injected position; `start_client` turns blocking on. While Minecraft has grabbed the mouse, a move can affect player look instead of screen interaction.
 
 The game does not draw a cursor on its screens, so the injected cursor is not visible in a screenshot. The [recording overlay](../recording.md) draws it from the logged calls. Use [setMouseButton](set-mouse-button.md) to click at the position.
 
