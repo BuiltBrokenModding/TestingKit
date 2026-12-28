@@ -1,0 +1,10 @@
+.git
+.gradle
+.idea
+.junie
+.scratch
+build
+run
+run_tests
+output_tests
+*.iml

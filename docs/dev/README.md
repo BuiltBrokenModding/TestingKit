@@ -60,6 +60,18 @@ Versions and identifiers are intentionally not repeated in the docs. Read them f
 
 The wrapper requires a Java 8 JDK to run Gradle. [AGENTS.md](../../AGENTS.md#common-commands) records the `JAVA8_HOME` behavior of `gradlew.bat`. The shared page `minecraft/forge/1.14/java-gradle.md` explains why the JVM that runs Gradle matters.
 
+## Adjusting the client window size
+
+Pass the desired dimensions as Gradle project properties when starting the client:
+
+```powershell
+.\gradlew.bat runClient -PmcWidth=1280 -PmcHeight=720
+```
+
+The client run in [`build.gradle`](../../build.gradle) forwards these properties as Minecraft's `--width` and `--height` arguments. Either property can be set independently; leaving one unset leaves that dimension to Minecraft's normal startup default.
+
+Minecraft 1.14.4's `GameSettings` startup logic applies `overrideWidth` and `overrideHeight` from `options.txt` when both values are nonzero, replacing the requested dimensions. Check `options.txt` in the active game directory if the requested size is not applied.
+
 ## Formatting, analysis, and the commit hook
 
 - Run `.\gradlew.bat spotlessApply` before committing Java changes, and `.\gradlew.bat spotlessCheck` to check the whole tree.
@@ -95,6 +107,10 @@ Minecraft Mod MCP can optionally help compare behavior exercised by mocked tests
   ```
 
 - After configuring the MCP server, reload or restart the agent session so its tools become available, then connect to the running game. Keep in-game observations distinct from mock-test results.
+
+## Containerized virtual-display client
+
+For running the Forge development client in Docker under `Xvfb` with software rendering, see the [container setup guide](docker-client.md).
 
 ## Verify every change
 
