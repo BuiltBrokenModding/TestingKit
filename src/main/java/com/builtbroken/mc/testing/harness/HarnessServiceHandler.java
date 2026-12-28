@@ -6,6 +6,7 @@ import com.builtbroken.mc.testing.harness.thrift.GameStatus;
 import com.builtbroken.mc.testing.harness.thrift.HarnessService;
 import com.builtbroken.mc.testing.harness.thrift.ScreenInfo;
 import com.builtbroken.mc.testing.harness.thrift.MousePosition;
+import java.nio.ByteBuffer;
 
 /**
  * Implementation of the {@link HarnessService} Thrift API. Each call is checked
@@ -83,6 +84,13 @@ public class HarnessServiceHandler implements HarnessService.Iface
 	{
 		registry.require(EndpointRegistry.SET_MOUSE_POSITION, probe.activeEnvironments());
 		probe.setMousePosition(x, y);
+	}
+
+	@Override
+	public ByteBuffer takeScreenshot() throws EndpointUnavailable
+	{
+		registry.require(EndpointRegistry.TAKE_SCREENSHOT, probe.activeEnvironments());
+		return ByteBuffer.wrap(probe.takeScreenshot());
 	}
 
 	/**

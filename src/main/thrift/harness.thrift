@@ -178,6 +178,9 @@ service HarnessService {
     /** Moves the mouse cursor to the given Minecraft GUI-scaled screen coordinates. Only works in a physical client. */
     void setMousePosition(1: double x, 2: double y) throws (1: EndpointUnavailable unavailable)
 
+    /** Captures the current client window as PNG bytes. Only works in a physical client. */
+    binary takeScreenshot() throws (1: EndpointUnavailable unavailable)
+
     /**
      * Lists every endpoint with the environments it supports and whether it can be called right now, so a test
      * runner can skip calls that cannot work. Always available.

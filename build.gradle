@@ -137,6 +137,19 @@ test {
     mkdir './run_tests'
 }
 
+def defaultPythonExecutable = System.getProperty('os.name').toLowerCase().contains('windows') ? 'python' : 'python3'
+def pythonExecutable = project.findProperty('pythonExecutable') ?: defaultPythonExecutable
+
+task testPythonExamples(type: Exec) {
+    group = 'verification'
+    description = 'Runs tests for the Python harness examples.'
+    workingDir project.projectDir
+    commandLine pythonExecutable, '-m', 'unittest', 'discover',
+            '-s', 'src/test/python', '-p', 'test_*.py'
+}
+
+check.dependsOn testPythonExamples
+
 jacocoTestReport {
     reports {
         xml.enabled = true

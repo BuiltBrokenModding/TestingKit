@@ -1,0 +1,54 @@
+# takeScreenshot
+
+Captures the active Minecraft client framebuffer and returns its PNG-encoded bytes. Back to the [harness overview](../README.md).
+
+## Signature
+
+```thrift
+binary takeScreenshot() throws (1: EndpointUnavailable unavailable)
+```
+
+Takes no arguments and is available only in a physical `CLIENT` environment. A client hosting an integrated server is also a `CLIENT`. A dedicated server call is refused with `EndpointUnavailable`; see [getEndpoints](get-endpoints.md).
+
+## Image data
+
+The returned bytes are a complete PNG image at the Minecraft framebuffer's pixel resolution, before GUI scaling. It captures the current rendered game frame, including visible game UI and HUD; it does not capture the desktop, operating-system window borders, or other applications. The endpoint returns the image over Thrift and does not save a screenshot file in the game directory.
+
+The framebuffer is read on the Minecraft client thread, and the copied pixel data is encoded as PNG before the response is returned. Calls wait for capture to complete. Java clients receive Thrift `binary` as a `ByteBuffer` and can copy its remaining bytes before using or saving the PNG.
+
+## Example
+
+```java
+ByteBuffer screenshot = client.takeScreenshot();
+byte[] png = new byte[screenshot.remaining()];
+screenshot.get(png);
+Files.write(Paths.get("test-screenshot.png"), png);
+```
+
+The connection must be authenticated with the launch token like every other harness call. The harness uses plain TCP without encryption; do not expose it on an untrusted network. See [Starting the harness](../README.md#starting-the-harness).
+
+## Save a screenshot for local inspection
+
+With the game and harness running, run this from a PowerShell session that has the same `TESTKIT_HARNESS_TOKEN` value as the game:
+
+```powershell
+python src\test\python\capture_harness_screenshot.py
+```
+
+On macOS or Linux, use `python3 src/test/python/capture_harness_screenshot.py` from the repository root.
+
+The example and its tests live in `src/test/python`, so they are maintained with the project but are not included in the Java library artifact. The script uses Python 3's standard library only; it does not require Gradle, generated client bindings, or third-party packages. It authenticates using `TESTKIT_HARNESS_TOKEN`, checks the PNG structure and chunk checksums, and saves the image to `.scratch/screenshots/latest.png` by default. This directory is ignored by Git and can be opened by a local image viewer or an image-capable agent. Change the connection details or destination with command-line options:
+
+```powershell
+python src\test\python\capture_harness_screenshot.py --host 127.0.0.1 --port 9090 --output .scratch\screenshots\inventory.png
+```
+
+The script reports an error instead of writing a file when the endpoint is unavailable or returns invalid PNG data. Gradle runs the dependency-free loopback tests through `testPythonExamples`, which is part of `check`. It selects `python` on Windows and `python3` elsewhere by default; set `-PpythonExecutable=<command-or-path>` if Python 3 uses a different command. To run the tests directly, use `python -m unittest discover -s src/test/python -p "test_*.py"` on Windows or `python3 -m unittest discover -s src/test/python -p 'test_*.py'` on macOS or Linux.
+
+## Source and tests
+
+- Client framebuffer capture: [`ClientScreenshotCheck`](../../../src/main/java/com/builtbroken/mc/testing/harness/ClientScreenshotCheck.java)
+- PNG encoding: [`ScreenshotPngEncoder`](../../../src/main/java/com/builtbroken/mc/testing/harness/ScreenshotPngEncoder.java)
+- Local downloader: [`capture_harness_screenshot.py`](../../../src/test/python/capture_harness_screenshot.py)
+- Handler and environment checks: [`HarnessServiceHandler`](../../../src/main/java/com/builtbroken/mc/testing/harness/HarnessServiceHandler.java), [`EndpointRegistry`](../../../src/main/java/com/builtbroken/mc/testing/harness/EndpointRegistry.java)
+- Tests: [`test_capture_harness_screenshot.py`](../../../src/test/python/test_capture_harness_screenshot.py), [`HarnessScreenshotTest`](../../../src/test/java/com/builtbroken/mc/testing/harness/HarnessScreenshotTest.java), [`ScreenshotPngEncoderTest`](../../../src/test/java/com/builtbroken/mc/testing/harness/ScreenshotPngEncoderTest.java), [`HarnessEndpointsTest`](../../../src/test/java/com/builtbroken/mc/testing/harness/HarnessEndpointsTest.java)

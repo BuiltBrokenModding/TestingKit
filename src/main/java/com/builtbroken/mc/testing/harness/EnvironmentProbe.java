@@ -108,6 +108,15 @@ public interface EnvironmentProbe
 	}
 
 	/**
+	 * @return the active client window as PNG bytes, or an empty byte array when
+	 *         the probe cannot capture a client window
+	 */
+	default byte[] takeScreenshot()
+	{
+		return new byte[0];
+	}
+
+	/**
 	 * @return true if Forge reported that mod loading failed
 	 */
 	boolean loadingFailed();

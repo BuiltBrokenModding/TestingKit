@@ -13,11 +13,12 @@ The harness is separate from the fast fake-world helpers in [Test environment](.
 | `getScreen()` | `ScreenInfo` | Inspect the active client screen and its child UI items | [getScreen](endpoints/get-screen.md) |
 | `getMousePosition()` | `MousePosition` | Read the mouse cursor in GUI-scaled coordinates | [getMousePosition](endpoints/get-mouse-position.md) |
 | `setMousePosition(x, y)` | `void` | Move the mouse cursor in GUI-scaled coordinates | [setMousePosition](endpoints/set-mouse-position.md) |
+| `takeScreenshot()` | `binary` | Capture the active Minecraft window as PNG bytes | [takeScreenshot](endpoints/take-screenshot.md) |
 | `getEndpoints()` | `EndpointCatalog` | Find out which calls work in the current environment (client, LAN server, dedicated server) | [getEndpoints](endpoints/get-endpoints.md) |
 
 ### Where calls work
 
-Each endpoint declares the environments it supports: `CLIENT`, `LAN_SERVER` (a client hosting an integrated server) and `DEDICATED_SERVER`. Call `getEndpoints()` first to get the active environments and, per endpoint, whether it is usable now. A call that cannot work in the active environments is refused with the `EndpointUnavailable` exception. `getScreen()`, `getMousePosition()` and `setMousePosition()` are client-only; the other calls work in every environment. See [getEndpoints](endpoints/get-endpoints.md).
+Each endpoint declares the environments it supports: `CLIENT`, `LAN_SERVER` (a client hosting an integrated server) and `DEDICATED_SERVER`. Call `getEndpoints()` first to get the active environments and, per endpoint, whether it is usable now. A call that cannot work in the active environments is refused with the `EndpointUnavailable` exception. `getScreen()`, `getMousePosition()`, `setMousePosition()`, and `takeScreenshot()` are client-only; the other calls work in every environment. See [getEndpoints](endpoints/get-endpoints.md).
 
 ## Starting the harness
 
@@ -89,10 +90,13 @@ try (TTransport transport = new TSocket("127.0.0.1", 9090, 3000))
 	ScreenInfo screen = client.getScreen();
 	MousePosition mouse = client.getMousePosition();
 	client.setMousePosition(mouse.getX(), mouse.getY());
+	ByteBuffer screenshot = client.takeScreenshot();
 }
 ```
 
 The classes are in `com.builtbroken.mc.testing.harness.thrift`; the `TSocket` argument `3000` is the connect and read timeout in milliseconds. Open a new connection per poll, or reuse one, as suits the runner.
+
+For a ready-to-run, dependency-free Python client that calls `takeScreenshot()`, validates the PNG, and writes it under `.scratch/screenshots/`, use `python src/test/python/capture_harness_screenshot.py` from the repository root in a session with `TESTKIT_HARNESS_TOKEN` set. See [takeScreenshot](endpoints/take-screenshot.md#save-a-screenshot-for-local-inspection) for output and connection options.
 
 ### From another language
 
@@ -103,7 +107,7 @@ Generate a client from [`harness.thrift`](../../src/main/thrift/harness.thrift) 
 1. Generate a fresh token and set `TESTKIT_HARNESS_TOKEN` in the game launcher's and client runner's environments.
 2. Start the game process, then retry connecting until the connection succeeds and send the authentication preamble.
 3. Poll `isReady()` until it returns `true`, or give up after a timeout and read `getStatus()` to report where loading stopped.
-4. Call `getEndpoints()` to skip any call that is not available in this environment; use `getScreen()`, `getMousePosition()`, and `setMousePosition()` only when `CLIENT` is active.
+4. Call `getEndpoints()` to skip any call that is not available in this environment; use `getScreen()`, `getMousePosition()`, `setMousePosition()`, and `takeScreenshot()` only when `CLIENT` is active.
 
 ## Regenerating the Java client
 
@@ -115,5 +119,7 @@ The generated Java is checked in under `src/generated/java`. The `generateThrift
 - [`HarnessStatusTest`](../../src/test/java/com/builtbroken/mc/testing/harness/HarnessStatusTest.java) calls `getStatus` over a real loopback socket.
 - [`HarnessScreenTest`](../../src/test/java/com/builtbroken/mc/testing/harness/HarnessScreenTest.java) calls `getScreen` over a real loopback socket.
 - [`HarnessMouseTest`](../../src/test/java/com/builtbroken/mc/testing/harness/HarnessMouseTest.java) verifies mouse endpoints and their Thrift wire round-trip.
+- [`HarnessScreenshotTest`](../../src/test/java/com/builtbroken/mc/testing/harness/HarnessScreenshotTest.java) verifies PNG endpoint data and its Thrift wire round-trip.
+- [`ScreenshotPngEncoderTest`](../../src/test/java/com/builtbroken/mc/testing/harness/ScreenshotPngEncoderTest.java) checks PNG encoding and pixel preservation.
 - [`HarnessEndpointsTest`](../../src/test/java/com/builtbroken/mc/testing/harness/HarnessEndpointsTest.java) covers the endpoint catalog and the refusal of calls, including over a real socket.
 - These tests use stand-ins for Forge, so they do not prove behavior in a running game. `isReady` and `getStatus` were also checked against a real `runClient` launch, polling until the main menu.

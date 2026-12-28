@@ -12,10 +12,11 @@ Record of version changes for developers
 * Added: Harness `getStatus` call reporting the lifecycle phase the game has reached (`MOD_CONSTRUCT` to `MAIN_MENU`, plus `SERVER_STARTING` and `SERVER_STARTED`), a timeline of phase changes with time since JVM start, Forge's own startup messages (which cover the phases before any mod runs), and loading failure and warning state
 * Added: Client-only harness `getScreen` call returning the current screen and its unified, typed UI items with component class/state/bounds and extensible properties
 * Added: Client-only `getMousePosition` and `setMousePosition` Thrift calls for reading and moving the cursor in GUI-scaled coordinates
-* Added: Harness documentation in `docs/harness`: how to start it, how to make calls, and one page per endpoint (`isReady`, `getStatus`, `getScreen`, `getMousePosition`, `setMousePosition`)
+* Added: Client-only `takeScreenshot` Thrift call returning a PNG capture of the active Minecraft window
+* Added: Harness documentation in `docs/harness`: how to start it, how to make calls, and one page per endpoint (`isReady`, `getStatus`, `getScreen`, `getMousePosition`, `setMousePosition`, `takeScreenshot`)
 * Added: Harness environment detection (`CLIENT`, `LAN_SERVER` for a client hosting an integrated server, `DEDICATED_SERVER`) and a `getEndpoints` call that lists each endpoint with its supported environments and whether it can be called now; calls the active environment cannot support are refused with the new `EndpointUnavailable` exception
 * Changed: Harness Thrift connections now require a launcher-supplied token in `TESTKIT_HARNESS_TOKEN`; the game server no longer generates or stores the token, and each connection must send it before any RPC, including `getEndpoints`
-* Changed: `isReady`, `getStatus`, `getScreen`, `getMousePosition`, and `setMousePosition` declare `EndpointUnavailable` in the Thrift service; screen and mouse calls are client-only, while the other calls work in every environment
+* Changed: `isReady`, `getStatus`, `getScreen`, `getMousePosition`, `setMousePosition`, and `takeScreenshot` declare `EndpointUnavailable` in the Thrift service; screen, mouse, and screenshot calls are client-only, while the other calls work in every environment
 * Changed: Screen inspection fields have been removed from `getStatus`; use `getScreen` instead
 * Changed: Renamed the screen inspection Thrift type from `UIItem` to `ScreenElement`
 * Changed: `ScreenElement.type` is now the `ScreenElementType` enum instead of a string; this changes the Thrift wire type

@@ -36,8 +36,9 @@ class HarnessEndpointsTest
 	private static final String LAN_SERVER = "LAN_SERVER";
 	private static final String DEDICATED_SERVER = "DEDICATED_SERVER";
 	private static final List<String> ALL_NAMES = Arrays.asList(CLIENT, LAN_SERVER, DEDICATED_SERVER);
-	private static final Set<String> CLIENT_ONLY_DEFAULT_CALLS = new HashSet<>(Arrays.asList(
-			EndpointRegistry.GET_SCREEN, EndpointRegistry.GET_MOUSE_POSITION, EndpointRegistry.SET_MOUSE_POSITION));
+	private static final Set<String> CLIENT_ONLY_DEFAULT_CALLS = new HashSet<>(
+			Arrays.asList(EndpointRegistry.GET_SCREEN, EndpointRegistry.GET_MOUSE_POSITION,
+					EndpointRegistry.SET_MOUSE_POSITION, EndpointRegistry.TAKE_SCREENSHOT));
 
 	private static final String CLIENT_ONLY_CALL = "screenshot";
 	private static final String LAN_ONLY_CALL = "listPlayers";
@@ -82,8 +83,10 @@ class HarnessEndpointsTest
 		final EndpointCatalog catalog = defaultHandler().getEndpoints();
 
 		// Assert
-		assertEquals(Arrays.asList("isReady", "getStatus", "getScreen", "getMousePosition", "setMousePosition",
-				"getEndpoints"), endpointNames(catalog), "The catalog must list each call of the service");
+		assertEquals(
+				Arrays.asList("isReady", "getStatus", "getScreen", "getMousePosition", "setMousePosition",
+						"takeScreenshot", "getEndpoints"),
+				endpointNames(catalog), "The catalog must list each call of the service");
 	}
 
 	@Test
@@ -137,6 +140,30 @@ class HarnessEndpointsTest
 		// Assert
 		assertFalse(find(defaultHandler().getEndpoints(), EndpointRegistry.GET_SCREEN).isAvailable(),
 				"Screen inspection must not be available on a dedicated server");
+	}
+
+	@Test
+	void screenshotEndpointListsClientAsItsOnlySupportedEnvironment()
+	{
+		// Act
+		final EndpointInfo info = find(defaultHandler().getEndpoints(), EndpointRegistry.TAKE_SCREENSHOT);
+
+		// Assert
+		assertEquals(Collections.singletonList(CLIENT), info.getSupportedEnvironments(),
+				"Screenshot capture is only supported by a physical client");
+	}
+
+	@Test
+	void screenshotEndpointIsUnavailableOnDedicatedServer()
+	{
+		// Arrange
+		probe.environments = DEDICATED_ONLY;
+
+		// Act
+		final EndpointInfo info = find(defaultHandler().getEndpoints(), EndpointRegistry.TAKE_SCREENSHOT);
+
+		// Assert
+		assertFalse(info.isAvailable(), "Screenshot capture must not be available on a dedicated server");
 	}
 
 	@Test
