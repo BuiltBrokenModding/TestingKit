@@ -53,7 +53,7 @@ Versions and identifiers are intentionally not repeated in the docs. Read them f
 | `docs/`                 | Documentation for library users, plus this developer folder                    |
 | `config/pmd`            | PMD rulesets, including the custom Lombok rules                                |
 | `.githooks/`            | The Spotless pre-commit hook                                                   |
-| `.tests/`               | Working directories: `junit`, `client`, `server` (ignored by Git)              |
+| `.tests/`               | Gradle working directories and timestamped Python harness-check outputs (ignored by Git) |
 | `.scratch/`             | Local-only notes and work log (ignored by Git)                                 |
 
 ## Java 8 and Gradle

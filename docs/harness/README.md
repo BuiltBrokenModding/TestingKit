@@ -102,7 +102,24 @@ try (TTransport transport = new TSocket("127.0.0.1", 9090, 3000))
 
 The classes are in `com.builtbroken.mc.testing.harness.thrift`; the `TSocket` argument `3000` is the connect and read timeout in milliseconds. Open a new connection per poll, or reuse one, as suits the runner.
 
-For a ready-to-run, dependency-free Python client that calls `takeScreenshot()`, validates the PNG, and writes it under `.scratch/screenshots/`, use `python src/test/python/capture_harness_screenshot.py` from the repository root in a session with `TESTKIT_HARNESS_TOKEN` set. Add `--region 100 80 500 300` to capture a rectangle instead; see [takeScreenshotRegion](endpoints/take-screenshot-region.md).
+For a ready-to-run, dependency-free Python client that calls `takeScreenshot()`, validates the PNG, and writes it under `.tests/`, use `python src/test/python/capture_harness_screenshot.py` from the repository root in a session with `TESTKIT_HARNESS_TOKEN` set. Each default run creates a directory named `{test_name}_{YYYY_MM_DD_HHMM}` (the default name is `test_screenshot`); pass `--test-name test_main_menu` to select a descriptive name. For multiple captures in one test, pass the same `--output-dir .tests\test_main_menu_2026_12_28_0743` on every call and choose an image name for each with `--image-name title` or `--image-name singleplayer.png`. The directory is created if needed, and `.png` is added when omitted. Add `--region 100 80 500 300` to capture a rectangle instead; see [takeScreenshotRegion](endpoints/take-screenshot-region.md).
+
+Python-driven checks can reuse `create_test_output_directory` and `start_client` from [`harness_test_utils.py`](../../src/test/python/harness_test_utils.py). `start_client(test_name)` creates a unique `.tests/{test_name}_{YYYY_MM_DD_HHMM}` directory, starts `runClient` asynchronously, and returns a handle containing the process, harness port, fresh token, and output directory. Pass the handle's token to `download_screenshot` (or another harness client) and save captures into its output directory; poll the harness for readiness before making calls. Use the handle as a context manager or call `stop()` in a `finally` block so the client is interrupted and stopped after the check:
+
+```python
+from capture_harness_screenshot import download_screenshot, screenshot_output_path
+from harness_test_utils import start_client
+
+client = start_client("test_main_menu")
+try:
+    # Poll isReady() before requesting a screenshot.
+    output = screenshot_output_path(output_directory=client.output_directory, image_name="main-menu")
+    download_screenshot("127.0.0.1", client.port, client.token, output)
+finally:
+    client.stop()
+```
+
+These modules are examples in `src/test/python`; they use only Python's standard library and are not included in the Java library artifact.
 
 ### From another language
 

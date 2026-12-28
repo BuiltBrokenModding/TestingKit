@@ -8,14 +8,14 @@ import socket
 import struct
 import sys
 import zlib
-from datetime import datetime
 from pathlib import Path
+
+from harness_test_utils import DEFAULT_TEST_OUTPUT_ROOT, create_test_output_directory
 
 
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 9090
 DEFAULT_TEST_NAME = "test_screenshot"
-DEFAULT_TEST_OUTPUT_ROOT = Path(".tests")
 SOCKET_TIMEOUT_SECONDS = 30
 MAX_BINARY_LENGTH = 128 * 1024 * 1024
 MAX_COLLECTION_SIZE = 1_000_000
@@ -41,25 +41,6 @@ MESSAGE_EXCEPTION = 3
 
 class HarnessScreenshotError(Exception):
 	"""Raised when the harness response cannot be saved as a PNG."""
-
-
-def create_test_output_directory(test_name, output_root=DEFAULT_TEST_OUTPUT_ROOT, now=None):
-	if not isinstance(test_name, str) or re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", test_name) is None:
-		raise ValueError("Screenshot test name must contain only letters, numbers, underscores, and hyphens")
-
-	timestamp = datetime.now() if now is None else now
-	output_root = Path(output_root).expanduser()
-	output_root.mkdir(parents=True, exist_ok=True)
-	base_name = "{}_{}".format(test_name, timestamp.strftime("%Y_%m_%d_%H%M"))
-	output_directory = output_root / base_name
-	suffix = 2
-	while True:
-		try:
-			output_directory.mkdir()
-			return output_directory
-		except FileExistsError:
-			output_directory = output_root / "{}_{}".format(base_name, suffix)
-			suffix += 1
 
 
 def screenshot_output_path(test_name=DEFAULT_TEST_NAME, output_directory=None, image_name="latest.png",

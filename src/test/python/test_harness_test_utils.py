@@ -1,0 +1,119 @@
+import os
+import signal
+import subprocess
+import tempfile
+import unittest
+from datetime import datetime
+from pathlib import Path
+from unittest.mock import Mock, patch
+
+import harness_test_utils
+from harness_test_utils import create_test_output_directory, start_client
+
+
+class TestOutputDirectoryTest(unittest.TestCase):
+    def test_creates_timestamped_test_output_directory(self):
+        timestamp = datetime(2026, 12, 28, 7, 43)
+        with tempfile.TemporaryDirectory() as temp_directory:
+            output_root = Path(temp_directory) / ".tests"
+
+            output_directory = create_test_output_directory("test_main_menu", output_root, timestamp)
+
+            self.assertEqual("test_main_menu_2026_12_28_0743", output_directory.name)
+            self.assertTrue(output_directory.is_dir())
+
+    def test_uses_a_new_directory_when_test_name_and_minute_repeat(self):
+        timestamp = datetime(2026, 12, 28, 7, 43)
+        with tempfile.TemporaryDirectory() as temp_directory:
+            output_root = Path(temp_directory) / ".tests"
+
+            first_directory = create_test_output_directory("test_main_menu", output_root, timestamp)
+            second_directory = create_test_output_directory("test_main_menu", output_root, timestamp)
+
+            self.assertEqual("test_main_menu_2026_12_28_0743", first_directory.name)
+            self.assertEqual("test_main_menu_2026_12_28_0743_2", second_directory.name)
+            self.assertTrue(second_directory.is_dir())
+
+    def test_rejects_test_names_that_could_escape_output_root(self):
+        with tempfile.TemporaryDirectory() as temp_directory:
+            with self.assertRaisesRegex(ValueError, "test name"):
+                create_test_output_directory("../outside", Path(temp_directory) / ".tests")
+
+
+class StartClientTest(unittest.TestCase):
+    def test_starts_gradle_client_with_private_token_and_test_output_directory(self):
+        timestamp = datetime(2026, 12, 28, 7, 43)
+        process = Mock()
+        with tempfile.TemporaryDirectory() as temp_directory:
+            project_root = Path(temp_directory) / "project"
+            project_root.mkdir()
+            output_root = Path(temp_directory) / ".tests"
+            environment = {"PATH": "test-path", "TESTKIT_HARNESS_TOKEN": "old-token"}
+
+            with patch.object(harness_test_utils.secrets, "token_urlsafe", return_value="fresh-token"):
+                with patch.object(harness_test_utils.subprocess, "Popen", return_value=process) as popen:
+                    client = start_client(
+                        "test_main_menu",
+                        port=9092,
+                        gradle_arguments=("-PmcWidth=1280",),
+                        output_root=output_root,
+                        repository_root=project_root,
+                        environment=environment,
+                        now=timestamp,
+                    )
+
+            command = popen.call_args.args[0]
+            process_options = popen.call_args.kwargs
+            self.assertEqual(str(project_root / "gradlew.bat" if os.name == "nt" else project_root / "gradlew"), command[0])
+            self.assertEqual(["--no-daemon", "runClient", "-PtestkitHarnessPort=9092", "-PmcWidth=1280"], command[1:])
+            self.assertEqual(str(project_root), process_options["cwd"])
+            self.assertEqual("fresh-token", process_options["env"]["TESTKIT_HARNESS_TOKEN"])
+            self.assertEqual("old-token", environment["TESTKIT_HARNESS_TOKEN"])
+            self.assertNotIn("fresh-token", command)
+            self.assertEqual(process, client.process)
+            self.assertEqual("fresh-token", client.token)
+            self.assertEqual(9092, client.port)
+            self.assertEqual(output_root / "test_main_menu_2026_12_28_0743", client.output_directory)
+
+            if os.name == "nt":
+                self.assertEqual(subprocess.CREATE_NEW_PROCESS_GROUP, process_options["creationflags"])
+            else:
+                self.assertTrue(process_options["start_new_session"])
+
+    def test_rejects_invalid_port_before_creating_output_directory(self):
+        with tempfile.TemporaryDirectory() as temp_directory:
+            output_root = Path(temp_directory) / ".tests"
+
+            with self.assertRaisesRegex(ValueError, "port"):
+                start_client("test_main_menu", port=0, output_root=output_root)
+
+            self.assertFalse(output_root.exists())
+
+    def test_stop_sends_interrupt_and_waits_for_client_process(self):
+        process = Mock()
+        process.poll.return_value = None
+        client = harness_test_utils.StartedClient(process, "test-token", 9090, Path(".tests/test"))
+
+        if os.name == "nt":
+            client.stop(timeout=12)
+            process.send_signal.assert_called_once_with(signal.CTRL_BREAK_EVENT)
+        else:
+            with patch.object(harness_test_utils.os, "killpg") as kill_process_group:
+                client.stop(timeout=12)
+            kill_process_group.assert_called_once_with(process.pid, signal.SIGINT)
+
+        process.wait.assert_called_once_with(timeout=12)
+
+    def test_context_manager_stops_the_client(self):
+        process = Mock()
+        process.poll.return_value = None
+        client = harness_test_utils.StartedClient(process, "test-token", 9090, Path(".tests/test"))
+
+        with client as running_client:
+            self.assertIs(client, running_client)
+
+        process.wait.assert_called_once_with(timeout=30)
+
+
+if __name__ == "__main__":
+    unittest.main()
