@@ -88,6 +88,13 @@ public class HarnessServiceHandler implements HarnessService.Iface
 	}
 
 	@Override
+	public void setMouseButton(int button, boolean pressed) throws EndpointUnavailable
+	{
+		registry.require(EndpointRegistry.SET_MOUSE_BUTTON, probe.activeEnvironments());
+		probe.setMouseButton(button, pressed);
+	}
+
+	@Override
 	public ByteBuffer takeScreenshot() throws EndpointUnavailable
 	{
 		registry.require(EndpointRegistry.TAKE_SCREENSHOT, probe.activeEnvironments());

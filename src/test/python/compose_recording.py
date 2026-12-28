@@ -8,7 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from recording_overlay import OverlayLayout, build_overlay_ass, read_events
+from recording_overlay import OverlayLayout, auto_gui_scale, build_overlay_ass, read_events
 from recording_session import ACTION_LOG_FILE_NAME, INPUT_LOG_FILE_NAME, METADATA_FILE_NAME, read_metadata
 
 
@@ -36,8 +36,9 @@ def compose(directory, ffmpeg="ffmpeg", output_name=COMPOSED_FILE_NAME, right_pa
 	duration = None
 	if metadata.get("stop_epoch") is not None:
 		duration = max(0.0, metadata["stop_epoch"] - start_epoch)
+	gui_scale = metadata.get("gui_scale") or auto_gui_scale(metadata["width"], metadata["height"])
 	overlay = build_overlay_ass(layout, start_epoch, read_events(directory / INPUT_LOG_FILE_NAME),
-		read_events(directory / ACTION_LOG_FILE_NAME), duration)
+		read_events(directory / ACTION_LOG_FILE_NAME), duration, gui_scale)
 	(directory / OVERLAY_FILE_NAME).write_text(overlay, encoding="utf-8")
 
 	command = build_compose_command(ffmpeg, metadata["video"], OVERLAY_FILE_NAME, output_name, layout)

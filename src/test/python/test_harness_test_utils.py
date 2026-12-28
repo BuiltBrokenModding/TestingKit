@@ -40,6 +40,25 @@ class TestOutputDirectoryTest(unittest.TestCase):
                 create_test_output_directory("../outside", Path(temp_directory) / ".tests")
 
 
+class ActiveDisplaySizeTest(unittest.TestCase):
+    def test_half_display_size_halves_each_dimension(self):
+        self.assertEqual((960, 540), harness_test_utils.half_display_size((1920, 1080)))
+
+    def test_half_display_size_never_returns_zero(self):
+        self.assertEqual((1, 1), harness_test_utils.half_display_size((1, 1)))
+
+    @unittest.skipUnless(os.name == "nt", "Windows display lookup")
+    def test_reports_a_positive_display_size_on_windows(self):
+        width, height = harness_test_utils.get_active_display_size()
+
+        self.assertGreater(width, 0)
+        self.assertGreater(height, 0)
+
+    def test_reports_no_size_when_the_lookup_fails(self):
+        with patch.object(harness_test_utils, "_lookup_display_size", side_effect=OSError("no display")):
+            self.assertIsNone(harness_test_utils.get_active_display_size())
+
+
 class StartClientTest(unittest.TestCase):
     def test_starts_gradle_client_with_private_token_and_test_output_directory(self):
         timestamp = datetime(2026, 12, 28, 7, 43)
@@ -50,7 +69,8 @@ class StartClientTest(unittest.TestCase):
             output_root = Path(temp_directory) / ".tests"
             environment = {"PATH": "test-path", "TESTKIT_HARNESS_TOKEN": "old-token"}
 
-            with patch.object(harness_test_utils.secrets, "token_urlsafe", return_value="fresh-token"):
+            with patch.object(harness_test_utils.secrets, "token_urlsafe", return_value="fresh-token"), \
+                    patch.object(harness_test_utils, "get_active_display_size", return_value=None):
                 with patch.object(harness_test_utils.subprocess, "Popen", return_value=process) as popen:
                     client = start_client(
                         "test_main_menu",
@@ -79,6 +99,42 @@ class StartClientTest(unittest.TestCase):
                 self.assertEqual(subprocess.CREATE_NEW_PROCESS_GROUP, process_options["creationflags"])
             else:
                 self.assertTrue(process_options["start_new_session"])
+
+    def _started_command(self, display_size, gradle_arguments=()):
+        with tempfile.TemporaryDirectory() as temp_directory:
+            with patch.object(harness_test_utils, "get_active_display_size", return_value=display_size):
+                with patch.object(harness_test_utils.subprocess, "Popen", return_value=Mock()) as popen:
+                    start_client(
+                        "test_main_menu",
+                        gradle_arguments=gradle_arguments,
+                        output_root=Path(temp_directory) / ".tests",
+                        repository_root=temp_directory,
+                        environment={},
+                    )
+        return popen.call_args.args[0][1:]
+
+    def test_sizes_the_client_window_to_half_of_the_active_display(self):
+        command = self._started_command((2560, 1440))
+
+        self.assertEqual(["--no-daemon", "runClient", "-PtestkitHarnessPort=9090", "-PmcWidth=1280", "-PmcHeight=720"], command)
+
+    def test_rounds_odd_display_sizes_down(self):
+        command = self._started_command((1921, 1081))
+
+        self.assertIn("-PmcWidth=960", command)
+        self.assertIn("-PmcHeight=540", command)
+
+    def test_keeps_explicit_window_size_arguments(self):
+        command = self._started_command((2560, 1440), ("-PmcWidth=800",))
+
+        self.assertEqual(1, len([argument for argument in command if argument.startswith("-PmcWidth=")]))
+        self.assertIn("-PmcWidth=800", command)
+        self.assertIn("-PmcHeight=720", command)
+
+    def test_leaves_window_size_alone_when_the_display_size_is_unknown(self):
+        command = self._started_command(None)
+
+        self.assertEqual(["--no-daemon", "runClient", "-PtestkitHarnessPort=9090"], command)
 
     def test_rejects_invalid_port_before_creating_output_directory(self):
         with tempfile.TemporaryDirectory() as temp_directory:

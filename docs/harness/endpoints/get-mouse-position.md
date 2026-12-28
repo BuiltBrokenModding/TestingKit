@@ -21,7 +21,7 @@ Source: [`harness.thrift`](../../../src/main/thrift/harness.thrift).
 
 Coordinates use the same GUI-scaled space as `ScreenBounds`, not physical framebuffer pixels. The values may be fractional. When the OS cursor is outside the game window, the returned window-relative coordinates may also fall outside its bounds.
 
-The client reads GLFW's window-relative cursor position on the Minecraft client thread and scales it to the current GUI dimensions. Calls wait for that client-thread read to finish.
+The client reads the cursor position Minecraft's own mouse handler holds (the last one GLFW reported or [setMousePosition](set-mouse-position.md) injected) on the client thread and scales it to the current GUI dimensions. Calls wait for that client-thread read to finish. Because it is the game's position, it matches `setMousePosition` even though the operating system cursor never moved.
 
 ## Example
 

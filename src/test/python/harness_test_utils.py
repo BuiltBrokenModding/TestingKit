@@ -13,6 +13,59 @@ DEFAULT_TEST_OUTPUT_ROOT = Path(".tests")
 DEFAULT_CLIENT_PORT = 9090
 HARNESS_TOKEN_ENVIRONMENT_VARIABLE = "TESTKIT_HARNESS_TOKEN"
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
+WINDOW_WIDTH_PROPERTY = "-PmcWidth="
+WINDOW_HEIGHT_PROPERTY = "-PmcHeight="
+
+
+def half_display_size(display_size):
+	width, height = display_size
+	return max(1, width // 2), max(1, height // 2)
+
+
+def _lookup_display_size():
+	if os.name == "nt":
+		import ctypes
+		from ctypes import wintypes
+
+		user32 = ctypes.windll.user32
+		try:
+			user32.SetProcessDPIAware()
+		except (AttributeError, OSError):
+			pass
+
+		class MonitorInfo(ctypes.Structure):
+			_fields_ = [("cbSize", wintypes.DWORD), ("rcMonitor", wintypes.RECT),
+					("rcWork", wintypes.RECT), ("dwFlags", wintypes.DWORD)]
+
+		user32.GetForegroundWindow.restype = wintypes.HWND
+		user32.MonitorFromWindow.argtypes = [wintypes.HWND, wintypes.DWORD]
+		user32.MonitorFromWindow.restype = wintypes.HANDLE
+		user32.GetMonitorInfoW.argtypes = [wintypes.HANDLE, ctypes.POINTER(MonitorInfo)]
+		monitor = user32.MonitorFromWindow(user32.GetForegroundWindow(), 1)  # MONITOR_DEFAULTTOPRIMARY
+		info = MonitorInfo()
+		info.cbSize = ctypes.sizeof(MonitorInfo)
+		if not user32.GetMonitorInfoW(monitor, ctypes.byref(info)):
+			raise OSError("Could not read the active monitor size")
+		return info.rcMonitor.right - info.rcMonitor.left, info.rcMonitor.bottom - info.rcMonitor.top
+
+	import tkinter
+
+	root = tkinter.Tk()
+	try:
+		return root.winfo_screenwidth(), root.winfo_screenheight()
+	finally:
+		root.destroy()
+
+
+def get_active_display_size():
+	"""Return (width, height) in pixels of the display holding the focused window, or None if unknown."""
+	try:
+		width, height = _lookup_display_size()
+	except (ImportError, OSError, RuntimeError):
+		return None
+	if width < 1 or height < 1:
+		return None
+	return width, height
 
 
 def create_test_output_directory(test_name, output_root=DEFAULT_TEST_OUTPUT_ROOT, now=None):
@@ -103,6 +156,13 @@ def start_client(test_name, port=DEFAULT_CLIENT_PORT, gradle_arguments=(),
 		"runClient",
 		"-PtestkitHarnessPort={}".format(port),
 	]
+	display_size = get_active_display_size()
+	if display_size is not None:
+		width, height = half_display_size(display_size)
+		if not any(argument.startswith(WINDOW_WIDTH_PROPERTY) for argument in gradle_arguments):
+			command.append("{}{}".format(WINDOW_WIDTH_PROPERTY, width))
+		if not any(argument.startswith(WINDOW_HEIGHT_PROPERTY) for argument in gradle_arguments):
+			command.append("{}{}".format(WINDOW_HEIGHT_PROPERTY, height))
 	command.extend(gradle_arguments)
 	process_options = {"cwd": str(repository_root), "env": process_environment}
 	if os.name == "nt":

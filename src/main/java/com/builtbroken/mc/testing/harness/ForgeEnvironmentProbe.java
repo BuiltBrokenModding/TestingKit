@@ -79,6 +79,16 @@ public class ForgeEnvironmentProbe implements EnvironmentProbe
 	}
 
 	@Override
+	public void setMouseButton(int button, boolean pressed)
+	{
+		DistExecutor.runForDist(() -> () ->
+		{
+			ClientMouseCheck.setButton(button, pressed);
+			return null;
+		}, () -> () -> null);
+	}
+
+	@Override
 	public byte[] takeScreenshot()
 	{
 		return DistExecutor.runForDist(() -> () -> ClientScreenshotCheck.capture(), () -> () -> new byte[0]);

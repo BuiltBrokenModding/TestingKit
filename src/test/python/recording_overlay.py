@@ -7,6 +7,7 @@ cursor and click rings are drawn over the video.
 
 import bisect
 import json
+import math
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -22,6 +23,9 @@ BUTTON_COLOURS = {"left": "&H0080FF&", "right": "&HFF8000&", "middle": "&H00FF00
 DEFAULT_BUTTON_COLOUR = "&HFFFFFF&"
 CURSOR_SHAPE = "m 0 0 l 0 17 l 4 13 l 8 21 l 11 20 l 7 12 l 12 12"
 RING_SHAPE = "m 0 12 b 0 5 5 0 12 0 b 19 0 24 5 24 12 b 24 19 19 24 12 24 b 5 24 0 19 0 12"
+MIN_GUI_WIDTH = 320
+MIN_GUI_HEIGHT = 240
+GLFW_BUTTON_NAMES = {0: "left", 1: "right", 2: "middle"}
 
 
 @dataclass(frozen=True)
@@ -67,6 +71,40 @@ def read_events(path):
 			continue
 		if isinstance(event, dict) and isinstance(event.get("t"), (int, float)):
 			events.append(event)
+	return events
+
+
+def auto_gui_scale(width, height):
+	"""Returns the GUI scale Minecraft picks when its GUI scale option is Auto for a window of this size."""
+	scale = 1
+	while width // (scale + 1) >= MIN_GUI_WIDTH and height // (scale + 1) >= MIN_GUI_HEIGHT:
+		scale += 1
+	return scale
+
+
+def harness_mouse_events(action_events, video_width, video_height, gui_scale):
+	"""Turns logged setMousePosition and setMouseButton calls into input events in video pixels.
+
+	The harness moves the game's own cursor and sends in-game clicks, so the operating system sees neither and
+	the input log has nothing for them. Failed calls are skipped, and so are button events before the first move,
+	because their position is unknown.
+	"""
+	gui_width = math.ceil(video_width / gui_scale)
+	gui_height = math.ceil(video_height / gui_scale)
+	events = []
+	position = None
+	for action in sorted(action_events, key=lambda item: item.get("t", 0)):
+		if action.get("error"):
+			continue
+		args = action.get("args") or []
+		method = action.get("method")
+		if method == "setMousePosition" and len(args) == 2:
+			position = (args[0] * video_width / gui_width, args[1] * video_height / gui_height)
+			events.append({"t": action["t"], "type": "mouse_move", "x": position[0], "y": position[1]})
+		elif method == "setMouseButton" and len(args) == 2 and position is not None:
+			name = GLFW_BUTTON_NAMES.get(args[0], str(args[0]))
+			kind = "mouse_down" if args[1] else "mouse_up"
+			events.append({"t": action["t"], "type": kind, "button": name, "x": position[0], "y": position[1]})
 	return events
 
 
@@ -253,8 +291,14 @@ def _action_dialogues(layout, action_pairs, duration):
 	return dialogues
 
 
-def build_overlay_ass(layout, start_epoch, input_events, action_events, duration=None):
-	"""Returns the ASS script for a recording whose first frame was captured at start_epoch (epoch seconds)."""
+def build_overlay_ass(layout, start_epoch, input_events, action_events, duration=None, gui_scale=None):
+	"""Returns the ASS script for a recording whose first frame was captured at start_epoch (epoch seconds).
+
+	With a gui_scale, the harness's mouse calls are drawn too, merged into the cursor and click timeline.
+	"""
+	if gui_scale:
+		input_events = list(input_events) + harness_mouse_events(action_events, layout.video_width,
+			layout.video_height, gui_scale)
 	input_pairs = _relative(input_events, start_epoch)
 	action_pairs = _relative(action_events, start_epoch)
 	if duration is None:

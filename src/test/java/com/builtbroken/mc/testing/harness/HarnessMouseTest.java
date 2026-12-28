@@ -6,6 +6,8 @@ import com.builtbroken.mc.testing.harness.thrift.HarnessService;
 import com.builtbroken.mc.testing.harness.thrift.MousePosition;
 import com.builtbroken.mc.testing.harness.thrift.StartupMessage;
 import java.net.InetAddress;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
@@ -58,6 +60,57 @@ class HarnessMouseTest
 	}
 
 	@Test
+	@DisplayName("sends a button press through the environment probe")
+	void pressesMouseButton() throws Exception
+	{
+		// Act
+		handler.setMouseButton(1, true);
+
+		// Assert
+		assertEquals(Arrays.asList("1:true"), probe.buttonEvents,
+				"The endpoint must pass the button and its pressed state to the probe");
+	}
+
+	@Test
+	@DisplayName("sends a button release through the environment probe")
+	void releasesMouseButton() throws Exception
+	{
+		// Act
+		handler.setMouseButton(0, true);
+		handler.setMouseButton(0, false);
+
+		// Assert
+		assertEquals(Arrays.asList("0:true", "0:false"), probe.buttonEvents,
+				"Press and release must reach the probe in order");
+	}
+
+	@Test
+	@Tag("integration")
+	@DisplayName("sends mouse button events over Thrift")
+	void mouseButtonSurvivesAThriftRoundTrip() throws Exception
+	{
+		// Arrange
+		final HarnessThriftServer server = new HarnessThriftServer(0, handler, HarnessThriftTestClient.TEST_TOKEN);
+		server.start();
+
+		// Act
+		try (TTransport transport = openTransport(server.getPort()))
+		{
+			final HarnessService.Client client = HarnessThriftTestClient.authenticated(transport,
+					HarnessThriftTestClient.TEST_TOKEN);
+			client.setMouseButton(2, true);
+			client.setMouseButton(2, false);
+		} finally
+		{
+			server.stop();
+		}
+
+		// Assert
+		assertEquals(Arrays.asList("2:true", "2:false"), probe.buttonEvents,
+				"Button events must be preserved across the Thrift wire");
+	}
+
+	@Test
 	@Tag("integration")
 	@DisplayName("gets and sets cursor coordinates over Thrift")
 	void mousePositionSurvivesAThriftRoundTrip() throws Exception
@@ -94,6 +147,7 @@ class HarnessMouseTest
 	private static class FakeProbe implements EnvironmentProbe
 	{
 		private MousePosition position = new MousePosition().setX(0).setY(0);
+		private final List<String> buttonEvents = new ArrayList<>();
 
 		@Override
 		public Set<HarnessEnvironment> activeEnvironments()
@@ -123,6 +177,12 @@ class HarnessMouseTest
 		public void setMousePosition(double x, double y)
 		{
 			position = new MousePosition().setX(x).setY(y);
+		}
+
+		@Override
+		public void setMouseButton(int button, boolean pressed)
+		{
+			buttonEvents.add(button + ":" + pressed);
 		}
 
 		@Override

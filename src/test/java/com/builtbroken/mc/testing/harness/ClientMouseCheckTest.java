@@ -52,6 +52,22 @@ class ClientMouseCheckTest
 	}
 
 	@Test
+	@DisplayName("rejects a negative mouse button")
+	void rejectsNegativeButton()
+	{
+		assertThrows(IllegalArgumentException.class, () -> ClientMouseCheck.setButton(-1, true),
+				"A negative button must be rejected before accessing Minecraft");
+	}
+
+	@Test
+	@DisplayName("rejects a mouse button beyond the GLFW range")
+	void rejectsButtonBeyondGlfwRange()
+	{
+		assertThrows(IllegalArgumentException.class, () -> ClientMouseCheck.setButton(8, true),
+				"GLFW defines buttons 0 to 7, so a larger button must be rejected");
+	}
+
+	@Test
 	@DisplayName("rejects non-finite cursor positions")
 	void rejectsNonFiniteCoordinates()
 	{

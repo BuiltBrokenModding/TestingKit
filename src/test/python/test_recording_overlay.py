@@ -5,7 +5,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from recording_overlay import OverlayLayout, build_overlay_ass, format_ass_time
+from recording_overlay import OverlayLayout, auto_gui_scale, build_overlay_ass, format_ass_time, harness_mouse_events
 
 START = 10.0
 
@@ -215,6 +215,114 @@ class OverlayAssTest(unittest.TestCase):
         _, dialogues = self.build(inputs)
 
         self.assertEqual([], [item for item in dialogues if "Q" in item["text"] and item["style"] == "Keys"])
+
+
+class GuiScaleTest(unittest.TestCase):
+    def test_auto_scale_is_the_largest_that_keeps_320_by_240_gui_units(self):
+        self.assertEqual(2, auto_gui_scale(854, 480))
+        self.assertEqual(3, auto_gui_scale(1280, 720))
+        self.assertEqual(4, auto_gui_scale(1920, 1080))
+        self.assertEqual(6, auto_gui_scale(2560, 1440))
+
+    def test_auto_scale_is_never_below_one(self):
+        self.assertEqual(1, auto_gui_scale(200, 100))
+
+
+class HarnessMouseEventsTest(unittest.TestCase):
+    def convert(self, actions, scale=2):
+        return harness_mouse_events(actions, 1280, 720, scale)
+
+    def test_set_mouse_position_becomes_a_mouse_move_in_video_pixels(self):
+        actions = [{"t": START + 1.0, "method": "setMousePosition", "args": [50.0, 100.0]}]
+
+        events = self.convert(actions)
+
+        self.assertEqual([{"t": START + 1.0, "type": "mouse_move", "x": 100.0, "y": 200.0}], events)
+
+    def test_gui_size_rounds_up_so_the_far_edge_maps_to_the_video_edge(self):
+        actions = [{"t": 1.0, "method": "setMousePosition", "args": [427.0, 240.0]}]
+
+        events = self.convert(actions, scale=3)
+
+        self.assertAlmostEqual(1280.0, events[0]["x"])
+        self.assertAlmostEqual(720.0, events[0]["y"])
+
+    def test_button_events_use_the_last_known_cursor_position(self):
+        actions = [
+            {"t": 1.0, "method": "setMousePosition", "args": [50.0, 100.0]},
+            {"t": 2.0, "method": "setMouseButton", "args": [0, True]},
+            {"t": 2.2, "method": "setMouseButton", "args": [0, False]},
+            {"t": 3.0, "method": "setMouseButton", "args": [1, True]},
+        ]
+
+        events = self.convert(actions)
+
+        self.assertEqual(
+            [("mouse_move", None), ("mouse_down", "left"), ("mouse_up", "left"), ("mouse_down", "right")],
+            [(event["type"], event.get("button")) for event in events])
+        self.assertEqual((100.0, 200.0), (events[1]["x"], events[1]["y"]))
+
+    def test_calls_that_failed_are_ignored(self):
+        actions = [{"t": 1.0, "method": "setMousePosition", "args": [50.0, 100.0], "error": "TApplicationException"}]
+
+        self.assertEqual([], self.convert(actions))
+
+    def test_button_events_before_any_position_are_ignored(self):
+        actions = [{"t": 1.0, "method": "setMouseButton", "args": [0, True]}]
+
+        self.assertEqual([], self.convert(actions))
+
+    def test_other_calls_are_ignored(self):
+        actions = [{"t": 1.0, "method": "getScreen", "args": []}]
+
+        self.assertEqual([], self.convert(actions))
+
+
+class HarnessMouseOverlayTest(unittest.TestCase):
+    def setUp(self):
+        self.layout = OverlayLayout(1280, 720, right_panel_width=480, bottom_panel_height=160)
+
+    def build(self, inputs=(), actions=(), gui_scale=2):
+        ass = build_overlay_ass(self.layout, START, list(inputs), list(actions), 10.0, gui_scale=gui_scale)
+        return parse_dialogues(ass)
+
+    def test_harness_cursor_moves_are_drawn_without_any_os_input(self):
+        actions = [{"t": START + 1.0, "method": "setMousePosition", "args": [50.0, 100.0]}]
+
+        dialogues = self.build(actions=actions)
+
+        self.assertEqual((100, 200), position(active_text(dialogues, "Cursor", 1.5)))
+        self.assertIn("100, 200", active_text(dialogues, "Keys", 1.5))
+
+    def test_harness_click_adds_a_ring_and_lists_the_button(self):
+        actions = [
+            {"t": START + 1.0, "method": "setMousePosition", "args": [50.0, 100.0]},
+            {"t": START + 2.0, "method": "setMouseButton", "args": [0, True]},
+            {"t": START + 2.5, "method": "setMouseButton", "args": [0, False]},
+        ]
+
+        dialogues = self.build(actions=actions)
+
+        rings = [item for item in dialogues if item["style"] == "Click"]
+        self.assertEqual(1, len(rings))
+        self.assertEqual((100, 200), position(rings[0]["text"]))
+        self.assertIn("left", active_text(dialogues, "Keys", 2.2))
+
+    def test_harness_calls_are_not_converted_when_no_gui_scale_is_given(self):
+        actions = [{"t": START + 1.0, "method": "setMousePosition", "args": [50.0, 100.0]}]
+
+        dialogues = self.build(actions=actions, gui_scale=None)
+
+        self.assertEqual([], active(dialogues, "Cursor", 1.5))
+
+    def test_harness_and_os_input_share_one_timeline(self):
+        inputs = [{"t": START + 2.0, "type": "mouse_move", "x": 300, "y": 400}]
+        actions = [{"t": START + 1.0, "method": "setMousePosition", "args": [50.0, 100.0]}]
+
+        dialogues = self.build(inputs, actions)
+
+        self.assertEqual((100, 200), position(active_text(dialogues, "Cursor", 1.5)))
+        self.assertEqual((300, 400), position(active_text(dialogues, "Cursor", 2.5)))
 
 
 if __name__ == "__main__":

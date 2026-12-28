@@ -12,14 +12,17 @@ The harness is separate from the fast fake-world helpers in [Test environment](.
 | `getStatus()` | `GameStatus` | See how far startup has got, and why it failed or is slow | [getStatus](endpoints/get-status.md) |
 | `getScreen()` | `ScreenInfo` | Inspect the active client screen and its child UI items | [getScreen](endpoints/get-screen.md) |
 | `getMousePosition()` | `MousePosition` | Read the mouse cursor in GUI-scaled coordinates | [getMousePosition](endpoints/get-mouse-position.md) |
-| `setMousePosition(x, y)` | `void` | Move the mouse cursor in GUI-scaled coordinates | [setMousePosition](endpoints/set-mouse-position.md) |
+| `setMousePosition(x, y)` | `void` | Move the game's cursor in GUI-scaled coordinates; the OS cursor does not move | [setMousePosition](endpoints/set-mouse-position.md) |
+| `setMouseButton(button, pressed)` | `void` | Press or release a mouse button in the game; no OS input is sent | [setMouseButton](endpoints/set-mouse-button.md) |
 | `takeScreenshot()` | `binary` | Capture the active Minecraft window as PNG bytes | [takeScreenshot](endpoints/take-screenshot.md) |
 | `takeScreenshotRegion(startX, startY, endX, endY)` | `binary` | Capture a framebuffer-pixel rectangle as PNG bytes | [takeScreenshotRegion](endpoints/take-screenshot-region.md) |
 | `getEndpoints()` | `EndpointCatalog` | Find out which calls work in the current environment (client, LAN server, dedicated server) | [getEndpoints](endpoints/get-endpoints.md) |
 
 ### Where calls work
 
-Each endpoint declares the environments it supports: `CLIENT`, `LAN_SERVER` (a client hosting an integrated server) and `DEDICATED_SERVER`. Call `getEndpoints()` first to get the active environments and, per endpoint, whether it is usable now. A call that cannot work in the active environments is refused with the `EndpointUnavailable` exception. `getScreen()`, `getMousePosition()`, `setMousePosition()`, `takeScreenshot()`, and `takeScreenshotRegion()` are client-only; the other calls work in every environment. See [getEndpoints](endpoints/get-endpoints.md).
+Each endpoint declares the environments it supports: `CLIENT`, `LAN_SERVER` (a client hosting an integrated server) and `DEDICATED_SERVER`. Call `getEndpoints()` first to get the active environments and, per endpoint, whether it is usable now. A call that cannot work in the active environments is refused with the `EndpointUnavailable` exception. `getScreen()`, `getMousePosition()`, `setMousePosition()`, `setMouseButton()`, `takeScreenshot()`, and `takeScreenshotRegion()` are client-only; the other calls work in every environment. See [getEndpoints](endpoints/get-endpoints.md).
+
+Mouse input is injected into the game's own mouse handler, so tests never move the operating system cursor or send OS clicks. That keeps the machine usable during a run and allows several clients at once.
 
 ## Starting the harness
 
@@ -95,6 +98,8 @@ try (TTransport transport = new TSocket("127.0.0.1", 9090, 3000))
 	ScreenInfo screen = client.getScreen();
 	MousePosition mouse = client.getMousePosition();
 	client.setMousePosition(mouse.getX(), mouse.getY());
+	client.setMouseButton(0, true);
+	client.setMouseButton(0, false);
 	ByteBuffer screenshot = client.takeScreenshot();
 	ByteBuffer regionScreenshot = client.takeScreenshotRegion(100, 80, 500, 300);
 }
@@ -120,6 +125,8 @@ with HarnessClient("127.0.0.1", 9090) as client:
 For a CLI that saves `takeScreenshot()` output under `.tests/`, validates the PNG, and supports partial captures, run `python src/test/python/capture_harness_screenshot.py`. Each default run creates a directory named `{test_name}_{YYYY_MM_DD_HHMM}` (the default name is `test_screenshot`); pass `--test-name test_main_menu` to select a descriptive name. For multiple captures in one test, pass the same `--output-dir .tests\test_main_menu_2026_12_28_0743` on every call and choose an image name for each with `--image-name title` or `--image-name singleplayer.png`. The directory is created if needed, and `.png` is added when omitted. Add `--region 100 80 500 300` to capture a rectangle instead; see [takeScreenshotRegion](endpoints/take-screenshot-region.md).
 
 Python-driven checks can reuse `create_test_output_directory` and `start_client` from [`harness_test_utils.py`](../../src/test/python/harness_test_utils.py). `start_client(test_name)` creates a unique `.tests/{test_name}_{YYYY_MM_DD_HHMM}` directory, starts `runClient` asynchronously, and returns a handle containing the process, harness port, fresh token, and output directory. Pass the handle's token to `download_screenshot` (or another harness client) and save captures into its output directory; poll the harness for readiness before making calls. Use the handle as a context manager or call `stop()` in a `finally` block so the client is interrupted and stopped after the check:
+
+`start_client` also sizes the game window to half the width and half the height of the display that holds the focused window (for example 1920x1080 on a 3840x2160 display), by passing `-PmcWidth` and `-PmcHeight` to `runClient`. Put either property in `gradle_arguments` to choose that dimension yourself. If the display size cannot be read, the window size is left to Minecraft's default.
 
 ```python
 from capture_harness_screenshot import download_screenshot, screenshot_output_path
@@ -147,7 +154,7 @@ Generate a client from [`harness.thrift`](../../src/main/thrift/harness.thrift) 
 1. Generate a fresh token and set `TESTKIT_HARNESS_TOKEN` in the game launcher's and client runner's environments.
 2. Start the game process, then retry connecting until the connection succeeds and send the authentication preamble.
 3. Poll `isReady()` until it returns `true`, or give up after a timeout and read `getStatus()` to report where loading stopped.
-4. Call `getEndpoints()` to skip any call that is not available in this environment; use `getScreen()`, `getMousePosition()`, `setMousePosition()`, `takeScreenshot()`, and `takeScreenshotRegion()` only when `CLIENT` is active.
+4. Call `getEndpoints()` to skip any call that is not available in this environment; use `getScreen()`, `getMousePosition()`, `setMousePosition()`, `setMouseButton()`, `takeScreenshot()`, and `takeScreenshotRegion()` only when `CLIENT` is active.
 
 ## Regenerating Thrift bindings
 

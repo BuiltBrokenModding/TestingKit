@@ -1,6 +1,6 @@
 # setMousePosition
 
-Moves the client cursor to a position in Minecraft GUI-scaled screen coordinates. Back to the [harness overview](../README.md).
+Moves the game's cursor to a position in Minecraft GUI-scaled screen coordinates, without moving the operating system cursor. Back to the [harness overview](../README.md).
 
 ## Signature
 
@@ -10,7 +10,11 @@ void setMousePosition(1: double x, 2: double y) throws (1: EndpointUnavailable u
 
 The `x` and `y` arguments are the horizontal and vertical cursor positions, measured from the top-left corner of the scaled game window. Coordinates use the same space as `ScreenBounds`; they are not physical framebuffer pixels. Fractional coordinates are supported.
 
-The position must be finite and within the current scaled window bounds (`0` through the scaled width/height). Invalid coordinates are rejected as a Thrift application error. The request runs on the Minecraft client thread and returns after GLFW has received the cursor move. The game window must be focused for the cursor to be usable; while Minecraft has grabbed the mouse, moving it can affect player look instead of screen interaction.
+The position must be finite and within the current scaled window bounds (`0` through the scaled width/height). Invalid coordinates are rejected as a Thrift application error. The request runs on the Minecraft client thread and returns after Minecraft's own mouse handler has processed the move.
+
+The move is delivered to the same handler GLFW calls for real input, so screens see hover, drag and click positions as usual, but the Windows cursor stays where the user left it. A test does not need the game window to be focused or the machine to be idle, and it does not disturb other work. If a person moves the real mouse over a focused game window, that real movement still reaches the game and overrides the injected position. While Minecraft has grabbed the mouse, a move can affect player look instead of screen interaction.
+
+The game does not draw a cursor on its screens, so the injected cursor is not visible in a screenshot. The [recording overlay](../recording.md) draws it from the logged calls. Use [setMouseButton](set-mouse-button.md) to click at the position.
 
 ## Environments
 

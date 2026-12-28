@@ -182,8 +182,18 @@ service HarnessService {
     /** Reports the mouse cursor position in Minecraft GUI-scaled screen coordinates. Only works in a physical client. */
     MousePosition getMousePosition() throws (1: EndpointUnavailable unavailable)
 
-    /** Moves the mouse cursor to the given Minecraft GUI-scaled screen coordinates. Only works in a physical client. */
+    /**
+     * Moves the game's mouse cursor to the given Minecraft GUI-scaled screen coordinates. The move is delivered to
+     * the game's own mouse handler, so the operating system cursor does not move. Only works in a physical client.
+     */
     void setMousePosition(1: double x, 2: double y) throws (1: EndpointUnavailable unavailable)
+
+    /**
+     * Presses or releases a mouse button at the game's current cursor position, using GLFW button numbers (0 left,
+     * 1 right, 2 middle, up to 7). The event is delivered to the game's own mouse handler, so no operating system
+     * input is sent. Only works in a physical client.
+     */
+    void setMouseButton(1: i32 button, 2: bool pressed) throws (1: EndpointUnavailable unavailable)
 
     /** Captures the current client window as PNG bytes. Only works in a physical client. */
     binary takeScreenshot() throws (1: EndpointUnavailable unavailable)

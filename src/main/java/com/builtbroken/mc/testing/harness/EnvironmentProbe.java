@@ -94,8 +94,9 @@ public interface EnvironmentProbe
 	}
 
 	/**
-	 * Moves the cursor to Minecraft GUI-scaled screen coordinates. Probes without a
-	 * live client ignore the request.
+	 * Moves the game's cursor to Minecraft GUI-scaled screen coordinates without
+	 * moving the operating system cursor. Probes without a live client ignore the
+	 * request.
 	 *
 	 * @param x
 	 *            horizontal coordinate
@@ -103,6 +104,20 @@ public interface EnvironmentProbe
 	 *            vertical coordinate
 	 */
 	default void setMousePosition(double x, double y)
+	{
+		// No live client is available in the default probe.
+	}
+
+	/**
+	 * Presses or releases a mouse button inside the game without sending operating
+	 * system input. Probes without a live client ignore the request.
+	 *
+	 * @param button
+	 *            GLFW button number
+	 * @param pressed
+	 *            true to press, false to release
+	 */
+	default void setMouseButton(int button, boolean pressed)
 	{
 		// No live client is available in the default probe.
 	}
