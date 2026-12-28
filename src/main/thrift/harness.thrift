@@ -87,6 +87,49 @@ struct MousePosition {
     2: double y
 }
 
+/** A mouse button transition. */
+enum MouseButtonAction {
+    PRESS = 1,
+    RELEASE = 2
+}
+
+/** What a mouse button action was observed to be aimed at. */
+enum MouseTargetType {
+    /** An element of the active screen. */
+    SCREEN_ELEMENT = 1,
+    /** The block the player was looking at. */
+    BLOCK = 2,
+    /** The entity the player was looking at. */
+    ENTITY = 3
+}
+
+/**
+ * Best-effort description of what was under a mouse button action when it was dispatched. It is an observation made
+ * at dispatch time; it does not mean the game accepted or completed the interaction.
+ */
+struct MouseButtonTarget {
+    1: MouseTargetType type,
+    /** Screen element class name, block registry name, or entity type name. */
+    2: string identifier,
+    /** Block position; only set for BLOCK targets. */
+    3: optional i32 blockX,
+    4: optional i32 blockY,
+    5: optional i32 blockZ
+}
+
+/** Feedback for a mouse button call. */
+struct MouseButtonResult {
+    /**
+     * Cursor position in GUI-scaled screen coordinates, sampled immediately before the transition. For a click this
+     * is the press position.
+     */
+    1: MousePosition position,
+    /** Target observed for a press or click; unset when it cannot be identified or for a release. */
+    2: optional MouseButtonTarget target,
+    /** True when the cursor is captured by gameplay (no screen open), so the position is informational only. */
+    3: bool cursorGrabbed
+}
+
 /**
  * Snapshot of how far the game has got in starting up.
  */
@@ -128,6 +171,24 @@ exception EndpointUnavailable {
 /** Thrown when a requested screenshot rectangle is empty or outside the active framebuffer. */
 exception InvalidScreenshotRegion {
     1: string reason
+}
+
+/**
+ * Thrown when a guarded press or click was not sent because the cursor was not at the expected position. Nothing
+ * was pressed. Not thrown for releases.
+ */
+exception MousePositionMismatch {
+    1: MousePosition expected,
+    /** Cursor position that was sampled instead. */
+    2: MousePosition actual,
+    /** True when the cursor is captured by gameplay, so no expected position can be honoured. */
+    3: bool cursorGrabbed
+}
+
+/** Thrown when a mouse button number is not a supported GLFW button. */
+exception InvalidMouseButton {
+    1: i32 button,
+    2: string reason
 }
 
 /**
@@ -191,9 +252,24 @@ service HarnessService {
     /**
      * Presses or releases a mouse button at the game's current cursor position, using GLFW button numbers (0 left,
      * 1 right, 2 middle, up to 7). The event is delivered to the game's own mouse handler, so no operating system
-     * input is sent. Only works in a physical client.
+     * input is sent. Returns the cursor position sampled immediately before the transition and, for a press, the
+     * target observed at that moment. When expectedPosition is set on a PRESS, the cursor must be within one
+     * GUI-scaled pixel of it, or nothing is pressed and MousePositionMismatch is thrown; a RELEASE is never blocked.
+     * expectedPosition may be left unset to skip the check. Only works in a physical client.
      */
-    void setMouseButton(1: i32 button, 2: bool pressed) throws (1: EndpointUnavailable unavailable)
+    MouseButtonResult sendMouseButtonEvent(1: i32 button, 2: MouseButtonAction action,
+            3: MousePosition expectedPosition)
+        throws (1: EndpointUnavailable unavailable, 2: MousePositionMismatch positionMismatch,
+                3: InvalidMouseButton invalidButton)
+
+    /**
+     * Presses and then releases a mouse button at the game's current cursor position. The release is attempted even
+     * if the press fails. Returns the press position and target. expectedPosition is checked like a PRESS in
+     * sendMouseButtonEvent. Only works in a physical client.
+     */
+    MouseButtonResult clickMouseButton(1: i32 button, 2: MousePosition expectedPosition)
+        throws (1: EndpointUnavailable unavailable, 2: MousePositionMismatch positionMismatch,
+                3: InvalidMouseButton invalidButton)
 
     /** Captures the current client window as PNG bytes. Only works in a physical client. */
     binary takeScreenshot() throws (1: EndpointUnavailable unavailable)

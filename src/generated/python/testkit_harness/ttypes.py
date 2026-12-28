@@ -35,6 +35,47 @@ class ScreenElementType(object):
     }
 
 
+class MouseButtonAction(object):
+    """
+    A mouse button transition.
+
+    """
+    PRESS = 1
+    RELEASE = 2
+
+    _VALUES_TO_NAMES = {
+        1: "PRESS",
+        2: "RELEASE",
+    }
+
+    _NAMES_TO_VALUES = {
+        "PRESS": 1,
+        "RELEASE": 2,
+    }
+
+
+class MouseTargetType(object):
+    """
+    What a mouse button action was observed to be aimed at.
+
+    """
+    SCREEN_ELEMENT = 1
+    BLOCK = 2
+    ENTITY = 3
+
+    _VALUES_TO_NAMES = {
+        1: "SCREEN_ELEMENT",
+        2: "BLOCK",
+        3: "ENTITY",
+    }
+
+    _NAMES_TO_VALUES = {
+        "SCREEN_ELEMENT": 1,
+        "BLOCK": 2,
+        "ENTITY": 3,
+    }
+
+
 class PhaseTransition(object):
     """
     One change of the game's lifecycle phase as seen by the harness mod.
@@ -564,6 +605,194 @@ class MousePosition(object):
         return not (self == other)
 
 
+class MouseButtonTarget(object):
+    """
+    Best-effort description of what was under a mouse button action when it was dispatched. It is an observation made
+    at dispatch time; it does not mean the game accepted or completed the interaction.
+
+    Attributes:
+     - type
+     - identifier: Screen element class name, block registry name, or entity type name.
+     - blockX: Block position; only set for BLOCK targets.
+     - blockY
+     - blockZ
+
+    """
+
+
+    def __init__(self, type=None, identifier=None, blockX=None, blockY=None, blockZ=None,):
+        self.type = type
+        self.identifier = identifier
+        self.blockX = blockX
+        self.blockY = blockY
+        self.blockZ = blockZ
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 1:
+                if ftype == TType.I32:
+                    self.type = iprot.readI32()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 2:
+                if ftype == TType.STRING:
+                    self.identifier = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 3:
+                if ftype == TType.I32:
+                    self.blockX = iprot.readI32()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 4:
+                if ftype == TType.I32:
+                    self.blockY = iprot.readI32()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 5:
+                if ftype == TType.I32:
+                    self.blockZ = iprot.readI32()
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('MouseButtonTarget')
+        if self.type is not None:
+            oprot.writeFieldBegin('type', TType.I32, 1)
+            oprot.writeI32(self.type)
+            oprot.writeFieldEnd()
+        if self.identifier is not None:
+            oprot.writeFieldBegin('identifier', TType.STRING, 2)
+            oprot.writeString(self.identifier.encode('utf-8') if sys.version_info[0] == 2 else self.identifier)
+            oprot.writeFieldEnd()
+        if self.blockX is not None:
+            oprot.writeFieldBegin('blockX', TType.I32, 3)
+            oprot.writeI32(self.blockX)
+            oprot.writeFieldEnd()
+        if self.blockY is not None:
+            oprot.writeFieldBegin('blockY', TType.I32, 4)
+            oprot.writeI32(self.blockY)
+            oprot.writeFieldEnd()
+        if self.blockZ is not None:
+            oprot.writeFieldBegin('blockZ', TType.I32, 5)
+            oprot.writeI32(self.blockZ)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+
+
+class MouseButtonResult(object):
+    """
+    Feedback for a mouse button call.
+
+    Attributes:
+     - position: Cursor position in GUI-scaled screen coordinates, sampled immediately before the transition. For a click this
+    is the press position.
+     - target: Target observed for a press or click; unset when it cannot be identified or for a release.
+     - cursorGrabbed: True when the cursor is captured by gameplay (no screen open), so the position is informational only.
+
+    """
+
+
+    def __init__(self, position=None, target=None, cursorGrabbed=None,):
+        self.position = position
+        self.target = target
+        self.cursorGrabbed = cursorGrabbed
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 1:
+                if ftype == TType.STRUCT:
+                    self.position = MousePosition()
+                    self.position.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 2:
+                if ftype == TType.STRUCT:
+                    self.target = MouseButtonTarget()
+                    self.target.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 3:
+                if ftype == TType.BOOL:
+                    self.cursorGrabbed = iprot.readBool()
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('MouseButtonResult')
+        if self.position is not None:
+            oprot.writeFieldBegin('position', TType.STRUCT, 1)
+            self.position.write(oprot)
+            oprot.writeFieldEnd()
+        if self.target is not None:
+            oprot.writeFieldBegin('target', TType.STRUCT, 2)
+            self.target.write(oprot)
+            oprot.writeFieldEnd()
+        if self.cursorGrabbed is not None:
+            oprot.writeFieldBegin('cursorGrabbed', TType.BOOL, 3)
+            oprot.writeBool(self.cursorGrabbed)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+
+
 class GameStatus(object):
     """
     Snapshot of how far the game has got in starting up.
@@ -885,6 +1114,198 @@ class InvalidScreenshotRegion(TException):
         return not (self == other)
 
 
+class MousePositionMismatch(TException):
+    """
+    Thrown when a guarded press or click was not sent because the cursor was not at the expected position. Nothing
+    was pressed. Not thrown for releases.
+
+    Attributes:
+     - expected
+     - actual: Cursor position that was sampled instead.
+     - cursorGrabbed: True when the cursor is captured by gameplay, so no expected position can be honoured.
+
+    """
+
+
+    def __init__(self, expected=None, actual=None, cursorGrabbed=None,):
+        super(MousePositionMismatch, self).__setattr__('expected', expected)
+        super(MousePositionMismatch, self).__setattr__('actual', actual)
+        super(MousePositionMismatch, self).__setattr__('cursorGrabbed', cursorGrabbed)
+
+    def __setattr__(self, *args):
+        raise TypeError("can't modify immutable instance")
+
+    def __delattr__(self, *args):
+        raise TypeError("can't modify immutable instance")
+
+    def __hash__(self):
+        return hash(self.__class__) ^ hash((self.expected, self.actual, self.cursorGrabbed, ))
+
+    @classmethod
+    def read(cls, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and cls.thrift_spec is not None:
+            return iprot._fast_decode(None, iprot, [cls, cls.thrift_spec])
+        iprot.readStructBegin()
+        expected = None
+        actual = None
+        cursorGrabbed = None
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 1:
+                if ftype == TType.STRUCT:
+                    expected = MousePosition()
+                    expected.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 2:
+                if ftype == TType.STRUCT:
+                    actual = MousePosition()
+                    actual.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 3:
+                if ftype == TType.BOOL:
+                    cursorGrabbed = iprot.readBool()
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+        return cls(
+            expected=expected,
+            actual=actual,
+            cursorGrabbed=cursorGrabbed,
+        )
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('MousePositionMismatch')
+        if self.expected is not None:
+            oprot.writeFieldBegin('expected', TType.STRUCT, 1)
+            self.expected.write(oprot)
+            oprot.writeFieldEnd()
+        if self.actual is not None:
+            oprot.writeFieldBegin('actual', TType.STRUCT, 2)
+            self.actual.write(oprot)
+            oprot.writeFieldEnd()
+        if self.cursorGrabbed is not None:
+            oprot.writeFieldBegin('cursorGrabbed', TType.BOOL, 3)
+            oprot.writeBool(self.cursorGrabbed)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __str__(self):
+        return repr(self)
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+
+
+class InvalidMouseButton(TException):
+    """
+    Thrown when a mouse button number is not a supported GLFW button.
+
+    Attributes:
+     - button
+     - reason
+
+    """
+
+
+    def __init__(self, button=None, reason=None,):
+        super(InvalidMouseButton, self).__setattr__('button', button)
+        super(InvalidMouseButton, self).__setattr__('reason', reason)
+
+    def __setattr__(self, *args):
+        raise TypeError("can't modify immutable instance")
+
+    def __delattr__(self, *args):
+        raise TypeError("can't modify immutable instance")
+
+    def __hash__(self):
+        return hash(self.__class__) ^ hash((self.button, self.reason, ))
+
+    @classmethod
+    def read(cls, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and cls.thrift_spec is not None:
+            return iprot._fast_decode(None, iprot, [cls, cls.thrift_spec])
+        iprot.readStructBegin()
+        button = None
+        reason = None
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 1:
+                if ftype == TType.I32:
+                    button = iprot.readI32()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 2:
+                if ftype == TType.STRING:
+                    reason = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+        return cls(
+            button=button,
+            reason=reason,
+        )
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('InvalidMouseButton')
+        if self.button is not None:
+            oprot.writeFieldBegin('button', TType.I32, 1)
+            oprot.writeI32(self.button)
+            oprot.writeFieldEnd()
+        if self.reason is not None:
+            oprot.writeFieldBegin('reason', TType.STRING, 2)
+            oprot.writeString(self.reason.encode('utf-8') if sys.version_info[0] == 2 else self.reason)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __str__(self):
+        return repr(self)
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+
+
 class EndpointInfo(object):
     """
     One harness endpoint and where it works.
@@ -1126,6 +1547,22 @@ MousePosition.thrift_spec = (
     (1, TType.DOUBLE, 'x', None, None, ),  # 1
     (2, TType.DOUBLE, 'y', None, None, ),  # 2
 )
+all_structs.append(MouseButtonTarget)
+MouseButtonTarget.thrift_spec = (
+    None,  # 0
+    (1, TType.I32, 'type', None, None, ),  # 1
+    (2, TType.STRING, 'identifier', 'UTF8', None, ),  # 2
+    (3, TType.I32, 'blockX', None, None, ),  # 3
+    (4, TType.I32, 'blockY', None, None, ),  # 4
+    (5, TType.I32, 'blockZ', None, None, ),  # 5
+)
+all_structs.append(MouseButtonResult)
+MouseButtonResult.thrift_spec = (
+    None,  # 0
+    (1, TType.STRUCT, 'position', [MousePosition, None], None, ),  # 1
+    (2, TType.STRUCT, 'target', [MouseButtonTarget, None], None, ),  # 2
+    (3, TType.BOOL, 'cursorGrabbed', None, None, ),  # 3
+)
 all_structs.append(GameStatus)
 GameStatus.thrift_spec = (
     None,  # 0
@@ -1149,6 +1586,19 @@ all_structs.append(InvalidScreenshotRegion)
 InvalidScreenshotRegion.thrift_spec = (
     None,  # 0
     (1, TType.STRING, 'reason', 'UTF8', None, ),  # 1
+)
+all_structs.append(MousePositionMismatch)
+MousePositionMismatch.thrift_spec = (
+    None,  # 0
+    (1, TType.STRUCT, 'expected', [MousePosition, None], None, ),  # 1
+    (2, TType.STRUCT, 'actual', [MousePosition, None], None, ),  # 2
+    (3, TType.BOOL, 'cursorGrabbed', None, None, ),  # 3
+)
+all_structs.append(InvalidMouseButton)
+InvalidMouseButton.thrift_spec = (
+    None,  # 0
+    (1, TType.I32, 'button', None, None, ),  # 1
+    (2, TType.STRING, 'reason', 'UTF8', None, ),  # 2
 )
 all_structs.append(EndpointInfo)
 EndpointInfo.thrift_spec = (

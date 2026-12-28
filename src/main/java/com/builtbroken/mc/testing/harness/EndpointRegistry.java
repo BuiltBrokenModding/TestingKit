@@ -24,7 +24,8 @@ public final class EndpointRegistry
 	public static final String GET_SCREEN = "getScreen";
 	public static final String GET_MOUSE_POSITION = "getMousePosition";
 	public static final String SET_MOUSE_POSITION = "setMousePosition";
-	public static final String SET_MOUSE_BUTTON = "setMouseButton";
+	public static final String SEND_MOUSE_BUTTON_EVENT = "sendMouseButtonEvent";
+	public static final String CLICK_MOUSE_BUTTON = "clickMouseButton";
 	public static final String TAKE_SCREENSHOT = "takeScreenshot";
 	public static final String TAKE_SCREENSHOT_REGION = "takeScreenshotRegion";
 	public static final String GET_ENDPOINTS = "getEndpoints";
@@ -49,7 +50,8 @@ public final class EndpointRegistry
 				new EndpointDefinition(GET_SCREEN, "Reports the active client screen and its UI items", client),
 				new EndpointDefinition(GET_MOUSE_POSITION, "Reports the client mouse cursor position", client),
 				new EndpointDefinition(SET_MOUSE_POSITION, "Moves the client mouse cursor", client),
-				new EndpointDefinition(SET_MOUSE_BUTTON, "Presses or releases a client mouse button", client),
+				new EndpointDefinition(SEND_MOUSE_BUTTON_EVENT, "Presses or releases a client mouse button", client),
+				new EndpointDefinition(CLICK_MOUSE_BUTTON, "Presses and releases a client mouse button", client),
 				new EndpointDefinition(TAKE_SCREENSHOT, "Captures the client window as a PNG image", client),
 				new EndpointDefinition(TAKE_SCREENSHOT_REGION, "Captures a client framebuffer region as a PNG image",
 						client),

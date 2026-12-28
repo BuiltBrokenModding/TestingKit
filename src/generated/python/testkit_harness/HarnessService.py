@@ -63,15 +63,32 @@ class Iface(object):
         """
         pass
 
-    def setMouseButton(self, button, pressed):
+    def sendMouseButtonEvent(self, button, action, expectedPosition):
         """
         Presses or releases a mouse button at the game's current cursor position, using GLFW button numbers (0 left,
         1 right, 2 middle, up to 7). The event is delivered to the game's own mouse handler, so no operating system
-        input is sent. Only works in a physical client.
+        input is sent. Returns the cursor position sampled immediately before the transition and, for a press, the
+        target observed at that moment. When expectedPosition is set on a PRESS, the cursor must be within one
+        GUI-scaled pixel of it, or nothing is pressed and MousePositionMismatch is thrown; a RELEASE is never blocked.
+        expectedPosition may be left unset to skip the check. Only works in a physical client.
 
         Parameters:
          - button
-         - pressed
+         - action
+         - expectedPosition
+
+        """
+        pass
+
+    def clickMouseButton(self, button, expectedPosition):
+        """
+        Presses and then releases a mouse button at the game's current cursor position. The release is attempted even
+        if the press fails. Returns the press position and target. expectedPosition is checked like a PRESS in
+        sendMouseButtonEvent. Only works in a physical client.
+
+        Parameters:
+         - button
+         - expectedPosition
 
         """
         pass
@@ -281,30 +298,35 @@ class Client(Iface):
             raise result.unavailable
         return
 
-    def setMouseButton(self, button, pressed):
+    def sendMouseButtonEvent(self, button, action, expectedPosition):
         """
         Presses or releases a mouse button at the game's current cursor position, using GLFW button numbers (0 left,
         1 right, 2 middle, up to 7). The event is delivered to the game's own mouse handler, so no operating system
-        input is sent. Only works in a physical client.
+        input is sent. Returns the cursor position sampled immediately before the transition and, for a press, the
+        target observed at that moment. When expectedPosition is set on a PRESS, the cursor must be within one
+        GUI-scaled pixel of it, or nothing is pressed and MousePositionMismatch is thrown; a RELEASE is never blocked.
+        expectedPosition may be left unset to skip the check. Only works in a physical client.
 
         Parameters:
          - button
-         - pressed
+         - action
+         - expectedPosition
 
         """
-        self.send_setMouseButton(button, pressed)
-        self.recv_setMouseButton()
+        self.send_sendMouseButtonEvent(button, action, expectedPosition)
+        return self.recv_sendMouseButtonEvent()
 
-    def send_setMouseButton(self, button, pressed):
-        self._oprot.writeMessageBegin('setMouseButton', TMessageType.CALL, self._seqid)
-        args = setMouseButton_args()
+    def send_sendMouseButtonEvent(self, button, action, expectedPosition):
+        self._oprot.writeMessageBegin('sendMouseButtonEvent', TMessageType.CALL, self._seqid)
+        args = sendMouseButtonEvent_args()
         args.button = button
-        args.pressed = pressed
+        args.action = action
+        args.expectedPosition = expectedPosition
         args.write(self._oprot)
         self._oprot.writeMessageEnd()
         self._oprot.trans.flush()
 
-    def recv_setMouseButton(self):
+    def recv_sendMouseButtonEvent(self):
         iprot = self._iprot
         (fname, mtype, rseqid) = iprot.readMessageBegin()
         if mtype == TMessageType.EXCEPTION:
@@ -312,12 +334,62 @@ class Client(Iface):
             x.read(iprot)
             iprot.readMessageEnd()
             raise x
-        result = setMouseButton_result()
+        result = sendMouseButtonEvent_result()
         result.read(iprot)
         iprot.readMessageEnd()
+        if result.success is not None:
+            return result.success
         if result.unavailable is not None:
             raise result.unavailable
-        return
+        if result.positionMismatch is not None:
+            raise result.positionMismatch
+        if result.invalidButton is not None:
+            raise result.invalidButton
+        raise TApplicationException(TApplicationException.MISSING_RESULT, "sendMouseButtonEvent failed: unknown result")
+
+    def clickMouseButton(self, button, expectedPosition):
+        """
+        Presses and then releases a mouse button at the game's current cursor position. The release is attempted even
+        if the press fails. Returns the press position and target. expectedPosition is checked like a PRESS in
+        sendMouseButtonEvent. Only works in a physical client.
+
+        Parameters:
+         - button
+         - expectedPosition
+
+        """
+        self.send_clickMouseButton(button, expectedPosition)
+        return self.recv_clickMouseButton()
+
+    def send_clickMouseButton(self, button, expectedPosition):
+        self._oprot.writeMessageBegin('clickMouseButton', TMessageType.CALL, self._seqid)
+        args = clickMouseButton_args()
+        args.button = button
+        args.expectedPosition = expectedPosition
+        args.write(self._oprot)
+        self._oprot.writeMessageEnd()
+        self._oprot.trans.flush()
+
+    def recv_clickMouseButton(self):
+        iprot = self._iprot
+        (fname, mtype, rseqid) = iprot.readMessageBegin()
+        if mtype == TMessageType.EXCEPTION:
+            x = TApplicationException()
+            x.read(iprot)
+            iprot.readMessageEnd()
+            raise x
+        result = clickMouseButton_result()
+        result.read(iprot)
+        iprot.readMessageEnd()
+        if result.success is not None:
+            return result.success
+        if result.unavailable is not None:
+            raise result.unavailable
+        if result.positionMismatch is not None:
+            raise result.positionMismatch
+        if result.invalidButton is not None:
+            raise result.invalidButton
+        raise TApplicationException(TApplicationException.MISSING_RESULT, "clickMouseButton failed: unknown result")
 
     def takeScreenshot(self):
         """
@@ -436,7 +508,8 @@ class Processor(Iface, TProcessor):
         self._processMap["getScreen"] = Processor.process_getScreen
         self._processMap["getMousePosition"] = Processor.process_getMousePosition
         self._processMap["setMousePosition"] = Processor.process_setMousePosition
-        self._processMap["setMouseButton"] = Processor.process_setMouseButton
+        self._processMap["sendMouseButtonEvent"] = Processor.process_sendMouseButtonEvent
+        self._processMap["clickMouseButton"] = Processor.process_clickMouseButton
         self._processMap["takeScreenshot"] = Processor.process_takeScreenshot
         self._processMap["takeScreenshotRegion"] = Processor.process_takeScreenshotRegion
         self._processMap["getEndpoints"] = Processor.process_getEndpoints
@@ -592,19 +665,25 @@ class Processor(Iface, TProcessor):
         oprot.writeMessageEnd()
         oprot.trans.flush()
 
-    def process_setMouseButton(self, seqid, iprot, oprot):
-        args = setMouseButton_args()
+    def process_sendMouseButtonEvent(self, seqid, iprot, oprot):
+        args = sendMouseButtonEvent_args()
         args.read(iprot)
         iprot.readMessageEnd()
-        result = setMouseButton_result()
+        result = sendMouseButtonEvent_result()
         try:
-            self._handler.setMouseButton(args.button, args.pressed)
+            result.success = self._handler.sendMouseButtonEvent(args.button, args.action, args.expectedPosition)
             msg_type = TMessageType.REPLY
         except TTransport.TTransportException:
             raise
         except EndpointUnavailable as unavailable:
             msg_type = TMessageType.REPLY
             result.unavailable = unavailable
+        except MousePositionMismatch as positionMismatch:
+            msg_type = TMessageType.REPLY
+            result.positionMismatch = positionMismatch
+        except InvalidMouseButton as invalidButton:
+            msg_type = TMessageType.REPLY
+            result.invalidButton = invalidButton
         except TApplicationException as ex:
             logging.exception('TApplication exception in handler')
             msg_type = TMessageType.EXCEPTION
@@ -613,7 +692,39 @@ class Processor(Iface, TProcessor):
             logging.exception('Unexpected exception in handler')
             msg_type = TMessageType.EXCEPTION
             result = TApplicationException(TApplicationException.INTERNAL_ERROR, 'Internal error')
-        oprot.writeMessageBegin("setMouseButton", msg_type, seqid)
+        oprot.writeMessageBegin("sendMouseButtonEvent", msg_type, seqid)
+        result.write(oprot)
+        oprot.writeMessageEnd()
+        oprot.trans.flush()
+
+    def process_clickMouseButton(self, seqid, iprot, oprot):
+        args = clickMouseButton_args()
+        args.read(iprot)
+        iprot.readMessageEnd()
+        result = clickMouseButton_result()
+        try:
+            result.success = self._handler.clickMouseButton(args.button, args.expectedPosition)
+            msg_type = TMessageType.REPLY
+        except TTransport.TTransportException:
+            raise
+        except EndpointUnavailable as unavailable:
+            msg_type = TMessageType.REPLY
+            result.unavailable = unavailable
+        except MousePositionMismatch as positionMismatch:
+            msg_type = TMessageType.REPLY
+            result.positionMismatch = positionMismatch
+        except InvalidMouseButton as invalidButton:
+            msg_type = TMessageType.REPLY
+            result.invalidButton = invalidButton
+        except TApplicationException as ex:
+            logging.exception('TApplication exception in handler')
+            msg_type = TMessageType.EXCEPTION
+            result = ex
+        except Exception:
+            logging.exception('Unexpected exception in handler')
+            msg_type = TMessageType.EXCEPTION
+            result = TApplicationException(TApplicationException.INTERNAL_ERROR, 'Internal error')
+        oprot.writeMessageBegin("clickMouseButton", msg_type, seqid)
         result.write(oprot)
         oprot.writeMessageEnd()
         oprot.trans.flush()
@@ -1302,18 +1413,20 @@ setMousePosition_result.thrift_spec = (
 )
 
 
-class setMouseButton_args(object):
+class sendMouseButtonEvent_args(object):
     """
     Attributes:
      - button
-     - pressed
+     - action
+     - expectedPosition
 
     """
 
 
-    def __init__(self, button=None, pressed=None,):
+    def __init__(self, button=None, action=None, expectedPosition=None,):
         self.button = button
-        self.pressed = pressed
+        self.action = action
+        self.expectedPosition = expectedPosition
 
     def read(self, iprot):
         if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
@@ -1330,8 +1443,14 @@ class setMouseButton_args(object):
                 else:
                     iprot.skip(ftype)
             elif fid == 2:
-                if ftype == TType.BOOL:
-                    self.pressed = iprot.readBool()
+                if ftype == TType.I32:
+                    self.action = iprot.readI32()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 3:
+                if ftype == TType.STRUCT:
+                    self.expectedPosition = MousePosition()
+                    self.expectedPosition.read(iprot)
                 else:
                     iprot.skip(ftype)
             else:
@@ -1343,14 +1462,18 @@ class setMouseButton_args(object):
         if oprot._fast_encode is not None and self.thrift_spec is not None:
             oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
             return
-        oprot.writeStructBegin('setMouseButton_args')
+        oprot.writeStructBegin('sendMouseButtonEvent_args')
         if self.button is not None:
             oprot.writeFieldBegin('button', TType.I32, 1)
             oprot.writeI32(self.button)
             oprot.writeFieldEnd()
-        if self.pressed is not None:
-            oprot.writeFieldBegin('pressed', TType.BOOL, 2)
-            oprot.writeBool(self.pressed)
+        if self.action is not None:
+            oprot.writeFieldBegin('action', TType.I32, 2)
+            oprot.writeI32(self.action)
+            oprot.writeFieldEnd()
+        if self.expectedPosition is not None:
+            oprot.writeFieldBegin('expectedPosition', TType.STRUCT, 3)
+            self.expectedPosition.write(oprot)
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
         oprot.writeStructEnd()
@@ -1368,24 +1491,125 @@ class setMouseButton_args(object):
 
     def __ne__(self, other):
         return not (self == other)
-all_structs.append(setMouseButton_args)
-setMouseButton_args.thrift_spec = (
+all_structs.append(sendMouseButtonEvent_args)
+sendMouseButtonEvent_args.thrift_spec = (
     None,  # 0
     (1, TType.I32, 'button', None, None, ),  # 1
-    (2, TType.BOOL, 'pressed', None, None, ),  # 2
+    (2, TType.I32, 'action', None, None, ),  # 2
+    (3, TType.STRUCT, 'expectedPosition', [MousePosition, None], None, ),  # 3
 )
 
 
-class setMouseButton_result(object):
+class sendMouseButtonEvent_result(object):
     """
     Attributes:
+     - success
      - unavailable
+     - positionMismatch
+     - invalidButton
 
     """
 
 
-    def __init__(self, unavailable=None,):
+    def __init__(self, success=None, unavailable=None, positionMismatch=None, invalidButton=None,):
+        self.success = success
         self.unavailable = unavailable
+        self.positionMismatch = positionMismatch
+        self.invalidButton = invalidButton
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 0:
+                if ftype == TType.STRUCT:
+                    self.success = MouseButtonResult()
+                    self.success.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 1:
+                if ftype == TType.STRUCT:
+                    self.unavailable = EndpointUnavailable.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 2:
+                if ftype == TType.STRUCT:
+                    self.positionMismatch = MousePositionMismatch.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 3:
+                if ftype == TType.STRUCT:
+                    self.invalidButton = InvalidMouseButton.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('sendMouseButtonEvent_result')
+        if self.success is not None:
+            oprot.writeFieldBegin('success', TType.STRUCT, 0)
+            self.success.write(oprot)
+            oprot.writeFieldEnd()
+        if self.unavailable is not None:
+            oprot.writeFieldBegin('unavailable', TType.STRUCT, 1)
+            self.unavailable.write(oprot)
+            oprot.writeFieldEnd()
+        if self.positionMismatch is not None:
+            oprot.writeFieldBegin('positionMismatch', TType.STRUCT, 2)
+            self.positionMismatch.write(oprot)
+            oprot.writeFieldEnd()
+        if self.invalidButton is not None:
+            oprot.writeFieldBegin('invalidButton', TType.STRUCT, 3)
+            self.invalidButton.write(oprot)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+all_structs.append(sendMouseButtonEvent_result)
+sendMouseButtonEvent_result.thrift_spec = (
+    (0, TType.STRUCT, 'success', [MouseButtonResult, None], None, ),  # 0
+    (1, TType.STRUCT, 'unavailable', [EndpointUnavailable, None], None, ),  # 1
+    (2, TType.STRUCT, 'positionMismatch', [MousePositionMismatch, None], None, ),  # 2
+    (3, TType.STRUCT, 'invalidButton', [InvalidMouseButton, None], None, ),  # 3
+)
+
+
+class clickMouseButton_args(object):
+    """
+    Attributes:
+     - button
+     - expectedPosition
+
+    """
+
+
+    def __init__(self, button=None, expectedPosition=None,):
+        self.button = button
+        self.expectedPosition = expectedPosition
 
     def read(self, iprot):
         if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
@@ -1397,8 +1621,14 @@ class setMouseButton_result(object):
             if ftype == TType.STOP:
                 break
             if fid == 1:
+                if ftype == TType.I32:
+                    self.button = iprot.readI32()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 2:
                 if ftype == TType.STRUCT:
-                    self.unavailable = EndpointUnavailable.read(iprot)
+                    self.expectedPosition = MousePosition()
+                    self.expectedPosition.read(iprot)
                 else:
                     iprot.skip(ftype)
             else:
@@ -1410,10 +1640,14 @@ class setMouseButton_result(object):
         if oprot._fast_encode is not None and self.thrift_spec is not None:
             oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
             return
-        oprot.writeStructBegin('setMouseButton_result')
-        if self.unavailable is not None:
-            oprot.writeFieldBegin('unavailable', TType.STRUCT, 1)
-            self.unavailable.write(oprot)
+        oprot.writeStructBegin('clickMouseButton_args')
+        if self.button is not None:
+            oprot.writeFieldBegin('button', TType.I32, 1)
+            oprot.writeI32(self.button)
+            oprot.writeFieldEnd()
+        if self.expectedPosition is not None:
+            oprot.writeFieldBegin('expectedPosition', TType.STRUCT, 2)
+            self.expectedPosition.write(oprot)
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
         oprot.writeStructEnd()
@@ -1431,10 +1665,109 @@ class setMouseButton_result(object):
 
     def __ne__(self, other):
         return not (self == other)
-all_structs.append(setMouseButton_result)
-setMouseButton_result.thrift_spec = (
+all_structs.append(clickMouseButton_args)
+clickMouseButton_args.thrift_spec = (
     None,  # 0
+    (1, TType.I32, 'button', None, None, ),  # 1
+    (2, TType.STRUCT, 'expectedPosition', [MousePosition, None], None, ),  # 2
+)
+
+
+class clickMouseButton_result(object):
+    """
+    Attributes:
+     - success
+     - unavailable
+     - positionMismatch
+     - invalidButton
+
+    """
+
+
+    def __init__(self, success=None, unavailable=None, positionMismatch=None, invalidButton=None,):
+        self.success = success
+        self.unavailable = unavailable
+        self.positionMismatch = positionMismatch
+        self.invalidButton = invalidButton
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 0:
+                if ftype == TType.STRUCT:
+                    self.success = MouseButtonResult()
+                    self.success.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 1:
+                if ftype == TType.STRUCT:
+                    self.unavailable = EndpointUnavailable.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 2:
+                if ftype == TType.STRUCT:
+                    self.positionMismatch = MousePositionMismatch.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 3:
+                if ftype == TType.STRUCT:
+                    self.invalidButton = InvalidMouseButton.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('clickMouseButton_result')
+        if self.success is not None:
+            oprot.writeFieldBegin('success', TType.STRUCT, 0)
+            self.success.write(oprot)
+            oprot.writeFieldEnd()
+        if self.unavailable is not None:
+            oprot.writeFieldBegin('unavailable', TType.STRUCT, 1)
+            self.unavailable.write(oprot)
+            oprot.writeFieldEnd()
+        if self.positionMismatch is not None:
+            oprot.writeFieldBegin('positionMismatch', TType.STRUCT, 2)
+            self.positionMismatch.write(oprot)
+            oprot.writeFieldEnd()
+        if self.invalidButton is not None:
+            oprot.writeFieldBegin('invalidButton', TType.STRUCT, 3)
+            self.invalidButton.write(oprot)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+all_structs.append(clickMouseButton_result)
+clickMouseButton_result.thrift_spec = (
+    (0, TType.STRUCT, 'success', [MouseButtonResult, None], None, ),  # 0
     (1, TType.STRUCT, 'unavailable', [EndpointUnavailable, None], None, ),  # 1
+    (2, TType.STRUCT, 'positionMismatch', [MousePositionMismatch, None], None, ),  # 2
+    (3, TType.STRUCT, 'invalidButton', [InvalidMouseButton, None], None, ),  # 3
 )
 
 

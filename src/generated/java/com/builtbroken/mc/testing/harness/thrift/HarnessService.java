@@ -47,12 +47,26 @@ public class HarnessService {
     /**
      * Presses or releases a mouse button at the game's current cursor position, using GLFW button numbers (0 left,
      * 1 right, 2 middle, up to 7). The event is delivered to the game's own mouse handler, so no operating system
-     * input is sent. Only works in a physical client.
+     * input is sent. Returns the cursor position sampled immediately before the transition and, for a press, the
+     * target observed at that moment. When expectedPosition is set on a PRESS, the cursor must be within one
+     * GUI-scaled pixel of it, or nothing is pressed and MousePositionMismatch is thrown; a RELEASE is never blocked.
+     * expectedPosition may be left unset to skip the check. Only works in a physical client.
      * 
      * @param button
-     * @param pressed
+     * @param action
+     * @param expectedPosition
      */
-    public void setMouseButton(int button, boolean pressed) throws EndpointUnavailable, org.apache.thrift.TException;
+    public MouseButtonResult sendMouseButtonEvent(int button, MouseButtonAction action, MousePosition expectedPosition) throws EndpointUnavailable, MousePositionMismatch, InvalidMouseButton, org.apache.thrift.TException;
+
+    /**
+     * Presses and then releases a mouse button at the game's current cursor position. The release is attempted even
+     * if the press fails. Returns the press position and target. expectedPosition is checked like a PRESS in
+     * sendMouseButtonEvent. Only works in a physical client.
+     * 
+     * @param button
+     * @param expectedPosition
+     */
+    public MouseButtonResult clickMouseButton(int button, MousePosition expectedPosition) throws EndpointUnavailable, MousePositionMismatch, InvalidMouseButton, org.apache.thrift.TException;
 
     /**
      * Captures the current client window as PNG bytes. Only works in a physical client.
@@ -89,7 +103,9 @@ public class HarnessService {
 
     public void setMousePosition(double x, double y, org.apache.thrift.async.AsyncMethodCallback<Void> resultHandler) throws org.apache.thrift.TException;
 
-    public void setMouseButton(int button, boolean pressed, org.apache.thrift.async.AsyncMethodCallback<Void> resultHandler) throws org.apache.thrift.TException;
+    public void sendMouseButtonEvent(int button, MouseButtonAction action, MousePosition expectedPosition, org.apache.thrift.async.AsyncMethodCallback<MouseButtonResult> resultHandler) throws org.apache.thrift.TException;
+
+    public void clickMouseButton(int button, MousePosition expectedPosition, org.apache.thrift.async.AsyncMethodCallback<MouseButtonResult> resultHandler) throws org.apache.thrift.TException;
 
     public void takeScreenshot(org.apache.thrift.async.AsyncMethodCallback<java.nio.ByteBuffer> resultHandler) throws org.apache.thrift.TException;
 
@@ -251,28 +267,72 @@ public class HarnessService {
     }
 
     @Override
-    public void setMouseButton(int button, boolean pressed) throws EndpointUnavailable, org.apache.thrift.TException
+    public MouseButtonResult sendMouseButtonEvent(int button, MouseButtonAction action, MousePosition expectedPosition) throws EndpointUnavailable, MousePositionMismatch, InvalidMouseButton, org.apache.thrift.TException
     {
-      send_setMouseButton(button, pressed);
-      recv_setMouseButton();
+      send_sendMouseButtonEvent(button, action, expectedPosition);
+      return recv_sendMouseButtonEvent();
     }
 
-    public void send_setMouseButton(int button, boolean pressed) throws org.apache.thrift.TException
+    public void send_sendMouseButtonEvent(int button, MouseButtonAction action, MousePosition expectedPosition) throws org.apache.thrift.TException
     {
-      setMouseButton_args args = new setMouseButton_args();
+      sendMouseButtonEvent_args args = new sendMouseButtonEvent_args();
       args.setButton(button);
-      args.setPressed(pressed);
-      sendBase("setMouseButton", args);
+      args.setAction(action);
+      args.setExpectedPosition(expectedPosition);
+      sendBase("sendMouseButtonEvent", args);
     }
 
-    public void recv_setMouseButton() throws EndpointUnavailable, org.apache.thrift.TException
+    public MouseButtonResult recv_sendMouseButtonEvent() throws EndpointUnavailable, MousePositionMismatch, InvalidMouseButton, org.apache.thrift.TException
     {
-      setMouseButton_result result = new setMouseButton_result();
-      receiveBase(result, "setMouseButton");
+      sendMouseButtonEvent_result result = new sendMouseButtonEvent_result();
+      receiveBase(result, "sendMouseButtonEvent");
+      if (result.isSetSuccess()) {
+        return result.success;
+      }
       if (result.unavailable != null) {
         throw result.unavailable;
       }
-      return;
+      if (result.positionMismatch != null) {
+        throw result.positionMismatch;
+      }
+      if (result.invalidButton != null) {
+        throw result.invalidButton;
+      }
+      throw new org.apache.thrift.TApplicationException(org.apache.thrift.TApplicationException.MISSING_RESULT, "sendMouseButtonEvent failed: unknown result");
+    }
+
+    @Override
+    public MouseButtonResult clickMouseButton(int button, MousePosition expectedPosition) throws EndpointUnavailable, MousePositionMismatch, InvalidMouseButton, org.apache.thrift.TException
+    {
+      send_clickMouseButton(button, expectedPosition);
+      return recv_clickMouseButton();
+    }
+
+    public void send_clickMouseButton(int button, MousePosition expectedPosition) throws org.apache.thrift.TException
+    {
+      clickMouseButton_args args = new clickMouseButton_args();
+      args.setButton(button);
+      args.setExpectedPosition(expectedPosition);
+      sendBase("clickMouseButton", args);
+    }
+
+    public MouseButtonResult recv_clickMouseButton() throws EndpointUnavailable, MousePositionMismatch, InvalidMouseButton, org.apache.thrift.TException
+    {
+      clickMouseButton_result result = new clickMouseButton_result();
+      receiveBase(result, "clickMouseButton");
+      if (result.isSetSuccess()) {
+        return result.success;
+      }
+      if (result.unavailable != null) {
+        throw result.unavailable;
+      }
+      if (result.positionMismatch != null) {
+        throw result.positionMismatch;
+      }
+      if (result.invalidButton != null) {
+        throw result.invalidButton;
+      }
+      throw new org.apache.thrift.TApplicationException(org.apache.thrift.TApplicationException.MISSING_RESULT, "clickMouseButton failed: unknown result");
     }
 
     @Override
@@ -544,41 +604,81 @@ public class HarnessService {
     }
 
     @Override
-    public void setMouseButton(int button, boolean pressed, org.apache.thrift.async.AsyncMethodCallback<Void> resultHandler) throws org.apache.thrift.TException {
+    public void sendMouseButtonEvent(int button, MouseButtonAction action, MousePosition expectedPosition, org.apache.thrift.async.AsyncMethodCallback<MouseButtonResult> resultHandler) throws org.apache.thrift.TException {
       checkReady();
-      setMouseButton_call method_call = new setMouseButton_call(button, pressed, resultHandler, this, ___protocolFactory, ___transport);
+      sendMouseButtonEvent_call method_call = new sendMouseButtonEvent_call(button, action, expectedPosition, resultHandler, this, ___protocolFactory, ___transport);
       this.___currentMethod = method_call;
       ___manager.call(method_call);
     }
 
-    public static class setMouseButton_call extends org.apache.thrift.async.TAsyncMethodCall<Void> {
+    public static class sendMouseButtonEvent_call extends org.apache.thrift.async.TAsyncMethodCall<MouseButtonResult> {
       private int button;
-      private boolean pressed;
-      public setMouseButton_call(int button, boolean pressed, org.apache.thrift.async.AsyncMethodCallback<Void> resultHandler, org.apache.thrift.async.TAsyncClient client, org.apache.thrift.protocol.TProtocolFactory protocolFactory, org.apache.thrift.transport.TNonblockingTransport transport) throws org.apache.thrift.TException {
+      private MouseButtonAction action;
+      private MousePosition expectedPosition;
+      public sendMouseButtonEvent_call(int button, MouseButtonAction action, MousePosition expectedPosition, org.apache.thrift.async.AsyncMethodCallback<MouseButtonResult> resultHandler, org.apache.thrift.async.TAsyncClient client, org.apache.thrift.protocol.TProtocolFactory protocolFactory, org.apache.thrift.transport.TNonblockingTransport transport) throws org.apache.thrift.TException {
         super(client, protocolFactory, transport, resultHandler, false);
         this.button = button;
-        this.pressed = pressed;
+        this.action = action;
+        this.expectedPosition = expectedPosition;
       }
 
       @Override
       public void write_args(org.apache.thrift.protocol.TProtocol prot) throws org.apache.thrift.TException {
-        prot.writeMessageBegin(new org.apache.thrift.protocol.TMessage("setMouseButton", org.apache.thrift.protocol.TMessageType.CALL, 0));
-        setMouseButton_args args = new setMouseButton_args();
+        prot.writeMessageBegin(new org.apache.thrift.protocol.TMessage("sendMouseButtonEvent", org.apache.thrift.protocol.TMessageType.CALL, 0));
+        sendMouseButtonEvent_args args = new sendMouseButtonEvent_args();
         args.setButton(button);
-        args.setPressed(pressed);
+        args.setAction(action);
+        args.setExpectedPosition(expectedPosition);
         args.write(prot);
         prot.writeMessageEnd();
       }
 
       @Override
-      public Void getResult() throws EndpointUnavailable, org.apache.thrift.TException {
+      public MouseButtonResult getResult() throws EndpointUnavailable, MousePositionMismatch, InvalidMouseButton, org.apache.thrift.TException {
         if (getState() != org.apache.thrift.async.TAsyncMethodCall.State.RESPONSE_READ) {
           throw new java.lang.IllegalStateException("Method call not finished!");
         }
         org.apache.thrift.transport.TMemoryInputTransport memoryTransport = new org.apache.thrift.transport.TMemoryInputTransport(getFrameBuffer().array());
         org.apache.thrift.protocol.TProtocol prot = client.getProtocolFactory().getProtocol(memoryTransport);
-        (new Client(prot)).recv_setMouseButton();
-        return null;
+        return (new Client(prot)).recv_sendMouseButtonEvent();
+      }
+    }
+
+    @Override
+    public void clickMouseButton(int button, MousePosition expectedPosition, org.apache.thrift.async.AsyncMethodCallback<MouseButtonResult> resultHandler) throws org.apache.thrift.TException {
+      checkReady();
+      clickMouseButton_call method_call = new clickMouseButton_call(button, expectedPosition, resultHandler, this, ___protocolFactory, ___transport);
+      this.___currentMethod = method_call;
+      ___manager.call(method_call);
+    }
+
+    public static class clickMouseButton_call extends org.apache.thrift.async.TAsyncMethodCall<MouseButtonResult> {
+      private int button;
+      private MousePosition expectedPosition;
+      public clickMouseButton_call(int button, MousePosition expectedPosition, org.apache.thrift.async.AsyncMethodCallback<MouseButtonResult> resultHandler, org.apache.thrift.async.TAsyncClient client, org.apache.thrift.protocol.TProtocolFactory protocolFactory, org.apache.thrift.transport.TNonblockingTransport transport) throws org.apache.thrift.TException {
+        super(client, protocolFactory, transport, resultHandler, false);
+        this.button = button;
+        this.expectedPosition = expectedPosition;
+      }
+
+      @Override
+      public void write_args(org.apache.thrift.protocol.TProtocol prot) throws org.apache.thrift.TException {
+        prot.writeMessageBegin(new org.apache.thrift.protocol.TMessage("clickMouseButton", org.apache.thrift.protocol.TMessageType.CALL, 0));
+        clickMouseButton_args args = new clickMouseButton_args();
+        args.setButton(button);
+        args.setExpectedPosition(expectedPosition);
+        args.write(prot);
+        prot.writeMessageEnd();
+      }
+
+      @Override
+      public MouseButtonResult getResult() throws EndpointUnavailable, MousePositionMismatch, InvalidMouseButton, org.apache.thrift.TException {
+        if (getState() != org.apache.thrift.async.TAsyncMethodCall.State.RESPONSE_READ) {
+          throw new java.lang.IllegalStateException("Method call not finished!");
+        }
+        org.apache.thrift.transport.TMemoryInputTransport memoryTransport = new org.apache.thrift.transport.TMemoryInputTransport(getFrameBuffer().array());
+        org.apache.thrift.protocol.TProtocol prot = client.getProtocolFactory().getProtocol(memoryTransport);
+        return (new Client(prot)).recv_clickMouseButton();
       }
     }
 
@@ -708,7 +808,8 @@ public class HarnessService {
       processMap.put("getScreen", new getScreen());
       processMap.put("getMousePosition", new getMousePosition());
       processMap.put("setMousePosition", new setMousePosition());
-      processMap.put("setMouseButton", new setMouseButton());
+      processMap.put("sendMouseButtonEvent", new sendMouseButtonEvent());
+      processMap.put("clickMouseButton", new clickMouseButton());
       processMap.put("takeScreenshot", new takeScreenshot());
       processMap.put("takeScreenshotRegion", new takeScreenshotRegion());
       processMap.put("getEndpoints", new getEndpoints());
@@ -876,14 +977,14 @@ public class HarnessService {
       }
     }
 
-    public static class setMouseButton<I extends Iface> extends org.apache.thrift.ProcessFunction<I, setMouseButton_args> {
-      public setMouseButton() {
-        super("setMouseButton");
+    public static class sendMouseButtonEvent<I extends Iface> extends org.apache.thrift.ProcessFunction<I, sendMouseButtonEvent_args> {
+      public sendMouseButtonEvent() {
+        super("sendMouseButtonEvent");
       }
 
       @Override
-      public setMouseButton_args getEmptyArgsInstance() {
-        return new setMouseButton_args();
+      public sendMouseButtonEvent_args getEmptyArgsInstance() {
+        return new sendMouseButtonEvent_args();
       }
 
       @Override
@@ -897,12 +998,52 @@ public class HarnessService {
       }
 
       @Override
-      public setMouseButton_result getResult(I iface, setMouseButton_args args) throws org.apache.thrift.TException {
-        setMouseButton_result result = new setMouseButton_result();
+      public sendMouseButtonEvent_result getResult(I iface, sendMouseButtonEvent_args args) throws org.apache.thrift.TException {
+        sendMouseButtonEvent_result result = new sendMouseButtonEvent_result();
         try {
-          iface.setMouseButton(args.button, args.pressed);
+          result.success = iface.sendMouseButtonEvent(args.button, args.action, args.expectedPosition);
         } catch (EndpointUnavailable unavailable) {
           result.unavailable = unavailable;
+        } catch (MousePositionMismatch positionMismatch) {
+          result.positionMismatch = positionMismatch;
+        } catch (InvalidMouseButton invalidButton) {
+          result.invalidButton = invalidButton;
+        }
+        return result;
+      }
+    }
+
+    public static class clickMouseButton<I extends Iface> extends org.apache.thrift.ProcessFunction<I, clickMouseButton_args> {
+      public clickMouseButton() {
+        super("clickMouseButton");
+      }
+
+      @Override
+      public clickMouseButton_args getEmptyArgsInstance() {
+        return new clickMouseButton_args();
+      }
+
+      @Override
+      protected boolean isOneway() {
+        return false;
+      }
+
+      @Override
+      protected boolean rethrowUnhandledExceptions() {
+        return false;
+      }
+
+      @Override
+      public clickMouseButton_result getResult(I iface, clickMouseButton_args args) throws org.apache.thrift.TException {
+        clickMouseButton_result result = new clickMouseButton_result();
+        try {
+          result.success = iface.clickMouseButton(args.button, args.expectedPosition);
+        } catch (EndpointUnavailable unavailable) {
+          result.unavailable = unavailable;
+        } catch (MousePositionMismatch positionMismatch) {
+          result.positionMismatch = positionMismatch;
+        } catch (InvalidMouseButton invalidButton) {
+          result.invalidButton = invalidButton;
         }
         return result;
       }
@@ -1020,7 +1161,8 @@ public class HarnessService {
       processMap.put("getScreen", new getScreen());
       processMap.put("getMousePosition", new getMousePosition());
       processMap.put("setMousePosition", new setMousePosition());
-      processMap.put("setMouseButton", new setMouseButton());
+      processMap.put("sendMouseButtonEvent", new sendMouseButtonEvent());
+      processMap.put("clickMouseButton", new clickMouseButton());
       processMap.put("takeScreenshot", new takeScreenshot());
       processMap.put("takeScreenshotRegion", new takeScreenshotRegion());
       processMap.put("getEndpoints", new getEndpoints());
@@ -1382,23 +1524,24 @@ public class HarnessService {
       }
     }
 
-    public static class setMouseButton<I extends AsyncIface> extends org.apache.thrift.AsyncProcessFunction<I, setMouseButton_args, Void> {
-      public setMouseButton() {
-        super("setMouseButton");
+    public static class sendMouseButtonEvent<I extends AsyncIface> extends org.apache.thrift.AsyncProcessFunction<I, sendMouseButtonEvent_args, MouseButtonResult> {
+      public sendMouseButtonEvent() {
+        super("sendMouseButtonEvent");
       }
 
       @Override
-      public setMouseButton_args getEmptyArgsInstance() {
-        return new setMouseButton_args();
+      public sendMouseButtonEvent_args getEmptyArgsInstance() {
+        return new sendMouseButtonEvent_args();
       }
 
       @Override
-      public org.apache.thrift.async.AsyncMethodCallback<Void> getResultHandler(final org.apache.thrift.server.AbstractNonblockingServer.AsyncFrameBuffer fb, final int seqid) {
+      public org.apache.thrift.async.AsyncMethodCallback<MouseButtonResult> getResultHandler(final org.apache.thrift.server.AbstractNonblockingServer.AsyncFrameBuffer fb, final int seqid) {
         final org.apache.thrift.AsyncProcessFunction fcall = this;
-        return new org.apache.thrift.async.AsyncMethodCallback<Void>() { 
+        return new org.apache.thrift.async.AsyncMethodCallback<MouseButtonResult>() { 
           @Override
-          public void onComplete(Void o) {
-            setMouseButton_result result = new setMouseButton_result();
+          public void onComplete(MouseButtonResult o) {
+            sendMouseButtonEvent_result result = new sendMouseButtonEvent_result();
+            result.success = o;
             try {
               fcall.sendResponse(fb, result, org.apache.thrift.protocol.TMessageType.REPLY,seqid);
             } catch (org.apache.thrift.transport.TTransportException e) {
@@ -1413,10 +1556,18 @@ public class HarnessService {
           public void onError(java.lang.Exception e) {
             byte msgType = org.apache.thrift.protocol.TMessageType.REPLY;
             org.apache.thrift.TSerializable msg;
-            setMouseButton_result result = new setMouseButton_result();
+            sendMouseButtonEvent_result result = new sendMouseButtonEvent_result();
             if (e instanceof EndpointUnavailable) {
               result.unavailable = (EndpointUnavailable) e;
               result.setUnavailableIsSet(true);
+              msg = result;
+            } else if (e instanceof MousePositionMismatch) {
+              result.positionMismatch = (MousePositionMismatch) e;
+              result.setPositionMismatchIsSet(true);
+              msg = result;
+            } else if (e instanceof InvalidMouseButton) {
+              result.invalidButton = (InvalidMouseButton) e;
+              result.setInvalidButtonIsSet(true);
               msg = result;
             } else if (e instanceof org.apache.thrift.transport.TTransportException) {
               _LOGGER.error("TTransportException inside handler", e);
@@ -1447,8 +1598,87 @@ public class HarnessService {
       }
 
       @Override
-      public void start(I iface, setMouseButton_args args, org.apache.thrift.async.AsyncMethodCallback<Void> resultHandler) throws org.apache.thrift.TException {
-        iface.setMouseButton(args.button, args.pressed,resultHandler);
+      public void start(I iface, sendMouseButtonEvent_args args, org.apache.thrift.async.AsyncMethodCallback<MouseButtonResult> resultHandler) throws org.apache.thrift.TException {
+        iface.sendMouseButtonEvent(args.button, args.action, args.expectedPosition,resultHandler);
+      }
+    }
+
+    public static class clickMouseButton<I extends AsyncIface> extends org.apache.thrift.AsyncProcessFunction<I, clickMouseButton_args, MouseButtonResult> {
+      public clickMouseButton() {
+        super("clickMouseButton");
+      }
+
+      @Override
+      public clickMouseButton_args getEmptyArgsInstance() {
+        return new clickMouseButton_args();
+      }
+
+      @Override
+      public org.apache.thrift.async.AsyncMethodCallback<MouseButtonResult> getResultHandler(final org.apache.thrift.server.AbstractNonblockingServer.AsyncFrameBuffer fb, final int seqid) {
+        final org.apache.thrift.AsyncProcessFunction fcall = this;
+        return new org.apache.thrift.async.AsyncMethodCallback<MouseButtonResult>() { 
+          @Override
+          public void onComplete(MouseButtonResult o) {
+            clickMouseButton_result result = new clickMouseButton_result();
+            result.success = o;
+            try {
+              fcall.sendResponse(fb, result, org.apache.thrift.protocol.TMessageType.REPLY,seqid);
+            } catch (org.apache.thrift.transport.TTransportException e) {
+              _LOGGER.error("TTransportException writing to internal frame buffer", e);
+              fb.close();
+            } catch (java.lang.Exception e) {
+              _LOGGER.error("Exception writing to internal frame buffer", e);
+              onError(e);
+            }
+          }
+          @Override
+          public void onError(java.lang.Exception e) {
+            byte msgType = org.apache.thrift.protocol.TMessageType.REPLY;
+            org.apache.thrift.TSerializable msg;
+            clickMouseButton_result result = new clickMouseButton_result();
+            if (e instanceof EndpointUnavailable) {
+              result.unavailable = (EndpointUnavailable) e;
+              result.setUnavailableIsSet(true);
+              msg = result;
+            } else if (e instanceof MousePositionMismatch) {
+              result.positionMismatch = (MousePositionMismatch) e;
+              result.setPositionMismatchIsSet(true);
+              msg = result;
+            } else if (e instanceof InvalidMouseButton) {
+              result.invalidButton = (InvalidMouseButton) e;
+              result.setInvalidButtonIsSet(true);
+              msg = result;
+            } else if (e instanceof org.apache.thrift.transport.TTransportException) {
+              _LOGGER.error("TTransportException inside handler", e);
+              fb.close();
+              return;
+            } else if (e instanceof org.apache.thrift.TApplicationException) {
+              _LOGGER.error("TApplicationException inside handler", e);
+              msgType = org.apache.thrift.protocol.TMessageType.EXCEPTION;
+              msg = (org.apache.thrift.TApplicationException)e;
+            } else {
+              _LOGGER.error("Exception inside handler", e);
+              msgType = org.apache.thrift.protocol.TMessageType.EXCEPTION;
+              msg = new org.apache.thrift.TApplicationException(org.apache.thrift.TApplicationException.INTERNAL_ERROR, e.getMessage());
+            }
+            try {
+              fcall.sendResponse(fb,msg,msgType,seqid);
+            } catch (java.lang.Exception ex) {
+              _LOGGER.error("Exception writing to internal frame buffer", ex);
+              fb.close();
+            }
+          }
+        };
+      }
+
+      @Override
+      protected boolean isOneway() {
+        return false;
+      }
+
+      @Override
+      public void start(I iface, clickMouseButton_args args, org.apache.thrift.async.AsyncMethodCallback<MouseButtonResult> resultHandler) throws org.apache.thrift.TException {
+        iface.clickMouseButton(args.button, args.expectedPosition,resultHandler);
       }
     }
 
@@ -5534,22 +5764,33 @@ public class HarnessService {
   }
 
   @SuppressWarnings({"cast", "rawtypes", "serial", "unchecked", "unused"})
-  public static class setMouseButton_args implements org.apache.thrift.TBase<setMouseButton_args, setMouseButton_args._Fields>, java.io.Serializable, Cloneable, Comparable<setMouseButton_args>   {
-    private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("setMouseButton_args");
+  public static class sendMouseButtonEvent_args implements org.apache.thrift.TBase<sendMouseButtonEvent_args, sendMouseButtonEvent_args._Fields>, java.io.Serializable, Cloneable, Comparable<sendMouseButtonEvent_args>   {
+    private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("sendMouseButtonEvent_args");
 
     private static final org.apache.thrift.protocol.TField BUTTON_FIELD_DESC = new org.apache.thrift.protocol.TField("button", org.apache.thrift.protocol.TType.I32, (short)1);
-    private static final org.apache.thrift.protocol.TField PRESSED_FIELD_DESC = new org.apache.thrift.protocol.TField("pressed", org.apache.thrift.protocol.TType.BOOL, (short)2);
+    private static final org.apache.thrift.protocol.TField ACTION_FIELD_DESC = new org.apache.thrift.protocol.TField("action", org.apache.thrift.protocol.TType.I32, (short)2);
+    private static final org.apache.thrift.protocol.TField EXPECTED_POSITION_FIELD_DESC = new org.apache.thrift.protocol.TField("expectedPosition", org.apache.thrift.protocol.TType.STRUCT, (short)3);
 
-    private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new setMouseButton_argsStandardSchemeFactory();
-    private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new setMouseButton_argsTupleSchemeFactory();
+    private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new sendMouseButtonEvent_argsStandardSchemeFactory();
+    private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new sendMouseButtonEvent_argsTupleSchemeFactory();
 
     public int button; // required
-    public boolean pressed; // required
+    /**
+     * 
+     * @see MouseButtonAction
+     */
+    public @org.apache.thrift.annotation.Nullable MouseButtonAction action; // required
+    public @org.apache.thrift.annotation.Nullable MousePosition expectedPosition; // required
 
     /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
     public enum _Fields implements org.apache.thrift.TFieldIdEnum {
       BUTTON((short)1, "button"),
-      PRESSED((short)2, "pressed");
+      /**
+       * 
+       * @see MouseButtonAction
+       */
+      ACTION((short)2, "action"),
+      EXPECTED_POSITION((short)3, "expectedPosition");
 
       private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
 
@@ -5567,8 +5808,10 @@ public class HarnessService {
         switch(fieldId) {
           case 1: // BUTTON
             return BUTTON;
-          case 2: // PRESSED
-            return PRESSED;
+          case 2: // ACTION
+            return ACTION;
+          case 3: // EXPECTED_POSITION
+            return EXPECTED_POSITION;
           default:
             return null;
         }
@@ -5613,60 +5856,67 @@ public class HarnessService {
 
     // isset id assignments
     private static final int __BUTTON_ISSET_ID = 0;
-    private static final int __PRESSED_ISSET_ID = 1;
     private byte __isset_bitfield = 0;
     public static final java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> metaDataMap;
     static {
       java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
       tmpMap.put(_Fields.BUTTON, new org.apache.thrift.meta_data.FieldMetaData("button", org.apache.thrift.TFieldRequirementType.DEFAULT, 
           new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.I32)));
-      tmpMap.put(_Fields.PRESSED, new org.apache.thrift.meta_data.FieldMetaData("pressed", org.apache.thrift.TFieldRequirementType.DEFAULT, 
-          new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.BOOL)));
+      tmpMap.put(_Fields.ACTION, new org.apache.thrift.meta_data.FieldMetaData("action", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.EnumMetaData(org.apache.thrift.protocol.TType.ENUM, MouseButtonAction.class)));
+      tmpMap.put(_Fields.EXPECTED_POSITION, new org.apache.thrift.meta_data.FieldMetaData("expectedPosition", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, MousePosition.class)));
       metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
-      org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(setMouseButton_args.class, metaDataMap);
+      org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(sendMouseButtonEvent_args.class, metaDataMap);
     }
 
-    public setMouseButton_args() {
+    public sendMouseButtonEvent_args() {
     }
 
-    public setMouseButton_args(
+    public sendMouseButtonEvent_args(
       int button,
-      boolean pressed)
+      MouseButtonAction action,
+      MousePosition expectedPosition)
     {
       this();
       this.button = button;
       setButtonIsSet(true);
-      this.pressed = pressed;
-      setPressedIsSet(true);
+      this.action = action;
+      this.expectedPosition = expectedPosition;
     }
 
     /**
      * Performs a deep copy on <i>other</i>.
      */
-    public setMouseButton_args(setMouseButton_args other) {
+    public sendMouseButtonEvent_args(sendMouseButtonEvent_args other) {
       __isset_bitfield = other.__isset_bitfield;
       this.button = other.button;
-      this.pressed = other.pressed;
+      if (other.isSetAction()) {
+        this.action = other.action;
+      }
+      if (other.isSetExpectedPosition()) {
+        this.expectedPosition = new MousePosition(other.expectedPosition);
+      }
     }
 
     @Override
-    public setMouseButton_args deepCopy() {
-      return new setMouseButton_args(this);
+    public sendMouseButtonEvent_args deepCopy() {
+      return new sendMouseButtonEvent_args(this);
     }
 
     @Override
     public void clear() {
       setButtonIsSet(false);
       this.button = 0;
-      setPressedIsSet(false);
-      this.pressed = false;
+      this.action = null;
+      this.expectedPosition = null;
     }
 
     public int getButton() {
       return this.button;
     }
 
-    public setMouseButton_args setButton(int button) {
+    public sendMouseButtonEvent_args setButton(int button) {
       this.button = button;
       setButtonIsSet(true);
       return this;
@@ -5685,27 +5935,62 @@ public class HarnessService {
       __isset_bitfield = org.apache.thrift.EncodingUtils.setBit(__isset_bitfield, __BUTTON_ISSET_ID, value);
     }
 
-    public boolean isPressed() {
-      return this.pressed;
+    /**
+     * 
+     * @see MouseButtonAction
+     */
+    @org.apache.thrift.annotation.Nullable
+    public MouseButtonAction getAction() {
+      return this.action;
     }
 
-    public setMouseButton_args setPressed(boolean pressed) {
-      this.pressed = pressed;
-      setPressedIsSet(true);
+    /**
+     * 
+     * @see MouseButtonAction
+     */
+    public sendMouseButtonEvent_args setAction(@org.apache.thrift.annotation.Nullable MouseButtonAction action) {
+      this.action = action;
       return this;
     }
 
-    public void unsetPressed() {
-      __isset_bitfield = org.apache.thrift.EncodingUtils.clearBit(__isset_bitfield, __PRESSED_ISSET_ID);
+    public void unsetAction() {
+      this.action = null;
     }
 
-    /** Returns true if field pressed is set (has been assigned a value) and false otherwise */
-    public boolean isSetPressed() {
-      return org.apache.thrift.EncodingUtils.testBit(__isset_bitfield, __PRESSED_ISSET_ID);
+    /** Returns true if field action is set (has been assigned a value) and false otherwise */
+    public boolean isSetAction() {
+      return this.action != null;
     }
 
-    public void setPressedIsSet(boolean value) {
-      __isset_bitfield = org.apache.thrift.EncodingUtils.setBit(__isset_bitfield, __PRESSED_ISSET_ID, value);
+    public void setActionIsSet(boolean value) {
+      if (!value) {
+        this.action = null;
+      }
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    public MousePosition getExpectedPosition() {
+      return this.expectedPosition;
+    }
+
+    public sendMouseButtonEvent_args setExpectedPosition(@org.apache.thrift.annotation.Nullable MousePosition expectedPosition) {
+      this.expectedPosition = expectedPosition;
+      return this;
+    }
+
+    public void unsetExpectedPosition() {
+      this.expectedPosition = null;
+    }
+
+    /** Returns true if field expectedPosition is set (has been assigned a value) and false otherwise */
+    public boolean isSetExpectedPosition() {
+      return this.expectedPosition != null;
+    }
+
+    public void setExpectedPositionIsSet(boolean value) {
+      if (!value) {
+        this.expectedPosition = null;
+      }
     }
 
     @Override
@@ -5719,11 +6004,19 @@ public class HarnessService {
         }
         break;
 
-      case PRESSED:
+      case ACTION:
         if (value == null) {
-          unsetPressed();
+          unsetAction();
         } else {
-          setPressed((java.lang.Boolean)value);
+          setAction((MouseButtonAction)value);
+        }
+        break;
+
+      case EXPECTED_POSITION:
+        if (value == null) {
+          unsetExpectedPosition();
+        } else {
+          setExpectedPosition((MousePosition)value);
         }
         break;
 
@@ -5737,8 +6030,11 @@ public class HarnessService {
       case BUTTON:
         return getButton();
 
-      case PRESSED:
-        return isPressed();
+      case ACTION:
+        return getAction();
+
+      case EXPECTED_POSITION:
+        return getExpectedPosition();
 
       }
       throw new java.lang.IllegalStateException();
@@ -5754,20 +6050,22 @@ public class HarnessService {
       switch (field) {
       case BUTTON:
         return isSetButton();
-      case PRESSED:
-        return isSetPressed();
+      case ACTION:
+        return isSetAction();
+      case EXPECTED_POSITION:
+        return isSetExpectedPosition();
       }
       throw new java.lang.IllegalStateException();
     }
 
     @Override
     public boolean equals(java.lang.Object that) {
-      if (that instanceof setMouseButton_args)
-        return this.equals((setMouseButton_args)that);
+      if (that instanceof sendMouseButtonEvent_args)
+        return this.equals((sendMouseButtonEvent_args)that);
       return false;
     }
 
-    public boolean equals(setMouseButton_args that) {
+    public boolean equals(sendMouseButtonEvent_args that) {
       if (that == null)
         return false;
       if (this == that)
@@ -5782,12 +6080,21 @@ public class HarnessService {
           return false;
       }
 
-      boolean this_present_pressed = true;
-      boolean that_present_pressed = true;
-      if (this_present_pressed || that_present_pressed) {
-        if (!(this_present_pressed && that_present_pressed))
+      boolean this_present_action = true && this.isSetAction();
+      boolean that_present_action = true && that.isSetAction();
+      if (this_present_action || that_present_action) {
+        if (!(this_present_action && that_present_action))
           return false;
-        if (this.pressed != that.pressed)
+        if (!this.action.equals(that.action))
+          return false;
+      }
+
+      boolean this_present_expectedPosition = true && this.isSetExpectedPosition();
+      boolean that_present_expectedPosition = true && that.isSetExpectedPosition();
+      if (this_present_expectedPosition || that_present_expectedPosition) {
+        if (!(this_present_expectedPosition && that_present_expectedPosition))
+          return false;
+        if (!this.expectedPosition.equals(that.expectedPosition))
           return false;
       }
 
@@ -5800,13 +6107,19 @@ public class HarnessService {
 
       hashCode = hashCode * 8191 + button;
 
-      hashCode = hashCode * 8191 + ((pressed) ? 131071 : 524287);
+      hashCode = hashCode * 8191 + ((isSetAction()) ? 131071 : 524287);
+      if (isSetAction())
+        hashCode = hashCode * 8191 + action.getValue();
+
+      hashCode = hashCode * 8191 + ((isSetExpectedPosition()) ? 131071 : 524287);
+      if (isSetExpectedPosition())
+        hashCode = hashCode * 8191 + expectedPosition.hashCode();
 
       return hashCode;
     }
 
     @Override
-    public int compareTo(setMouseButton_args other) {
+    public int compareTo(sendMouseButtonEvent_args other) {
       if (!getClass().equals(other.getClass())) {
         return getClass().getName().compareTo(other.getClass().getName());
       }
@@ -5823,12 +6136,22 @@ public class HarnessService {
           return lastComparison;
         }
       }
-      lastComparison = java.lang.Boolean.compare(isSetPressed(), other.isSetPressed());
+      lastComparison = java.lang.Boolean.compare(isSetAction(), other.isSetAction());
       if (lastComparison != 0) {
         return lastComparison;
       }
-      if (isSetPressed()) {
-        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.pressed, other.pressed);
+      if (isSetAction()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.action, other.action);
+        if (lastComparison != 0) {
+          return lastComparison;
+        }
+      }
+      lastComparison = java.lang.Boolean.compare(isSetExpectedPosition(), other.isSetExpectedPosition());
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+      if (isSetExpectedPosition()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.expectedPosition, other.expectedPosition);
         if (lastComparison != 0) {
           return lastComparison;
         }
@@ -5854,15 +6177,27 @@ public class HarnessService {
 
     @Override
     public java.lang.String toString() {
-      java.lang.StringBuilder sb = new java.lang.StringBuilder("setMouseButton_args(");
+      java.lang.StringBuilder sb = new java.lang.StringBuilder("sendMouseButtonEvent_args(");
       boolean first = true;
 
       sb.append("button:");
       sb.append(this.button);
       first = false;
       if (!first) sb.append(", ");
-      sb.append("pressed:");
-      sb.append(this.pressed);
+      sb.append("action:");
+      if (this.action == null) {
+        sb.append("null");
+      } else {
+        sb.append(this.action);
+      }
+      first = false;
+      if (!first) sb.append(", ");
+      sb.append("expectedPosition:");
+      if (this.expectedPosition == null) {
+        sb.append("null");
+      } else {
+        sb.append(this.expectedPosition);
+      }
       first = false;
       sb.append(")");
       return sb.toString();
@@ -5871,6 +6206,9 @@ public class HarnessService {
     public void validate() throws org.apache.thrift.TException {
       // check for required fields
       // check for sub-struct validity
+      if (expectedPosition != null) {
+        expectedPosition.validate();
+      }
     }
 
     private void writeObject(java.io.ObjectOutputStream out) throws java.io.IOException {
@@ -5891,17 +6229,17 @@ public class HarnessService {
       }
     }
 
-    private static class setMouseButton_argsStandardSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+    private static class sendMouseButtonEvent_argsStandardSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
       @Override
-      public setMouseButton_argsStandardScheme getScheme() {
-        return new setMouseButton_argsStandardScheme();
+      public sendMouseButtonEvent_argsStandardScheme getScheme() {
+        return new sendMouseButtonEvent_argsStandardScheme();
       }
     }
 
-    private static class setMouseButton_argsStandardScheme extends org.apache.thrift.scheme.StandardScheme<setMouseButton_args> {
+    private static class sendMouseButtonEvent_argsStandardScheme extends org.apache.thrift.scheme.StandardScheme<sendMouseButtonEvent_args> {
 
       @Override
-      public void read(org.apache.thrift.protocol.TProtocol iprot, setMouseButton_args struct) throws org.apache.thrift.TException {
+      public void read(org.apache.thrift.protocol.TProtocol iprot, sendMouseButtonEvent_args struct) throws org.apache.thrift.TException {
         org.apache.thrift.protocol.TField schemeField;
         iprot.readStructBegin();
         while (true)
@@ -5919,10 +6257,19 @@ public class HarnessService {
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
               break;
-            case 2: // PRESSED
-              if (schemeField.type == org.apache.thrift.protocol.TType.BOOL) {
-                struct.pressed = iprot.readBool();
-                struct.setPressedIsSet(true);
+            case 2: // ACTION
+              if (schemeField.type == org.apache.thrift.protocol.TType.I32) {
+                struct.action = com.builtbroken.mc.testing.harness.thrift.MouseButtonAction.findByValue(iprot.readI32());
+                struct.setActionIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
+            case 3: // EXPECTED_POSITION
+              if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
+                struct.expectedPosition = new MousePosition();
+                struct.expectedPosition.read(iprot);
+                struct.setExpectedPositionIsSet(true);
               } else { 
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
@@ -5939,61 +6286,79 @@ public class HarnessService {
       }
 
       @Override
-      public void write(org.apache.thrift.protocol.TProtocol oprot, setMouseButton_args struct) throws org.apache.thrift.TException {
+      public void write(org.apache.thrift.protocol.TProtocol oprot, sendMouseButtonEvent_args struct) throws org.apache.thrift.TException {
         struct.validate();
 
         oprot.writeStructBegin(STRUCT_DESC);
         oprot.writeFieldBegin(BUTTON_FIELD_DESC);
         oprot.writeI32(struct.button);
         oprot.writeFieldEnd();
-        oprot.writeFieldBegin(PRESSED_FIELD_DESC);
-        oprot.writeBool(struct.pressed);
-        oprot.writeFieldEnd();
+        if (struct.action != null) {
+          oprot.writeFieldBegin(ACTION_FIELD_DESC);
+          oprot.writeI32(struct.action.getValue());
+          oprot.writeFieldEnd();
+        }
+        if (struct.expectedPosition != null) {
+          oprot.writeFieldBegin(EXPECTED_POSITION_FIELD_DESC);
+          struct.expectedPosition.write(oprot);
+          oprot.writeFieldEnd();
+        }
         oprot.writeFieldStop();
         oprot.writeStructEnd();
       }
 
     }
 
-    private static class setMouseButton_argsTupleSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+    private static class sendMouseButtonEvent_argsTupleSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
       @Override
-      public setMouseButton_argsTupleScheme getScheme() {
-        return new setMouseButton_argsTupleScheme();
+      public sendMouseButtonEvent_argsTupleScheme getScheme() {
+        return new sendMouseButtonEvent_argsTupleScheme();
       }
     }
 
-    private static class setMouseButton_argsTupleScheme extends org.apache.thrift.scheme.TupleScheme<setMouseButton_args> {
+    private static class sendMouseButtonEvent_argsTupleScheme extends org.apache.thrift.scheme.TupleScheme<sendMouseButtonEvent_args> {
 
       @Override
-      public void write(org.apache.thrift.protocol.TProtocol prot, setMouseButton_args struct) throws org.apache.thrift.TException {
+      public void write(org.apache.thrift.protocol.TProtocol prot, sendMouseButtonEvent_args struct) throws org.apache.thrift.TException {
         org.apache.thrift.protocol.TTupleProtocol oprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
         java.util.BitSet optionals = new java.util.BitSet();
         if (struct.isSetButton()) {
           optionals.set(0);
         }
-        if (struct.isSetPressed()) {
+        if (struct.isSetAction()) {
           optionals.set(1);
         }
-        oprot.writeBitSet(optionals, 2);
+        if (struct.isSetExpectedPosition()) {
+          optionals.set(2);
+        }
+        oprot.writeBitSet(optionals, 3);
         if (struct.isSetButton()) {
           oprot.writeI32(struct.button);
         }
-        if (struct.isSetPressed()) {
-          oprot.writeBool(struct.pressed);
+        if (struct.isSetAction()) {
+          oprot.writeI32(struct.action.getValue());
+        }
+        if (struct.isSetExpectedPosition()) {
+          struct.expectedPosition.write(oprot);
         }
       }
 
       @Override
-      public void read(org.apache.thrift.protocol.TProtocol prot, setMouseButton_args struct) throws org.apache.thrift.TException {
+      public void read(org.apache.thrift.protocol.TProtocol prot, sendMouseButtonEvent_args struct) throws org.apache.thrift.TException {
         org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
-        java.util.BitSet incoming = iprot.readBitSet(2);
+        java.util.BitSet incoming = iprot.readBitSet(3);
         if (incoming.get(0)) {
           struct.button = iprot.readI32();
           struct.setButtonIsSet(true);
         }
         if (incoming.get(1)) {
-          struct.pressed = iprot.readBool();
-          struct.setPressedIsSet(true);
+          struct.action = com.builtbroken.mc.testing.harness.thrift.MouseButtonAction.findByValue(iprot.readI32());
+          struct.setActionIsSet(true);
+        }
+        if (incoming.get(2)) {
+          struct.expectedPosition = new MousePosition();
+          struct.expectedPosition.read(iprot);
+          struct.setExpectedPositionIsSet(true);
         }
       }
     }
@@ -6004,19 +6369,28 @@ public class HarnessService {
   }
 
   @SuppressWarnings({"cast", "rawtypes", "serial", "unchecked", "unused"})
-  public static class setMouseButton_result implements org.apache.thrift.TBase<setMouseButton_result, setMouseButton_result._Fields>, java.io.Serializable, Cloneable, Comparable<setMouseButton_result>   {
-    private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("setMouseButton_result");
+  public static class sendMouseButtonEvent_result implements org.apache.thrift.TBase<sendMouseButtonEvent_result, sendMouseButtonEvent_result._Fields>, java.io.Serializable, Cloneable, Comparable<sendMouseButtonEvent_result>   {
+    private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("sendMouseButtonEvent_result");
 
+    private static final org.apache.thrift.protocol.TField SUCCESS_FIELD_DESC = new org.apache.thrift.protocol.TField("success", org.apache.thrift.protocol.TType.STRUCT, (short)0);
     private static final org.apache.thrift.protocol.TField UNAVAILABLE_FIELD_DESC = new org.apache.thrift.protocol.TField("unavailable", org.apache.thrift.protocol.TType.STRUCT, (short)1);
+    private static final org.apache.thrift.protocol.TField POSITION_MISMATCH_FIELD_DESC = new org.apache.thrift.protocol.TField("positionMismatch", org.apache.thrift.protocol.TType.STRUCT, (short)2);
+    private static final org.apache.thrift.protocol.TField INVALID_BUTTON_FIELD_DESC = new org.apache.thrift.protocol.TField("invalidButton", org.apache.thrift.protocol.TType.STRUCT, (short)3);
 
-    private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new setMouseButton_resultStandardSchemeFactory();
-    private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new setMouseButton_resultTupleSchemeFactory();
+    private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new sendMouseButtonEvent_resultStandardSchemeFactory();
+    private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new sendMouseButtonEvent_resultTupleSchemeFactory();
 
+    public @org.apache.thrift.annotation.Nullable MouseButtonResult success; // required
     public @org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable; // required
+    public @org.apache.thrift.annotation.Nullable MousePositionMismatch positionMismatch; // required
+    public @org.apache.thrift.annotation.Nullable InvalidMouseButton invalidButton; // required
 
     /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
     public enum _Fields implements org.apache.thrift.TFieldIdEnum {
-      UNAVAILABLE((short)1, "unavailable");
+      SUCCESS((short)0, "success"),
+      UNAVAILABLE((short)1, "unavailable"),
+      POSITION_MISMATCH((short)2, "positionMismatch"),
+      INVALID_BUTTON((short)3, "invalidButton");
 
       private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
 
@@ -6032,8 +6406,14 @@ public class HarnessService {
       @org.apache.thrift.annotation.Nullable
       public static _Fields findByThriftId(int fieldId) {
         switch(fieldId) {
+          case 0: // SUCCESS
+            return SUCCESS;
           case 1: // UNAVAILABLE
             return UNAVAILABLE;
+          case 2: // POSITION_MISMATCH
+            return POSITION_MISMATCH;
+          case 3: // INVALID_BUTTON
+            return INVALID_BUTTON;
           default:
             return null;
         }
@@ -6080,39 +6460,88 @@ public class HarnessService {
     public static final java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> metaDataMap;
     static {
       java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
+      tmpMap.put(_Fields.SUCCESS, new org.apache.thrift.meta_data.FieldMetaData("success", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, MouseButtonResult.class)));
       tmpMap.put(_Fields.UNAVAILABLE, new org.apache.thrift.meta_data.FieldMetaData("unavailable", org.apache.thrift.TFieldRequirementType.DEFAULT, 
           new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, EndpointUnavailable.class)));
+      tmpMap.put(_Fields.POSITION_MISMATCH, new org.apache.thrift.meta_data.FieldMetaData("positionMismatch", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, MousePositionMismatch.class)));
+      tmpMap.put(_Fields.INVALID_BUTTON, new org.apache.thrift.meta_data.FieldMetaData("invalidButton", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, InvalidMouseButton.class)));
       metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
-      org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(setMouseButton_result.class, metaDataMap);
+      org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(sendMouseButtonEvent_result.class, metaDataMap);
     }
 
-    public setMouseButton_result() {
+    public sendMouseButtonEvent_result() {
     }
 
-    public setMouseButton_result(
-      EndpointUnavailable unavailable)
+    public sendMouseButtonEvent_result(
+      MouseButtonResult success,
+      EndpointUnavailable unavailable,
+      MousePositionMismatch positionMismatch,
+      InvalidMouseButton invalidButton)
     {
       this();
+      this.success = success;
       this.unavailable = unavailable;
+      this.positionMismatch = positionMismatch;
+      this.invalidButton = invalidButton;
     }
 
     /**
      * Performs a deep copy on <i>other</i>.
      */
-    public setMouseButton_result(setMouseButton_result other) {
+    public sendMouseButtonEvent_result(sendMouseButtonEvent_result other) {
+      if (other.isSetSuccess()) {
+        this.success = new MouseButtonResult(other.success);
+      }
       if (other.isSetUnavailable()) {
         this.unavailable = new EndpointUnavailable(other.unavailable);
+      }
+      if (other.isSetPositionMismatch()) {
+        this.positionMismatch = new MousePositionMismatch(other.positionMismatch);
+      }
+      if (other.isSetInvalidButton()) {
+        this.invalidButton = new InvalidMouseButton(other.invalidButton);
       }
     }
 
     @Override
-    public setMouseButton_result deepCopy() {
-      return new setMouseButton_result(this);
+    public sendMouseButtonEvent_result deepCopy() {
+      return new sendMouseButtonEvent_result(this);
     }
 
     @Override
     public void clear() {
+      this.success = null;
       this.unavailable = null;
+      this.positionMismatch = null;
+      this.invalidButton = null;
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    public MouseButtonResult getSuccess() {
+      return this.success;
+    }
+
+    public sendMouseButtonEvent_result setSuccess(@org.apache.thrift.annotation.Nullable MouseButtonResult success) {
+      this.success = success;
+      return this;
+    }
+
+    public void unsetSuccess() {
+      this.success = null;
+    }
+
+    /** Returns true if field success is set (has been assigned a value) and false otherwise */
+    public boolean isSetSuccess() {
+      return this.success != null;
+    }
+
+    public void setSuccessIsSet(boolean value) {
+      if (!value) {
+        this.success = null;
+      }
     }
 
     @org.apache.thrift.annotation.Nullable
@@ -6120,7 +6549,7 @@ public class HarnessService {
       return this.unavailable;
     }
 
-    public setMouseButton_result setUnavailable(@org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable) {
+    public sendMouseButtonEvent_result setUnavailable(@org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable) {
       this.unavailable = unavailable;
       return this;
     }
@@ -6140,14 +6569,88 @@ public class HarnessService {
       }
     }
 
+    @org.apache.thrift.annotation.Nullable
+    public MousePositionMismatch getPositionMismatch() {
+      return this.positionMismatch;
+    }
+
+    public sendMouseButtonEvent_result setPositionMismatch(@org.apache.thrift.annotation.Nullable MousePositionMismatch positionMismatch) {
+      this.positionMismatch = positionMismatch;
+      return this;
+    }
+
+    public void unsetPositionMismatch() {
+      this.positionMismatch = null;
+    }
+
+    /** Returns true if field positionMismatch is set (has been assigned a value) and false otherwise */
+    public boolean isSetPositionMismatch() {
+      return this.positionMismatch != null;
+    }
+
+    public void setPositionMismatchIsSet(boolean value) {
+      if (!value) {
+        this.positionMismatch = null;
+      }
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    public InvalidMouseButton getInvalidButton() {
+      return this.invalidButton;
+    }
+
+    public sendMouseButtonEvent_result setInvalidButton(@org.apache.thrift.annotation.Nullable InvalidMouseButton invalidButton) {
+      this.invalidButton = invalidButton;
+      return this;
+    }
+
+    public void unsetInvalidButton() {
+      this.invalidButton = null;
+    }
+
+    /** Returns true if field invalidButton is set (has been assigned a value) and false otherwise */
+    public boolean isSetInvalidButton() {
+      return this.invalidButton != null;
+    }
+
+    public void setInvalidButtonIsSet(boolean value) {
+      if (!value) {
+        this.invalidButton = null;
+      }
+    }
+
     @Override
     public void setFieldValue(_Fields field, @org.apache.thrift.annotation.Nullable java.lang.Object value) {
       switch (field) {
+      case SUCCESS:
+        if (value == null) {
+          unsetSuccess();
+        } else {
+          setSuccess((MouseButtonResult)value);
+        }
+        break;
+
       case UNAVAILABLE:
         if (value == null) {
           unsetUnavailable();
         } else {
           setUnavailable((EndpointUnavailable)value);
+        }
+        break;
+
+      case POSITION_MISMATCH:
+        if (value == null) {
+          unsetPositionMismatch();
+        } else {
+          setPositionMismatch((MousePositionMismatch)value);
+        }
+        break;
+
+      case INVALID_BUTTON:
+        if (value == null) {
+          unsetInvalidButton();
+        } else {
+          setInvalidButton((InvalidMouseButton)value);
         }
         break;
 
@@ -6158,8 +6661,17 @@ public class HarnessService {
     @Override
     public java.lang.Object getFieldValue(_Fields field) {
       switch (field) {
+      case SUCCESS:
+        return getSuccess();
+
       case UNAVAILABLE:
         return getUnavailable();
+
+      case POSITION_MISMATCH:
+        return getPositionMismatch();
+
+      case INVALID_BUTTON:
+        return getInvalidButton();
 
       }
       throw new java.lang.IllegalStateException();
@@ -6173,24 +6685,39 @@ public class HarnessService {
       }
 
       switch (field) {
+      case SUCCESS:
+        return isSetSuccess();
       case UNAVAILABLE:
         return isSetUnavailable();
+      case POSITION_MISMATCH:
+        return isSetPositionMismatch();
+      case INVALID_BUTTON:
+        return isSetInvalidButton();
       }
       throw new java.lang.IllegalStateException();
     }
 
     @Override
     public boolean equals(java.lang.Object that) {
-      if (that instanceof setMouseButton_result)
-        return this.equals((setMouseButton_result)that);
+      if (that instanceof sendMouseButtonEvent_result)
+        return this.equals((sendMouseButtonEvent_result)that);
       return false;
     }
 
-    public boolean equals(setMouseButton_result that) {
+    public boolean equals(sendMouseButtonEvent_result that) {
       if (that == null)
         return false;
       if (this == that)
         return true;
+
+      boolean this_present_success = true && this.isSetSuccess();
+      boolean that_present_success = true && that.isSetSuccess();
+      if (this_present_success || that_present_success) {
+        if (!(this_present_success && that_present_success))
+          return false;
+        if (!this.success.equals(that.success))
+          return false;
+      }
 
       boolean this_present_unavailable = true && this.isSetUnavailable();
       boolean that_present_unavailable = true && that.isSetUnavailable();
@@ -6201,6 +6728,24 @@ public class HarnessService {
           return false;
       }
 
+      boolean this_present_positionMismatch = true && this.isSetPositionMismatch();
+      boolean that_present_positionMismatch = true && that.isSetPositionMismatch();
+      if (this_present_positionMismatch || that_present_positionMismatch) {
+        if (!(this_present_positionMismatch && that_present_positionMismatch))
+          return false;
+        if (!this.positionMismatch.equals(that.positionMismatch))
+          return false;
+      }
+
+      boolean this_present_invalidButton = true && this.isSetInvalidButton();
+      boolean that_present_invalidButton = true && that.isSetInvalidButton();
+      if (this_present_invalidButton || that_present_invalidButton) {
+        if (!(this_present_invalidButton && that_present_invalidButton))
+          return false;
+        if (!this.invalidButton.equals(that.invalidButton))
+          return false;
+      }
+
       return true;
     }
 
@@ -6208,27 +6753,69 @@ public class HarnessService {
     public int hashCode() {
       int hashCode = 1;
 
+      hashCode = hashCode * 8191 + ((isSetSuccess()) ? 131071 : 524287);
+      if (isSetSuccess())
+        hashCode = hashCode * 8191 + success.hashCode();
+
       hashCode = hashCode * 8191 + ((isSetUnavailable()) ? 131071 : 524287);
       if (isSetUnavailable())
         hashCode = hashCode * 8191 + unavailable.hashCode();
+
+      hashCode = hashCode * 8191 + ((isSetPositionMismatch()) ? 131071 : 524287);
+      if (isSetPositionMismatch())
+        hashCode = hashCode * 8191 + positionMismatch.hashCode();
+
+      hashCode = hashCode * 8191 + ((isSetInvalidButton()) ? 131071 : 524287);
+      if (isSetInvalidButton())
+        hashCode = hashCode * 8191 + invalidButton.hashCode();
 
       return hashCode;
     }
 
     @Override
-    public int compareTo(setMouseButton_result other) {
+    public int compareTo(sendMouseButtonEvent_result other) {
       if (!getClass().equals(other.getClass())) {
         return getClass().getName().compareTo(other.getClass().getName());
       }
 
       int lastComparison = 0;
 
+      lastComparison = java.lang.Boolean.compare(isSetSuccess(), other.isSetSuccess());
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+      if (isSetSuccess()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.success, other.success);
+        if (lastComparison != 0) {
+          return lastComparison;
+        }
+      }
       lastComparison = java.lang.Boolean.compare(isSetUnavailable(), other.isSetUnavailable());
       if (lastComparison != 0) {
         return lastComparison;
       }
       if (isSetUnavailable()) {
         lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.unavailable, other.unavailable);
+        if (lastComparison != 0) {
+          return lastComparison;
+        }
+      }
+      lastComparison = java.lang.Boolean.compare(isSetPositionMismatch(), other.isSetPositionMismatch());
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+      if (isSetPositionMismatch()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.positionMismatch, other.positionMismatch);
+        if (lastComparison != 0) {
+          return lastComparison;
+        }
+      }
+      lastComparison = java.lang.Boolean.compare(isSetInvalidButton(), other.isSetInvalidButton());
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+      if (isSetInvalidButton()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.invalidButton, other.invalidButton);
         if (lastComparison != 0) {
           return lastComparison;
         }
@@ -6253,14 +6840,38 @@ public class HarnessService {
 
     @Override
     public java.lang.String toString() {
-      java.lang.StringBuilder sb = new java.lang.StringBuilder("setMouseButton_result(");
+      java.lang.StringBuilder sb = new java.lang.StringBuilder("sendMouseButtonEvent_result(");
       boolean first = true;
 
+      sb.append("success:");
+      if (this.success == null) {
+        sb.append("null");
+      } else {
+        sb.append(this.success);
+      }
+      first = false;
+      if (!first) sb.append(", ");
       sb.append("unavailable:");
       if (this.unavailable == null) {
         sb.append("null");
       } else {
         sb.append(this.unavailable);
+      }
+      first = false;
+      if (!first) sb.append(", ");
+      sb.append("positionMismatch:");
+      if (this.positionMismatch == null) {
+        sb.append("null");
+      } else {
+        sb.append(this.positionMismatch);
+      }
+      first = false;
+      if (!first) sb.append(", ");
+      sb.append("invalidButton:");
+      if (this.invalidButton == null) {
+        sb.append("null");
+      } else {
+        sb.append(this.invalidButton);
       }
       first = false;
       sb.append(")");
@@ -6270,6 +6881,9 @@ public class HarnessService {
     public void validate() throws org.apache.thrift.TException {
       // check for required fields
       // check for sub-struct validity
+      if (success != null) {
+        success.validate();
+      }
     }
 
     private void writeObject(java.io.ObjectOutputStream out) throws java.io.IOException {
@@ -6288,17 +6902,17 @@ public class HarnessService {
       }
     }
 
-    private static class setMouseButton_resultStandardSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+    private static class sendMouseButtonEvent_resultStandardSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
       @Override
-      public setMouseButton_resultStandardScheme getScheme() {
-        return new setMouseButton_resultStandardScheme();
+      public sendMouseButtonEvent_resultStandardScheme getScheme() {
+        return new sendMouseButtonEvent_resultStandardScheme();
       }
     }
 
-    private static class setMouseButton_resultStandardScheme extends org.apache.thrift.scheme.StandardScheme<setMouseButton_result> {
+    private static class sendMouseButtonEvent_resultStandardScheme extends org.apache.thrift.scheme.StandardScheme<sendMouseButtonEvent_result> {
 
       @Override
-      public void read(org.apache.thrift.protocol.TProtocol iprot, setMouseButton_result struct) throws org.apache.thrift.TException {
+      public void read(org.apache.thrift.protocol.TProtocol iprot, sendMouseButtonEvent_result struct) throws org.apache.thrift.TException {
         org.apache.thrift.protocol.TField schemeField;
         iprot.readStructBegin();
         while (true)
@@ -6308,11 +6922,38 @@ public class HarnessService {
             break;
           }
           switch (schemeField.id) {
+            case 0: // SUCCESS
+              if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
+                struct.success = new MouseButtonResult();
+                struct.success.read(iprot);
+                struct.setSuccessIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
             case 1: // UNAVAILABLE
               if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
                 struct.unavailable = new EndpointUnavailable();
                 struct.unavailable.read(iprot);
                 struct.setUnavailableIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
+            case 2: // POSITION_MISMATCH
+              if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
+                struct.positionMismatch = new MousePositionMismatch();
+                struct.positionMismatch.read(iprot);
+                struct.setPositionMismatchIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
+            case 3: // INVALID_BUTTON
+              if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
+                struct.invalidButton = new InvalidMouseButton();
+                struct.invalidButton.read(iprot);
+                struct.setInvalidButtonIsSet(true);
               } else { 
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
@@ -6329,13 +6970,28 @@ public class HarnessService {
       }
 
       @Override
-      public void write(org.apache.thrift.protocol.TProtocol oprot, setMouseButton_result struct) throws org.apache.thrift.TException {
+      public void write(org.apache.thrift.protocol.TProtocol oprot, sendMouseButtonEvent_result struct) throws org.apache.thrift.TException {
         struct.validate();
 
         oprot.writeStructBegin(STRUCT_DESC);
+        if (struct.success != null) {
+          oprot.writeFieldBegin(SUCCESS_FIELD_DESC);
+          struct.success.write(oprot);
+          oprot.writeFieldEnd();
+        }
         if (struct.unavailable != null) {
           oprot.writeFieldBegin(UNAVAILABLE_FIELD_DESC);
           struct.unavailable.write(oprot);
+          oprot.writeFieldEnd();
+        }
+        if (struct.positionMismatch != null) {
+          oprot.writeFieldBegin(POSITION_MISMATCH_FIELD_DESC);
+          struct.positionMismatch.write(oprot);
+          oprot.writeFieldEnd();
+        }
+        if (struct.invalidButton != null) {
+          oprot.writeFieldBegin(INVALID_BUTTON_FIELD_DESC);
+          struct.invalidButton.write(oprot);
           oprot.writeFieldEnd();
         }
         oprot.writeFieldStop();
@@ -6344,36 +7000,1257 @@ public class HarnessService {
 
     }
 
-    private static class setMouseButton_resultTupleSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+    private static class sendMouseButtonEvent_resultTupleSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
       @Override
-      public setMouseButton_resultTupleScheme getScheme() {
-        return new setMouseButton_resultTupleScheme();
+      public sendMouseButtonEvent_resultTupleScheme getScheme() {
+        return new sendMouseButtonEvent_resultTupleScheme();
       }
     }
 
-    private static class setMouseButton_resultTupleScheme extends org.apache.thrift.scheme.TupleScheme<setMouseButton_result> {
+    private static class sendMouseButtonEvent_resultTupleScheme extends org.apache.thrift.scheme.TupleScheme<sendMouseButtonEvent_result> {
 
       @Override
-      public void write(org.apache.thrift.protocol.TProtocol prot, setMouseButton_result struct) throws org.apache.thrift.TException {
+      public void write(org.apache.thrift.protocol.TProtocol prot, sendMouseButtonEvent_result struct) throws org.apache.thrift.TException {
         org.apache.thrift.protocol.TTupleProtocol oprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
         java.util.BitSet optionals = new java.util.BitSet();
-        if (struct.isSetUnavailable()) {
+        if (struct.isSetSuccess()) {
           optionals.set(0);
         }
-        oprot.writeBitSet(optionals, 1);
+        if (struct.isSetUnavailable()) {
+          optionals.set(1);
+        }
+        if (struct.isSetPositionMismatch()) {
+          optionals.set(2);
+        }
+        if (struct.isSetInvalidButton()) {
+          optionals.set(3);
+        }
+        oprot.writeBitSet(optionals, 4);
+        if (struct.isSetSuccess()) {
+          struct.success.write(oprot);
+        }
         if (struct.isSetUnavailable()) {
           struct.unavailable.write(oprot);
+        }
+        if (struct.isSetPositionMismatch()) {
+          struct.positionMismatch.write(oprot);
+        }
+        if (struct.isSetInvalidButton()) {
+          struct.invalidButton.write(oprot);
         }
       }
 
       @Override
-      public void read(org.apache.thrift.protocol.TProtocol prot, setMouseButton_result struct) throws org.apache.thrift.TException {
+      public void read(org.apache.thrift.protocol.TProtocol prot, sendMouseButtonEvent_result struct) throws org.apache.thrift.TException {
         org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
-        java.util.BitSet incoming = iprot.readBitSet(1);
+        java.util.BitSet incoming = iprot.readBitSet(4);
         if (incoming.get(0)) {
+          struct.success = new MouseButtonResult();
+          struct.success.read(iprot);
+          struct.setSuccessIsSet(true);
+        }
+        if (incoming.get(1)) {
           struct.unavailable = new EndpointUnavailable();
           struct.unavailable.read(iprot);
           struct.setUnavailableIsSet(true);
+        }
+        if (incoming.get(2)) {
+          struct.positionMismatch = new MousePositionMismatch();
+          struct.positionMismatch.read(iprot);
+          struct.setPositionMismatchIsSet(true);
+        }
+        if (incoming.get(3)) {
+          struct.invalidButton = new InvalidMouseButton();
+          struct.invalidButton.read(iprot);
+          struct.setInvalidButtonIsSet(true);
+        }
+      }
+    }
+
+    private static <S extends org.apache.thrift.scheme.IScheme> S scheme(org.apache.thrift.protocol.TProtocol proto) {
+      return (org.apache.thrift.scheme.StandardScheme.class.equals(proto.getScheme()) ? STANDARD_SCHEME_FACTORY : TUPLE_SCHEME_FACTORY).getScheme();
+    }
+  }
+
+  @SuppressWarnings({"cast", "rawtypes", "serial", "unchecked", "unused"})
+  public static class clickMouseButton_args implements org.apache.thrift.TBase<clickMouseButton_args, clickMouseButton_args._Fields>, java.io.Serializable, Cloneable, Comparable<clickMouseButton_args>   {
+    private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("clickMouseButton_args");
+
+    private static final org.apache.thrift.protocol.TField BUTTON_FIELD_DESC = new org.apache.thrift.protocol.TField("button", org.apache.thrift.protocol.TType.I32, (short)1);
+    private static final org.apache.thrift.protocol.TField EXPECTED_POSITION_FIELD_DESC = new org.apache.thrift.protocol.TField("expectedPosition", org.apache.thrift.protocol.TType.STRUCT, (short)2);
+
+    private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new clickMouseButton_argsStandardSchemeFactory();
+    private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new clickMouseButton_argsTupleSchemeFactory();
+
+    public int button; // required
+    public @org.apache.thrift.annotation.Nullable MousePosition expectedPosition; // required
+
+    /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
+    public enum _Fields implements org.apache.thrift.TFieldIdEnum {
+      BUTTON((short)1, "button"),
+      EXPECTED_POSITION((short)2, "expectedPosition");
+
+      private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
+
+      static {
+        for (_Fields field : java.util.EnumSet.allOf(_Fields.class)) {
+          byName.put(field.getFieldName(), field);
+        }
+      }
+
+      /**
+       * Find the _Fields constant that matches fieldId, or null if its not found.
+       */
+      @org.apache.thrift.annotation.Nullable
+      public static _Fields findByThriftId(int fieldId) {
+        switch(fieldId) {
+          case 1: // BUTTON
+            return BUTTON;
+          case 2: // EXPECTED_POSITION
+            return EXPECTED_POSITION;
+          default:
+            return null;
+        }
+      }
+
+      /**
+       * Find the _Fields constant that matches fieldId, throwing an exception
+       * if it is not found.
+       */
+      public static _Fields findByThriftIdOrThrow(int fieldId) {
+        _Fields fields = findByThriftId(fieldId);
+        if (fields == null) throw new java.lang.IllegalArgumentException("Field " + fieldId + " doesn't exist!");
+        return fields;
+      }
+
+      /**
+       * Find the _Fields constant that matches name, or null if its not found.
+       */
+      @org.apache.thrift.annotation.Nullable
+      public static _Fields findByName(java.lang.String name) {
+        return byName.get(name);
+      }
+
+      private final short _thriftId;
+      private final java.lang.String _fieldName;
+
+      _Fields(short thriftId, java.lang.String fieldName) {
+        _thriftId = thriftId;
+        _fieldName = fieldName;
+      }
+
+      @Override
+      public short getThriftFieldId() {
+        return _thriftId;
+      }
+
+      @Override
+      public java.lang.String getFieldName() {
+        return _fieldName;
+      }
+    }
+
+    // isset id assignments
+    private static final int __BUTTON_ISSET_ID = 0;
+    private byte __isset_bitfield = 0;
+    public static final java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> metaDataMap;
+    static {
+      java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
+      tmpMap.put(_Fields.BUTTON, new org.apache.thrift.meta_data.FieldMetaData("button", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.I32)));
+      tmpMap.put(_Fields.EXPECTED_POSITION, new org.apache.thrift.meta_data.FieldMetaData("expectedPosition", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, MousePosition.class)));
+      metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
+      org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(clickMouseButton_args.class, metaDataMap);
+    }
+
+    public clickMouseButton_args() {
+    }
+
+    public clickMouseButton_args(
+      int button,
+      MousePosition expectedPosition)
+    {
+      this();
+      this.button = button;
+      setButtonIsSet(true);
+      this.expectedPosition = expectedPosition;
+    }
+
+    /**
+     * Performs a deep copy on <i>other</i>.
+     */
+    public clickMouseButton_args(clickMouseButton_args other) {
+      __isset_bitfield = other.__isset_bitfield;
+      this.button = other.button;
+      if (other.isSetExpectedPosition()) {
+        this.expectedPosition = new MousePosition(other.expectedPosition);
+      }
+    }
+
+    @Override
+    public clickMouseButton_args deepCopy() {
+      return new clickMouseButton_args(this);
+    }
+
+    @Override
+    public void clear() {
+      setButtonIsSet(false);
+      this.button = 0;
+      this.expectedPosition = null;
+    }
+
+    public int getButton() {
+      return this.button;
+    }
+
+    public clickMouseButton_args setButton(int button) {
+      this.button = button;
+      setButtonIsSet(true);
+      return this;
+    }
+
+    public void unsetButton() {
+      __isset_bitfield = org.apache.thrift.EncodingUtils.clearBit(__isset_bitfield, __BUTTON_ISSET_ID);
+    }
+
+    /** Returns true if field button is set (has been assigned a value) and false otherwise */
+    public boolean isSetButton() {
+      return org.apache.thrift.EncodingUtils.testBit(__isset_bitfield, __BUTTON_ISSET_ID);
+    }
+
+    public void setButtonIsSet(boolean value) {
+      __isset_bitfield = org.apache.thrift.EncodingUtils.setBit(__isset_bitfield, __BUTTON_ISSET_ID, value);
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    public MousePosition getExpectedPosition() {
+      return this.expectedPosition;
+    }
+
+    public clickMouseButton_args setExpectedPosition(@org.apache.thrift.annotation.Nullable MousePosition expectedPosition) {
+      this.expectedPosition = expectedPosition;
+      return this;
+    }
+
+    public void unsetExpectedPosition() {
+      this.expectedPosition = null;
+    }
+
+    /** Returns true if field expectedPosition is set (has been assigned a value) and false otherwise */
+    public boolean isSetExpectedPosition() {
+      return this.expectedPosition != null;
+    }
+
+    public void setExpectedPositionIsSet(boolean value) {
+      if (!value) {
+        this.expectedPosition = null;
+      }
+    }
+
+    @Override
+    public void setFieldValue(_Fields field, @org.apache.thrift.annotation.Nullable java.lang.Object value) {
+      switch (field) {
+      case BUTTON:
+        if (value == null) {
+          unsetButton();
+        } else {
+          setButton((java.lang.Integer)value);
+        }
+        break;
+
+      case EXPECTED_POSITION:
+        if (value == null) {
+          unsetExpectedPosition();
+        } else {
+          setExpectedPosition((MousePosition)value);
+        }
+        break;
+
+      }
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    @Override
+    public java.lang.Object getFieldValue(_Fields field) {
+      switch (field) {
+      case BUTTON:
+        return getButton();
+
+      case EXPECTED_POSITION:
+        return getExpectedPosition();
+
+      }
+      throw new java.lang.IllegalStateException();
+    }
+
+    /** Returns true if field corresponding to fieldID is set (has been assigned a value) and false otherwise */
+    @Override
+    public boolean isSet(_Fields field) {
+      if (field == null) {
+        throw new java.lang.IllegalArgumentException();
+      }
+
+      switch (field) {
+      case BUTTON:
+        return isSetButton();
+      case EXPECTED_POSITION:
+        return isSetExpectedPosition();
+      }
+      throw new java.lang.IllegalStateException();
+    }
+
+    @Override
+    public boolean equals(java.lang.Object that) {
+      if (that instanceof clickMouseButton_args)
+        return this.equals((clickMouseButton_args)that);
+      return false;
+    }
+
+    public boolean equals(clickMouseButton_args that) {
+      if (that == null)
+        return false;
+      if (this == that)
+        return true;
+
+      boolean this_present_button = true;
+      boolean that_present_button = true;
+      if (this_present_button || that_present_button) {
+        if (!(this_present_button && that_present_button))
+          return false;
+        if (this.button != that.button)
+          return false;
+      }
+
+      boolean this_present_expectedPosition = true && this.isSetExpectedPosition();
+      boolean that_present_expectedPosition = true && that.isSetExpectedPosition();
+      if (this_present_expectedPosition || that_present_expectedPosition) {
+        if (!(this_present_expectedPosition && that_present_expectedPosition))
+          return false;
+        if (!this.expectedPosition.equals(that.expectedPosition))
+          return false;
+      }
+
+      return true;
+    }
+
+    @Override
+    public int hashCode() {
+      int hashCode = 1;
+
+      hashCode = hashCode * 8191 + button;
+
+      hashCode = hashCode * 8191 + ((isSetExpectedPosition()) ? 131071 : 524287);
+      if (isSetExpectedPosition())
+        hashCode = hashCode * 8191 + expectedPosition.hashCode();
+
+      return hashCode;
+    }
+
+    @Override
+    public int compareTo(clickMouseButton_args other) {
+      if (!getClass().equals(other.getClass())) {
+        return getClass().getName().compareTo(other.getClass().getName());
+      }
+
+      int lastComparison = 0;
+
+      lastComparison = java.lang.Boolean.compare(isSetButton(), other.isSetButton());
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+      if (isSetButton()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.button, other.button);
+        if (lastComparison != 0) {
+          return lastComparison;
+        }
+      }
+      lastComparison = java.lang.Boolean.compare(isSetExpectedPosition(), other.isSetExpectedPosition());
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+      if (isSetExpectedPosition()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.expectedPosition, other.expectedPosition);
+        if (lastComparison != 0) {
+          return lastComparison;
+        }
+      }
+      return 0;
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    @Override
+    public _Fields fieldForId(int fieldId) {
+      return _Fields.findByThriftId(fieldId);
+    }
+
+    @Override
+    public void read(org.apache.thrift.protocol.TProtocol iprot) throws org.apache.thrift.TException {
+      scheme(iprot).read(iprot, this);
+    }
+
+    @Override
+    public void write(org.apache.thrift.protocol.TProtocol oprot) throws org.apache.thrift.TException {
+      scheme(oprot).write(oprot, this);
+    }
+
+    @Override
+    public java.lang.String toString() {
+      java.lang.StringBuilder sb = new java.lang.StringBuilder("clickMouseButton_args(");
+      boolean first = true;
+
+      sb.append("button:");
+      sb.append(this.button);
+      first = false;
+      if (!first) sb.append(", ");
+      sb.append("expectedPosition:");
+      if (this.expectedPosition == null) {
+        sb.append("null");
+      } else {
+        sb.append(this.expectedPosition);
+      }
+      first = false;
+      sb.append(")");
+      return sb.toString();
+    }
+
+    public void validate() throws org.apache.thrift.TException {
+      // check for required fields
+      // check for sub-struct validity
+      if (expectedPosition != null) {
+        expectedPosition.validate();
+      }
+    }
+
+    private void writeObject(java.io.ObjectOutputStream out) throws java.io.IOException {
+      try {
+        write(new org.apache.thrift.protocol.TCompactProtocol(new org.apache.thrift.transport.TIOStreamTransport(out)));
+      } catch (org.apache.thrift.TException te) {
+        throw new java.io.IOException(te);
+      }
+    }
+
+    private void readObject(java.io.ObjectInputStream in) throws java.io.IOException, java.lang.ClassNotFoundException {
+      try {
+        // it doesn't seem like you should have to do this, but java serialization is wacky, and doesn't call the default constructor.
+        __isset_bitfield = 0;
+        read(new org.apache.thrift.protocol.TCompactProtocol(new org.apache.thrift.transport.TIOStreamTransport(in)));
+      } catch (org.apache.thrift.TException te) {
+        throw new java.io.IOException(te);
+      }
+    }
+
+    private static class clickMouseButton_argsStandardSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+      @Override
+      public clickMouseButton_argsStandardScheme getScheme() {
+        return new clickMouseButton_argsStandardScheme();
+      }
+    }
+
+    private static class clickMouseButton_argsStandardScheme extends org.apache.thrift.scheme.StandardScheme<clickMouseButton_args> {
+
+      @Override
+      public void read(org.apache.thrift.protocol.TProtocol iprot, clickMouseButton_args struct) throws org.apache.thrift.TException {
+        org.apache.thrift.protocol.TField schemeField;
+        iprot.readStructBegin();
+        while (true)
+        {
+          schemeField = iprot.readFieldBegin();
+          if (schemeField.type == org.apache.thrift.protocol.TType.STOP) { 
+            break;
+          }
+          switch (schemeField.id) {
+            case 1: // BUTTON
+              if (schemeField.type == org.apache.thrift.protocol.TType.I32) {
+                struct.button = iprot.readI32();
+                struct.setButtonIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
+            case 2: // EXPECTED_POSITION
+              if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
+                struct.expectedPosition = new MousePosition();
+                struct.expectedPosition.read(iprot);
+                struct.setExpectedPositionIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
+            default:
+              org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+          }
+          iprot.readFieldEnd();
+        }
+        iprot.readStructEnd();
+
+        // check for required fields of primitive type, which can't be checked in the validate method
+        struct.validate();
+      }
+
+      @Override
+      public void write(org.apache.thrift.protocol.TProtocol oprot, clickMouseButton_args struct) throws org.apache.thrift.TException {
+        struct.validate();
+
+        oprot.writeStructBegin(STRUCT_DESC);
+        oprot.writeFieldBegin(BUTTON_FIELD_DESC);
+        oprot.writeI32(struct.button);
+        oprot.writeFieldEnd();
+        if (struct.expectedPosition != null) {
+          oprot.writeFieldBegin(EXPECTED_POSITION_FIELD_DESC);
+          struct.expectedPosition.write(oprot);
+          oprot.writeFieldEnd();
+        }
+        oprot.writeFieldStop();
+        oprot.writeStructEnd();
+      }
+
+    }
+
+    private static class clickMouseButton_argsTupleSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+      @Override
+      public clickMouseButton_argsTupleScheme getScheme() {
+        return new clickMouseButton_argsTupleScheme();
+      }
+    }
+
+    private static class clickMouseButton_argsTupleScheme extends org.apache.thrift.scheme.TupleScheme<clickMouseButton_args> {
+
+      @Override
+      public void write(org.apache.thrift.protocol.TProtocol prot, clickMouseButton_args struct) throws org.apache.thrift.TException {
+        org.apache.thrift.protocol.TTupleProtocol oprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
+        java.util.BitSet optionals = new java.util.BitSet();
+        if (struct.isSetButton()) {
+          optionals.set(0);
+        }
+        if (struct.isSetExpectedPosition()) {
+          optionals.set(1);
+        }
+        oprot.writeBitSet(optionals, 2);
+        if (struct.isSetButton()) {
+          oprot.writeI32(struct.button);
+        }
+        if (struct.isSetExpectedPosition()) {
+          struct.expectedPosition.write(oprot);
+        }
+      }
+
+      @Override
+      public void read(org.apache.thrift.protocol.TProtocol prot, clickMouseButton_args struct) throws org.apache.thrift.TException {
+        org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
+        java.util.BitSet incoming = iprot.readBitSet(2);
+        if (incoming.get(0)) {
+          struct.button = iprot.readI32();
+          struct.setButtonIsSet(true);
+        }
+        if (incoming.get(1)) {
+          struct.expectedPosition = new MousePosition();
+          struct.expectedPosition.read(iprot);
+          struct.setExpectedPositionIsSet(true);
+        }
+      }
+    }
+
+    private static <S extends org.apache.thrift.scheme.IScheme> S scheme(org.apache.thrift.protocol.TProtocol proto) {
+      return (org.apache.thrift.scheme.StandardScheme.class.equals(proto.getScheme()) ? STANDARD_SCHEME_FACTORY : TUPLE_SCHEME_FACTORY).getScheme();
+    }
+  }
+
+  @SuppressWarnings({"cast", "rawtypes", "serial", "unchecked", "unused"})
+  public static class clickMouseButton_result implements org.apache.thrift.TBase<clickMouseButton_result, clickMouseButton_result._Fields>, java.io.Serializable, Cloneable, Comparable<clickMouseButton_result>   {
+    private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("clickMouseButton_result");
+
+    private static final org.apache.thrift.protocol.TField SUCCESS_FIELD_DESC = new org.apache.thrift.protocol.TField("success", org.apache.thrift.protocol.TType.STRUCT, (short)0);
+    private static final org.apache.thrift.protocol.TField UNAVAILABLE_FIELD_DESC = new org.apache.thrift.protocol.TField("unavailable", org.apache.thrift.protocol.TType.STRUCT, (short)1);
+    private static final org.apache.thrift.protocol.TField POSITION_MISMATCH_FIELD_DESC = new org.apache.thrift.protocol.TField("positionMismatch", org.apache.thrift.protocol.TType.STRUCT, (short)2);
+    private static final org.apache.thrift.protocol.TField INVALID_BUTTON_FIELD_DESC = new org.apache.thrift.protocol.TField("invalidButton", org.apache.thrift.protocol.TType.STRUCT, (short)3);
+
+    private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new clickMouseButton_resultStandardSchemeFactory();
+    private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new clickMouseButton_resultTupleSchemeFactory();
+
+    public @org.apache.thrift.annotation.Nullable MouseButtonResult success; // required
+    public @org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable; // required
+    public @org.apache.thrift.annotation.Nullable MousePositionMismatch positionMismatch; // required
+    public @org.apache.thrift.annotation.Nullable InvalidMouseButton invalidButton; // required
+
+    /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
+    public enum _Fields implements org.apache.thrift.TFieldIdEnum {
+      SUCCESS((short)0, "success"),
+      UNAVAILABLE((short)1, "unavailable"),
+      POSITION_MISMATCH((short)2, "positionMismatch"),
+      INVALID_BUTTON((short)3, "invalidButton");
+
+      private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
+
+      static {
+        for (_Fields field : java.util.EnumSet.allOf(_Fields.class)) {
+          byName.put(field.getFieldName(), field);
+        }
+      }
+
+      /**
+       * Find the _Fields constant that matches fieldId, or null if its not found.
+       */
+      @org.apache.thrift.annotation.Nullable
+      public static _Fields findByThriftId(int fieldId) {
+        switch(fieldId) {
+          case 0: // SUCCESS
+            return SUCCESS;
+          case 1: // UNAVAILABLE
+            return UNAVAILABLE;
+          case 2: // POSITION_MISMATCH
+            return POSITION_MISMATCH;
+          case 3: // INVALID_BUTTON
+            return INVALID_BUTTON;
+          default:
+            return null;
+        }
+      }
+
+      /**
+       * Find the _Fields constant that matches fieldId, throwing an exception
+       * if it is not found.
+       */
+      public static _Fields findByThriftIdOrThrow(int fieldId) {
+        _Fields fields = findByThriftId(fieldId);
+        if (fields == null) throw new java.lang.IllegalArgumentException("Field " + fieldId + " doesn't exist!");
+        return fields;
+      }
+
+      /**
+       * Find the _Fields constant that matches name, or null if its not found.
+       */
+      @org.apache.thrift.annotation.Nullable
+      public static _Fields findByName(java.lang.String name) {
+        return byName.get(name);
+      }
+
+      private final short _thriftId;
+      private final java.lang.String _fieldName;
+
+      _Fields(short thriftId, java.lang.String fieldName) {
+        _thriftId = thriftId;
+        _fieldName = fieldName;
+      }
+
+      @Override
+      public short getThriftFieldId() {
+        return _thriftId;
+      }
+
+      @Override
+      public java.lang.String getFieldName() {
+        return _fieldName;
+      }
+    }
+
+    // isset id assignments
+    public static final java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> metaDataMap;
+    static {
+      java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
+      tmpMap.put(_Fields.SUCCESS, new org.apache.thrift.meta_data.FieldMetaData("success", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, MouseButtonResult.class)));
+      tmpMap.put(_Fields.UNAVAILABLE, new org.apache.thrift.meta_data.FieldMetaData("unavailable", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, EndpointUnavailable.class)));
+      tmpMap.put(_Fields.POSITION_MISMATCH, new org.apache.thrift.meta_data.FieldMetaData("positionMismatch", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, MousePositionMismatch.class)));
+      tmpMap.put(_Fields.INVALID_BUTTON, new org.apache.thrift.meta_data.FieldMetaData("invalidButton", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, InvalidMouseButton.class)));
+      metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
+      org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(clickMouseButton_result.class, metaDataMap);
+    }
+
+    public clickMouseButton_result() {
+    }
+
+    public clickMouseButton_result(
+      MouseButtonResult success,
+      EndpointUnavailable unavailable,
+      MousePositionMismatch positionMismatch,
+      InvalidMouseButton invalidButton)
+    {
+      this();
+      this.success = success;
+      this.unavailable = unavailable;
+      this.positionMismatch = positionMismatch;
+      this.invalidButton = invalidButton;
+    }
+
+    /**
+     * Performs a deep copy on <i>other</i>.
+     */
+    public clickMouseButton_result(clickMouseButton_result other) {
+      if (other.isSetSuccess()) {
+        this.success = new MouseButtonResult(other.success);
+      }
+      if (other.isSetUnavailable()) {
+        this.unavailable = new EndpointUnavailable(other.unavailable);
+      }
+      if (other.isSetPositionMismatch()) {
+        this.positionMismatch = new MousePositionMismatch(other.positionMismatch);
+      }
+      if (other.isSetInvalidButton()) {
+        this.invalidButton = new InvalidMouseButton(other.invalidButton);
+      }
+    }
+
+    @Override
+    public clickMouseButton_result deepCopy() {
+      return new clickMouseButton_result(this);
+    }
+
+    @Override
+    public void clear() {
+      this.success = null;
+      this.unavailable = null;
+      this.positionMismatch = null;
+      this.invalidButton = null;
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    public MouseButtonResult getSuccess() {
+      return this.success;
+    }
+
+    public clickMouseButton_result setSuccess(@org.apache.thrift.annotation.Nullable MouseButtonResult success) {
+      this.success = success;
+      return this;
+    }
+
+    public void unsetSuccess() {
+      this.success = null;
+    }
+
+    /** Returns true if field success is set (has been assigned a value) and false otherwise */
+    public boolean isSetSuccess() {
+      return this.success != null;
+    }
+
+    public void setSuccessIsSet(boolean value) {
+      if (!value) {
+        this.success = null;
+      }
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    public EndpointUnavailable getUnavailable() {
+      return this.unavailable;
+    }
+
+    public clickMouseButton_result setUnavailable(@org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable) {
+      this.unavailable = unavailable;
+      return this;
+    }
+
+    public void unsetUnavailable() {
+      this.unavailable = null;
+    }
+
+    /** Returns true if field unavailable is set (has been assigned a value) and false otherwise */
+    public boolean isSetUnavailable() {
+      return this.unavailable != null;
+    }
+
+    public void setUnavailableIsSet(boolean value) {
+      if (!value) {
+        this.unavailable = null;
+      }
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    public MousePositionMismatch getPositionMismatch() {
+      return this.positionMismatch;
+    }
+
+    public clickMouseButton_result setPositionMismatch(@org.apache.thrift.annotation.Nullable MousePositionMismatch positionMismatch) {
+      this.positionMismatch = positionMismatch;
+      return this;
+    }
+
+    public void unsetPositionMismatch() {
+      this.positionMismatch = null;
+    }
+
+    /** Returns true if field positionMismatch is set (has been assigned a value) and false otherwise */
+    public boolean isSetPositionMismatch() {
+      return this.positionMismatch != null;
+    }
+
+    public void setPositionMismatchIsSet(boolean value) {
+      if (!value) {
+        this.positionMismatch = null;
+      }
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    public InvalidMouseButton getInvalidButton() {
+      return this.invalidButton;
+    }
+
+    public clickMouseButton_result setInvalidButton(@org.apache.thrift.annotation.Nullable InvalidMouseButton invalidButton) {
+      this.invalidButton = invalidButton;
+      return this;
+    }
+
+    public void unsetInvalidButton() {
+      this.invalidButton = null;
+    }
+
+    /** Returns true if field invalidButton is set (has been assigned a value) and false otherwise */
+    public boolean isSetInvalidButton() {
+      return this.invalidButton != null;
+    }
+
+    public void setInvalidButtonIsSet(boolean value) {
+      if (!value) {
+        this.invalidButton = null;
+      }
+    }
+
+    @Override
+    public void setFieldValue(_Fields field, @org.apache.thrift.annotation.Nullable java.lang.Object value) {
+      switch (field) {
+      case SUCCESS:
+        if (value == null) {
+          unsetSuccess();
+        } else {
+          setSuccess((MouseButtonResult)value);
+        }
+        break;
+
+      case UNAVAILABLE:
+        if (value == null) {
+          unsetUnavailable();
+        } else {
+          setUnavailable((EndpointUnavailable)value);
+        }
+        break;
+
+      case POSITION_MISMATCH:
+        if (value == null) {
+          unsetPositionMismatch();
+        } else {
+          setPositionMismatch((MousePositionMismatch)value);
+        }
+        break;
+
+      case INVALID_BUTTON:
+        if (value == null) {
+          unsetInvalidButton();
+        } else {
+          setInvalidButton((InvalidMouseButton)value);
+        }
+        break;
+
+      }
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    @Override
+    public java.lang.Object getFieldValue(_Fields field) {
+      switch (field) {
+      case SUCCESS:
+        return getSuccess();
+
+      case UNAVAILABLE:
+        return getUnavailable();
+
+      case POSITION_MISMATCH:
+        return getPositionMismatch();
+
+      case INVALID_BUTTON:
+        return getInvalidButton();
+
+      }
+      throw new java.lang.IllegalStateException();
+    }
+
+    /** Returns true if field corresponding to fieldID is set (has been assigned a value) and false otherwise */
+    @Override
+    public boolean isSet(_Fields field) {
+      if (field == null) {
+        throw new java.lang.IllegalArgumentException();
+      }
+
+      switch (field) {
+      case SUCCESS:
+        return isSetSuccess();
+      case UNAVAILABLE:
+        return isSetUnavailable();
+      case POSITION_MISMATCH:
+        return isSetPositionMismatch();
+      case INVALID_BUTTON:
+        return isSetInvalidButton();
+      }
+      throw new java.lang.IllegalStateException();
+    }
+
+    @Override
+    public boolean equals(java.lang.Object that) {
+      if (that instanceof clickMouseButton_result)
+        return this.equals((clickMouseButton_result)that);
+      return false;
+    }
+
+    public boolean equals(clickMouseButton_result that) {
+      if (that == null)
+        return false;
+      if (this == that)
+        return true;
+
+      boolean this_present_success = true && this.isSetSuccess();
+      boolean that_present_success = true && that.isSetSuccess();
+      if (this_present_success || that_present_success) {
+        if (!(this_present_success && that_present_success))
+          return false;
+        if (!this.success.equals(that.success))
+          return false;
+      }
+
+      boolean this_present_unavailable = true && this.isSetUnavailable();
+      boolean that_present_unavailable = true && that.isSetUnavailable();
+      if (this_present_unavailable || that_present_unavailable) {
+        if (!(this_present_unavailable && that_present_unavailable))
+          return false;
+        if (!this.unavailable.equals(that.unavailable))
+          return false;
+      }
+
+      boolean this_present_positionMismatch = true && this.isSetPositionMismatch();
+      boolean that_present_positionMismatch = true && that.isSetPositionMismatch();
+      if (this_present_positionMismatch || that_present_positionMismatch) {
+        if (!(this_present_positionMismatch && that_present_positionMismatch))
+          return false;
+        if (!this.positionMismatch.equals(that.positionMismatch))
+          return false;
+      }
+
+      boolean this_present_invalidButton = true && this.isSetInvalidButton();
+      boolean that_present_invalidButton = true && that.isSetInvalidButton();
+      if (this_present_invalidButton || that_present_invalidButton) {
+        if (!(this_present_invalidButton && that_present_invalidButton))
+          return false;
+        if (!this.invalidButton.equals(that.invalidButton))
+          return false;
+      }
+
+      return true;
+    }
+
+    @Override
+    public int hashCode() {
+      int hashCode = 1;
+
+      hashCode = hashCode * 8191 + ((isSetSuccess()) ? 131071 : 524287);
+      if (isSetSuccess())
+        hashCode = hashCode * 8191 + success.hashCode();
+
+      hashCode = hashCode * 8191 + ((isSetUnavailable()) ? 131071 : 524287);
+      if (isSetUnavailable())
+        hashCode = hashCode * 8191 + unavailable.hashCode();
+
+      hashCode = hashCode * 8191 + ((isSetPositionMismatch()) ? 131071 : 524287);
+      if (isSetPositionMismatch())
+        hashCode = hashCode * 8191 + positionMismatch.hashCode();
+
+      hashCode = hashCode * 8191 + ((isSetInvalidButton()) ? 131071 : 524287);
+      if (isSetInvalidButton())
+        hashCode = hashCode * 8191 + invalidButton.hashCode();
+
+      return hashCode;
+    }
+
+    @Override
+    public int compareTo(clickMouseButton_result other) {
+      if (!getClass().equals(other.getClass())) {
+        return getClass().getName().compareTo(other.getClass().getName());
+      }
+
+      int lastComparison = 0;
+
+      lastComparison = java.lang.Boolean.compare(isSetSuccess(), other.isSetSuccess());
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+      if (isSetSuccess()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.success, other.success);
+        if (lastComparison != 0) {
+          return lastComparison;
+        }
+      }
+      lastComparison = java.lang.Boolean.compare(isSetUnavailable(), other.isSetUnavailable());
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+      if (isSetUnavailable()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.unavailable, other.unavailable);
+        if (lastComparison != 0) {
+          return lastComparison;
+        }
+      }
+      lastComparison = java.lang.Boolean.compare(isSetPositionMismatch(), other.isSetPositionMismatch());
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+      if (isSetPositionMismatch()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.positionMismatch, other.positionMismatch);
+        if (lastComparison != 0) {
+          return lastComparison;
+        }
+      }
+      lastComparison = java.lang.Boolean.compare(isSetInvalidButton(), other.isSetInvalidButton());
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+      if (isSetInvalidButton()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.invalidButton, other.invalidButton);
+        if (lastComparison != 0) {
+          return lastComparison;
+        }
+      }
+      return 0;
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    @Override
+    public _Fields fieldForId(int fieldId) {
+      return _Fields.findByThriftId(fieldId);
+    }
+
+    @Override
+    public void read(org.apache.thrift.protocol.TProtocol iprot) throws org.apache.thrift.TException {
+      scheme(iprot).read(iprot, this);
+    }
+
+    public void write(org.apache.thrift.protocol.TProtocol oprot) throws org.apache.thrift.TException {
+      scheme(oprot).write(oprot, this);
+      }
+
+    @Override
+    public java.lang.String toString() {
+      java.lang.StringBuilder sb = new java.lang.StringBuilder("clickMouseButton_result(");
+      boolean first = true;
+
+      sb.append("success:");
+      if (this.success == null) {
+        sb.append("null");
+      } else {
+        sb.append(this.success);
+      }
+      first = false;
+      if (!first) sb.append(", ");
+      sb.append("unavailable:");
+      if (this.unavailable == null) {
+        sb.append("null");
+      } else {
+        sb.append(this.unavailable);
+      }
+      first = false;
+      if (!first) sb.append(", ");
+      sb.append("positionMismatch:");
+      if (this.positionMismatch == null) {
+        sb.append("null");
+      } else {
+        sb.append(this.positionMismatch);
+      }
+      first = false;
+      if (!first) sb.append(", ");
+      sb.append("invalidButton:");
+      if (this.invalidButton == null) {
+        sb.append("null");
+      } else {
+        sb.append(this.invalidButton);
+      }
+      first = false;
+      sb.append(")");
+      return sb.toString();
+    }
+
+    public void validate() throws org.apache.thrift.TException {
+      // check for required fields
+      // check for sub-struct validity
+      if (success != null) {
+        success.validate();
+      }
+    }
+
+    private void writeObject(java.io.ObjectOutputStream out) throws java.io.IOException {
+      try {
+        write(new org.apache.thrift.protocol.TCompactProtocol(new org.apache.thrift.transport.TIOStreamTransport(out)));
+      } catch (org.apache.thrift.TException te) {
+        throw new java.io.IOException(te);
+      }
+    }
+
+    private void readObject(java.io.ObjectInputStream in) throws java.io.IOException, java.lang.ClassNotFoundException {
+      try {
+        read(new org.apache.thrift.protocol.TCompactProtocol(new org.apache.thrift.transport.TIOStreamTransport(in)));
+      } catch (org.apache.thrift.TException te) {
+        throw new java.io.IOException(te);
+      }
+    }
+
+    private static class clickMouseButton_resultStandardSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+      @Override
+      public clickMouseButton_resultStandardScheme getScheme() {
+        return new clickMouseButton_resultStandardScheme();
+      }
+    }
+
+    private static class clickMouseButton_resultStandardScheme extends org.apache.thrift.scheme.StandardScheme<clickMouseButton_result> {
+
+      @Override
+      public void read(org.apache.thrift.protocol.TProtocol iprot, clickMouseButton_result struct) throws org.apache.thrift.TException {
+        org.apache.thrift.protocol.TField schemeField;
+        iprot.readStructBegin();
+        while (true)
+        {
+          schemeField = iprot.readFieldBegin();
+          if (schemeField.type == org.apache.thrift.protocol.TType.STOP) { 
+            break;
+          }
+          switch (schemeField.id) {
+            case 0: // SUCCESS
+              if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
+                struct.success = new MouseButtonResult();
+                struct.success.read(iprot);
+                struct.setSuccessIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
+            case 1: // UNAVAILABLE
+              if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
+                struct.unavailable = new EndpointUnavailable();
+                struct.unavailable.read(iprot);
+                struct.setUnavailableIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
+            case 2: // POSITION_MISMATCH
+              if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
+                struct.positionMismatch = new MousePositionMismatch();
+                struct.positionMismatch.read(iprot);
+                struct.setPositionMismatchIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
+            case 3: // INVALID_BUTTON
+              if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
+                struct.invalidButton = new InvalidMouseButton();
+                struct.invalidButton.read(iprot);
+                struct.setInvalidButtonIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
+            default:
+              org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+          }
+          iprot.readFieldEnd();
+        }
+        iprot.readStructEnd();
+
+        // check for required fields of primitive type, which can't be checked in the validate method
+        struct.validate();
+      }
+
+      @Override
+      public void write(org.apache.thrift.protocol.TProtocol oprot, clickMouseButton_result struct) throws org.apache.thrift.TException {
+        struct.validate();
+
+        oprot.writeStructBegin(STRUCT_DESC);
+        if (struct.success != null) {
+          oprot.writeFieldBegin(SUCCESS_FIELD_DESC);
+          struct.success.write(oprot);
+          oprot.writeFieldEnd();
+        }
+        if (struct.unavailable != null) {
+          oprot.writeFieldBegin(UNAVAILABLE_FIELD_DESC);
+          struct.unavailable.write(oprot);
+          oprot.writeFieldEnd();
+        }
+        if (struct.positionMismatch != null) {
+          oprot.writeFieldBegin(POSITION_MISMATCH_FIELD_DESC);
+          struct.positionMismatch.write(oprot);
+          oprot.writeFieldEnd();
+        }
+        if (struct.invalidButton != null) {
+          oprot.writeFieldBegin(INVALID_BUTTON_FIELD_DESC);
+          struct.invalidButton.write(oprot);
+          oprot.writeFieldEnd();
+        }
+        oprot.writeFieldStop();
+        oprot.writeStructEnd();
+      }
+
+    }
+
+    private static class clickMouseButton_resultTupleSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+      @Override
+      public clickMouseButton_resultTupleScheme getScheme() {
+        return new clickMouseButton_resultTupleScheme();
+      }
+    }
+
+    private static class clickMouseButton_resultTupleScheme extends org.apache.thrift.scheme.TupleScheme<clickMouseButton_result> {
+
+      @Override
+      public void write(org.apache.thrift.protocol.TProtocol prot, clickMouseButton_result struct) throws org.apache.thrift.TException {
+        org.apache.thrift.protocol.TTupleProtocol oprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
+        java.util.BitSet optionals = new java.util.BitSet();
+        if (struct.isSetSuccess()) {
+          optionals.set(0);
+        }
+        if (struct.isSetUnavailable()) {
+          optionals.set(1);
+        }
+        if (struct.isSetPositionMismatch()) {
+          optionals.set(2);
+        }
+        if (struct.isSetInvalidButton()) {
+          optionals.set(3);
+        }
+        oprot.writeBitSet(optionals, 4);
+        if (struct.isSetSuccess()) {
+          struct.success.write(oprot);
+        }
+        if (struct.isSetUnavailable()) {
+          struct.unavailable.write(oprot);
+        }
+        if (struct.isSetPositionMismatch()) {
+          struct.positionMismatch.write(oprot);
+        }
+        if (struct.isSetInvalidButton()) {
+          struct.invalidButton.write(oprot);
+        }
+      }
+
+      @Override
+      public void read(org.apache.thrift.protocol.TProtocol prot, clickMouseButton_result struct) throws org.apache.thrift.TException {
+        org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
+        java.util.BitSet incoming = iprot.readBitSet(4);
+        if (incoming.get(0)) {
+          struct.success = new MouseButtonResult();
+          struct.success.read(iprot);
+          struct.setSuccessIsSet(true);
+        }
+        if (incoming.get(1)) {
+          struct.unavailable = new EndpointUnavailable();
+          struct.unavailable.read(iprot);
+          struct.setUnavailableIsSet(true);
+        }
+        if (incoming.get(2)) {
+          struct.positionMismatch = new MousePositionMismatch();
+          struct.positionMismatch.read(iprot);
+          struct.setPositionMismatchIsSet(true);
+        }
+        if (incoming.get(3)) {
+          struct.invalidButton = new InvalidMouseButton();
+          struct.invalidButton.read(iprot);
+          struct.setInvalidButtonIsSet(true);
         }
       }
     }

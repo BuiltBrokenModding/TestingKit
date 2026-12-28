@@ -11,6 +11,7 @@ import com.builtbroken.mc.testing.harness.thrift.EndpointCatalog;
 import com.builtbroken.mc.testing.harness.thrift.EndpointInfo;
 import com.builtbroken.mc.testing.harness.thrift.EndpointUnavailable;
 import com.builtbroken.mc.testing.harness.thrift.HarnessService;
+import com.builtbroken.mc.testing.harness.thrift.MouseButtonAction;
 import com.builtbroken.mc.testing.harness.thrift.StartupMessage;
 import java.net.InetAddress;
 import java.util.ArrayList;
@@ -36,10 +37,10 @@ class HarnessEndpointsTest
 	private static final String LAN_SERVER = "LAN_SERVER";
 	private static final String DEDICATED_SERVER = "DEDICATED_SERVER";
 	private static final List<String> ALL_NAMES = Arrays.asList(CLIENT, LAN_SERVER, DEDICATED_SERVER);
-	private static final Set<String> CLIENT_ONLY_DEFAULT_CALLS = new HashSet<>(
-			Arrays.asList(EndpointRegistry.GET_SCREEN, EndpointRegistry.GET_MOUSE_POSITION,
-					EndpointRegistry.SET_MOUSE_POSITION, EndpointRegistry.SET_MOUSE_BUTTON,
-					EndpointRegistry.TAKE_SCREENSHOT, EndpointRegistry.TAKE_SCREENSHOT_REGION));
+	private static final Set<String> CLIENT_ONLY_DEFAULT_CALLS = new HashSet<>(Arrays.asList(
+			EndpointRegistry.GET_SCREEN, EndpointRegistry.GET_MOUSE_POSITION, EndpointRegistry.SET_MOUSE_POSITION,
+			EndpointRegistry.SEND_MOUSE_BUTTON_EVENT, EndpointRegistry.CLICK_MOUSE_BUTTON,
+			EndpointRegistry.TAKE_SCREENSHOT, EndpointRegistry.TAKE_SCREENSHOT_REGION));
 
 	private static final String CLIENT_ONLY_CALL = "screenshot";
 	private static final String LAN_ONLY_CALL = "listPlayers";
@@ -84,9 +85,8 @@ class HarnessEndpointsTest
 		final EndpointCatalog catalog = defaultHandler().getEndpoints();
 
 		// Assert
-		assertEquals(
-				Arrays.asList("isReady", "getStatus", "getScreen", "getMousePosition", "setMousePosition",
-						"setMouseButton", "takeScreenshot", "takeScreenshotRegion", "getEndpoints"),
+		assertEquals(Arrays.asList("isReady", "getStatus", "getScreen", "getMousePosition", "setMousePosition",
+				"sendMouseButtonEvent", "clickMouseButton", "takeScreenshot", "takeScreenshotRegion", "getEndpoints"),
 				endpointNames(catalog), "The catalog must list each call of the service");
 	}
 
@@ -445,6 +445,64 @@ class HarnessEndpointsTest
 		// Assert
 		assertEquals(EndpointRegistry.SET_MOUSE_POSITION, refusal.getEndpoint(),
 				"The refusal must name setMousePosition");
+	}
+
+	@Test
+	void mouseButtonEndpointsListTheClientAsTheirOnlySupportedEnvironment()
+	{
+		// Act
+		final EndpointCatalog catalog = defaultHandler().getEndpoints();
+
+		// Assert
+		assertEquals(Arrays.asList(Collections.singletonList(CLIENT), Collections.singletonList(CLIENT)),
+				Arrays.asList(find(catalog, EndpointRegistry.SEND_MOUSE_BUTTON_EVENT).getSupportedEnvironments(),
+						find(catalog, EndpointRegistry.CLICK_MOUSE_BUTTON).getSupportedEnvironments()),
+				"Mouse button input is only supported by a physical client");
+	}
+
+	@Test
+	void mouseButtonEndpointsAreAvailableOnAClientHostingAnIntegratedServer()
+	{
+		// Arrange
+		probe.environments = EnumSet.of(HarnessEnvironment.CLIENT, HarnessEnvironment.LAN_SERVER);
+
+		// Act
+		final EndpointCatalog catalog = defaultHandler().getEndpoints();
+
+		// Assert
+		assertEquals(Arrays.asList(true, true),
+				Arrays.asList(find(catalog, EndpointRegistry.SEND_MOUSE_BUTTON_EVENT).isAvailable(),
+						find(catalog, EndpointRegistry.CLICK_MOUSE_BUTTON).isAvailable()),
+				"A client hosting an integrated server is still a client");
+	}
+
+	@Test
+	void sendMouseButtonEventIsRefusedWhenItsEnvironmentIsNotActive()
+	{
+		// Arrange
+		probe.environments = DEDICATED_ONLY;
+
+		// Act
+		final EndpointUnavailable refusal = refusalOf(
+				() -> defaultHandler().sendMouseButtonEvent(0, MouseButtonAction.PRESS, null));
+
+		// Assert
+		assertEquals(EndpointRegistry.SEND_MOUSE_BUTTON_EVENT, refusal.getEndpoint(),
+				"The refusal must name sendMouseButtonEvent");
+	}
+
+	@Test
+	void clickMouseButtonIsRefusedWhenItsEnvironmentIsNotActive()
+	{
+		// Arrange
+		probe.environments = DEDICATED_ONLY;
+
+		// Act
+		final EndpointUnavailable refusal = refusalOf(() -> defaultHandler().clickMouseButton(0, null));
+
+		// Assert
+		assertEquals(EndpointRegistry.CLICK_MOUSE_BUTTON, refusal.getEndpoint(),
+				"The refusal must name clickMouseButton");
 	}
 
 	@Test

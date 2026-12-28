@@ -1,8 +1,11 @@
 package com.builtbroken.mc.testing.harness;
 
-import com.builtbroken.mc.testing.harness.thrift.StartupMessage;
-import com.builtbroken.mc.testing.harness.thrift.ScreenElement;
+import com.builtbroken.mc.testing.harness.thrift.MouseButtonAction;
+import com.builtbroken.mc.testing.harness.thrift.MouseButtonResult;
 import com.builtbroken.mc.testing.harness.thrift.MousePosition;
+import com.builtbroken.mc.testing.harness.thrift.MousePositionMismatch;
+import com.builtbroken.mc.testing.harness.thrift.ScreenElement;
+import com.builtbroken.mc.testing.harness.thrift.StartupMessage;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
@@ -110,16 +113,46 @@ public interface EnvironmentProbe
 
 	/**
 	 * Presses or releases a mouse button inside the game without sending operating
-	 * system input. Probes without a live client ignore the request.
+	 * system input. Probes without a live client ignore the request and report the
+	 * current cursor position.
 	 *
 	 * @param button
 	 *            GLFW button number
-	 * @param pressed
-	 *            true to press, false to release
+	 * @param action
+	 *            the transition to send
+	 * @param expected
+	 *            GUI-scaled position the cursor must be at for a press, or null for
+	 *            no check
+	 * @return the position sampled before the transition and the observed target
+	 * @throws MousePositionMismatch
+	 *             if a press was refused because the cursor was elsewhere
+	 * @throws IllegalArgumentException
+	 *             if the button is not supported
 	 */
-	default void setMouseButton(int button, boolean pressed)
+	default MouseButtonResult sendMouseButtonEvent(int button, MouseButtonAction action, MousePosition expected)
+			throws MousePositionMismatch
 	{
-		// No live client is available in the default probe.
+		return new MouseButtonResult().setPosition(currentMousePosition());
+	}
+
+	/**
+	 * Presses and releases a mouse button inside the game without sending operating
+	 * system input. Probes without a live client ignore the request and report the
+	 * current cursor position.
+	 *
+	 * @param button
+	 *            GLFW button number
+	 * @param expected
+	 *            GUI-scaled position the cursor must be at, or null for no check
+	 * @return the press position and the observed target
+	 * @throws MousePositionMismatch
+	 *             if the press was refused because the cursor was elsewhere
+	 * @throws IllegalArgumentException
+	 *             if the button is not supported
+	 */
+	default MouseButtonResult clickMouseButton(int button, MousePosition expected) throws MousePositionMismatch
+	{
+		return new MouseButtonResult().setPosition(currentMousePosition());
 	}
 
 	/**

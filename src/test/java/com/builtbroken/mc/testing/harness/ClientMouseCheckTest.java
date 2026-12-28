@@ -3,6 +3,7 @@ package com.builtbroken.mc.testing.harness;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import com.builtbroken.mc.testing.harness.thrift.MouseButtonAction;
 import com.builtbroken.mc.testing.harness.thrift.MousePosition;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -55,7 +56,8 @@ class ClientMouseCheckTest
 	@DisplayName("rejects a negative mouse button")
 	void rejectsNegativeButton()
 	{
-		assertThrows(IllegalArgumentException.class, () -> ClientMouseCheck.setButton(-1, true),
+		assertThrows(IllegalArgumentException.class,
+				() -> ClientMouseCheck.sendButton(-1, MouseButtonAction.PRESS, null),
 				"A negative button must be rejected before accessing Minecraft");
 	}
 
@@ -63,8 +65,17 @@ class ClientMouseCheckTest
 	@DisplayName("rejects a mouse button beyond the GLFW range")
 	void rejectsButtonBeyondGlfwRange()
 	{
-		assertThrows(IllegalArgumentException.class, () -> ClientMouseCheck.setButton(8, true),
+		assertThrows(IllegalArgumentException.class,
+				() -> ClientMouseCheck.sendButton(8, MouseButtonAction.PRESS, null),
 				"GLFW defines buttons 0 to 7, so a larger button must be rejected");
+	}
+
+	@Test
+	@DisplayName("rejects an unsupported button for a click")
+	void rejectsInvalidClickButton()
+	{
+		assertThrows(IllegalArgumentException.class, () -> ClientMouseCheck.click(8, null),
+				"A click must validate its button before accessing Minecraft");
 	}
 
 	@Test

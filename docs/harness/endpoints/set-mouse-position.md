@@ -14,7 +14,7 @@ The position must be finite and within the current scaled window bounds (`0` thr
 
 The move is delivered to the same handler GLFW calls for real input, so screens see hover, drag and click positions as usual, but the Windows cursor stays where the user left it. A test does not need the game window to be focused or the machine to be idle, and it does not disturb other work. Unless [OS input blocking](../README.md#blocking-operating-system-input) is on, a real mouse moved over a focused game window still reaches the game and overrides the injected position; `start_client` turns blocking on. While Minecraft has grabbed the mouse, a move can affect player look instead of screen interaction.
 
-The game does not draw a cursor on its screens, so the injected cursor is not visible in a screenshot. The [recording overlay](../recording.md) draws it from the logged calls. Use [setMouseButton](set-mouse-button.md) to click at the position.
+The game does not draw a cursor on its screens, so the injected cursor is not visible in a screenshot. The [recording overlay](../recording.md) draws it from the logged calls. Use [clickMouseButton](click-mouse-button.md) or [sendMouseButtonEvent](send-mouse-button-event.md) to click at the position; either can check that the cursor is still there before pressing.
 
 ## Environments
 

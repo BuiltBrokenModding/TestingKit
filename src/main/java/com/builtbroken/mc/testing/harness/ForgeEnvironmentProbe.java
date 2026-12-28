@@ -1,8 +1,11 @@
 package com.builtbroken.mc.testing.harness;
 
-import com.builtbroken.mc.testing.harness.thrift.StartupMessage;
-import com.builtbroken.mc.testing.harness.thrift.ScreenElement;
+import com.builtbroken.mc.testing.harness.thrift.MouseButtonAction;
+import com.builtbroken.mc.testing.harness.thrift.MouseButtonResult;
 import com.builtbroken.mc.testing.harness.thrift.MousePosition;
+import com.builtbroken.mc.testing.harness.thrift.MousePositionMismatch;
+import com.builtbroken.mc.testing.harness.thrift.ScreenElement;
+import com.builtbroken.mc.testing.harness.thrift.StartupMessage;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -79,13 +82,24 @@ public class ForgeEnvironmentProbe implements EnvironmentProbe
 	}
 
 	@Override
-	public void setMouseButton(int button, boolean pressed)
+	public MouseButtonResult sendMouseButtonEvent(int button, MouseButtonAction action, MousePosition expected)
+			throws MousePositionMismatch
 	{
-		DistExecutor.runForDist(() -> () ->
+		if (FMLEnvironment.dist != Dist.CLIENT)
 		{
-			ClientMouseCheck.setButton(button, pressed);
-			return null;
-		}, () -> () -> null);
+			return EnvironmentProbe.super.sendMouseButtonEvent(button, action, expected);
+		}
+		return ClientMouseCheck.sendButton(button, action, expected);
+	}
+
+	@Override
+	public MouseButtonResult clickMouseButton(int button, MousePosition expected) throws MousePositionMismatch
+	{
+		if (FMLEnvironment.dist != Dist.CLIENT)
+		{
+			return EnvironmentProbe.super.clickMouseButton(button, expected);
+		}
+		return ClientMouseCheck.click(button, expected);
 	}
 
 	@Override

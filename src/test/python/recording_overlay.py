@@ -26,6 +26,7 @@ RING_SHAPE = "m 0 12 b 0 5 5 0 12 0 b 19 0 24 5 24 12 b 24 19 19 24 12 24 b 5 24
 MIN_GUI_WIDTH = 320
 MIN_GUI_HEIGHT = 240
 GLFW_BUTTON_NAMES = {0: "left", 1: "right", 2: "middle"}
+THRIFT_PRESS = 1  # MouseButtonAction.PRESS; the action log stores enum arguments as integers
 
 
 @dataclass(frozen=True)
@@ -82,12 +83,18 @@ def auto_gui_scale(width, height):
 	return scale
 
 
+def _button_event(seconds, kind, button, position):
+	name = GLFW_BUTTON_NAMES.get(button, str(button))
+	return {"t": seconds, "type": kind, "button": name, "x": position[0], "y": position[1]}
+
+
 def harness_mouse_events(action_events, video_width, video_height, gui_scale):
-	"""Turns logged setMousePosition and setMouseButton calls into input events in video pixels.
+	"""Turns logged setMousePosition, sendMouseButtonEvent and clickMouseButton calls into input events in video pixels.
 
 	The harness moves the game's own cursor and sends in-game clicks, so the operating system sees neither and
-	the input log has nothing for them. Failed calls are skipped, and so are button events before the first move,
-	because their position is unknown.
+	the input log has nothing for them. Failed calls (including a press refused by the expected-position guard)
+	are skipped, and so are button events before the first move, because their position is unknown. A click
+	becomes a press followed by a release when the call finished.
 	"""
 	gui_width = math.ceil(video_width / gui_scale)
 	gui_height = math.ceil(video_height / gui_scale)
@@ -101,10 +108,13 @@ def harness_mouse_events(action_events, video_width, video_height, gui_scale):
 		if method == "setMousePosition" and len(args) == 2:
 			position = (args[0] * video_width / gui_width, args[1] * video_height / gui_height)
 			events.append({"t": action["t"], "type": "mouse_move", "x": position[0], "y": position[1]})
-		elif method == "setMouseButton" and len(args) == 2 and position is not None:
-			name = GLFW_BUTTON_NAMES.get(args[0], str(args[0]))
-			kind = "mouse_down" if args[1] else "mouse_up"
-			events.append({"t": action["t"], "type": kind, "button": name, "x": position[0], "y": position[1]})
+		elif method == "sendMouseButtonEvent" and len(args) >= 2 and position is not None:
+			kind = "mouse_down" if args[1] == THRIFT_PRESS else "mouse_up"
+			events.append(_button_event(action["t"], kind, args[0], position))
+		elif method == "clickMouseButton" and len(args) >= 1 and position is not None:
+			release = action["t"] + (action.get("duration_ms") or 0) / 1000
+			events.append(_button_event(action["t"], "mouse_down", args[0], position))
+			events.append(_button_event(release, "mouse_up", args[0], position))
 	return events
 
 

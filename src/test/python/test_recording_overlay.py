@@ -250,9 +250,9 @@ class HarnessMouseEventsTest(unittest.TestCase):
     def test_button_events_use_the_last_known_cursor_position(self):
         actions = [
             {"t": 1.0, "method": "setMousePosition", "args": [50.0, 100.0]},
-            {"t": 2.0, "method": "setMouseButton", "args": [0, True]},
-            {"t": 2.2, "method": "setMouseButton", "args": [0, False]},
-            {"t": 3.0, "method": "setMouseButton", "args": [1, True]},
+            {"t": 2.0, "method": "sendMouseButtonEvent", "args": [0, 1, None]},
+            {"t": 2.2, "method": "sendMouseButtonEvent", "args": [0, 2, None]},
+            {"t": 3.0, "method": "sendMouseButtonEvent", "args": [1, 1, "MousePosition(x=50.0, y=100.0)"]},
         ]
 
         events = self.convert(actions)
@@ -262,13 +262,34 @@ class HarnessMouseEventsTest(unittest.TestCase):
             [(event["type"], event.get("button")) for event in events])
         self.assertEqual((100.0, 200.0), (events[1]["x"], events[1]["y"]))
 
+    def test_click_becomes_a_press_and_a_release(self):
+        actions = [
+            {"t": 1.0, "method": "setMousePosition", "args": [50.0, 100.0]},
+            {"t": 2.0, "method": "clickMouseButton", "args": [0, None], "duration_ms": 40.0},
+        ]
+
+        events = self.convert(actions)
+
+        self.assertEqual(
+            [(2.0, "mouse_down", "left"), (2.04, "mouse_up", "left")],
+            [(event["t"], event["type"], event["button"]) for event in events[1:]])
+
+    def test_a_refused_guarded_click_draws_nothing(self):
+        actions = [
+            {"t": 1.0, "method": "setMousePosition", "args": [50.0, 100.0]},
+            {"t": 2.0, "method": "clickMouseButton", "args": [0, "MousePosition(x=1.0, y=1.0)"],
+             "error": "MousePositionMismatch"},
+        ]
+
+        self.assertEqual(["mouse_move"], [event["type"] for event in self.convert(actions)])
+
     def test_calls_that_failed_are_ignored(self):
         actions = [{"t": 1.0, "method": "setMousePosition", "args": [50.0, 100.0], "error": "TApplicationException"}]
 
         self.assertEqual([], self.convert(actions))
 
     def test_button_events_before_any_position_are_ignored(self):
-        actions = [{"t": 1.0, "method": "setMouseButton", "args": [0, True]}]
+        actions = [{"t": 1.0, "method": "sendMouseButtonEvent", "args": [0, 1, None]}]
 
         self.assertEqual([], self.convert(actions))
 
@@ -297,8 +318,8 @@ class HarnessMouseOverlayTest(unittest.TestCase):
     def test_harness_click_adds_a_ring_and_lists_the_button(self):
         actions = [
             {"t": START + 1.0, "method": "setMousePosition", "args": [50.0, 100.0]},
-            {"t": START + 2.0, "method": "setMouseButton", "args": [0, True]},
-            {"t": START + 2.5, "method": "setMouseButton", "args": [0, False]},
+            {"t": START + 2.0, "method": "sendMouseButtonEvent", "args": [0, 1, None]},
+            {"t": START + 2.5, "method": "sendMouseButtonEvent", "args": [0, 2, None]},
         ]
 
         dialogues = self.build(actions=actions)

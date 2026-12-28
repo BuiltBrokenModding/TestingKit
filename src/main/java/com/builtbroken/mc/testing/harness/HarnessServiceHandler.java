@@ -4,9 +4,13 @@ import com.builtbroken.mc.testing.harness.thrift.EndpointCatalog;
 import com.builtbroken.mc.testing.harness.thrift.EndpointUnavailable;
 import com.builtbroken.mc.testing.harness.thrift.GameStatus;
 import com.builtbroken.mc.testing.harness.thrift.HarnessService;
+import com.builtbroken.mc.testing.harness.thrift.InvalidMouseButton;
 import com.builtbroken.mc.testing.harness.thrift.InvalidScreenshotRegion;
-import com.builtbroken.mc.testing.harness.thrift.ScreenInfo;
+import com.builtbroken.mc.testing.harness.thrift.MouseButtonAction;
+import com.builtbroken.mc.testing.harness.thrift.MouseButtonResult;
 import com.builtbroken.mc.testing.harness.thrift.MousePosition;
+import com.builtbroken.mc.testing.harness.thrift.MousePositionMismatch;
+import com.builtbroken.mc.testing.harness.thrift.ScreenInfo;
 import java.nio.ByteBuffer;
 
 /**
@@ -88,10 +92,39 @@ public class HarnessServiceHandler implements HarnessService.Iface
 	}
 
 	@Override
-	public void setMouseButton(int button, boolean pressed) throws EndpointUnavailable
+	public MouseButtonResult sendMouseButtonEvent(int button, MouseButtonAction action, MousePosition expectedPosition)
+			throws EndpointUnavailable, MousePositionMismatch, InvalidMouseButton
 	{
-		registry.require(EndpointRegistry.SET_MOUSE_BUTTON, probe.activeEnvironments());
-		probe.setMouseButton(button, pressed);
+		registry.require(EndpointRegistry.SEND_MOUSE_BUTTON_EVENT, probe.activeEnvironments());
+		try
+		{
+			return probe.sendMouseButtonEvent(button, action, expectedPosition);
+		} catch (IllegalArgumentException e)
+		{
+			throw invalidMouseButton(button, e);
+		}
+	}
+
+	@Override
+	public MouseButtonResult clickMouseButton(int button, MousePosition expectedPosition)
+			throws EndpointUnavailable, MousePositionMismatch, InvalidMouseButton
+	{
+		registry.require(EndpointRegistry.CLICK_MOUSE_BUTTON, probe.activeEnvironments());
+		try
+		{
+			return probe.clickMouseButton(button, expectedPosition);
+		} catch (IllegalArgumentException e)
+		{
+			throw invalidMouseButton(button, e);
+		}
+	}
+
+	private static InvalidMouseButton invalidMouseButton(int button, IllegalArgumentException cause)
+	{
+		final InvalidMouseButton invalidButton = new InvalidMouseButton().setButton(button)
+				.setReason(cause.getMessage());
+		invalidButton.initCause(cause);
+		return invalidButton;
 	}
 
 	@Override
