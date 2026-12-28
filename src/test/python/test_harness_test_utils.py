@@ -36,7 +36,7 @@ class TestOutputDirectoryTest(unittest.TestCase):
 
     def test_rejects_test_names_that_could_escape_output_root(self):
         with tempfile.TemporaryDirectory() as temp_directory:
-            with self.assertRaisesRegex(ValueError, "test name"):
+            with self.assertRaisesRegex(ValueError, "[Tt]est name"):
                 create_test_output_directory("../outside", Path(temp_directory) / ".tests")
 
 
@@ -103,6 +103,28 @@ class StartClientTest(unittest.TestCase):
             kill_process_group.assert_called_once_with(process.pid, signal.SIGINT)
 
         process.wait.assert_called_once_with(timeout=12)
+
+    def test_stop_kills_process_tree_on_windows_when_wait_times_out(self):
+        process = Mock()
+        process.poll.return_value = None
+        process.wait.side_effect = [subprocess.TimeoutExpired("gradle", 12), None]
+        client = harness_test_utils.StartedClient(process, "test-token", 9090, Path(".tests/test"))
+
+        with patch.object(harness_test_utils.os, "name", "nt"):
+            with patch.object(harness_test_utils.subprocess, "run") as run_taskkill:
+                client.stop(timeout=12)
+
+        process.send_signal.assert_called_once_with(signal.CTRL_BREAK_EVENT)
+        run_taskkill.assert_called_once_with(
+            ["taskkill", "/PID", str(process.pid), "/T", "/F"],
+            check=False,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        process.kill.assert_not_called()
+        self.assertEqual(2, process.wait.call_count)
+        self.assertEqual({"timeout": 12}, process.wait.call_args_list[0].kwargs)
+        process.wait.assert_called_with()
 
     def test_context_manager_stops_the_client(self):
         process = Mock()

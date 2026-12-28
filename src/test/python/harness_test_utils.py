@@ -58,7 +58,12 @@ class StartedClient:
 				self.process.wait(timeout=timeout)
 			except subprocess.TimeoutExpired:
 				if os.name == "nt":
-					self.process.kill()
+					subprocess.run(
+						["taskkill", "/PID", str(self.process.pid), "/T", "/F"],
+						check=False,
+						stdout=subprocess.DEVNULL,
+						stderr=subprocess.DEVNULL,
+					)
 				else:
 					try:
 						os.killpg(self.process.pid, signal.SIGKILL)
