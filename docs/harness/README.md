@@ -54,6 +54,10 @@ This project's own Forge run configurations in [`build.gradle`](../../build.grad
 
 `runServer` needs the Minecraft EULA accepted before a dedicated server will start. It has not been run with the harness.
 
+`runClient` uses port `9090` by default. Pass `-PtestkitHarnessPort=<port>` to use another port, for example `-PtestkitHarnessPort=9092` when another client is already listening on `9090`.
+
+When a client check is finished, quit Minecraft and stop its `runClient` Gradle task (press Ctrl+C in the terminal if needed), or stop the IDE run configuration. Do not leave clients running between checks: a leftover client can keep a harness port occupied and make later requests reach the wrong instance.
+
 Both run tasks bind to loopback by default. Pass `-PtestkitHarnessBind=<address>` to override the bind address, for example `-PtestkitHarnessBind=0.0.0.0` in a local container whose port is published only on host loopback. The token is sent in cleartext over plain TCP; it authenticates local clients but does not encrypt traffic. Do not expose the server on an untrusted network.
 
 To use the harness from another mod workspace, put the TestKit jar on the game's classpath, add the port property to that workspace's run configuration (for example `property 'testkit.harness.thrift.port', '9090'`), and pass `TESTKIT_HARNESS_TOKEN` in the environment of the game process. Optionally set `property 'testkit.harness.thrift.bind', '127.0.0.1'` to control which interface it listens on.
