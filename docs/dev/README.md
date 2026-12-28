@@ -48,8 +48,11 @@ Versions and identifiers are intentionally not repeated in the docs. Read them f
 | Path                    | Holds                                                                          |
 |-------------------------|--------------------------------------------------------------------------------|
 | `src/main/java`         | Library code (`TestManager`, helpers, fake server and world)                   |
+| `src/main/python`       | Reusable Python harness client                                                 |
 | `src/test/java`         | Tests, including example tests used by the feature docs                        |
-| `src/generated/java`    | Generated Thrift harness code                                                  |
+| `src/test/python`       | Python harness example scripts and tests                                      |
+| `src/generated/java`    | Generated Java Thrift harness code                                             |
+| `src/generated/python`  | Generated Python Thrift harness bindings                                       |
 | `docs/`                 | Documentation for library users, plus this developer folder                    |
 | `config/pmd`            | PMD rulesets, including the custom Lombok rules                                |
 | `.githooks/`            | The Spotless pre-commit hook                                                   |
@@ -93,6 +96,8 @@ Minecraft 1.14.4's `GameSettings` startup logic applies `overrideWidth` and `ove
 ## Testing
 
 Tests use JUnit 5 and run with `.tests/junit` as the working directory. The client run uses `.tests/client` and the server run uses `.tests/server`, so runtime files stay out of the project root. Library tests create a `TestManager` and clean it up between tests and after the class; see the existing tests such as `TestCrafting` for the lifecycle.
+
+The Python harness client tests run as part of Gradle's `check` task. Install the client's dependency before running `check` or `testPythonExamples` with `python -m pip install -r src/main/python/requirements.txt`; override the interpreter with `-PpythonExecutable=<command>` if needed.
 
 Existing test classes use the prefix form `Test<Target>` (for example `TestFurnace`), while the shared JUnit 5 page recommends the `<Target>Test` suffix. Do not rename existing tests only to make them uniform. Pick the shared suffix convention for new test classes unless the maintainers decide otherwise.
 

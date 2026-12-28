@@ -139,14 +139,20 @@ test {
 
 def defaultPythonExecutable = System.getProperty('os.name').toLowerCase().contains('windows') ? 'python' : 'python3'
 def pythonExecutable = project.findProperty('pythonExecutable') ?: defaultPythonExecutable
+def pythonSourcePath = [file('src/main/python'), file('src/generated/python')]
+        .collect { it.absolutePath }
+        .join(File.pathSeparator)
 
 task testPythonExamples(type: Exec) {
     group = 'verification'
-    description = 'Runs tests for the Python harness examples.'
+    description = 'Runs tests for the Python harness examples (requires src/main/python/requirements.txt).'
     workingDir project.projectDir
+    environment 'PYTHONPATH', [pythonSourcePath, System.getenv('PYTHONPATH')].findAll { it }.join(File.pathSeparator)
     commandLine pythonExecutable, '-m', 'unittest', 'discover',
             '-s', 'src/test/python', '-p', 'test_*.py'
 }
+
+testPythonExamples.dependsOn generateThriftPython
 
 check.dependsOn testPythonExamples
 

@@ -102,7 +102,22 @@ try (TTransport transport = new TSocket("127.0.0.1", 9090, 3000))
 
 The classes are in `com.builtbroken.mc.testing.harness.thrift`; the `TSocket` argument `3000` is the connect and read timeout in milliseconds. Open a new connection per poll, or reuse one, as suits the runner.
 
-For a ready-to-run, dependency-free Python client that calls `takeScreenshot()`, validates the PNG, and writes it under `.tests/`, use `python src/test/python/capture_harness_screenshot.py` from the repository root in a session with `TESTKIT_HARNESS_TOKEN` set. Each default run creates a directory named `{test_name}_{YYYY_MM_DD_HHMM}` (the default name is `test_screenshot`); pass `--test-name test_main_menu` to select a descriptive name. For multiple captures in one test, pass the same `--output-dir .tests\test_main_menu_2026_12_28_0743` on every call and choose an image name for each with `--image-name title` or `--image-name singleplayer.png`. The directory is created if needed, and `.png` is added when omitted. Add `--region 100 80 500 300` to capture a rectangle instead; see [takeScreenshotRegion](endpoints/take-screenshot-region.md).
+### From Python
+
+The reusable Python client is in `src/main/python`, and its generated `HarnessService` bindings are in `src/generated/python`. Install the pinned Apache Thrift runtime from the repository root with `python -m pip install -r src/main/python/requirements.txt`. The 0.19.0 Thrift compiler generates the bindings; PyPI does not publish a 0.19.0 Python runtime, so the client currently pins the published 0.20.0 runtime, which is covered by the Python client tests. The client is not yet packaged as a Python artifact. When using the source checkout, put both source directories on `PYTHONPATH` (for example, `$env:PYTHONPATH = 'src/main/python;src/generated/python'` in PowerShell); Gradle configures them automatically for Python tests.
+
+`HarnessClient` owns the socket and binary protocol, authenticates the connection using the explicit token or `TESTKIT_HARNESS_TOKEN`, and delegates endpoint calls to the generated client:
+
+```python
+from harness_client import HarnessClient
+
+with HarnessClient("127.0.0.1", 9090) as client:
+    if client.isReady():
+        status = client.getStatus()
+        screenshot = client.takeScreenshotRegion(100, 80, 500, 300)
+```
+
+For a CLI that saves `takeScreenshot()` output under `.tests/`, validates the PNG, and supports partial captures, run `python src/test/python/capture_harness_screenshot.py`. Each default run creates a directory named `{test_name}_{YYYY_MM_DD_HHMM}` (the default name is `test_screenshot`); pass `--test-name test_main_menu` to select a descriptive name. For multiple captures in one test, pass the same `--output-dir .tests\test_main_menu_2026_12_28_0743` on every call and choose an image name for each with `--image-name title` or `--image-name singleplayer.png`. The directory is created if needed, and `.png` is added when omitted. Add `--region 100 80 500 300` to capture a rectangle instead; see [takeScreenshotRegion](endpoints/take-screenshot-region.md).
 
 Python-driven checks can reuse `create_test_output_directory` and `start_client` from [`harness_test_utils.py`](../../src/test/python/harness_test_utils.py). `start_client(test_name)` creates a unique `.tests/{test_name}_{YYYY_MM_DD_HHMM}` directory, starts `runClient` asynchronously, and returns a handle containing the process, harness port, fresh token, and output directory. Pass the handle's token to `download_screenshot` (or another harness client) and save captures into its output directory; poll the harness for readiness before making calls. Use the handle as a context manager or call `stop()` in a `finally` block so the client is interrupted and stopped after the check:
 
@@ -119,7 +134,7 @@ finally:
     client.stop()
 ```
 
-These modules are examples in `src/test/python`; they use only Python's standard library and are not included in the Java library artifact.
+The screenshot CLI and test utilities are examples in `src/test/python`; they are not included in the Java library artifact. Run the tests with `python -m unittest discover -s src/test/python -p 'test_*.py'` or through Gradle's `testPythonExamples` task; both source roots are configured for the tests.
 
 ### From another language
 
@@ -132,9 +147,9 @@ Generate a client from [`harness.thrift`](../../src/main/thrift/harness.thrift) 
 3. Poll `isReady()` until it returns `true`, or give up after a timeout and read `getStatus()` to report where loading stopped.
 4. Call `getEndpoints()` to skip any call that is not available in this environment; use `getScreen()`, `getMousePosition()`, `setMousePosition()`, `takeScreenshot()`, and `takeScreenshotRegion()` only when `CLIENT` is active.
 
-## Regenerating the Java client
+## Regenerating Thrift bindings
 
-The generated Java is checked in under `src/generated/java`. The `generateThrift` Gradle task regenerates it when `harness.thrift` changes and a compiler is available. See the header of [`harness.thrift`](../../src/main/thrift/harness.thrift) and [`gradle/thrift.gradle`](../../gradle/thrift.gradle) for how the compiler is found.
+Generated Java is checked in under `src/generated/java`; generated Python is under `src/generated/python`. The `generateThrift` and `generateThriftPython` Gradle tasks regenerate their respective outputs when `harness.thrift` changes and a matching compiler is available. See the header of [`harness.thrift`](../../src/main/thrift/harness.thrift) and [`gradle/thrift.gradle`](../../gradle/thrift.gradle) for the compiler lookup and manual commands.
 
 ## Tests
 

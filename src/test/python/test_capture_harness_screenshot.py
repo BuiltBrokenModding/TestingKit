@@ -143,7 +143,7 @@ class HarnessScreenshotClientTest(unittest.TestCase):
                 self.assertEqual("test-token", server.received_token)
                 self.assertEqual("takeScreenshot", server.request_name)
                 self.assertEqual(1, server.request_type)
-                self.assertEqual(1, server.request_sequence_id)
+                self.assertEqual(0, server.request_sequence_id)
                 self.assertEqual([], server.request_region)
         finally:
             server.shutdown()
