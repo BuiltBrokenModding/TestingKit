@@ -93,3 +93,6 @@
 *.sqlite binary
 *.sqlite3 binary
 *.localstorage binary
+
+# Keep generated Thrift bindings tracked, but let GitHub collapse them in pull request diffs.
+src/generated/** linguist-generated=true
