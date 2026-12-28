@@ -1,5 +1,6 @@
 package com.builtbroken.mc.testing.harness;
 
+import com.builtbroken.mc.testing.harness.thrift.KeyAction;
 import com.builtbroken.mc.testing.harness.thrift.MouseButtonAction;
 import com.builtbroken.mc.testing.harness.thrift.MouseButtonResult;
 import com.builtbroken.mc.testing.harness.thrift.MousePosition;
@@ -101,6 +102,33 @@ public class ForgeEnvironmentProbe implements EnvironmentProbe
 			return EnvironmentProbe.super.clickMouseButton(button, expected);
 		}
 		return ClientMouseCheck.click(button, expected);
+	}
+
+	@Override
+	public void sendKeyEvent(int key, KeyAction action, int modifiers)
+	{
+		if (FMLEnvironment.dist == Dist.CLIENT)
+		{
+			ClientKeyboardCheck.sendKey(key, action, modifiers);
+		}
+	}
+
+	@Override
+	public void clickKey(int key, int modifiers)
+	{
+		if (FMLEnvironment.dist == Dist.CLIENT)
+		{
+			ClientKeyboardCheck.click(key, modifiers);
+		}
+	}
+
+	@Override
+	public void typeText(String text)
+	{
+		if (FMLEnvironment.dist == Dist.CLIENT)
+		{
+			ClientKeyboardCheck.type(text);
+		}
 	}
 
 	@Override

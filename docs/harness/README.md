@@ -15,6 +15,9 @@ The harness is separate from the fast fake-world helpers in [Test environment](.
 | `setMousePosition(x, y)` | `void` | Move the game's cursor in GUI-scaled coordinates; the OS cursor does not move | [setMousePosition](endpoints/set-mouse-position.md) |
 | `sendMouseButtonEvent(button, action, expectedPosition)` | `MouseButtonResult` | Press or release a mouse button in the game and get the cursor position and target; no OS input is sent | [sendMouseButtonEvent](endpoints/send-mouse-button-event.md) |
 | `clickMouseButton(button, expectedPosition)` | `MouseButtonResult` | Press and release a mouse button in one call and get the press position and target | [clickMouseButton](endpoints/click-mouse-button.md) |
+| `sendKeyEvent(key, action, modifiers)` | `void` | Press or release a keyboard key in the game; no OS input is sent | [sendKeyEvent](endpoints/send-key-event.md) |
+| `clickKey(key, modifiers)` | `void` | Press and release a keyboard key in one call | [clickKey](endpoints/click-key.md) |
+| `typeText(text)` | `void` | Type text into the field or chat box that accepts characters | [typeText](endpoints/type-text.md) |
 | `getWindowFocus()` | `WindowFocusState` | See whether the game treats its window as focused and whether that is faked | [getWindowFocus](endpoints/get-window-focus.md) |
 | `setWindowFocus(focused)` | `WindowFocusState` | Fake the window focus so a background or input-blocked window keeps behaving as focused | [setWindowFocus](endpoints/set-window-focus.md) |
 | `clearWindowFocus()` | `WindowFocusState` | Stop faking the focus and return to the real one | [clearWindowFocus](endpoints/clear-window-focus.md) |
@@ -24,9 +27,9 @@ The harness is separate from the fast fake-world helpers in [Test environment](.
 
 ### Where calls work
 
-Each endpoint declares the environments it supports: `CLIENT`, `LAN_SERVER` (a client hosting an integrated server) and `DEDICATED_SERVER`. Call `getEndpoints()` first to get the active environments and, per endpoint, whether it is usable now. A call that cannot work in the active environments is refused with the `EndpointUnavailable` exception. `getScreen()`, `getMousePosition()`, `setMousePosition()`, `sendMouseButtonEvent()`, `clickMouseButton()`, `getWindowFocus()`, `setWindowFocus()`, `clearWindowFocus()`, `takeScreenshot()`, and `takeScreenshotRegion()` are client-only; the other calls work in every environment. See [getEndpoints](endpoints/get-endpoints.md).
+Each endpoint declares the environments it supports: `CLIENT`, `LAN_SERVER` (a client hosting an integrated server) and `DEDICATED_SERVER`. Call `getEndpoints()` first to get the active environments and, per endpoint, whether it is usable now. A call that cannot work in the active environments is refused with the `EndpointUnavailable` exception. `getScreen()`, `getMousePosition()`, `setMousePosition()`, `sendMouseButtonEvent()`, `clickMouseButton()`, `sendKeyEvent()`, `clickKey()`, `typeText()`, `getWindowFocus()`, `setWindowFocus()`, `clearWindowFocus()`, `takeScreenshot()`, and `takeScreenshotRegion()` are client-only; the other calls work in every environment. See [getEndpoints](endpoints/get-endpoints.md).
 
-Mouse input is injected into the game's own mouse handler, so tests never move the operating system cursor or send OS clicks. That keeps the machine usable during a run and allows several clients at once.
+Mouse and keyboard input is injected into the game's own mouse and keyboard handlers, so tests never move the operating system cursor or send OS clicks and key presses. That keeps the machine usable during a run and allows several clients at once. Extra mouse buttons (GLFW buttons `3` to `7`) work through the mouse button calls. There is no controller input: Minecraft 1.14.4 has no gamepad support to inject into.
 
 Button calls return a `MouseButtonResult`: the cursor position sampled just before the press or release (GUI-scaled coordinates), a best-effort `target` (screen widget, block or entity) and `cursorGrabbed`. A press or click can carry an expected position; the call is refused with `MousePositionMismatch`, without pressing, when the cursor is more than one GUI-scaled pixel away. A release is never refused for position. See [sendMouseButtonEvent](endpoints/send-mouse-button-event.md) for the result fields, the grabbed-cursor rule and the errors.
 
@@ -38,7 +41,7 @@ On the first client tick the harness removes the game's GLFW key, character, cur
 
 Limits:
 
-- There is no keyboard endpoint yet, so with blocking on a test cannot type or press keys at all.
+- With blocking on, `sendKeyEvent()`, `clickKey()` and `typeText()` still work, but keys Minecraft reads by polling the real keyboard (such as Shift and Control) are never seen as down.
 - On Linux and macOS only the callback layer applies, so a held key can still be seen where Minecraft polls it. This has not been run on those systems.
 - Input that arrives before the first client tick is not blocked.
 - A disabled Windows window also ignores its own title bar and close button, so close it by stopping the client.
@@ -124,6 +127,8 @@ try (TTransport transport = new TSocket("127.0.0.1", 9090, 3000))
 	MousePosition mouse = client.getMousePosition();
 	client.setMousePosition(mouse.getX(), mouse.getY());
 	MouseButtonResult click = client.clickMouseButton(0, mouse);
+	client.clickKey(256, 0);
+	client.typeText("hello");
 	WindowFocusState focus = client.setWindowFocus(true);
 	ByteBuffer screenshot = client.takeScreenshot();
 	ByteBuffer regionScreenshot = client.takeScreenshotRegion(100, 80, 500, 300);
@@ -181,7 +186,7 @@ Generate a client from [`harness.thrift`](../../src/main/thrift/harness.thrift) 
 1. Generate a fresh token and set `TESTKIT_HARNESS_TOKEN` in the game launcher's and client runner's environments.
 2. Start the game process, then retry connecting until the connection succeeds and send the authentication preamble.
 3. Poll `isReady()` until it returns `true`, or give up after a timeout and read `getStatus()` to report where loading stopped.
-4. Call `getEndpoints()` to skip any call that is not available in this environment; use `getScreen()`, `getMousePosition()`, `setMousePosition()`, `sendMouseButtonEvent()`, `clickMouseButton()`, `getWindowFocus()`, `setWindowFocus()`, `clearWindowFocus()`, `takeScreenshot()`, and `takeScreenshotRegion()` only when `CLIENT` is active.
+4. Call `getEndpoints()` to skip any call that is not available in this environment; use `getScreen()`, `getMousePosition()`, `setMousePosition()`, `sendMouseButtonEvent()`, `clickMouseButton()`, `sendKeyEvent()`, `clickKey()`, `typeText()`, `getWindowFocus()`, `setWindowFocus()`, `clearWindowFocus()`, `takeScreenshot()`, and `takeScreenshotRegion()` only when `CLIENT` is active.
 
 ## Regenerating Thrift bindings
 
@@ -194,6 +199,7 @@ Generated Java is checked in under `src/generated/java`; generated Python is und
 - [`HarnessScreenTest`](../../src/test/java/com/builtbroken/mc/testing/harness/HarnessScreenTest.java) calls `getScreen` over a real loopback socket.
 - [`HarnessMouseTest`](../../src/test/java/com/builtbroken/mc/testing/harness/HarnessMouseTest.java) verifies mouse endpoints and their Thrift wire round-trip.
 - [`ClientMouseButtonTest`](../../src/test/java/com/builtbroken/mc/testing/harness/ClientMouseButtonTest.java) checks the expected-position guard, release and click cleanup, and widget matching against a stand-in for Minecraft.
+- [`HarnessKeyboardTest`](../../src/test/java/com/builtbroken/mc/testing/harness/HarnessKeyboardTest.java) and [`ClientKeyboardCheckTest`](../../src/test/java/com/builtbroken/mc/testing/harness/ClientKeyboardCheckTest.java) check the keyboard endpoints, their Thrift wire round-trip, key and text validation, and release-after-failure against a stand-in for Minecraft.
 - [`WindowFocusControlTest`](../../src/test/java/com/builtbroken/mc/testing/harness/WindowFocusControlTest.java) and [`HarnessWindowFocusTest`](../../src/test/java/com/builtbroken/mc/testing/harness/HarnessWindowFocusTest.java) check the focus fake against a stand-in window and its Thrift wire round-trip.
 - [`HarnessScreenshotTest`](../../src/test/java/com/builtbroken/mc/testing/harness/HarnessScreenshotTest.java) verifies PNG endpoint data and its Thrift wire round-trip.
 - [`ScreenshotPngEncoderTest`](../../src/test/java/com/builtbroken/mc/testing/harness/ScreenshotPngEncoderTest.java) checks full-frame PNG encoding, crop dimensions, pixel preservation, and region bounds.

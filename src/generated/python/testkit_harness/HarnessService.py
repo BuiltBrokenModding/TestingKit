@@ -93,6 +93,49 @@ class Iface(object):
         """
         pass
 
+    def sendKeyEvent(self, key, action, modifiers):
+        """
+        Presses or releases a keyboard key, using GLFW key codes (for example 69 for E, 256 for Escape, 340 for left
+        Shift) and a GLFW modifier bit mask (1 Shift, 2 Control, 4 Alt, 8 Super, 16 Caps Lock, 32 Num Lock; 0 for none).
+        The event is delivered to the game's own keyboard handler, so no operating system input is sent and the key
+        binding or screen reacts as it would to a real key. The modifiers are passed to the handler as given; they are
+        not tracked or held for later calls. Minecraft 1.14.4 reads Control, Shift and similar keys for shortcuts such as
+        Ctrl+A by polling the real keyboard, so a modifier here does not make those shortcuts work. Only works in a
+        physical client.
+
+        Parameters:
+         - key
+         - action
+         - modifiers
+
+        """
+        pass
+
+    def clickKey(self, key, modifiers):
+        """
+        Presses and then releases a keyboard key in one call. The release is attempted even if the press fails.
+        key and modifiers are as in sendKeyEvent. Only works in a physical client.
+
+        Parameters:
+         - key
+         - modifiers
+
+        """
+        pass
+
+    def typeText(self, text):
+        """
+        Types text into whatever the game currently accepts typed characters in, such as the chat box or a text field
+        on the open screen, one Unicode code point at a time through the game's own character handler. This is separate
+        from key presses: it does not press any key. Text the game is not accepting characters for is dropped by the
+        game. Only works in a physical client.
+
+        Parameters:
+         - text
+
+        """
+        pass
+
     def getWindowFocus(self):
         """
         Reports whether the game treats its window as focused, whether that is faked, and the real operating system focus. Only works in a physical client.
@@ -421,6 +464,130 @@ class Client(Iface):
             raise result.invalidButton
         raise TApplicationException(TApplicationException.MISSING_RESULT, "clickMouseButton failed: unknown result")
 
+    def sendKeyEvent(self, key, action, modifiers):
+        """
+        Presses or releases a keyboard key, using GLFW key codes (for example 69 for E, 256 for Escape, 340 for left
+        Shift) and a GLFW modifier bit mask (1 Shift, 2 Control, 4 Alt, 8 Super, 16 Caps Lock, 32 Num Lock; 0 for none).
+        The event is delivered to the game's own keyboard handler, so no operating system input is sent and the key
+        binding or screen reacts as it would to a real key. The modifiers are passed to the handler as given; they are
+        not tracked or held for later calls. Minecraft 1.14.4 reads Control, Shift and similar keys for shortcuts such as
+        Ctrl+A by polling the real keyboard, so a modifier here does not make those shortcuts work. Only works in a
+        physical client.
+
+        Parameters:
+         - key
+         - action
+         - modifiers
+
+        """
+        self.send_sendKeyEvent(key, action, modifiers)
+        self.recv_sendKeyEvent()
+
+    def send_sendKeyEvent(self, key, action, modifiers):
+        self._oprot.writeMessageBegin('sendKeyEvent', TMessageType.CALL, self._seqid)
+        args = sendKeyEvent_args()
+        args.key = key
+        args.action = action
+        args.modifiers = modifiers
+        args.write(self._oprot)
+        self._oprot.writeMessageEnd()
+        self._oprot.trans.flush()
+
+    def recv_sendKeyEvent(self):
+        iprot = self._iprot
+        (fname, mtype, rseqid) = iprot.readMessageBegin()
+        if mtype == TMessageType.EXCEPTION:
+            x = TApplicationException()
+            x.read(iprot)
+            iprot.readMessageEnd()
+            raise x
+        result = sendKeyEvent_result()
+        result.read(iprot)
+        iprot.readMessageEnd()
+        if result.unavailable is not None:
+            raise result.unavailable
+        if result.invalidInput is not None:
+            raise result.invalidInput
+        return
+
+    def clickKey(self, key, modifiers):
+        """
+        Presses and then releases a keyboard key in one call. The release is attempted even if the press fails.
+        key and modifiers are as in sendKeyEvent. Only works in a physical client.
+
+        Parameters:
+         - key
+         - modifiers
+
+        """
+        self.send_clickKey(key, modifiers)
+        self.recv_clickKey()
+
+    def send_clickKey(self, key, modifiers):
+        self._oprot.writeMessageBegin('clickKey', TMessageType.CALL, self._seqid)
+        args = clickKey_args()
+        args.key = key
+        args.modifiers = modifiers
+        args.write(self._oprot)
+        self._oprot.writeMessageEnd()
+        self._oprot.trans.flush()
+
+    def recv_clickKey(self):
+        iprot = self._iprot
+        (fname, mtype, rseqid) = iprot.readMessageBegin()
+        if mtype == TMessageType.EXCEPTION:
+            x = TApplicationException()
+            x.read(iprot)
+            iprot.readMessageEnd()
+            raise x
+        result = clickKey_result()
+        result.read(iprot)
+        iprot.readMessageEnd()
+        if result.unavailable is not None:
+            raise result.unavailable
+        if result.invalidInput is not None:
+            raise result.invalidInput
+        return
+
+    def typeText(self, text):
+        """
+        Types text into whatever the game currently accepts typed characters in, such as the chat box or a text field
+        on the open screen, one Unicode code point at a time through the game's own character handler. This is separate
+        from key presses: it does not press any key. Text the game is not accepting characters for is dropped by the
+        game. Only works in a physical client.
+
+        Parameters:
+         - text
+
+        """
+        self.send_typeText(text)
+        self.recv_typeText()
+
+    def send_typeText(self, text):
+        self._oprot.writeMessageBegin('typeText', TMessageType.CALL, self._seqid)
+        args = typeText_args()
+        args.text = text
+        args.write(self._oprot)
+        self._oprot.writeMessageEnd()
+        self._oprot.trans.flush()
+
+    def recv_typeText(self):
+        iprot = self._iprot
+        (fname, mtype, rseqid) = iprot.readMessageBegin()
+        if mtype == TMessageType.EXCEPTION:
+            x = TApplicationException()
+            x.read(iprot)
+            iprot.readMessageEnd()
+            raise x
+        result = typeText_result()
+        result.read(iprot)
+        iprot.readMessageEnd()
+        if result.unavailable is not None:
+            raise result.unavailable
+        if result.invalidInput is not None:
+            raise result.invalidInput
+        return
+
     def getWindowFocus(self):
         """
         Reports whether the game treats its window as focused, whether that is faked, and the real operating system focus. Only works in a physical client.
@@ -646,6 +813,9 @@ class Processor(Iface, TProcessor):
         self._processMap["setMousePosition"] = Processor.process_setMousePosition
         self._processMap["sendMouseButtonEvent"] = Processor.process_sendMouseButtonEvent
         self._processMap["clickMouseButton"] = Processor.process_clickMouseButton
+        self._processMap["sendKeyEvent"] = Processor.process_sendKeyEvent
+        self._processMap["clickKey"] = Processor.process_clickKey
+        self._processMap["typeText"] = Processor.process_typeText
         self._processMap["getWindowFocus"] = Processor.process_getWindowFocus
         self._processMap["setWindowFocus"] = Processor.process_setWindowFocus
         self._processMap["clearWindowFocus"] = Processor.process_clearWindowFocus
@@ -864,6 +1034,93 @@ class Processor(Iface, TProcessor):
             msg_type = TMessageType.EXCEPTION
             result = TApplicationException(TApplicationException.INTERNAL_ERROR, 'Internal error')
         oprot.writeMessageBegin("clickMouseButton", msg_type, seqid)
+        result.write(oprot)
+        oprot.writeMessageEnd()
+        oprot.trans.flush()
+
+    def process_sendKeyEvent(self, seqid, iprot, oprot):
+        args = sendKeyEvent_args()
+        args.read(iprot)
+        iprot.readMessageEnd()
+        result = sendKeyEvent_result()
+        try:
+            self._handler.sendKeyEvent(args.key, args.action, args.modifiers)
+            msg_type = TMessageType.REPLY
+        except TTransport.TTransportException:
+            raise
+        except EndpointUnavailable as unavailable:
+            msg_type = TMessageType.REPLY
+            result.unavailable = unavailable
+        except InvalidKeyboardInput as invalidInput:
+            msg_type = TMessageType.REPLY
+            result.invalidInput = invalidInput
+        except TApplicationException as ex:
+            logging.exception('TApplication exception in handler')
+            msg_type = TMessageType.EXCEPTION
+            result = ex
+        except Exception:
+            logging.exception('Unexpected exception in handler')
+            msg_type = TMessageType.EXCEPTION
+            result = TApplicationException(TApplicationException.INTERNAL_ERROR, 'Internal error')
+        oprot.writeMessageBegin("sendKeyEvent", msg_type, seqid)
+        result.write(oprot)
+        oprot.writeMessageEnd()
+        oprot.trans.flush()
+
+    def process_clickKey(self, seqid, iprot, oprot):
+        args = clickKey_args()
+        args.read(iprot)
+        iprot.readMessageEnd()
+        result = clickKey_result()
+        try:
+            self._handler.clickKey(args.key, args.modifiers)
+            msg_type = TMessageType.REPLY
+        except TTransport.TTransportException:
+            raise
+        except EndpointUnavailable as unavailable:
+            msg_type = TMessageType.REPLY
+            result.unavailable = unavailable
+        except InvalidKeyboardInput as invalidInput:
+            msg_type = TMessageType.REPLY
+            result.invalidInput = invalidInput
+        except TApplicationException as ex:
+            logging.exception('TApplication exception in handler')
+            msg_type = TMessageType.EXCEPTION
+            result = ex
+        except Exception:
+            logging.exception('Unexpected exception in handler')
+            msg_type = TMessageType.EXCEPTION
+            result = TApplicationException(TApplicationException.INTERNAL_ERROR, 'Internal error')
+        oprot.writeMessageBegin("clickKey", msg_type, seqid)
+        result.write(oprot)
+        oprot.writeMessageEnd()
+        oprot.trans.flush()
+
+    def process_typeText(self, seqid, iprot, oprot):
+        args = typeText_args()
+        args.read(iprot)
+        iprot.readMessageEnd()
+        result = typeText_result()
+        try:
+            self._handler.typeText(args.text)
+            msg_type = TMessageType.REPLY
+        except TTransport.TTransportException:
+            raise
+        except EndpointUnavailable as unavailable:
+            msg_type = TMessageType.REPLY
+            result.unavailable = unavailable
+        except InvalidKeyboardInput as invalidInput:
+            msg_type = TMessageType.REPLY
+            result.invalidInput = invalidInput
+        except TApplicationException as ex:
+            logging.exception('TApplication exception in handler')
+            msg_type = TMessageType.EXCEPTION
+            result = ex
+        except Exception:
+            logging.exception('Unexpected exception in handler')
+            msg_type = TMessageType.EXCEPTION
+            result = TApplicationException(TApplicationException.INTERNAL_ERROR, 'Internal error')
+        oprot.writeMessageBegin("typeText", msg_type, seqid)
         result.write(oprot)
         oprot.writeMessageEnd()
         oprot.trans.flush()
@@ -1985,6 +2242,450 @@ clickMouseButton_result.thrift_spec = (
     (1, TType.STRUCT, 'unavailable', [EndpointUnavailable, None], None, ),  # 1
     (2, TType.STRUCT, 'positionMismatch', [MousePositionMismatch, None], None, ),  # 2
     (3, TType.STRUCT, 'invalidButton', [InvalidMouseButton, None], None, ),  # 3
+)
+
+
+class sendKeyEvent_args(object):
+    """
+    Attributes:
+     - key
+     - action
+     - modifiers
+
+    """
+
+
+    def __init__(self, key=None, action=None, modifiers=None,):
+        self.key = key
+        self.action = action
+        self.modifiers = modifiers
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 1:
+                if ftype == TType.I32:
+                    self.key = iprot.readI32()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 2:
+                if ftype == TType.I32:
+                    self.action = iprot.readI32()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 3:
+                if ftype == TType.I32:
+                    self.modifiers = iprot.readI32()
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('sendKeyEvent_args')
+        if self.key is not None:
+            oprot.writeFieldBegin('key', TType.I32, 1)
+            oprot.writeI32(self.key)
+            oprot.writeFieldEnd()
+        if self.action is not None:
+            oprot.writeFieldBegin('action', TType.I32, 2)
+            oprot.writeI32(self.action)
+            oprot.writeFieldEnd()
+        if self.modifiers is not None:
+            oprot.writeFieldBegin('modifiers', TType.I32, 3)
+            oprot.writeI32(self.modifiers)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+all_structs.append(sendKeyEvent_args)
+sendKeyEvent_args.thrift_spec = (
+    None,  # 0
+    (1, TType.I32, 'key', None, None, ),  # 1
+    (2, TType.I32, 'action', None, None, ),  # 2
+    (3, TType.I32, 'modifiers', None, None, ),  # 3
+)
+
+
+class sendKeyEvent_result(object):
+    """
+    Attributes:
+     - unavailable
+     - invalidInput
+
+    """
+
+
+    def __init__(self, unavailable=None, invalidInput=None,):
+        self.unavailable = unavailable
+        self.invalidInput = invalidInput
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 1:
+                if ftype == TType.STRUCT:
+                    self.unavailable = EndpointUnavailable.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 2:
+                if ftype == TType.STRUCT:
+                    self.invalidInput = InvalidKeyboardInput.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('sendKeyEvent_result')
+        if self.unavailable is not None:
+            oprot.writeFieldBegin('unavailable', TType.STRUCT, 1)
+            self.unavailable.write(oprot)
+            oprot.writeFieldEnd()
+        if self.invalidInput is not None:
+            oprot.writeFieldBegin('invalidInput', TType.STRUCT, 2)
+            self.invalidInput.write(oprot)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+all_structs.append(sendKeyEvent_result)
+sendKeyEvent_result.thrift_spec = (
+    None,  # 0
+    (1, TType.STRUCT, 'unavailable', [EndpointUnavailable, None], None, ),  # 1
+    (2, TType.STRUCT, 'invalidInput', [InvalidKeyboardInput, None], None, ),  # 2
+)
+
+
+class clickKey_args(object):
+    """
+    Attributes:
+     - key
+     - modifiers
+
+    """
+
+
+    def __init__(self, key=None, modifiers=None,):
+        self.key = key
+        self.modifiers = modifiers
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 1:
+                if ftype == TType.I32:
+                    self.key = iprot.readI32()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 2:
+                if ftype == TType.I32:
+                    self.modifiers = iprot.readI32()
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('clickKey_args')
+        if self.key is not None:
+            oprot.writeFieldBegin('key', TType.I32, 1)
+            oprot.writeI32(self.key)
+            oprot.writeFieldEnd()
+        if self.modifiers is not None:
+            oprot.writeFieldBegin('modifiers', TType.I32, 2)
+            oprot.writeI32(self.modifiers)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+all_structs.append(clickKey_args)
+clickKey_args.thrift_spec = (
+    None,  # 0
+    (1, TType.I32, 'key', None, None, ),  # 1
+    (2, TType.I32, 'modifiers', None, None, ),  # 2
+)
+
+
+class clickKey_result(object):
+    """
+    Attributes:
+     - unavailable
+     - invalidInput
+
+    """
+
+
+    def __init__(self, unavailable=None, invalidInput=None,):
+        self.unavailable = unavailable
+        self.invalidInput = invalidInput
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 1:
+                if ftype == TType.STRUCT:
+                    self.unavailable = EndpointUnavailable.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 2:
+                if ftype == TType.STRUCT:
+                    self.invalidInput = InvalidKeyboardInput.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('clickKey_result')
+        if self.unavailable is not None:
+            oprot.writeFieldBegin('unavailable', TType.STRUCT, 1)
+            self.unavailable.write(oprot)
+            oprot.writeFieldEnd()
+        if self.invalidInput is not None:
+            oprot.writeFieldBegin('invalidInput', TType.STRUCT, 2)
+            self.invalidInput.write(oprot)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+all_structs.append(clickKey_result)
+clickKey_result.thrift_spec = (
+    None,  # 0
+    (1, TType.STRUCT, 'unavailable', [EndpointUnavailable, None], None, ),  # 1
+    (2, TType.STRUCT, 'invalidInput', [InvalidKeyboardInput, None], None, ),  # 2
+)
+
+
+class typeText_args(object):
+    """
+    Attributes:
+     - text
+
+    """
+
+
+    def __init__(self, text=None,):
+        self.text = text
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 1:
+                if ftype == TType.STRING:
+                    self.text = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('typeText_args')
+        if self.text is not None:
+            oprot.writeFieldBegin('text', TType.STRING, 1)
+            oprot.writeString(self.text.encode('utf-8') if sys.version_info[0] == 2 else self.text)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+all_structs.append(typeText_args)
+typeText_args.thrift_spec = (
+    None,  # 0
+    (1, TType.STRING, 'text', 'UTF8', None, ),  # 1
+)
+
+
+class typeText_result(object):
+    """
+    Attributes:
+     - unavailable
+     - invalidInput
+
+    """
+
+
+    def __init__(self, unavailable=None, invalidInput=None,):
+        self.unavailable = unavailable
+        self.invalidInput = invalidInput
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 1:
+                if ftype == TType.STRUCT:
+                    self.unavailable = EndpointUnavailable.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 2:
+                if ftype == TType.STRUCT:
+                    self.invalidInput = InvalidKeyboardInput.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('typeText_result')
+        if self.unavailable is not None:
+            oprot.writeFieldBegin('unavailable', TType.STRUCT, 1)
+            self.unavailable.write(oprot)
+            oprot.writeFieldEnd()
+        if self.invalidInput is not None:
+            oprot.writeFieldBegin('invalidInput', TType.STRUCT, 2)
+            self.invalidInput.write(oprot)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+all_structs.append(typeText_result)
+typeText_result.thrift_spec = (
+    None,  # 0
+    (1, TType.STRUCT, 'unavailable', [EndpointUnavailable, None], None, ),  # 1
+    (2, TType.STRUCT, 'invalidInput', [InvalidKeyboardInput, None], None, ),  # 2
 )
 
 

@@ -26,6 +26,9 @@ public final class EndpointRegistry
 	public static final String SET_MOUSE_POSITION = "setMousePosition";
 	public static final String SEND_MOUSE_BUTTON_EVENT = "sendMouseButtonEvent";
 	public static final String CLICK_MOUSE_BUTTON = "clickMouseButton";
+	public static final String SEND_KEY_EVENT = "sendKeyEvent";
+	public static final String CLICK_KEY = "clickKey";
+	public static final String TYPE_TEXT = "typeText";
 	public static final String GET_WINDOW_FOCUS = "getWindowFocus";
 	public static final String SET_WINDOW_FOCUS = "setWindowFocus";
 	public static final String CLEAR_WINDOW_FOCUS = "clearWindowFocus";
@@ -55,6 +58,9 @@ public final class EndpointRegistry
 				new EndpointDefinition(SET_MOUSE_POSITION, "Moves the client mouse cursor", client),
 				new EndpointDefinition(SEND_MOUSE_BUTTON_EVENT, "Presses or releases a client mouse button", client),
 				new EndpointDefinition(CLICK_MOUSE_BUTTON, "Presses and releases a client mouse button", client),
+				new EndpointDefinition(SEND_KEY_EVENT, "Presses or releases a client keyboard key", client),
+				new EndpointDefinition(CLICK_KEY, "Presses and releases a client keyboard key", client),
+				new EndpointDefinition(TYPE_TEXT, "Types text into the client", client),
 				new EndpointDefinition(GET_WINDOW_FOCUS, "Reports whether the client window is treated as focused",
 						client),
 				new EndpointDefinition(SET_WINDOW_FOCUS, "Fakes the client window focus state", client),

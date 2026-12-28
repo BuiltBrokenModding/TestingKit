@@ -11,6 +11,7 @@ import com.builtbroken.mc.testing.harness.thrift.EndpointCatalog;
 import com.builtbroken.mc.testing.harness.thrift.EndpointInfo;
 import com.builtbroken.mc.testing.harness.thrift.EndpointUnavailable;
 import com.builtbroken.mc.testing.harness.thrift.HarnessService;
+import com.builtbroken.mc.testing.harness.thrift.KeyAction;
 import com.builtbroken.mc.testing.harness.thrift.MouseButtonAction;
 import com.builtbroken.mc.testing.harness.thrift.StartupMessage;
 import java.net.InetAddress;
@@ -40,6 +41,7 @@ class HarnessEndpointsTest
 	private static final Set<String> CLIENT_ONLY_DEFAULT_CALLS = new HashSet<>(Arrays.asList(
 			EndpointRegistry.GET_SCREEN, EndpointRegistry.GET_MOUSE_POSITION, EndpointRegistry.SET_MOUSE_POSITION,
 			EndpointRegistry.SEND_MOUSE_BUTTON_EVENT, EndpointRegistry.CLICK_MOUSE_BUTTON,
+			EndpointRegistry.SEND_KEY_EVENT, EndpointRegistry.CLICK_KEY, EndpointRegistry.TYPE_TEXT,
 			EndpointRegistry.GET_WINDOW_FOCUS, EndpointRegistry.SET_WINDOW_FOCUS, EndpointRegistry.CLEAR_WINDOW_FOCUS,
 			EndpointRegistry.TAKE_SCREENSHOT, EndpointRegistry.TAKE_SCREENSHOT_REGION));
 
@@ -86,10 +88,9 @@ class HarnessEndpointsTest
 		final EndpointCatalog catalog = defaultHandler().getEndpoints();
 
 		// Assert
-		assertEquals(
-				Arrays.asList("isReady", "getStatus", "getScreen", "getMousePosition", "setMousePosition",
-						"sendMouseButtonEvent", "clickMouseButton", "getWindowFocus", "setWindowFocus",
-						"clearWindowFocus", "takeScreenshot", "takeScreenshotRegion", "getEndpoints"),
+		assertEquals(Arrays.asList("isReady", "getStatus", "getScreen", "getMousePosition", "setMousePosition",
+				"sendMouseButtonEvent", "clickMouseButton", "sendKeyEvent", "clickKey", "typeText", "getWindowFocus",
+				"setWindowFocus", "clearWindowFocus", "takeScreenshot", "takeScreenshotRegion", "getEndpoints"),
 				endpointNames(catalog), "The catalog must list each call of the service");
 	}
 
@@ -506,6 +507,57 @@ class HarnessEndpointsTest
 		// Assert
 		assertEquals(EndpointRegistry.CLICK_MOUSE_BUTTON, refusal.getEndpoint(),
 				"The refusal must name clickMouseButton");
+	}
+
+	@Test
+	void keyboardEndpointsListTheClientAsTheirOnlySupportedEnvironment()
+	{
+		// Act
+		final EndpointCatalog catalog = defaultHandler().getEndpoints();
+
+		// Assert
+		assertEquals(
+				Arrays.asList(Collections.singletonList(CLIENT), Collections.singletonList(CLIENT),
+						Collections.singletonList(CLIENT)),
+				Arrays.asList(find(catalog, EndpointRegistry.SEND_KEY_EVENT).getSupportedEnvironments(),
+						find(catalog, EndpointRegistry.CLICK_KEY).getSupportedEnvironments(),
+						find(catalog, EndpointRegistry.TYPE_TEXT).getSupportedEnvironments()),
+				"Keyboard input is only supported by a physical client");
+	}
+
+	@Test
+	void keyboardEndpointsAreAvailableOnAClientHostingAnIntegratedServer()
+	{
+		// Arrange
+		probe.environments = EnumSet.of(HarnessEnvironment.CLIENT, HarnessEnvironment.LAN_SERVER);
+
+		// Act
+		final EndpointCatalog catalog = defaultHandler().getEndpoints();
+
+		// Assert
+		assertEquals(Arrays.asList(true, true, true),
+				Arrays.asList(find(catalog, EndpointRegistry.SEND_KEY_EVENT).isAvailable(),
+						find(catalog, EndpointRegistry.CLICK_KEY).isAvailable(),
+						find(catalog, EndpointRegistry.TYPE_TEXT).isAvailable()),
+				"A client hosting an integrated server is still a client");
+	}
+
+	@Test
+	void keyboardEndpointsAreRefusedWhenTheirEnvironmentIsNotActive()
+	{
+		// Arrange
+		probe.environments = DEDICATED_ONLY;
+
+		// Act
+		final List<String> refused = Arrays.asList(
+				refusalOf(() -> defaultHandler().sendKeyEvent(69, KeyAction.PRESS, 0)).getEndpoint(),
+				refusalOf(() -> defaultHandler().clickKey(69, 0)).getEndpoint(),
+				refusalOf(() -> defaultHandler().typeText("a")).getEndpoint());
+
+		// Assert
+		assertEquals(
+				Arrays.asList(EndpointRegistry.SEND_KEY_EVENT, EndpointRegistry.CLICK_KEY, EndpointRegistry.TYPE_TEXT),
+				refused, "Each refusal must name the keyboard endpoint that was called");
 	}
 
 	@Test

@@ -1,5 +1,6 @@
 package com.builtbroken.mc.testing.harness;
 
+import com.builtbroken.mc.testing.harness.thrift.KeyAction;
 import com.builtbroken.mc.testing.harness.thrift.MouseButtonAction;
 import com.builtbroken.mc.testing.harness.thrift.MouseButtonResult;
 import com.builtbroken.mc.testing.harness.thrift.MousePosition;
@@ -154,6 +155,54 @@ public interface EnvironmentProbe
 	default MouseButtonResult clickMouseButton(int button, MousePosition expected) throws MousePositionMismatch
 	{
 		return new MouseButtonResult().setPosition(currentMousePosition());
+	}
+
+	/**
+	 * Presses or releases a keyboard key inside the game without sending operating
+	 * system input. Probes without a live client ignore the request.
+	 *
+	 * @param key
+	 *            GLFW key code
+	 * @param action
+	 *            the transition to send
+	 * @param modifiers
+	 *            GLFW modifier bits
+	 * @throws IllegalArgumentException
+	 *             if the key, action or modifiers are not supported
+	 */
+	default void sendKeyEvent(int key, KeyAction action, int modifiers)
+	{
+		// No live client is available in the default probe.
+	}
+
+	/**
+	 * Presses and releases a keyboard key inside the game without sending operating
+	 * system input. Probes without a live client ignore the request.
+	 *
+	 * @param key
+	 *            GLFW key code
+	 * @param modifiers
+	 *            GLFW modifier bits
+	 * @throws IllegalArgumentException
+	 *             if the key or modifiers are not supported
+	 */
+	default void clickKey(int key, int modifiers)
+	{
+		// No live client is available in the default probe.
+	}
+
+	/**
+	 * Types text into the game, one code point at a time, without pressing keys.
+	 * Probes without a live client ignore the request.
+	 *
+	 * @param text
+	 *            the text to type
+	 * @throws IllegalArgumentException
+	 *             if the text is empty or not valid
+	 */
+	default void typeText(String text)
+	{
+		// No live client is available in the default probe.
 	}
 
 	/**

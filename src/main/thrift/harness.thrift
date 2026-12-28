@@ -93,6 +93,12 @@ enum MouseButtonAction {
     RELEASE = 2
 }
 
+/** A keyboard key transition. */
+enum KeyAction {
+    PRESS = 1,
+    RELEASE = 2
+}
+
 /** What a mouse button action was observed to be aimed at. */
 enum MouseTargetType {
     /** An element of the active screen. */
@@ -206,6 +212,14 @@ exception InvalidMouseButton {
 }
 
 /**
+ * Thrown when a keyboard call was not sent because its input is not valid: a key outside the supported GLFW key range,
+ * modifier bits outside the GLFW modifier mask, a missing action, or empty text. Nothing was sent.
+ */
+exception InvalidKeyboardInput {
+    1: string reason
+}
+
+/**
  * One harness endpoint and where it works.
  */
 struct EndpointInfo {
@@ -284,6 +298,34 @@ service HarnessService {
     MouseButtonResult clickMouseButton(1: i32 button, 2: MousePosition expectedPosition)
         throws (1: EndpointUnavailable unavailable, 2: MousePositionMismatch positionMismatch,
                 3: InvalidMouseButton invalidButton)
+
+    /**
+     * Presses or releases a keyboard key, using GLFW key codes (for example 69 for E, 256 for Escape, 340 for left
+     * Shift) and a GLFW modifier bit mask (1 Shift, 2 Control, 4 Alt, 8 Super, 16 Caps Lock, 32 Num Lock; 0 for none).
+     * The event is delivered to the game's own keyboard handler, so no operating system input is sent and the key
+     * binding or screen reacts as it would to a real key. The modifiers are passed to the handler as given; they are
+     * not tracked or held for later calls. Minecraft 1.14.4 reads Control, Shift and similar keys for shortcuts such as
+     * Ctrl+A by polling the real keyboard, so a modifier here does not make those shortcuts work. Only works in a
+     * physical client.
+     */
+    void sendKeyEvent(1: i32 key, 2: KeyAction action, 3: i32 modifiers)
+        throws (1: EndpointUnavailable unavailable, 2: InvalidKeyboardInput invalidInput)
+
+    /**
+     * Presses and then releases a keyboard key in one call. The release is attempted even if the press fails.
+     * key and modifiers are as in sendKeyEvent. Only works in a physical client.
+     */
+    void clickKey(1: i32 key, 2: i32 modifiers)
+        throws (1: EndpointUnavailable unavailable, 2: InvalidKeyboardInput invalidInput)
+
+    /**
+     * Types text into whatever the game currently accepts typed characters in, such as the chat box or a text field
+     * on the open screen, one Unicode code point at a time through the game's own character handler. This is separate
+     * from key presses: it does not press any key. Text the game is not accepting characters for is dropped by the
+     * game. Only works in a physical client.
+     */
+    void typeText(1: string text)
+        throws (1: EndpointUnavailable unavailable, 2: InvalidKeyboardInput invalidInput)
 
     /** Reports whether the game treats its window as focused, whether that is faked, and the real operating system focus. Only works in a physical client. */
     WindowFocusState getWindowFocus() throws (1: EndpointUnavailable unavailable)

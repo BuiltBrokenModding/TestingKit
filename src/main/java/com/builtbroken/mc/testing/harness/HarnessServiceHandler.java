@@ -4,8 +4,10 @@ import com.builtbroken.mc.testing.harness.thrift.EndpointCatalog;
 import com.builtbroken.mc.testing.harness.thrift.EndpointUnavailable;
 import com.builtbroken.mc.testing.harness.thrift.GameStatus;
 import com.builtbroken.mc.testing.harness.thrift.HarnessService;
+import com.builtbroken.mc.testing.harness.thrift.InvalidKeyboardInput;
 import com.builtbroken.mc.testing.harness.thrift.InvalidMouseButton;
 import com.builtbroken.mc.testing.harness.thrift.InvalidScreenshotRegion;
+import com.builtbroken.mc.testing.harness.thrift.KeyAction;
 import com.builtbroken.mc.testing.harness.thrift.MouseButtonAction;
 import com.builtbroken.mc.testing.harness.thrift.MouseButtonResult;
 import com.builtbroken.mc.testing.harness.thrift.MousePosition;
@@ -121,6 +123,45 @@ public class HarnessServiceHandler implements HarnessService.Iface
 	}
 
 	@Override
+	public void sendKeyEvent(int key, KeyAction action, int modifiers) throws EndpointUnavailable, InvalidKeyboardInput
+	{
+		registry.require(EndpointRegistry.SEND_KEY_EVENT, probe.activeEnvironments());
+		try
+		{
+			probe.sendKeyEvent(key, action, modifiers);
+		} catch (IllegalArgumentException e)
+		{
+			throw invalidKeyboardInput(e);
+		}
+	}
+
+	@Override
+	public void clickKey(int key, int modifiers) throws EndpointUnavailable, InvalidKeyboardInput
+	{
+		registry.require(EndpointRegistry.CLICK_KEY, probe.activeEnvironments());
+		try
+		{
+			probe.clickKey(key, modifiers);
+		} catch (IllegalArgumentException e)
+		{
+			throw invalidKeyboardInput(e);
+		}
+	}
+
+	@Override
+	public void typeText(String text) throws EndpointUnavailable, InvalidKeyboardInput
+	{
+		registry.require(EndpointRegistry.TYPE_TEXT, probe.activeEnvironments());
+		try
+		{
+			probe.typeText(text);
+		} catch (IllegalArgumentException e)
+		{
+			throw invalidKeyboardInput(e);
+		}
+	}
+
+	@Override
 	public WindowFocusState getWindowFocus() throws EndpointUnavailable
 	{
 		registry.require(EndpointRegistry.GET_WINDOW_FOCUS, probe.activeEnvironments());
@@ -147,6 +188,13 @@ public class HarnessServiceHandler implements HarnessService.Iface
 				.setReason(cause.getMessage());
 		invalidButton.initCause(cause);
 		return invalidButton;
+	}
+
+	private static InvalidKeyboardInput invalidKeyboardInput(IllegalArgumentException cause)
+	{
+		final InvalidKeyboardInput invalidInput = new InvalidKeyboardInput().setReason(cause.getMessage());
+		invalidInput.initCause(cause);
+		return invalidInput;
 	}
 
 	@Override

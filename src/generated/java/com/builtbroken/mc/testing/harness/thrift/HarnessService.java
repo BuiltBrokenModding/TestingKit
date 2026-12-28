@@ -69,6 +69,40 @@ public class HarnessService {
     public MouseButtonResult clickMouseButton(int button, MousePosition expectedPosition) throws EndpointUnavailable, MousePositionMismatch, InvalidMouseButton, org.apache.thrift.TException;
 
     /**
+     * Presses or releases a keyboard key, using GLFW key codes (for example 69 for E, 256 for Escape, 340 for left
+     * Shift) and a GLFW modifier bit mask (1 Shift, 2 Control, 4 Alt, 8 Super, 16 Caps Lock, 32 Num Lock; 0 for none).
+     * The event is delivered to the game's own keyboard handler, so no operating system input is sent and the key
+     * binding or screen reacts as it would to a real key. The modifiers are passed to the handler as given; they are
+     * not tracked or held for later calls. Minecraft 1.14.4 reads Control, Shift and similar keys for shortcuts such as
+     * Ctrl+A by polling the real keyboard, so a modifier here does not make those shortcuts work. Only works in a
+     * physical client.
+     * 
+     * @param key
+     * @param action
+     * @param modifiers
+     */
+    public void sendKeyEvent(int key, KeyAction action, int modifiers) throws EndpointUnavailable, InvalidKeyboardInput, org.apache.thrift.TException;
+
+    /**
+     * Presses and then releases a keyboard key in one call. The release is attempted even if the press fails.
+     * key and modifiers are as in sendKeyEvent. Only works in a physical client.
+     * 
+     * @param key
+     * @param modifiers
+     */
+    public void clickKey(int key, int modifiers) throws EndpointUnavailable, InvalidKeyboardInput, org.apache.thrift.TException;
+
+    /**
+     * Types text into whatever the game currently accepts typed characters in, such as the chat box or a text field
+     * on the open screen, one Unicode code point at a time through the game's own character handler. This is separate
+     * from key presses: it does not press any key. Text the game is not accepting characters for is dropped by the
+     * game. Only works in a physical client.
+     * 
+     * @param text
+     */
+    public void typeText(java.lang.String text) throws EndpointUnavailable, InvalidKeyboardInput, org.apache.thrift.TException;
+
+    /**
      * Reports whether the game treats its window as focused, whether that is faked, and the real operating system focus. Only works in a physical client.
      */
     public WindowFocusState getWindowFocus() throws EndpointUnavailable, org.apache.thrift.TException;
@@ -129,6 +163,12 @@ public class HarnessService {
     public void sendMouseButtonEvent(int button, MouseButtonAction action, MousePosition expectedPosition, org.apache.thrift.async.AsyncMethodCallback<MouseButtonResult> resultHandler) throws org.apache.thrift.TException;
 
     public void clickMouseButton(int button, MousePosition expectedPosition, org.apache.thrift.async.AsyncMethodCallback<MouseButtonResult> resultHandler) throws org.apache.thrift.TException;
+
+    public void sendKeyEvent(int key, KeyAction action, int modifiers, org.apache.thrift.async.AsyncMethodCallback<Void> resultHandler) throws org.apache.thrift.TException;
+
+    public void clickKey(int key, int modifiers, org.apache.thrift.async.AsyncMethodCallback<Void> resultHandler) throws org.apache.thrift.TException;
+
+    public void typeText(java.lang.String text, org.apache.thrift.async.AsyncMethodCallback<Void> resultHandler) throws org.apache.thrift.TException;
 
     public void getWindowFocus(org.apache.thrift.async.AsyncMethodCallback<WindowFocusState> resultHandler) throws org.apache.thrift.TException;
 
@@ -362,6 +402,90 @@ public class HarnessService {
         throw result.invalidButton;
       }
       throw new org.apache.thrift.TApplicationException(org.apache.thrift.TApplicationException.MISSING_RESULT, "clickMouseButton failed: unknown result");
+    }
+
+    @Override
+    public void sendKeyEvent(int key, KeyAction action, int modifiers) throws EndpointUnavailable, InvalidKeyboardInput, org.apache.thrift.TException
+    {
+      send_sendKeyEvent(key, action, modifiers);
+      recv_sendKeyEvent();
+    }
+
+    public void send_sendKeyEvent(int key, KeyAction action, int modifiers) throws org.apache.thrift.TException
+    {
+      sendKeyEvent_args args = new sendKeyEvent_args();
+      args.setKey(key);
+      args.setAction(action);
+      args.setModifiers(modifiers);
+      sendBase("sendKeyEvent", args);
+    }
+
+    public void recv_sendKeyEvent() throws EndpointUnavailable, InvalidKeyboardInput, org.apache.thrift.TException
+    {
+      sendKeyEvent_result result = new sendKeyEvent_result();
+      receiveBase(result, "sendKeyEvent");
+      if (result.unavailable != null) {
+        throw result.unavailable;
+      }
+      if (result.invalidInput != null) {
+        throw result.invalidInput;
+      }
+      return;
+    }
+
+    @Override
+    public void clickKey(int key, int modifiers) throws EndpointUnavailable, InvalidKeyboardInput, org.apache.thrift.TException
+    {
+      send_clickKey(key, modifiers);
+      recv_clickKey();
+    }
+
+    public void send_clickKey(int key, int modifiers) throws org.apache.thrift.TException
+    {
+      clickKey_args args = new clickKey_args();
+      args.setKey(key);
+      args.setModifiers(modifiers);
+      sendBase("clickKey", args);
+    }
+
+    public void recv_clickKey() throws EndpointUnavailable, InvalidKeyboardInput, org.apache.thrift.TException
+    {
+      clickKey_result result = new clickKey_result();
+      receiveBase(result, "clickKey");
+      if (result.unavailable != null) {
+        throw result.unavailable;
+      }
+      if (result.invalidInput != null) {
+        throw result.invalidInput;
+      }
+      return;
+    }
+
+    @Override
+    public void typeText(java.lang.String text) throws EndpointUnavailable, InvalidKeyboardInput, org.apache.thrift.TException
+    {
+      send_typeText(text);
+      recv_typeText();
+    }
+
+    public void send_typeText(java.lang.String text) throws org.apache.thrift.TException
+    {
+      typeText_args args = new typeText_args();
+      args.setText(text);
+      sendBase("typeText", args);
+    }
+
+    public void recv_typeText() throws EndpointUnavailable, InvalidKeyboardInput, org.apache.thrift.TException
+    {
+      typeText_result result = new typeText_result();
+      receiveBase(result, "typeText");
+      if (result.unavailable != null) {
+        throw result.unavailable;
+      }
+      if (result.invalidInput != null) {
+        throw result.invalidInput;
+      }
+      return;
     }
 
     @Override
@@ -791,6 +915,123 @@ public class HarnessService {
     }
 
     @Override
+    public void sendKeyEvent(int key, KeyAction action, int modifiers, org.apache.thrift.async.AsyncMethodCallback<Void> resultHandler) throws org.apache.thrift.TException {
+      checkReady();
+      sendKeyEvent_call method_call = new sendKeyEvent_call(key, action, modifiers, resultHandler, this, ___protocolFactory, ___transport);
+      this.___currentMethod = method_call;
+      ___manager.call(method_call);
+    }
+
+    public static class sendKeyEvent_call extends org.apache.thrift.async.TAsyncMethodCall<Void> {
+      private int key;
+      private KeyAction action;
+      private int modifiers;
+      public sendKeyEvent_call(int key, KeyAction action, int modifiers, org.apache.thrift.async.AsyncMethodCallback<Void> resultHandler, org.apache.thrift.async.TAsyncClient client, org.apache.thrift.protocol.TProtocolFactory protocolFactory, org.apache.thrift.transport.TNonblockingTransport transport) throws org.apache.thrift.TException {
+        super(client, protocolFactory, transport, resultHandler, false);
+        this.key = key;
+        this.action = action;
+        this.modifiers = modifiers;
+      }
+
+      @Override
+      public void write_args(org.apache.thrift.protocol.TProtocol prot) throws org.apache.thrift.TException {
+        prot.writeMessageBegin(new org.apache.thrift.protocol.TMessage("sendKeyEvent", org.apache.thrift.protocol.TMessageType.CALL, 0));
+        sendKeyEvent_args args = new sendKeyEvent_args();
+        args.setKey(key);
+        args.setAction(action);
+        args.setModifiers(modifiers);
+        args.write(prot);
+        prot.writeMessageEnd();
+      }
+
+      @Override
+      public Void getResult() throws EndpointUnavailable, InvalidKeyboardInput, org.apache.thrift.TException {
+        if (getState() != org.apache.thrift.async.TAsyncMethodCall.State.RESPONSE_READ) {
+          throw new java.lang.IllegalStateException("Method call not finished!");
+        }
+        org.apache.thrift.transport.TMemoryInputTransport memoryTransport = new org.apache.thrift.transport.TMemoryInputTransport(getFrameBuffer().array());
+        org.apache.thrift.protocol.TProtocol prot = client.getProtocolFactory().getProtocol(memoryTransport);
+        (new Client(prot)).recv_sendKeyEvent();
+        return null;
+      }
+    }
+
+    @Override
+    public void clickKey(int key, int modifiers, org.apache.thrift.async.AsyncMethodCallback<Void> resultHandler) throws org.apache.thrift.TException {
+      checkReady();
+      clickKey_call method_call = new clickKey_call(key, modifiers, resultHandler, this, ___protocolFactory, ___transport);
+      this.___currentMethod = method_call;
+      ___manager.call(method_call);
+    }
+
+    public static class clickKey_call extends org.apache.thrift.async.TAsyncMethodCall<Void> {
+      private int key;
+      private int modifiers;
+      public clickKey_call(int key, int modifiers, org.apache.thrift.async.AsyncMethodCallback<Void> resultHandler, org.apache.thrift.async.TAsyncClient client, org.apache.thrift.protocol.TProtocolFactory protocolFactory, org.apache.thrift.transport.TNonblockingTransport transport) throws org.apache.thrift.TException {
+        super(client, protocolFactory, transport, resultHandler, false);
+        this.key = key;
+        this.modifiers = modifiers;
+      }
+
+      @Override
+      public void write_args(org.apache.thrift.protocol.TProtocol prot) throws org.apache.thrift.TException {
+        prot.writeMessageBegin(new org.apache.thrift.protocol.TMessage("clickKey", org.apache.thrift.protocol.TMessageType.CALL, 0));
+        clickKey_args args = new clickKey_args();
+        args.setKey(key);
+        args.setModifiers(modifiers);
+        args.write(prot);
+        prot.writeMessageEnd();
+      }
+
+      @Override
+      public Void getResult() throws EndpointUnavailable, InvalidKeyboardInput, org.apache.thrift.TException {
+        if (getState() != org.apache.thrift.async.TAsyncMethodCall.State.RESPONSE_READ) {
+          throw new java.lang.IllegalStateException("Method call not finished!");
+        }
+        org.apache.thrift.transport.TMemoryInputTransport memoryTransport = new org.apache.thrift.transport.TMemoryInputTransport(getFrameBuffer().array());
+        org.apache.thrift.protocol.TProtocol prot = client.getProtocolFactory().getProtocol(memoryTransport);
+        (new Client(prot)).recv_clickKey();
+        return null;
+      }
+    }
+
+    @Override
+    public void typeText(java.lang.String text, org.apache.thrift.async.AsyncMethodCallback<Void> resultHandler) throws org.apache.thrift.TException {
+      checkReady();
+      typeText_call method_call = new typeText_call(text, resultHandler, this, ___protocolFactory, ___transport);
+      this.___currentMethod = method_call;
+      ___manager.call(method_call);
+    }
+
+    public static class typeText_call extends org.apache.thrift.async.TAsyncMethodCall<Void> {
+      private java.lang.String text;
+      public typeText_call(java.lang.String text, org.apache.thrift.async.AsyncMethodCallback<Void> resultHandler, org.apache.thrift.async.TAsyncClient client, org.apache.thrift.protocol.TProtocolFactory protocolFactory, org.apache.thrift.transport.TNonblockingTransport transport) throws org.apache.thrift.TException {
+        super(client, protocolFactory, transport, resultHandler, false);
+        this.text = text;
+      }
+
+      @Override
+      public void write_args(org.apache.thrift.protocol.TProtocol prot) throws org.apache.thrift.TException {
+        prot.writeMessageBegin(new org.apache.thrift.protocol.TMessage("typeText", org.apache.thrift.protocol.TMessageType.CALL, 0));
+        typeText_args args = new typeText_args();
+        args.setText(text);
+        args.write(prot);
+        prot.writeMessageEnd();
+      }
+
+      @Override
+      public Void getResult() throws EndpointUnavailable, InvalidKeyboardInput, org.apache.thrift.TException {
+        if (getState() != org.apache.thrift.async.TAsyncMethodCall.State.RESPONSE_READ) {
+          throw new java.lang.IllegalStateException("Method call not finished!");
+        }
+        org.apache.thrift.transport.TMemoryInputTransport memoryTransport = new org.apache.thrift.transport.TMemoryInputTransport(getFrameBuffer().array());
+        org.apache.thrift.protocol.TProtocol prot = client.getProtocolFactory().getProtocol(memoryTransport);
+        (new Client(prot)).recv_typeText();
+        return null;
+      }
+    }
+
+    @Override
     public void getWindowFocus(org.apache.thrift.async.AsyncMethodCallback<WindowFocusState> resultHandler) throws org.apache.thrift.TException {
       checkReady();
       getWindowFocus_call method_call = new getWindowFocus_call(resultHandler, this, ___protocolFactory, ___transport);
@@ -1017,6 +1258,9 @@ public class HarnessService {
       processMap.put("setMousePosition", new setMousePosition());
       processMap.put("sendMouseButtonEvent", new sendMouseButtonEvent());
       processMap.put("clickMouseButton", new clickMouseButton());
+      processMap.put("sendKeyEvent", new sendKeyEvent());
+      processMap.put("clickKey", new clickKey());
+      processMap.put("typeText", new typeText());
       processMap.put("getWindowFocus", new getWindowFocus());
       processMap.put("setWindowFocus", new setWindowFocus());
       processMap.put("clearWindowFocus", new clearWindowFocus());
@@ -1259,6 +1503,108 @@ public class HarnessService {
       }
     }
 
+    public static class sendKeyEvent<I extends Iface> extends org.apache.thrift.ProcessFunction<I, sendKeyEvent_args> {
+      public sendKeyEvent() {
+        super("sendKeyEvent");
+      }
+
+      @Override
+      public sendKeyEvent_args getEmptyArgsInstance() {
+        return new sendKeyEvent_args();
+      }
+
+      @Override
+      protected boolean isOneway() {
+        return false;
+      }
+
+      @Override
+      protected boolean rethrowUnhandledExceptions() {
+        return false;
+      }
+
+      @Override
+      public sendKeyEvent_result getResult(I iface, sendKeyEvent_args args) throws org.apache.thrift.TException {
+        sendKeyEvent_result result = new sendKeyEvent_result();
+        try {
+          iface.sendKeyEvent(args.key, args.action, args.modifiers);
+        } catch (EndpointUnavailable unavailable) {
+          result.unavailable = unavailable;
+        } catch (InvalidKeyboardInput invalidInput) {
+          result.invalidInput = invalidInput;
+        }
+        return result;
+      }
+    }
+
+    public static class clickKey<I extends Iface> extends org.apache.thrift.ProcessFunction<I, clickKey_args> {
+      public clickKey() {
+        super("clickKey");
+      }
+
+      @Override
+      public clickKey_args getEmptyArgsInstance() {
+        return new clickKey_args();
+      }
+
+      @Override
+      protected boolean isOneway() {
+        return false;
+      }
+
+      @Override
+      protected boolean rethrowUnhandledExceptions() {
+        return false;
+      }
+
+      @Override
+      public clickKey_result getResult(I iface, clickKey_args args) throws org.apache.thrift.TException {
+        clickKey_result result = new clickKey_result();
+        try {
+          iface.clickKey(args.key, args.modifiers);
+        } catch (EndpointUnavailable unavailable) {
+          result.unavailable = unavailable;
+        } catch (InvalidKeyboardInput invalidInput) {
+          result.invalidInput = invalidInput;
+        }
+        return result;
+      }
+    }
+
+    public static class typeText<I extends Iface> extends org.apache.thrift.ProcessFunction<I, typeText_args> {
+      public typeText() {
+        super("typeText");
+      }
+
+      @Override
+      public typeText_args getEmptyArgsInstance() {
+        return new typeText_args();
+      }
+
+      @Override
+      protected boolean isOneway() {
+        return false;
+      }
+
+      @Override
+      protected boolean rethrowUnhandledExceptions() {
+        return false;
+      }
+
+      @Override
+      public typeText_result getResult(I iface, typeText_args args) throws org.apache.thrift.TException {
+        typeText_result result = new typeText_result();
+        try {
+          iface.typeText(args.text);
+        } catch (EndpointUnavailable unavailable) {
+          result.unavailable = unavailable;
+        } catch (InvalidKeyboardInput invalidInput) {
+          result.invalidInput = invalidInput;
+        }
+        return result;
+      }
+    }
+
     public static class getWindowFocus<I extends Iface> extends org.apache.thrift.ProcessFunction<I, getWindowFocus_args> {
       public getWindowFocus() {
         super("getWindowFocus");
@@ -1469,6 +1815,9 @@ public class HarnessService {
       processMap.put("setMousePosition", new setMousePosition());
       processMap.put("sendMouseButtonEvent", new sendMouseButtonEvent());
       processMap.put("clickMouseButton", new clickMouseButton());
+      processMap.put("sendKeyEvent", new sendKeyEvent());
+      processMap.put("clickKey", new clickKey());
+      processMap.put("typeText", new typeText());
       processMap.put("getWindowFocus", new getWindowFocus());
       processMap.put("setWindowFocus", new setWindowFocus());
       processMap.put("clearWindowFocus", new clearWindowFocus());
@@ -1988,6 +2337,228 @@ public class HarnessService {
       @Override
       public void start(I iface, clickMouseButton_args args, org.apache.thrift.async.AsyncMethodCallback<MouseButtonResult> resultHandler) throws org.apache.thrift.TException {
         iface.clickMouseButton(args.button, args.expectedPosition,resultHandler);
+      }
+    }
+
+    public static class sendKeyEvent<I extends AsyncIface> extends org.apache.thrift.AsyncProcessFunction<I, sendKeyEvent_args, Void> {
+      public sendKeyEvent() {
+        super("sendKeyEvent");
+      }
+
+      @Override
+      public sendKeyEvent_args getEmptyArgsInstance() {
+        return new sendKeyEvent_args();
+      }
+
+      @Override
+      public org.apache.thrift.async.AsyncMethodCallback<Void> getResultHandler(final org.apache.thrift.server.AbstractNonblockingServer.AsyncFrameBuffer fb, final int seqid) {
+        final org.apache.thrift.AsyncProcessFunction fcall = this;
+        return new org.apache.thrift.async.AsyncMethodCallback<Void>() { 
+          @Override
+          public void onComplete(Void o) {
+            sendKeyEvent_result result = new sendKeyEvent_result();
+            try {
+              fcall.sendResponse(fb, result, org.apache.thrift.protocol.TMessageType.REPLY,seqid);
+            } catch (org.apache.thrift.transport.TTransportException e) {
+              _LOGGER.error("TTransportException writing to internal frame buffer", e);
+              fb.close();
+            } catch (java.lang.Exception e) {
+              _LOGGER.error("Exception writing to internal frame buffer", e);
+              onError(e);
+            }
+          }
+          @Override
+          public void onError(java.lang.Exception e) {
+            byte msgType = org.apache.thrift.protocol.TMessageType.REPLY;
+            org.apache.thrift.TSerializable msg;
+            sendKeyEvent_result result = new sendKeyEvent_result();
+            if (e instanceof EndpointUnavailable) {
+              result.unavailable = (EndpointUnavailable) e;
+              result.setUnavailableIsSet(true);
+              msg = result;
+            } else if (e instanceof InvalidKeyboardInput) {
+              result.invalidInput = (InvalidKeyboardInput) e;
+              result.setInvalidInputIsSet(true);
+              msg = result;
+            } else if (e instanceof org.apache.thrift.transport.TTransportException) {
+              _LOGGER.error("TTransportException inside handler", e);
+              fb.close();
+              return;
+            } else if (e instanceof org.apache.thrift.TApplicationException) {
+              _LOGGER.error("TApplicationException inside handler", e);
+              msgType = org.apache.thrift.protocol.TMessageType.EXCEPTION;
+              msg = (org.apache.thrift.TApplicationException)e;
+            } else {
+              _LOGGER.error("Exception inside handler", e);
+              msgType = org.apache.thrift.protocol.TMessageType.EXCEPTION;
+              msg = new org.apache.thrift.TApplicationException(org.apache.thrift.TApplicationException.INTERNAL_ERROR, e.getMessage());
+            }
+            try {
+              fcall.sendResponse(fb,msg,msgType,seqid);
+            } catch (java.lang.Exception ex) {
+              _LOGGER.error("Exception writing to internal frame buffer", ex);
+              fb.close();
+            }
+          }
+        };
+      }
+
+      @Override
+      protected boolean isOneway() {
+        return false;
+      }
+
+      @Override
+      public void start(I iface, sendKeyEvent_args args, org.apache.thrift.async.AsyncMethodCallback<Void> resultHandler) throws org.apache.thrift.TException {
+        iface.sendKeyEvent(args.key, args.action, args.modifiers,resultHandler);
+      }
+    }
+
+    public static class clickKey<I extends AsyncIface> extends org.apache.thrift.AsyncProcessFunction<I, clickKey_args, Void> {
+      public clickKey() {
+        super("clickKey");
+      }
+
+      @Override
+      public clickKey_args getEmptyArgsInstance() {
+        return new clickKey_args();
+      }
+
+      @Override
+      public org.apache.thrift.async.AsyncMethodCallback<Void> getResultHandler(final org.apache.thrift.server.AbstractNonblockingServer.AsyncFrameBuffer fb, final int seqid) {
+        final org.apache.thrift.AsyncProcessFunction fcall = this;
+        return new org.apache.thrift.async.AsyncMethodCallback<Void>() { 
+          @Override
+          public void onComplete(Void o) {
+            clickKey_result result = new clickKey_result();
+            try {
+              fcall.sendResponse(fb, result, org.apache.thrift.protocol.TMessageType.REPLY,seqid);
+            } catch (org.apache.thrift.transport.TTransportException e) {
+              _LOGGER.error("TTransportException writing to internal frame buffer", e);
+              fb.close();
+            } catch (java.lang.Exception e) {
+              _LOGGER.error("Exception writing to internal frame buffer", e);
+              onError(e);
+            }
+          }
+          @Override
+          public void onError(java.lang.Exception e) {
+            byte msgType = org.apache.thrift.protocol.TMessageType.REPLY;
+            org.apache.thrift.TSerializable msg;
+            clickKey_result result = new clickKey_result();
+            if (e instanceof EndpointUnavailable) {
+              result.unavailable = (EndpointUnavailable) e;
+              result.setUnavailableIsSet(true);
+              msg = result;
+            } else if (e instanceof InvalidKeyboardInput) {
+              result.invalidInput = (InvalidKeyboardInput) e;
+              result.setInvalidInputIsSet(true);
+              msg = result;
+            } else if (e instanceof org.apache.thrift.transport.TTransportException) {
+              _LOGGER.error("TTransportException inside handler", e);
+              fb.close();
+              return;
+            } else if (e instanceof org.apache.thrift.TApplicationException) {
+              _LOGGER.error("TApplicationException inside handler", e);
+              msgType = org.apache.thrift.protocol.TMessageType.EXCEPTION;
+              msg = (org.apache.thrift.TApplicationException)e;
+            } else {
+              _LOGGER.error("Exception inside handler", e);
+              msgType = org.apache.thrift.protocol.TMessageType.EXCEPTION;
+              msg = new org.apache.thrift.TApplicationException(org.apache.thrift.TApplicationException.INTERNAL_ERROR, e.getMessage());
+            }
+            try {
+              fcall.sendResponse(fb,msg,msgType,seqid);
+            } catch (java.lang.Exception ex) {
+              _LOGGER.error("Exception writing to internal frame buffer", ex);
+              fb.close();
+            }
+          }
+        };
+      }
+
+      @Override
+      protected boolean isOneway() {
+        return false;
+      }
+
+      @Override
+      public void start(I iface, clickKey_args args, org.apache.thrift.async.AsyncMethodCallback<Void> resultHandler) throws org.apache.thrift.TException {
+        iface.clickKey(args.key, args.modifiers,resultHandler);
+      }
+    }
+
+    public static class typeText<I extends AsyncIface> extends org.apache.thrift.AsyncProcessFunction<I, typeText_args, Void> {
+      public typeText() {
+        super("typeText");
+      }
+
+      @Override
+      public typeText_args getEmptyArgsInstance() {
+        return new typeText_args();
+      }
+
+      @Override
+      public org.apache.thrift.async.AsyncMethodCallback<Void> getResultHandler(final org.apache.thrift.server.AbstractNonblockingServer.AsyncFrameBuffer fb, final int seqid) {
+        final org.apache.thrift.AsyncProcessFunction fcall = this;
+        return new org.apache.thrift.async.AsyncMethodCallback<Void>() { 
+          @Override
+          public void onComplete(Void o) {
+            typeText_result result = new typeText_result();
+            try {
+              fcall.sendResponse(fb, result, org.apache.thrift.protocol.TMessageType.REPLY,seqid);
+            } catch (org.apache.thrift.transport.TTransportException e) {
+              _LOGGER.error("TTransportException writing to internal frame buffer", e);
+              fb.close();
+            } catch (java.lang.Exception e) {
+              _LOGGER.error("Exception writing to internal frame buffer", e);
+              onError(e);
+            }
+          }
+          @Override
+          public void onError(java.lang.Exception e) {
+            byte msgType = org.apache.thrift.protocol.TMessageType.REPLY;
+            org.apache.thrift.TSerializable msg;
+            typeText_result result = new typeText_result();
+            if (e instanceof EndpointUnavailable) {
+              result.unavailable = (EndpointUnavailable) e;
+              result.setUnavailableIsSet(true);
+              msg = result;
+            } else if (e instanceof InvalidKeyboardInput) {
+              result.invalidInput = (InvalidKeyboardInput) e;
+              result.setInvalidInputIsSet(true);
+              msg = result;
+            } else if (e instanceof org.apache.thrift.transport.TTransportException) {
+              _LOGGER.error("TTransportException inside handler", e);
+              fb.close();
+              return;
+            } else if (e instanceof org.apache.thrift.TApplicationException) {
+              _LOGGER.error("TApplicationException inside handler", e);
+              msgType = org.apache.thrift.protocol.TMessageType.EXCEPTION;
+              msg = (org.apache.thrift.TApplicationException)e;
+            } else {
+              _LOGGER.error("Exception inside handler", e);
+              msgType = org.apache.thrift.protocol.TMessageType.EXCEPTION;
+              msg = new org.apache.thrift.TApplicationException(org.apache.thrift.TApplicationException.INTERNAL_ERROR, e.getMessage());
+            }
+            try {
+              fcall.sendResponse(fb,msg,msgType,seqid);
+            } catch (java.lang.Exception ex) {
+              _LOGGER.error("Exception writing to internal frame buffer", ex);
+              fb.close();
+            }
+          }
+        };
+      }
+
+      @Override
+      protected boolean isOneway() {
+        return false;
+      }
+
+      @Override
+      public void start(I iface, typeText_args args, org.apache.thrift.async.AsyncMethodCallback<Void> resultHandler) throws org.apache.thrift.TException {
+        iface.typeText(args.text,resultHandler);
       }
     }
 
@@ -8773,6 +9344,2907 @@ public class HarnessService {
           struct.invalidButton = new InvalidMouseButton();
           struct.invalidButton.read(iprot);
           struct.setInvalidButtonIsSet(true);
+        }
+      }
+    }
+
+    private static <S extends org.apache.thrift.scheme.IScheme> S scheme(org.apache.thrift.protocol.TProtocol proto) {
+      return (org.apache.thrift.scheme.StandardScheme.class.equals(proto.getScheme()) ? STANDARD_SCHEME_FACTORY : TUPLE_SCHEME_FACTORY).getScheme();
+    }
+  }
+
+  @SuppressWarnings({"cast", "rawtypes", "serial", "unchecked", "unused"})
+  public static class sendKeyEvent_args implements org.apache.thrift.TBase<sendKeyEvent_args, sendKeyEvent_args._Fields>, java.io.Serializable, Cloneable, Comparable<sendKeyEvent_args>   {
+    private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("sendKeyEvent_args");
+
+    private static final org.apache.thrift.protocol.TField KEY_FIELD_DESC = new org.apache.thrift.protocol.TField("key", org.apache.thrift.protocol.TType.I32, (short)1);
+    private static final org.apache.thrift.protocol.TField ACTION_FIELD_DESC = new org.apache.thrift.protocol.TField("action", org.apache.thrift.protocol.TType.I32, (short)2);
+    private static final org.apache.thrift.protocol.TField MODIFIERS_FIELD_DESC = new org.apache.thrift.protocol.TField("modifiers", org.apache.thrift.protocol.TType.I32, (short)3);
+
+    private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new sendKeyEvent_argsStandardSchemeFactory();
+    private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new sendKeyEvent_argsTupleSchemeFactory();
+
+    public int key; // required
+    /**
+     * 
+     * @see KeyAction
+     */
+    public @org.apache.thrift.annotation.Nullable KeyAction action; // required
+    public int modifiers; // required
+
+    /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
+    public enum _Fields implements org.apache.thrift.TFieldIdEnum {
+      KEY((short)1, "key"),
+      /**
+       * 
+       * @see KeyAction
+       */
+      ACTION((short)2, "action"),
+      MODIFIERS((short)3, "modifiers");
+
+      private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
+
+      static {
+        for (_Fields field : java.util.EnumSet.allOf(_Fields.class)) {
+          byName.put(field.getFieldName(), field);
+        }
+      }
+
+      /**
+       * Find the _Fields constant that matches fieldId, or null if its not found.
+       */
+      @org.apache.thrift.annotation.Nullable
+      public static _Fields findByThriftId(int fieldId) {
+        switch(fieldId) {
+          case 1: // KEY
+            return KEY;
+          case 2: // ACTION
+            return ACTION;
+          case 3: // MODIFIERS
+            return MODIFIERS;
+          default:
+            return null;
+        }
+      }
+
+      /**
+       * Find the _Fields constant that matches fieldId, throwing an exception
+       * if it is not found.
+       */
+      public static _Fields findByThriftIdOrThrow(int fieldId) {
+        _Fields fields = findByThriftId(fieldId);
+        if (fields == null) throw new java.lang.IllegalArgumentException("Field " + fieldId + " doesn't exist!");
+        return fields;
+      }
+
+      /**
+       * Find the _Fields constant that matches name, or null if its not found.
+       */
+      @org.apache.thrift.annotation.Nullable
+      public static _Fields findByName(java.lang.String name) {
+        return byName.get(name);
+      }
+
+      private final short _thriftId;
+      private final java.lang.String _fieldName;
+
+      _Fields(short thriftId, java.lang.String fieldName) {
+        _thriftId = thriftId;
+        _fieldName = fieldName;
+      }
+
+      @Override
+      public short getThriftFieldId() {
+        return _thriftId;
+      }
+
+      @Override
+      public java.lang.String getFieldName() {
+        return _fieldName;
+      }
+    }
+
+    // isset id assignments
+    private static final int __KEY_ISSET_ID = 0;
+    private static final int __MODIFIERS_ISSET_ID = 1;
+    private byte __isset_bitfield = 0;
+    public static final java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> metaDataMap;
+    static {
+      java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
+      tmpMap.put(_Fields.KEY, new org.apache.thrift.meta_data.FieldMetaData("key", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.I32)));
+      tmpMap.put(_Fields.ACTION, new org.apache.thrift.meta_data.FieldMetaData("action", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.EnumMetaData(org.apache.thrift.protocol.TType.ENUM, KeyAction.class)));
+      tmpMap.put(_Fields.MODIFIERS, new org.apache.thrift.meta_data.FieldMetaData("modifiers", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.I32)));
+      metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
+      org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(sendKeyEvent_args.class, metaDataMap);
+    }
+
+    public sendKeyEvent_args() {
+    }
+
+    public sendKeyEvent_args(
+      int key,
+      KeyAction action,
+      int modifiers)
+    {
+      this();
+      this.key = key;
+      setKeyIsSet(true);
+      this.action = action;
+      this.modifiers = modifiers;
+      setModifiersIsSet(true);
+    }
+
+    /**
+     * Performs a deep copy on <i>other</i>.
+     */
+    public sendKeyEvent_args(sendKeyEvent_args other) {
+      __isset_bitfield = other.__isset_bitfield;
+      this.key = other.key;
+      if (other.isSetAction()) {
+        this.action = other.action;
+      }
+      this.modifiers = other.modifiers;
+    }
+
+    @Override
+    public sendKeyEvent_args deepCopy() {
+      return new sendKeyEvent_args(this);
+    }
+
+    @Override
+    public void clear() {
+      setKeyIsSet(false);
+      this.key = 0;
+      this.action = null;
+      setModifiersIsSet(false);
+      this.modifiers = 0;
+    }
+
+    public int getKey() {
+      return this.key;
+    }
+
+    public sendKeyEvent_args setKey(int key) {
+      this.key = key;
+      setKeyIsSet(true);
+      return this;
+    }
+
+    public void unsetKey() {
+      __isset_bitfield = org.apache.thrift.EncodingUtils.clearBit(__isset_bitfield, __KEY_ISSET_ID);
+    }
+
+    /** Returns true if field key is set (has been assigned a value) and false otherwise */
+    public boolean isSetKey() {
+      return org.apache.thrift.EncodingUtils.testBit(__isset_bitfield, __KEY_ISSET_ID);
+    }
+
+    public void setKeyIsSet(boolean value) {
+      __isset_bitfield = org.apache.thrift.EncodingUtils.setBit(__isset_bitfield, __KEY_ISSET_ID, value);
+    }
+
+    /**
+     * 
+     * @see KeyAction
+     */
+    @org.apache.thrift.annotation.Nullable
+    public KeyAction getAction() {
+      return this.action;
+    }
+
+    /**
+     * 
+     * @see KeyAction
+     */
+    public sendKeyEvent_args setAction(@org.apache.thrift.annotation.Nullable KeyAction action) {
+      this.action = action;
+      return this;
+    }
+
+    public void unsetAction() {
+      this.action = null;
+    }
+
+    /** Returns true if field action is set (has been assigned a value) and false otherwise */
+    public boolean isSetAction() {
+      return this.action != null;
+    }
+
+    public void setActionIsSet(boolean value) {
+      if (!value) {
+        this.action = null;
+      }
+    }
+
+    public int getModifiers() {
+      return this.modifiers;
+    }
+
+    public sendKeyEvent_args setModifiers(int modifiers) {
+      this.modifiers = modifiers;
+      setModifiersIsSet(true);
+      return this;
+    }
+
+    public void unsetModifiers() {
+      __isset_bitfield = org.apache.thrift.EncodingUtils.clearBit(__isset_bitfield, __MODIFIERS_ISSET_ID);
+    }
+
+    /** Returns true if field modifiers is set (has been assigned a value) and false otherwise */
+    public boolean isSetModifiers() {
+      return org.apache.thrift.EncodingUtils.testBit(__isset_bitfield, __MODIFIERS_ISSET_ID);
+    }
+
+    public void setModifiersIsSet(boolean value) {
+      __isset_bitfield = org.apache.thrift.EncodingUtils.setBit(__isset_bitfield, __MODIFIERS_ISSET_ID, value);
+    }
+
+    @Override
+    public void setFieldValue(_Fields field, @org.apache.thrift.annotation.Nullable java.lang.Object value) {
+      switch (field) {
+      case KEY:
+        if (value == null) {
+          unsetKey();
+        } else {
+          setKey((java.lang.Integer)value);
+        }
+        break;
+
+      case ACTION:
+        if (value == null) {
+          unsetAction();
+        } else {
+          setAction((KeyAction)value);
+        }
+        break;
+
+      case MODIFIERS:
+        if (value == null) {
+          unsetModifiers();
+        } else {
+          setModifiers((java.lang.Integer)value);
+        }
+        break;
+
+      }
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    @Override
+    public java.lang.Object getFieldValue(_Fields field) {
+      switch (field) {
+      case KEY:
+        return getKey();
+
+      case ACTION:
+        return getAction();
+
+      case MODIFIERS:
+        return getModifiers();
+
+      }
+      throw new java.lang.IllegalStateException();
+    }
+
+    /** Returns true if field corresponding to fieldID is set (has been assigned a value) and false otherwise */
+    @Override
+    public boolean isSet(_Fields field) {
+      if (field == null) {
+        throw new java.lang.IllegalArgumentException();
+      }
+
+      switch (field) {
+      case KEY:
+        return isSetKey();
+      case ACTION:
+        return isSetAction();
+      case MODIFIERS:
+        return isSetModifiers();
+      }
+      throw new java.lang.IllegalStateException();
+    }
+
+    @Override
+    public boolean equals(java.lang.Object that) {
+      if (that instanceof sendKeyEvent_args)
+        return this.equals((sendKeyEvent_args)that);
+      return false;
+    }
+
+    public boolean equals(sendKeyEvent_args that) {
+      if (that == null)
+        return false;
+      if (this == that)
+        return true;
+
+      boolean this_present_key = true;
+      boolean that_present_key = true;
+      if (this_present_key || that_present_key) {
+        if (!(this_present_key && that_present_key))
+          return false;
+        if (this.key != that.key)
+          return false;
+      }
+
+      boolean this_present_action = true && this.isSetAction();
+      boolean that_present_action = true && that.isSetAction();
+      if (this_present_action || that_present_action) {
+        if (!(this_present_action && that_present_action))
+          return false;
+        if (!this.action.equals(that.action))
+          return false;
+      }
+
+      boolean this_present_modifiers = true;
+      boolean that_present_modifiers = true;
+      if (this_present_modifiers || that_present_modifiers) {
+        if (!(this_present_modifiers && that_present_modifiers))
+          return false;
+        if (this.modifiers != that.modifiers)
+          return false;
+      }
+
+      return true;
+    }
+
+    @Override
+    public int hashCode() {
+      int hashCode = 1;
+
+      hashCode = hashCode * 8191 + key;
+
+      hashCode = hashCode * 8191 + ((isSetAction()) ? 131071 : 524287);
+      if (isSetAction())
+        hashCode = hashCode * 8191 + action.getValue();
+
+      hashCode = hashCode * 8191 + modifiers;
+
+      return hashCode;
+    }
+
+    @Override
+    public int compareTo(sendKeyEvent_args other) {
+      if (!getClass().equals(other.getClass())) {
+        return getClass().getName().compareTo(other.getClass().getName());
+      }
+
+      int lastComparison = 0;
+
+      lastComparison = java.lang.Boolean.compare(isSetKey(), other.isSetKey());
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+      if (isSetKey()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.key, other.key);
+        if (lastComparison != 0) {
+          return lastComparison;
+        }
+      }
+      lastComparison = java.lang.Boolean.compare(isSetAction(), other.isSetAction());
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+      if (isSetAction()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.action, other.action);
+        if (lastComparison != 0) {
+          return lastComparison;
+        }
+      }
+      lastComparison = java.lang.Boolean.compare(isSetModifiers(), other.isSetModifiers());
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+      if (isSetModifiers()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.modifiers, other.modifiers);
+        if (lastComparison != 0) {
+          return lastComparison;
+        }
+      }
+      return 0;
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    @Override
+    public _Fields fieldForId(int fieldId) {
+      return _Fields.findByThriftId(fieldId);
+    }
+
+    @Override
+    public void read(org.apache.thrift.protocol.TProtocol iprot) throws org.apache.thrift.TException {
+      scheme(iprot).read(iprot, this);
+    }
+
+    @Override
+    public void write(org.apache.thrift.protocol.TProtocol oprot) throws org.apache.thrift.TException {
+      scheme(oprot).write(oprot, this);
+    }
+
+    @Override
+    public java.lang.String toString() {
+      java.lang.StringBuilder sb = new java.lang.StringBuilder("sendKeyEvent_args(");
+      boolean first = true;
+
+      sb.append("key:");
+      sb.append(this.key);
+      first = false;
+      if (!first) sb.append(", ");
+      sb.append("action:");
+      if (this.action == null) {
+        sb.append("null");
+      } else {
+        sb.append(this.action);
+      }
+      first = false;
+      if (!first) sb.append(", ");
+      sb.append("modifiers:");
+      sb.append(this.modifiers);
+      first = false;
+      sb.append(")");
+      return sb.toString();
+    }
+
+    public void validate() throws org.apache.thrift.TException {
+      // check for required fields
+      // check for sub-struct validity
+    }
+
+    private void writeObject(java.io.ObjectOutputStream out) throws java.io.IOException {
+      try {
+        write(new org.apache.thrift.protocol.TCompactProtocol(new org.apache.thrift.transport.TIOStreamTransport(out)));
+      } catch (org.apache.thrift.TException te) {
+        throw new java.io.IOException(te);
+      }
+    }
+
+    private void readObject(java.io.ObjectInputStream in) throws java.io.IOException, java.lang.ClassNotFoundException {
+      try {
+        // it doesn't seem like you should have to do this, but java serialization is wacky, and doesn't call the default constructor.
+        __isset_bitfield = 0;
+        read(new org.apache.thrift.protocol.TCompactProtocol(new org.apache.thrift.transport.TIOStreamTransport(in)));
+      } catch (org.apache.thrift.TException te) {
+        throw new java.io.IOException(te);
+      }
+    }
+
+    private static class sendKeyEvent_argsStandardSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+      @Override
+      public sendKeyEvent_argsStandardScheme getScheme() {
+        return new sendKeyEvent_argsStandardScheme();
+      }
+    }
+
+    private static class sendKeyEvent_argsStandardScheme extends org.apache.thrift.scheme.StandardScheme<sendKeyEvent_args> {
+
+      @Override
+      public void read(org.apache.thrift.protocol.TProtocol iprot, sendKeyEvent_args struct) throws org.apache.thrift.TException {
+        org.apache.thrift.protocol.TField schemeField;
+        iprot.readStructBegin();
+        while (true)
+        {
+          schemeField = iprot.readFieldBegin();
+          if (schemeField.type == org.apache.thrift.protocol.TType.STOP) { 
+            break;
+          }
+          switch (schemeField.id) {
+            case 1: // KEY
+              if (schemeField.type == org.apache.thrift.protocol.TType.I32) {
+                struct.key = iprot.readI32();
+                struct.setKeyIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
+            case 2: // ACTION
+              if (schemeField.type == org.apache.thrift.protocol.TType.I32) {
+                struct.action = com.builtbroken.mc.testing.harness.thrift.KeyAction.findByValue(iprot.readI32());
+                struct.setActionIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
+            case 3: // MODIFIERS
+              if (schemeField.type == org.apache.thrift.protocol.TType.I32) {
+                struct.modifiers = iprot.readI32();
+                struct.setModifiersIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
+            default:
+              org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+          }
+          iprot.readFieldEnd();
+        }
+        iprot.readStructEnd();
+
+        // check for required fields of primitive type, which can't be checked in the validate method
+        struct.validate();
+      }
+
+      @Override
+      public void write(org.apache.thrift.protocol.TProtocol oprot, sendKeyEvent_args struct) throws org.apache.thrift.TException {
+        struct.validate();
+
+        oprot.writeStructBegin(STRUCT_DESC);
+        oprot.writeFieldBegin(KEY_FIELD_DESC);
+        oprot.writeI32(struct.key);
+        oprot.writeFieldEnd();
+        if (struct.action != null) {
+          oprot.writeFieldBegin(ACTION_FIELD_DESC);
+          oprot.writeI32(struct.action.getValue());
+          oprot.writeFieldEnd();
+        }
+        oprot.writeFieldBegin(MODIFIERS_FIELD_DESC);
+        oprot.writeI32(struct.modifiers);
+        oprot.writeFieldEnd();
+        oprot.writeFieldStop();
+        oprot.writeStructEnd();
+      }
+
+    }
+
+    private static class sendKeyEvent_argsTupleSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+      @Override
+      public sendKeyEvent_argsTupleScheme getScheme() {
+        return new sendKeyEvent_argsTupleScheme();
+      }
+    }
+
+    private static class sendKeyEvent_argsTupleScheme extends org.apache.thrift.scheme.TupleScheme<sendKeyEvent_args> {
+
+      @Override
+      public void write(org.apache.thrift.protocol.TProtocol prot, sendKeyEvent_args struct) throws org.apache.thrift.TException {
+        org.apache.thrift.protocol.TTupleProtocol oprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
+        java.util.BitSet optionals = new java.util.BitSet();
+        if (struct.isSetKey()) {
+          optionals.set(0);
+        }
+        if (struct.isSetAction()) {
+          optionals.set(1);
+        }
+        if (struct.isSetModifiers()) {
+          optionals.set(2);
+        }
+        oprot.writeBitSet(optionals, 3);
+        if (struct.isSetKey()) {
+          oprot.writeI32(struct.key);
+        }
+        if (struct.isSetAction()) {
+          oprot.writeI32(struct.action.getValue());
+        }
+        if (struct.isSetModifiers()) {
+          oprot.writeI32(struct.modifiers);
+        }
+      }
+
+      @Override
+      public void read(org.apache.thrift.protocol.TProtocol prot, sendKeyEvent_args struct) throws org.apache.thrift.TException {
+        org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
+        java.util.BitSet incoming = iprot.readBitSet(3);
+        if (incoming.get(0)) {
+          struct.key = iprot.readI32();
+          struct.setKeyIsSet(true);
+        }
+        if (incoming.get(1)) {
+          struct.action = com.builtbroken.mc.testing.harness.thrift.KeyAction.findByValue(iprot.readI32());
+          struct.setActionIsSet(true);
+        }
+        if (incoming.get(2)) {
+          struct.modifiers = iprot.readI32();
+          struct.setModifiersIsSet(true);
+        }
+      }
+    }
+
+    private static <S extends org.apache.thrift.scheme.IScheme> S scheme(org.apache.thrift.protocol.TProtocol proto) {
+      return (org.apache.thrift.scheme.StandardScheme.class.equals(proto.getScheme()) ? STANDARD_SCHEME_FACTORY : TUPLE_SCHEME_FACTORY).getScheme();
+    }
+  }
+
+  @SuppressWarnings({"cast", "rawtypes", "serial", "unchecked", "unused"})
+  public static class sendKeyEvent_result implements org.apache.thrift.TBase<sendKeyEvent_result, sendKeyEvent_result._Fields>, java.io.Serializable, Cloneable, Comparable<sendKeyEvent_result>   {
+    private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("sendKeyEvent_result");
+
+    private static final org.apache.thrift.protocol.TField UNAVAILABLE_FIELD_DESC = new org.apache.thrift.protocol.TField("unavailable", org.apache.thrift.protocol.TType.STRUCT, (short)1);
+    private static final org.apache.thrift.protocol.TField INVALID_INPUT_FIELD_DESC = new org.apache.thrift.protocol.TField("invalidInput", org.apache.thrift.protocol.TType.STRUCT, (short)2);
+
+    private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new sendKeyEvent_resultStandardSchemeFactory();
+    private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new sendKeyEvent_resultTupleSchemeFactory();
+
+    public @org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable; // required
+    public @org.apache.thrift.annotation.Nullable InvalidKeyboardInput invalidInput; // required
+
+    /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
+    public enum _Fields implements org.apache.thrift.TFieldIdEnum {
+      UNAVAILABLE((short)1, "unavailable"),
+      INVALID_INPUT((short)2, "invalidInput");
+
+      private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
+
+      static {
+        for (_Fields field : java.util.EnumSet.allOf(_Fields.class)) {
+          byName.put(field.getFieldName(), field);
+        }
+      }
+
+      /**
+       * Find the _Fields constant that matches fieldId, or null if its not found.
+       */
+      @org.apache.thrift.annotation.Nullable
+      public static _Fields findByThriftId(int fieldId) {
+        switch(fieldId) {
+          case 1: // UNAVAILABLE
+            return UNAVAILABLE;
+          case 2: // INVALID_INPUT
+            return INVALID_INPUT;
+          default:
+            return null;
+        }
+      }
+
+      /**
+       * Find the _Fields constant that matches fieldId, throwing an exception
+       * if it is not found.
+       */
+      public static _Fields findByThriftIdOrThrow(int fieldId) {
+        _Fields fields = findByThriftId(fieldId);
+        if (fields == null) throw new java.lang.IllegalArgumentException("Field " + fieldId + " doesn't exist!");
+        return fields;
+      }
+
+      /**
+       * Find the _Fields constant that matches name, or null if its not found.
+       */
+      @org.apache.thrift.annotation.Nullable
+      public static _Fields findByName(java.lang.String name) {
+        return byName.get(name);
+      }
+
+      private final short _thriftId;
+      private final java.lang.String _fieldName;
+
+      _Fields(short thriftId, java.lang.String fieldName) {
+        _thriftId = thriftId;
+        _fieldName = fieldName;
+      }
+
+      @Override
+      public short getThriftFieldId() {
+        return _thriftId;
+      }
+
+      @Override
+      public java.lang.String getFieldName() {
+        return _fieldName;
+      }
+    }
+
+    // isset id assignments
+    public static final java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> metaDataMap;
+    static {
+      java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
+      tmpMap.put(_Fields.UNAVAILABLE, new org.apache.thrift.meta_data.FieldMetaData("unavailable", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, EndpointUnavailable.class)));
+      tmpMap.put(_Fields.INVALID_INPUT, new org.apache.thrift.meta_data.FieldMetaData("invalidInput", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, InvalidKeyboardInput.class)));
+      metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
+      org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(sendKeyEvent_result.class, metaDataMap);
+    }
+
+    public sendKeyEvent_result() {
+    }
+
+    public sendKeyEvent_result(
+      EndpointUnavailable unavailable,
+      InvalidKeyboardInput invalidInput)
+    {
+      this();
+      this.unavailable = unavailable;
+      this.invalidInput = invalidInput;
+    }
+
+    /**
+     * Performs a deep copy on <i>other</i>.
+     */
+    public sendKeyEvent_result(sendKeyEvent_result other) {
+      if (other.isSetUnavailable()) {
+        this.unavailable = new EndpointUnavailable(other.unavailable);
+      }
+      if (other.isSetInvalidInput()) {
+        this.invalidInput = new InvalidKeyboardInput(other.invalidInput);
+      }
+    }
+
+    @Override
+    public sendKeyEvent_result deepCopy() {
+      return new sendKeyEvent_result(this);
+    }
+
+    @Override
+    public void clear() {
+      this.unavailable = null;
+      this.invalidInput = null;
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    public EndpointUnavailable getUnavailable() {
+      return this.unavailable;
+    }
+
+    public sendKeyEvent_result setUnavailable(@org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable) {
+      this.unavailable = unavailable;
+      return this;
+    }
+
+    public void unsetUnavailable() {
+      this.unavailable = null;
+    }
+
+    /** Returns true if field unavailable is set (has been assigned a value) and false otherwise */
+    public boolean isSetUnavailable() {
+      return this.unavailable != null;
+    }
+
+    public void setUnavailableIsSet(boolean value) {
+      if (!value) {
+        this.unavailable = null;
+      }
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    public InvalidKeyboardInput getInvalidInput() {
+      return this.invalidInput;
+    }
+
+    public sendKeyEvent_result setInvalidInput(@org.apache.thrift.annotation.Nullable InvalidKeyboardInput invalidInput) {
+      this.invalidInput = invalidInput;
+      return this;
+    }
+
+    public void unsetInvalidInput() {
+      this.invalidInput = null;
+    }
+
+    /** Returns true if field invalidInput is set (has been assigned a value) and false otherwise */
+    public boolean isSetInvalidInput() {
+      return this.invalidInput != null;
+    }
+
+    public void setInvalidInputIsSet(boolean value) {
+      if (!value) {
+        this.invalidInput = null;
+      }
+    }
+
+    @Override
+    public void setFieldValue(_Fields field, @org.apache.thrift.annotation.Nullable java.lang.Object value) {
+      switch (field) {
+      case UNAVAILABLE:
+        if (value == null) {
+          unsetUnavailable();
+        } else {
+          setUnavailable((EndpointUnavailable)value);
+        }
+        break;
+
+      case INVALID_INPUT:
+        if (value == null) {
+          unsetInvalidInput();
+        } else {
+          setInvalidInput((InvalidKeyboardInput)value);
+        }
+        break;
+
+      }
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    @Override
+    public java.lang.Object getFieldValue(_Fields field) {
+      switch (field) {
+      case UNAVAILABLE:
+        return getUnavailable();
+
+      case INVALID_INPUT:
+        return getInvalidInput();
+
+      }
+      throw new java.lang.IllegalStateException();
+    }
+
+    /** Returns true if field corresponding to fieldID is set (has been assigned a value) and false otherwise */
+    @Override
+    public boolean isSet(_Fields field) {
+      if (field == null) {
+        throw new java.lang.IllegalArgumentException();
+      }
+
+      switch (field) {
+      case UNAVAILABLE:
+        return isSetUnavailable();
+      case INVALID_INPUT:
+        return isSetInvalidInput();
+      }
+      throw new java.lang.IllegalStateException();
+    }
+
+    @Override
+    public boolean equals(java.lang.Object that) {
+      if (that instanceof sendKeyEvent_result)
+        return this.equals((sendKeyEvent_result)that);
+      return false;
+    }
+
+    public boolean equals(sendKeyEvent_result that) {
+      if (that == null)
+        return false;
+      if (this == that)
+        return true;
+
+      boolean this_present_unavailable = true && this.isSetUnavailable();
+      boolean that_present_unavailable = true && that.isSetUnavailable();
+      if (this_present_unavailable || that_present_unavailable) {
+        if (!(this_present_unavailable && that_present_unavailable))
+          return false;
+        if (!this.unavailable.equals(that.unavailable))
+          return false;
+      }
+
+      boolean this_present_invalidInput = true && this.isSetInvalidInput();
+      boolean that_present_invalidInput = true && that.isSetInvalidInput();
+      if (this_present_invalidInput || that_present_invalidInput) {
+        if (!(this_present_invalidInput && that_present_invalidInput))
+          return false;
+        if (!this.invalidInput.equals(that.invalidInput))
+          return false;
+      }
+
+      return true;
+    }
+
+    @Override
+    public int hashCode() {
+      int hashCode = 1;
+
+      hashCode = hashCode * 8191 + ((isSetUnavailable()) ? 131071 : 524287);
+      if (isSetUnavailable())
+        hashCode = hashCode * 8191 + unavailable.hashCode();
+
+      hashCode = hashCode * 8191 + ((isSetInvalidInput()) ? 131071 : 524287);
+      if (isSetInvalidInput())
+        hashCode = hashCode * 8191 + invalidInput.hashCode();
+
+      return hashCode;
+    }
+
+    @Override
+    public int compareTo(sendKeyEvent_result other) {
+      if (!getClass().equals(other.getClass())) {
+        return getClass().getName().compareTo(other.getClass().getName());
+      }
+
+      int lastComparison = 0;
+
+      lastComparison = java.lang.Boolean.compare(isSetUnavailable(), other.isSetUnavailable());
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+      if (isSetUnavailable()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.unavailable, other.unavailable);
+        if (lastComparison != 0) {
+          return lastComparison;
+        }
+      }
+      lastComparison = java.lang.Boolean.compare(isSetInvalidInput(), other.isSetInvalidInput());
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+      if (isSetInvalidInput()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.invalidInput, other.invalidInput);
+        if (lastComparison != 0) {
+          return lastComparison;
+        }
+      }
+      return 0;
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    @Override
+    public _Fields fieldForId(int fieldId) {
+      return _Fields.findByThriftId(fieldId);
+    }
+
+    @Override
+    public void read(org.apache.thrift.protocol.TProtocol iprot) throws org.apache.thrift.TException {
+      scheme(iprot).read(iprot, this);
+    }
+
+    public void write(org.apache.thrift.protocol.TProtocol oprot) throws org.apache.thrift.TException {
+      scheme(oprot).write(oprot, this);
+      }
+
+    @Override
+    public java.lang.String toString() {
+      java.lang.StringBuilder sb = new java.lang.StringBuilder("sendKeyEvent_result(");
+      boolean first = true;
+
+      sb.append("unavailable:");
+      if (this.unavailable == null) {
+        sb.append("null");
+      } else {
+        sb.append(this.unavailable);
+      }
+      first = false;
+      if (!first) sb.append(", ");
+      sb.append("invalidInput:");
+      if (this.invalidInput == null) {
+        sb.append("null");
+      } else {
+        sb.append(this.invalidInput);
+      }
+      first = false;
+      sb.append(")");
+      return sb.toString();
+    }
+
+    public void validate() throws org.apache.thrift.TException {
+      // check for required fields
+      // check for sub-struct validity
+    }
+
+    private void writeObject(java.io.ObjectOutputStream out) throws java.io.IOException {
+      try {
+        write(new org.apache.thrift.protocol.TCompactProtocol(new org.apache.thrift.transport.TIOStreamTransport(out)));
+      } catch (org.apache.thrift.TException te) {
+        throw new java.io.IOException(te);
+      }
+    }
+
+    private void readObject(java.io.ObjectInputStream in) throws java.io.IOException, java.lang.ClassNotFoundException {
+      try {
+        read(new org.apache.thrift.protocol.TCompactProtocol(new org.apache.thrift.transport.TIOStreamTransport(in)));
+      } catch (org.apache.thrift.TException te) {
+        throw new java.io.IOException(te);
+      }
+    }
+
+    private static class sendKeyEvent_resultStandardSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+      @Override
+      public sendKeyEvent_resultStandardScheme getScheme() {
+        return new sendKeyEvent_resultStandardScheme();
+      }
+    }
+
+    private static class sendKeyEvent_resultStandardScheme extends org.apache.thrift.scheme.StandardScheme<sendKeyEvent_result> {
+
+      @Override
+      public void read(org.apache.thrift.protocol.TProtocol iprot, sendKeyEvent_result struct) throws org.apache.thrift.TException {
+        org.apache.thrift.protocol.TField schemeField;
+        iprot.readStructBegin();
+        while (true)
+        {
+          schemeField = iprot.readFieldBegin();
+          if (schemeField.type == org.apache.thrift.protocol.TType.STOP) { 
+            break;
+          }
+          switch (schemeField.id) {
+            case 1: // UNAVAILABLE
+              if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
+                struct.unavailable = new EndpointUnavailable();
+                struct.unavailable.read(iprot);
+                struct.setUnavailableIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
+            case 2: // INVALID_INPUT
+              if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
+                struct.invalidInput = new InvalidKeyboardInput();
+                struct.invalidInput.read(iprot);
+                struct.setInvalidInputIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
+            default:
+              org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+          }
+          iprot.readFieldEnd();
+        }
+        iprot.readStructEnd();
+
+        // check for required fields of primitive type, which can't be checked in the validate method
+        struct.validate();
+      }
+
+      @Override
+      public void write(org.apache.thrift.protocol.TProtocol oprot, sendKeyEvent_result struct) throws org.apache.thrift.TException {
+        struct.validate();
+
+        oprot.writeStructBegin(STRUCT_DESC);
+        if (struct.unavailable != null) {
+          oprot.writeFieldBegin(UNAVAILABLE_FIELD_DESC);
+          struct.unavailable.write(oprot);
+          oprot.writeFieldEnd();
+        }
+        if (struct.invalidInput != null) {
+          oprot.writeFieldBegin(INVALID_INPUT_FIELD_DESC);
+          struct.invalidInput.write(oprot);
+          oprot.writeFieldEnd();
+        }
+        oprot.writeFieldStop();
+        oprot.writeStructEnd();
+      }
+
+    }
+
+    private static class sendKeyEvent_resultTupleSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+      @Override
+      public sendKeyEvent_resultTupleScheme getScheme() {
+        return new sendKeyEvent_resultTupleScheme();
+      }
+    }
+
+    private static class sendKeyEvent_resultTupleScheme extends org.apache.thrift.scheme.TupleScheme<sendKeyEvent_result> {
+
+      @Override
+      public void write(org.apache.thrift.protocol.TProtocol prot, sendKeyEvent_result struct) throws org.apache.thrift.TException {
+        org.apache.thrift.protocol.TTupleProtocol oprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
+        java.util.BitSet optionals = new java.util.BitSet();
+        if (struct.isSetUnavailable()) {
+          optionals.set(0);
+        }
+        if (struct.isSetInvalidInput()) {
+          optionals.set(1);
+        }
+        oprot.writeBitSet(optionals, 2);
+        if (struct.isSetUnavailable()) {
+          struct.unavailable.write(oprot);
+        }
+        if (struct.isSetInvalidInput()) {
+          struct.invalidInput.write(oprot);
+        }
+      }
+
+      @Override
+      public void read(org.apache.thrift.protocol.TProtocol prot, sendKeyEvent_result struct) throws org.apache.thrift.TException {
+        org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
+        java.util.BitSet incoming = iprot.readBitSet(2);
+        if (incoming.get(0)) {
+          struct.unavailable = new EndpointUnavailable();
+          struct.unavailable.read(iprot);
+          struct.setUnavailableIsSet(true);
+        }
+        if (incoming.get(1)) {
+          struct.invalidInput = new InvalidKeyboardInput();
+          struct.invalidInput.read(iprot);
+          struct.setInvalidInputIsSet(true);
+        }
+      }
+    }
+
+    private static <S extends org.apache.thrift.scheme.IScheme> S scheme(org.apache.thrift.protocol.TProtocol proto) {
+      return (org.apache.thrift.scheme.StandardScheme.class.equals(proto.getScheme()) ? STANDARD_SCHEME_FACTORY : TUPLE_SCHEME_FACTORY).getScheme();
+    }
+  }
+
+  @SuppressWarnings({"cast", "rawtypes", "serial", "unchecked", "unused"})
+  public static class clickKey_args implements org.apache.thrift.TBase<clickKey_args, clickKey_args._Fields>, java.io.Serializable, Cloneable, Comparable<clickKey_args>   {
+    private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("clickKey_args");
+
+    private static final org.apache.thrift.protocol.TField KEY_FIELD_DESC = new org.apache.thrift.protocol.TField("key", org.apache.thrift.protocol.TType.I32, (short)1);
+    private static final org.apache.thrift.protocol.TField MODIFIERS_FIELD_DESC = new org.apache.thrift.protocol.TField("modifiers", org.apache.thrift.protocol.TType.I32, (short)2);
+
+    private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new clickKey_argsStandardSchemeFactory();
+    private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new clickKey_argsTupleSchemeFactory();
+
+    public int key; // required
+    public int modifiers; // required
+
+    /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
+    public enum _Fields implements org.apache.thrift.TFieldIdEnum {
+      KEY((short)1, "key"),
+      MODIFIERS((short)2, "modifiers");
+
+      private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
+
+      static {
+        for (_Fields field : java.util.EnumSet.allOf(_Fields.class)) {
+          byName.put(field.getFieldName(), field);
+        }
+      }
+
+      /**
+       * Find the _Fields constant that matches fieldId, or null if its not found.
+       */
+      @org.apache.thrift.annotation.Nullable
+      public static _Fields findByThriftId(int fieldId) {
+        switch(fieldId) {
+          case 1: // KEY
+            return KEY;
+          case 2: // MODIFIERS
+            return MODIFIERS;
+          default:
+            return null;
+        }
+      }
+
+      /**
+       * Find the _Fields constant that matches fieldId, throwing an exception
+       * if it is not found.
+       */
+      public static _Fields findByThriftIdOrThrow(int fieldId) {
+        _Fields fields = findByThriftId(fieldId);
+        if (fields == null) throw new java.lang.IllegalArgumentException("Field " + fieldId + " doesn't exist!");
+        return fields;
+      }
+
+      /**
+       * Find the _Fields constant that matches name, or null if its not found.
+       */
+      @org.apache.thrift.annotation.Nullable
+      public static _Fields findByName(java.lang.String name) {
+        return byName.get(name);
+      }
+
+      private final short _thriftId;
+      private final java.lang.String _fieldName;
+
+      _Fields(short thriftId, java.lang.String fieldName) {
+        _thriftId = thriftId;
+        _fieldName = fieldName;
+      }
+
+      @Override
+      public short getThriftFieldId() {
+        return _thriftId;
+      }
+
+      @Override
+      public java.lang.String getFieldName() {
+        return _fieldName;
+      }
+    }
+
+    // isset id assignments
+    private static final int __KEY_ISSET_ID = 0;
+    private static final int __MODIFIERS_ISSET_ID = 1;
+    private byte __isset_bitfield = 0;
+    public static final java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> metaDataMap;
+    static {
+      java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
+      tmpMap.put(_Fields.KEY, new org.apache.thrift.meta_data.FieldMetaData("key", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.I32)));
+      tmpMap.put(_Fields.MODIFIERS, new org.apache.thrift.meta_data.FieldMetaData("modifiers", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.I32)));
+      metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
+      org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(clickKey_args.class, metaDataMap);
+    }
+
+    public clickKey_args() {
+    }
+
+    public clickKey_args(
+      int key,
+      int modifiers)
+    {
+      this();
+      this.key = key;
+      setKeyIsSet(true);
+      this.modifiers = modifiers;
+      setModifiersIsSet(true);
+    }
+
+    /**
+     * Performs a deep copy on <i>other</i>.
+     */
+    public clickKey_args(clickKey_args other) {
+      __isset_bitfield = other.__isset_bitfield;
+      this.key = other.key;
+      this.modifiers = other.modifiers;
+    }
+
+    @Override
+    public clickKey_args deepCopy() {
+      return new clickKey_args(this);
+    }
+
+    @Override
+    public void clear() {
+      setKeyIsSet(false);
+      this.key = 0;
+      setModifiersIsSet(false);
+      this.modifiers = 0;
+    }
+
+    public int getKey() {
+      return this.key;
+    }
+
+    public clickKey_args setKey(int key) {
+      this.key = key;
+      setKeyIsSet(true);
+      return this;
+    }
+
+    public void unsetKey() {
+      __isset_bitfield = org.apache.thrift.EncodingUtils.clearBit(__isset_bitfield, __KEY_ISSET_ID);
+    }
+
+    /** Returns true if field key is set (has been assigned a value) and false otherwise */
+    public boolean isSetKey() {
+      return org.apache.thrift.EncodingUtils.testBit(__isset_bitfield, __KEY_ISSET_ID);
+    }
+
+    public void setKeyIsSet(boolean value) {
+      __isset_bitfield = org.apache.thrift.EncodingUtils.setBit(__isset_bitfield, __KEY_ISSET_ID, value);
+    }
+
+    public int getModifiers() {
+      return this.modifiers;
+    }
+
+    public clickKey_args setModifiers(int modifiers) {
+      this.modifiers = modifiers;
+      setModifiersIsSet(true);
+      return this;
+    }
+
+    public void unsetModifiers() {
+      __isset_bitfield = org.apache.thrift.EncodingUtils.clearBit(__isset_bitfield, __MODIFIERS_ISSET_ID);
+    }
+
+    /** Returns true if field modifiers is set (has been assigned a value) and false otherwise */
+    public boolean isSetModifiers() {
+      return org.apache.thrift.EncodingUtils.testBit(__isset_bitfield, __MODIFIERS_ISSET_ID);
+    }
+
+    public void setModifiersIsSet(boolean value) {
+      __isset_bitfield = org.apache.thrift.EncodingUtils.setBit(__isset_bitfield, __MODIFIERS_ISSET_ID, value);
+    }
+
+    @Override
+    public void setFieldValue(_Fields field, @org.apache.thrift.annotation.Nullable java.lang.Object value) {
+      switch (field) {
+      case KEY:
+        if (value == null) {
+          unsetKey();
+        } else {
+          setKey((java.lang.Integer)value);
+        }
+        break;
+
+      case MODIFIERS:
+        if (value == null) {
+          unsetModifiers();
+        } else {
+          setModifiers((java.lang.Integer)value);
+        }
+        break;
+
+      }
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    @Override
+    public java.lang.Object getFieldValue(_Fields field) {
+      switch (field) {
+      case KEY:
+        return getKey();
+
+      case MODIFIERS:
+        return getModifiers();
+
+      }
+      throw new java.lang.IllegalStateException();
+    }
+
+    /** Returns true if field corresponding to fieldID is set (has been assigned a value) and false otherwise */
+    @Override
+    public boolean isSet(_Fields field) {
+      if (field == null) {
+        throw new java.lang.IllegalArgumentException();
+      }
+
+      switch (field) {
+      case KEY:
+        return isSetKey();
+      case MODIFIERS:
+        return isSetModifiers();
+      }
+      throw new java.lang.IllegalStateException();
+    }
+
+    @Override
+    public boolean equals(java.lang.Object that) {
+      if (that instanceof clickKey_args)
+        return this.equals((clickKey_args)that);
+      return false;
+    }
+
+    public boolean equals(clickKey_args that) {
+      if (that == null)
+        return false;
+      if (this == that)
+        return true;
+
+      boolean this_present_key = true;
+      boolean that_present_key = true;
+      if (this_present_key || that_present_key) {
+        if (!(this_present_key && that_present_key))
+          return false;
+        if (this.key != that.key)
+          return false;
+      }
+
+      boolean this_present_modifiers = true;
+      boolean that_present_modifiers = true;
+      if (this_present_modifiers || that_present_modifiers) {
+        if (!(this_present_modifiers && that_present_modifiers))
+          return false;
+        if (this.modifiers != that.modifiers)
+          return false;
+      }
+
+      return true;
+    }
+
+    @Override
+    public int hashCode() {
+      int hashCode = 1;
+
+      hashCode = hashCode * 8191 + key;
+
+      hashCode = hashCode * 8191 + modifiers;
+
+      return hashCode;
+    }
+
+    @Override
+    public int compareTo(clickKey_args other) {
+      if (!getClass().equals(other.getClass())) {
+        return getClass().getName().compareTo(other.getClass().getName());
+      }
+
+      int lastComparison = 0;
+
+      lastComparison = java.lang.Boolean.compare(isSetKey(), other.isSetKey());
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+      if (isSetKey()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.key, other.key);
+        if (lastComparison != 0) {
+          return lastComparison;
+        }
+      }
+      lastComparison = java.lang.Boolean.compare(isSetModifiers(), other.isSetModifiers());
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+      if (isSetModifiers()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.modifiers, other.modifiers);
+        if (lastComparison != 0) {
+          return lastComparison;
+        }
+      }
+      return 0;
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    @Override
+    public _Fields fieldForId(int fieldId) {
+      return _Fields.findByThriftId(fieldId);
+    }
+
+    @Override
+    public void read(org.apache.thrift.protocol.TProtocol iprot) throws org.apache.thrift.TException {
+      scheme(iprot).read(iprot, this);
+    }
+
+    @Override
+    public void write(org.apache.thrift.protocol.TProtocol oprot) throws org.apache.thrift.TException {
+      scheme(oprot).write(oprot, this);
+    }
+
+    @Override
+    public java.lang.String toString() {
+      java.lang.StringBuilder sb = new java.lang.StringBuilder("clickKey_args(");
+      boolean first = true;
+
+      sb.append("key:");
+      sb.append(this.key);
+      first = false;
+      if (!first) sb.append(", ");
+      sb.append("modifiers:");
+      sb.append(this.modifiers);
+      first = false;
+      sb.append(")");
+      return sb.toString();
+    }
+
+    public void validate() throws org.apache.thrift.TException {
+      // check for required fields
+      // check for sub-struct validity
+    }
+
+    private void writeObject(java.io.ObjectOutputStream out) throws java.io.IOException {
+      try {
+        write(new org.apache.thrift.protocol.TCompactProtocol(new org.apache.thrift.transport.TIOStreamTransport(out)));
+      } catch (org.apache.thrift.TException te) {
+        throw new java.io.IOException(te);
+      }
+    }
+
+    private void readObject(java.io.ObjectInputStream in) throws java.io.IOException, java.lang.ClassNotFoundException {
+      try {
+        // it doesn't seem like you should have to do this, but java serialization is wacky, and doesn't call the default constructor.
+        __isset_bitfield = 0;
+        read(new org.apache.thrift.protocol.TCompactProtocol(new org.apache.thrift.transport.TIOStreamTransport(in)));
+      } catch (org.apache.thrift.TException te) {
+        throw new java.io.IOException(te);
+      }
+    }
+
+    private static class clickKey_argsStandardSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+      @Override
+      public clickKey_argsStandardScheme getScheme() {
+        return new clickKey_argsStandardScheme();
+      }
+    }
+
+    private static class clickKey_argsStandardScheme extends org.apache.thrift.scheme.StandardScheme<clickKey_args> {
+
+      @Override
+      public void read(org.apache.thrift.protocol.TProtocol iprot, clickKey_args struct) throws org.apache.thrift.TException {
+        org.apache.thrift.protocol.TField schemeField;
+        iprot.readStructBegin();
+        while (true)
+        {
+          schemeField = iprot.readFieldBegin();
+          if (schemeField.type == org.apache.thrift.protocol.TType.STOP) { 
+            break;
+          }
+          switch (schemeField.id) {
+            case 1: // KEY
+              if (schemeField.type == org.apache.thrift.protocol.TType.I32) {
+                struct.key = iprot.readI32();
+                struct.setKeyIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
+            case 2: // MODIFIERS
+              if (schemeField.type == org.apache.thrift.protocol.TType.I32) {
+                struct.modifiers = iprot.readI32();
+                struct.setModifiersIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
+            default:
+              org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+          }
+          iprot.readFieldEnd();
+        }
+        iprot.readStructEnd();
+
+        // check for required fields of primitive type, which can't be checked in the validate method
+        struct.validate();
+      }
+
+      @Override
+      public void write(org.apache.thrift.protocol.TProtocol oprot, clickKey_args struct) throws org.apache.thrift.TException {
+        struct.validate();
+
+        oprot.writeStructBegin(STRUCT_DESC);
+        oprot.writeFieldBegin(KEY_FIELD_DESC);
+        oprot.writeI32(struct.key);
+        oprot.writeFieldEnd();
+        oprot.writeFieldBegin(MODIFIERS_FIELD_DESC);
+        oprot.writeI32(struct.modifiers);
+        oprot.writeFieldEnd();
+        oprot.writeFieldStop();
+        oprot.writeStructEnd();
+      }
+
+    }
+
+    private static class clickKey_argsTupleSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+      @Override
+      public clickKey_argsTupleScheme getScheme() {
+        return new clickKey_argsTupleScheme();
+      }
+    }
+
+    private static class clickKey_argsTupleScheme extends org.apache.thrift.scheme.TupleScheme<clickKey_args> {
+
+      @Override
+      public void write(org.apache.thrift.protocol.TProtocol prot, clickKey_args struct) throws org.apache.thrift.TException {
+        org.apache.thrift.protocol.TTupleProtocol oprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
+        java.util.BitSet optionals = new java.util.BitSet();
+        if (struct.isSetKey()) {
+          optionals.set(0);
+        }
+        if (struct.isSetModifiers()) {
+          optionals.set(1);
+        }
+        oprot.writeBitSet(optionals, 2);
+        if (struct.isSetKey()) {
+          oprot.writeI32(struct.key);
+        }
+        if (struct.isSetModifiers()) {
+          oprot.writeI32(struct.modifiers);
+        }
+      }
+
+      @Override
+      public void read(org.apache.thrift.protocol.TProtocol prot, clickKey_args struct) throws org.apache.thrift.TException {
+        org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
+        java.util.BitSet incoming = iprot.readBitSet(2);
+        if (incoming.get(0)) {
+          struct.key = iprot.readI32();
+          struct.setKeyIsSet(true);
+        }
+        if (incoming.get(1)) {
+          struct.modifiers = iprot.readI32();
+          struct.setModifiersIsSet(true);
+        }
+      }
+    }
+
+    private static <S extends org.apache.thrift.scheme.IScheme> S scheme(org.apache.thrift.protocol.TProtocol proto) {
+      return (org.apache.thrift.scheme.StandardScheme.class.equals(proto.getScheme()) ? STANDARD_SCHEME_FACTORY : TUPLE_SCHEME_FACTORY).getScheme();
+    }
+  }
+
+  @SuppressWarnings({"cast", "rawtypes", "serial", "unchecked", "unused"})
+  public static class clickKey_result implements org.apache.thrift.TBase<clickKey_result, clickKey_result._Fields>, java.io.Serializable, Cloneable, Comparable<clickKey_result>   {
+    private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("clickKey_result");
+
+    private static final org.apache.thrift.protocol.TField UNAVAILABLE_FIELD_DESC = new org.apache.thrift.protocol.TField("unavailable", org.apache.thrift.protocol.TType.STRUCT, (short)1);
+    private static final org.apache.thrift.protocol.TField INVALID_INPUT_FIELD_DESC = new org.apache.thrift.protocol.TField("invalidInput", org.apache.thrift.protocol.TType.STRUCT, (short)2);
+
+    private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new clickKey_resultStandardSchemeFactory();
+    private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new clickKey_resultTupleSchemeFactory();
+
+    public @org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable; // required
+    public @org.apache.thrift.annotation.Nullable InvalidKeyboardInput invalidInput; // required
+
+    /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
+    public enum _Fields implements org.apache.thrift.TFieldIdEnum {
+      UNAVAILABLE((short)1, "unavailable"),
+      INVALID_INPUT((short)2, "invalidInput");
+
+      private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
+
+      static {
+        for (_Fields field : java.util.EnumSet.allOf(_Fields.class)) {
+          byName.put(field.getFieldName(), field);
+        }
+      }
+
+      /**
+       * Find the _Fields constant that matches fieldId, or null if its not found.
+       */
+      @org.apache.thrift.annotation.Nullable
+      public static _Fields findByThriftId(int fieldId) {
+        switch(fieldId) {
+          case 1: // UNAVAILABLE
+            return UNAVAILABLE;
+          case 2: // INVALID_INPUT
+            return INVALID_INPUT;
+          default:
+            return null;
+        }
+      }
+
+      /**
+       * Find the _Fields constant that matches fieldId, throwing an exception
+       * if it is not found.
+       */
+      public static _Fields findByThriftIdOrThrow(int fieldId) {
+        _Fields fields = findByThriftId(fieldId);
+        if (fields == null) throw new java.lang.IllegalArgumentException("Field " + fieldId + " doesn't exist!");
+        return fields;
+      }
+
+      /**
+       * Find the _Fields constant that matches name, or null if its not found.
+       */
+      @org.apache.thrift.annotation.Nullable
+      public static _Fields findByName(java.lang.String name) {
+        return byName.get(name);
+      }
+
+      private final short _thriftId;
+      private final java.lang.String _fieldName;
+
+      _Fields(short thriftId, java.lang.String fieldName) {
+        _thriftId = thriftId;
+        _fieldName = fieldName;
+      }
+
+      @Override
+      public short getThriftFieldId() {
+        return _thriftId;
+      }
+
+      @Override
+      public java.lang.String getFieldName() {
+        return _fieldName;
+      }
+    }
+
+    // isset id assignments
+    public static final java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> metaDataMap;
+    static {
+      java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
+      tmpMap.put(_Fields.UNAVAILABLE, new org.apache.thrift.meta_data.FieldMetaData("unavailable", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, EndpointUnavailable.class)));
+      tmpMap.put(_Fields.INVALID_INPUT, new org.apache.thrift.meta_data.FieldMetaData("invalidInput", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, InvalidKeyboardInput.class)));
+      metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
+      org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(clickKey_result.class, metaDataMap);
+    }
+
+    public clickKey_result() {
+    }
+
+    public clickKey_result(
+      EndpointUnavailable unavailable,
+      InvalidKeyboardInput invalidInput)
+    {
+      this();
+      this.unavailable = unavailable;
+      this.invalidInput = invalidInput;
+    }
+
+    /**
+     * Performs a deep copy on <i>other</i>.
+     */
+    public clickKey_result(clickKey_result other) {
+      if (other.isSetUnavailable()) {
+        this.unavailable = new EndpointUnavailable(other.unavailable);
+      }
+      if (other.isSetInvalidInput()) {
+        this.invalidInput = new InvalidKeyboardInput(other.invalidInput);
+      }
+    }
+
+    @Override
+    public clickKey_result deepCopy() {
+      return new clickKey_result(this);
+    }
+
+    @Override
+    public void clear() {
+      this.unavailable = null;
+      this.invalidInput = null;
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    public EndpointUnavailable getUnavailable() {
+      return this.unavailable;
+    }
+
+    public clickKey_result setUnavailable(@org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable) {
+      this.unavailable = unavailable;
+      return this;
+    }
+
+    public void unsetUnavailable() {
+      this.unavailable = null;
+    }
+
+    /** Returns true if field unavailable is set (has been assigned a value) and false otherwise */
+    public boolean isSetUnavailable() {
+      return this.unavailable != null;
+    }
+
+    public void setUnavailableIsSet(boolean value) {
+      if (!value) {
+        this.unavailable = null;
+      }
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    public InvalidKeyboardInput getInvalidInput() {
+      return this.invalidInput;
+    }
+
+    public clickKey_result setInvalidInput(@org.apache.thrift.annotation.Nullable InvalidKeyboardInput invalidInput) {
+      this.invalidInput = invalidInput;
+      return this;
+    }
+
+    public void unsetInvalidInput() {
+      this.invalidInput = null;
+    }
+
+    /** Returns true if field invalidInput is set (has been assigned a value) and false otherwise */
+    public boolean isSetInvalidInput() {
+      return this.invalidInput != null;
+    }
+
+    public void setInvalidInputIsSet(boolean value) {
+      if (!value) {
+        this.invalidInput = null;
+      }
+    }
+
+    @Override
+    public void setFieldValue(_Fields field, @org.apache.thrift.annotation.Nullable java.lang.Object value) {
+      switch (field) {
+      case UNAVAILABLE:
+        if (value == null) {
+          unsetUnavailable();
+        } else {
+          setUnavailable((EndpointUnavailable)value);
+        }
+        break;
+
+      case INVALID_INPUT:
+        if (value == null) {
+          unsetInvalidInput();
+        } else {
+          setInvalidInput((InvalidKeyboardInput)value);
+        }
+        break;
+
+      }
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    @Override
+    public java.lang.Object getFieldValue(_Fields field) {
+      switch (field) {
+      case UNAVAILABLE:
+        return getUnavailable();
+
+      case INVALID_INPUT:
+        return getInvalidInput();
+
+      }
+      throw new java.lang.IllegalStateException();
+    }
+
+    /** Returns true if field corresponding to fieldID is set (has been assigned a value) and false otherwise */
+    @Override
+    public boolean isSet(_Fields field) {
+      if (field == null) {
+        throw new java.lang.IllegalArgumentException();
+      }
+
+      switch (field) {
+      case UNAVAILABLE:
+        return isSetUnavailable();
+      case INVALID_INPUT:
+        return isSetInvalidInput();
+      }
+      throw new java.lang.IllegalStateException();
+    }
+
+    @Override
+    public boolean equals(java.lang.Object that) {
+      if (that instanceof clickKey_result)
+        return this.equals((clickKey_result)that);
+      return false;
+    }
+
+    public boolean equals(clickKey_result that) {
+      if (that == null)
+        return false;
+      if (this == that)
+        return true;
+
+      boolean this_present_unavailable = true && this.isSetUnavailable();
+      boolean that_present_unavailable = true && that.isSetUnavailable();
+      if (this_present_unavailable || that_present_unavailable) {
+        if (!(this_present_unavailable && that_present_unavailable))
+          return false;
+        if (!this.unavailable.equals(that.unavailable))
+          return false;
+      }
+
+      boolean this_present_invalidInput = true && this.isSetInvalidInput();
+      boolean that_present_invalidInput = true && that.isSetInvalidInput();
+      if (this_present_invalidInput || that_present_invalidInput) {
+        if (!(this_present_invalidInput && that_present_invalidInput))
+          return false;
+        if (!this.invalidInput.equals(that.invalidInput))
+          return false;
+      }
+
+      return true;
+    }
+
+    @Override
+    public int hashCode() {
+      int hashCode = 1;
+
+      hashCode = hashCode * 8191 + ((isSetUnavailable()) ? 131071 : 524287);
+      if (isSetUnavailable())
+        hashCode = hashCode * 8191 + unavailable.hashCode();
+
+      hashCode = hashCode * 8191 + ((isSetInvalidInput()) ? 131071 : 524287);
+      if (isSetInvalidInput())
+        hashCode = hashCode * 8191 + invalidInput.hashCode();
+
+      return hashCode;
+    }
+
+    @Override
+    public int compareTo(clickKey_result other) {
+      if (!getClass().equals(other.getClass())) {
+        return getClass().getName().compareTo(other.getClass().getName());
+      }
+
+      int lastComparison = 0;
+
+      lastComparison = java.lang.Boolean.compare(isSetUnavailable(), other.isSetUnavailable());
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+      if (isSetUnavailable()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.unavailable, other.unavailable);
+        if (lastComparison != 0) {
+          return lastComparison;
+        }
+      }
+      lastComparison = java.lang.Boolean.compare(isSetInvalidInput(), other.isSetInvalidInput());
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+      if (isSetInvalidInput()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.invalidInput, other.invalidInput);
+        if (lastComparison != 0) {
+          return lastComparison;
+        }
+      }
+      return 0;
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    @Override
+    public _Fields fieldForId(int fieldId) {
+      return _Fields.findByThriftId(fieldId);
+    }
+
+    @Override
+    public void read(org.apache.thrift.protocol.TProtocol iprot) throws org.apache.thrift.TException {
+      scheme(iprot).read(iprot, this);
+    }
+
+    public void write(org.apache.thrift.protocol.TProtocol oprot) throws org.apache.thrift.TException {
+      scheme(oprot).write(oprot, this);
+      }
+
+    @Override
+    public java.lang.String toString() {
+      java.lang.StringBuilder sb = new java.lang.StringBuilder("clickKey_result(");
+      boolean first = true;
+
+      sb.append("unavailable:");
+      if (this.unavailable == null) {
+        sb.append("null");
+      } else {
+        sb.append(this.unavailable);
+      }
+      first = false;
+      if (!first) sb.append(", ");
+      sb.append("invalidInput:");
+      if (this.invalidInput == null) {
+        sb.append("null");
+      } else {
+        sb.append(this.invalidInput);
+      }
+      first = false;
+      sb.append(")");
+      return sb.toString();
+    }
+
+    public void validate() throws org.apache.thrift.TException {
+      // check for required fields
+      // check for sub-struct validity
+    }
+
+    private void writeObject(java.io.ObjectOutputStream out) throws java.io.IOException {
+      try {
+        write(new org.apache.thrift.protocol.TCompactProtocol(new org.apache.thrift.transport.TIOStreamTransport(out)));
+      } catch (org.apache.thrift.TException te) {
+        throw new java.io.IOException(te);
+      }
+    }
+
+    private void readObject(java.io.ObjectInputStream in) throws java.io.IOException, java.lang.ClassNotFoundException {
+      try {
+        read(new org.apache.thrift.protocol.TCompactProtocol(new org.apache.thrift.transport.TIOStreamTransport(in)));
+      } catch (org.apache.thrift.TException te) {
+        throw new java.io.IOException(te);
+      }
+    }
+
+    private static class clickKey_resultStandardSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+      @Override
+      public clickKey_resultStandardScheme getScheme() {
+        return new clickKey_resultStandardScheme();
+      }
+    }
+
+    private static class clickKey_resultStandardScheme extends org.apache.thrift.scheme.StandardScheme<clickKey_result> {
+
+      @Override
+      public void read(org.apache.thrift.protocol.TProtocol iprot, clickKey_result struct) throws org.apache.thrift.TException {
+        org.apache.thrift.protocol.TField schemeField;
+        iprot.readStructBegin();
+        while (true)
+        {
+          schemeField = iprot.readFieldBegin();
+          if (schemeField.type == org.apache.thrift.protocol.TType.STOP) { 
+            break;
+          }
+          switch (schemeField.id) {
+            case 1: // UNAVAILABLE
+              if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
+                struct.unavailable = new EndpointUnavailable();
+                struct.unavailable.read(iprot);
+                struct.setUnavailableIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
+            case 2: // INVALID_INPUT
+              if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
+                struct.invalidInput = new InvalidKeyboardInput();
+                struct.invalidInput.read(iprot);
+                struct.setInvalidInputIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
+            default:
+              org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+          }
+          iprot.readFieldEnd();
+        }
+        iprot.readStructEnd();
+
+        // check for required fields of primitive type, which can't be checked in the validate method
+        struct.validate();
+      }
+
+      @Override
+      public void write(org.apache.thrift.protocol.TProtocol oprot, clickKey_result struct) throws org.apache.thrift.TException {
+        struct.validate();
+
+        oprot.writeStructBegin(STRUCT_DESC);
+        if (struct.unavailable != null) {
+          oprot.writeFieldBegin(UNAVAILABLE_FIELD_DESC);
+          struct.unavailable.write(oprot);
+          oprot.writeFieldEnd();
+        }
+        if (struct.invalidInput != null) {
+          oprot.writeFieldBegin(INVALID_INPUT_FIELD_DESC);
+          struct.invalidInput.write(oprot);
+          oprot.writeFieldEnd();
+        }
+        oprot.writeFieldStop();
+        oprot.writeStructEnd();
+      }
+
+    }
+
+    private static class clickKey_resultTupleSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+      @Override
+      public clickKey_resultTupleScheme getScheme() {
+        return new clickKey_resultTupleScheme();
+      }
+    }
+
+    private static class clickKey_resultTupleScheme extends org.apache.thrift.scheme.TupleScheme<clickKey_result> {
+
+      @Override
+      public void write(org.apache.thrift.protocol.TProtocol prot, clickKey_result struct) throws org.apache.thrift.TException {
+        org.apache.thrift.protocol.TTupleProtocol oprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
+        java.util.BitSet optionals = new java.util.BitSet();
+        if (struct.isSetUnavailable()) {
+          optionals.set(0);
+        }
+        if (struct.isSetInvalidInput()) {
+          optionals.set(1);
+        }
+        oprot.writeBitSet(optionals, 2);
+        if (struct.isSetUnavailable()) {
+          struct.unavailable.write(oprot);
+        }
+        if (struct.isSetInvalidInput()) {
+          struct.invalidInput.write(oprot);
+        }
+      }
+
+      @Override
+      public void read(org.apache.thrift.protocol.TProtocol prot, clickKey_result struct) throws org.apache.thrift.TException {
+        org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
+        java.util.BitSet incoming = iprot.readBitSet(2);
+        if (incoming.get(0)) {
+          struct.unavailable = new EndpointUnavailable();
+          struct.unavailable.read(iprot);
+          struct.setUnavailableIsSet(true);
+        }
+        if (incoming.get(1)) {
+          struct.invalidInput = new InvalidKeyboardInput();
+          struct.invalidInput.read(iprot);
+          struct.setInvalidInputIsSet(true);
+        }
+      }
+    }
+
+    private static <S extends org.apache.thrift.scheme.IScheme> S scheme(org.apache.thrift.protocol.TProtocol proto) {
+      return (org.apache.thrift.scheme.StandardScheme.class.equals(proto.getScheme()) ? STANDARD_SCHEME_FACTORY : TUPLE_SCHEME_FACTORY).getScheme();
+    }
+  }
+
+  @SuppressWarnings({"cast", "rawtypes", "serial", "unchecked", "unused"})
+  public static class typeText_args implements org.apache.thrift.TBase<typeText_args, typeText_args._Fields>, java.io.Serializable, Cloneable, Comparable<typeText_args>   {
+    private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("typeText_args");
+
+    private static final org.apache.thrift.protocol.TField TEXT_FIELD_DESC = new org.apache.thrift.protocol.TField("text", org.apache.thrift.protocol.TType.STRING, (short)1);
+
+    private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new typeText_argsStandardSchemeFactory();
+    private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new typeText_argsTupleSchemeFactory();
+
+    public @org.apache.thrift.annotation.Nullable java.lang.String text; // required
+
+    /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
+    public enum _Fields implements org.apache.thrift.TFieldIdEnum {
+      TEXT((short)1, "text");
+
+      private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
+
+      static {
+        for (_Fields field : java.util.EnumSet.allOf(_Fields.class)) {
+          byName.put(field.getFieldName(), field);
+        }
+      }
+
+      /**
+       * Find the _Fields constant that matches fieldId, or null if its not found.
+       */
+      @org.apache.thrift.annotation.Nullable
+      public static _Fields findByThriftId(int fieldId) {
+        switch(fieldId) {
+          case 1: // TEXT
+            return TEXT;
+          default:
+            return null;
+        }
+      }
+
+      /**
+       * Find the _Fields constant that matches fieldId, throwing an exception
+       * if it is not found.
+       */
+      public static _Fields findByThriftIdOrThrow(int fieldId) {
+        _Fields fields = findByThriftId(fieldId);
+        if (fields == null) throw new java.lang.IllegalArgumentException("Field " + fieldId + " doesn't exist!");
+        return fields;
+      }
+
+      /**
+       * Find the _Fields constant that matches name, or null if its not found.
+       */
+      @org.apache.thrift.annotation.Nullable
+      public static _Fields findByName(java.lang.String name) {
+        return byName.get(name);
+      }
+
+      private final short _thriftId;
+      private final java.lang.String _fieldName;
+
+      _Fields(short thriftId, java.lang.String fieldName) {
+        _thriftId = thriftId;
+        _fieldName = fieldName;
+      }
+
+      @Override
+      public short getThriftFieldId() {
+        return _thriftId;
+      }
+
+      @Override
+      public java.lang.String getFieldName() {
+        return _fieldName;
+      }
+    }
+
+    // isset id assignments
+    public static final java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> metaDataMap;
+    static {
+      java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
+      tmpMap.put(_Fields.TEXT, new org.apache.thrift.meta_data.FieldMetaData("text", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.STRING)));
+      metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
+      org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(typeText_args.class, metaDataMap);
+    }
+
+    public typeText_args() {
+    }
+
+    public typeText_args(
+      java.lang.String text)
+    {
+      this();
+      this.text = text;
+    }
+
+    /**
+     * Performs a deep copy on <i>other</i>.
+     */
+    public typeText_args(typeText_args other) {
+      if (other.isSetText()) {
+        this.text = other.text;
+      }
+    }
+
+    @Override
+    public typeText_args deepCopy() {
+      return new typeText_args(this);
+    }
+
+    @Override
+    public void clear() {
+      this.text = null;
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    public java.lang.String getText() {
+      return this.text;
+    }
+
+    public typeText_args setText(@org.apache.thrift.annotation.Nullable java.lang.String text) {
+      this.text = text;
+      return this;
+    }
+
+    public void unsetText() {
+      this.text = null;
+    }
+
+    /** Returns true if field text is set (has been assigned a value) and false otherwise */
+    public boolean isSetText() {
+      return this.text != null;
+    }
+
+    public void setTextIsSet(boolean value) {
+      if (!value) {
+        this.text = null;
+      }
+    }
+
+    @Override
+    public void setFieldValue(_Fields field, @org.apache.thrift.annotation.Nullable java.lang.Object value) {
+      switch (field) {
+      case TEXT:
+        if (value == null) {
+          unsetText();
+        } else {
+          setText((java.lang.String)value);
+        }
+        break;
+
+      }
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    @Override
+    public java.lang.Object getFieldValue(_Fields field) {
+      switch (field) {
+      case TEXT:
+        return getText();
+
+      }
+      throw new java.lang.IllegalStateException();
+    }
+
+    /** Returns true if field corresponding to fieldID is set (has been assigned a value) and false otherwise */
+    @Override
+    public boolean isSet(_Fields field) {
+      if (field == null) {
+        throw new java.lang.IllegalArgumentException();
+      }
+
+      switch (field) {
+      case TEXT:
+        return isSetText();
+      }
+      throw new java.lang.IllegalStateException();
+    }
+
+    @Override
+    public boolean equals(java.lang.Object that) {
+      if (that instanceof typeText_args)
+        return this.equals((typeText_args)that);
+      return false;
+    }
+
+    public boolean equals(typeText_args that) {
+      if (that == null)
+        return false;
+      if (this == that)
+        return true;
+
+      boolean this_present_text = true && this.isSetText();
+      boolean that_present_text = true && that.isSetText();
+      if (this_present_text || that_present_text) {
+        if (!(this_present_text && that_present_text))
+          return false;
+        if (!this.text.equals(that.text))
+          return false;
+      }
+
+      return true;
+    }
+
+    @Override
+    public int hashCode() {
+      int hashCode = 1;
+
+      hashCode = hashCode * 8191 + ((isSetText()) ? 131071 : 524287);
+      if (isSetText())
+        hashCode = hashCode * 8191 + text.hashCode();
+
+      return hashCode;
+    }
+
+    @Override
+    public int compareTo(typeText_args other) {
+      if (!getClass().equals(other.getClass())) {
+        return getClass().getName().compareTo(other.getClass().getName());
+      }
+
+      int lastComparison = 0;
+
+      lastComparison = java.lang.Boolean.compare(isSetText(), other.isSetText());
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+      if (isSetText()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.text, other.text);
+        if (lastComparison != 0) {
+          return lastComparison;
+        }
+      }
+      return 0;
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    @Override
+    public _Fields fieldForId(int fieldId) {
+      return _Fields.findByThriftId(fieldId);
+    }
+
+    @Override
+    public void read(org.apache.thrift.protocol.TProtocol iprot) throws org.apache.thrift.TException {
+      scheme(iprot).read(iprot, this);
+    }
+
+    @Override
+    public void write(org.apache.thrift.protocol.TProtocol oprot) throws org.apache.thrift.TException {
+      scheme(oprot).write(oprot, this);
+    }
+
+    @Override
+    public java.lang.String toString() {
+      java.lang.StringBuilder sb = new java.lang.StringBuilder("typeText_args(");
+      boolean first = true;
+
+      sb.append("text:");
+      if (this.text == null) {
+        sb.append("null");
+      } else {
+        sb.append(this.text);
+      }
+      first = false;
+      sb.append(")");
+      return sb.toString();
+    }
+
+    public void validate() throws org.apache.thrift.TException {
+      // check for required fields
+      // check for sub-struct validity
+    }
+
+    private void writeObject(java.io.ObjectOutputStream out) throws java.io.IOException {
+      try {
+        write(new org.apache.thrift.protocol.TCompactProtocol(new org.apache.thrift.transport.TIOStreamTransport(out)));
+      } catch (org.apache.thrift.TException te) {
+        throw new java.io.IOException(te);
+      }
+    }
+
+    private void readObject(java.io.ObjectInputStream in) throws java.io.IOException, java.lang.ClassNotFoundException {
+      try {
+        read(new org.apache.thrift.protocol.TCompactProtocol(new org.apache.thrift.transport.TIOStreamTransport(in)));
+      } catch (org.apache.thrift.TException te) {
+        throw new java.io.IOException(te);
+      }
+    }
+
+    private static class typeText_argsStandardSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+      @Override
+      public typeText_argsStandardScheme getScheme() {
+        return new typeText_argsStandardScheme();
+      }
+    }
+
+    private static class typeText_argsStandardScheme extends org.apache.thrift.scheme.StandardScheme<typeText_args> {
+
+      @Override
+      public void read(org.apache.thrift.protocol.TProtocol iprot, typeText_args struct) throws org.apache.thrift.TException {
+        org.apache.thrift.protocol.TField schemeField;
+        iprot.readStructBegin();
+        while (true)
+        {
+          schemeField = iprot.readFieldBegin();
+          if (schemeField.type == org.apache.thrift.protocol.TType.STOP) { 
+            break;
+          }
+          switch (schemeField.id) {
+            case 1: // TEXT
+              if (schemeField.type == org.apache.thrift.protocol.TType.STRING) {
+                struct.text = iprot.readString();
+                struct.setTextIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
+            default:
+              org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+          }
+          iprot.readFieldEnd();
+        }
+        iprot.readStructEnd();
+
+        // check for required fields of primitive type, which can't be checked in the validate method
+        struct.validate();
+      }
+
+      @Override
+      public void write(org.apache.thrift.protocol.TProtocol oprot, typeText_args struct) throws org.apache.thrift.TException {
+        struct.validate();
+
+        oprot.writeStructBegin(STRUCT_DESC);
+        if (struct.text != null) {
+          oprot.writeFieldBegin(TEXT_FIELD_DESC);
+          oprot.writeString(struct.text);
+          oprot.writeFieldEnd();
+        }
+        oprot.writeFieldStop();
+        oprot.writeStructEnd();
+      }
+
+    }
+
+    private static class typeText_argsTupleSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+      @Override
+      public typeText_argsTupleScheme getScheme() {
+        return new typeText_argsTupleScheme();
+      }
+    }
+
+    private static class typeText_argsTupleScheme extends org.apache.thrift.scheme.TupleScheme<typeText_args> {
+
+      @Override
+      public void write(org.apache.thrift.protocol.TProtocol prot, typeText_args struct) throws org.apache.thrift.TException {
+        org.apache.thrift.protocol.TTupleProtocol oprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
+        java.util.BitSet optionals = new java.util.BitSet();
+        if (struct.isSetText()) {
+          optionals.set(0);
+        }
+        oprot.writeBitSet(optionals, 1);
+        if (struct.isSetText()) {
+          oprot.writeString(struct.text);
+        }
+      }
+
+      @Override
+      public void read(org.apache.thrift.protocol.TProtocol prot, typeText_args struct) throws org.apache.thrift.TException {
+        org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
+        java.util.BitSet incoming = iprot.readBitSet(1);
+        if (incoming.get(0)) {
+          struct.text = iprot.readString();
+          struct.setTextIsSet(true);
+        }
+      }
+    }
+
+    private static <S extends org.apache.thrift.scheme.IScheme> S scheme(org.apache.thrift.protocol.TProtocol proto) {
+      return (org.apache.thrift.scheme.StandardScheme.class.equals(proto.getScheme()) ? STANDARD_SCHEME_FACTORY : TUPLE_SCHEME_FACTORY).getScheme();
+    }
+  }
+
+  @SuppressWarnings({"cast", "rawtypes", "serial", "unchecked", "unused"})
+  public static class typeText_result implements org.apache.thrift.TBase<typeText_result, typeText_result._Fields>, java.io.Serializable, Cloneable, Comparable<typeText_result>   {
+    private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("typeText_result");
+
+    private static final org.apache.thrift.protocol.TField UNAVAILABLE_FIELD_DESC = new org.apache.thrift.protocol.TField("unavailable", org.apache.thrift.protocol.TType.STRUCT, (short)1);
+    private static final org.apache.thrift.protocol.TField INVALID_INPUT_FIELD_DESC = new org.apache.thrift.protocol.TField("invalidInput", org.apache.thrift.protocol.TType.STRUCT, (short)2);
+
+    private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new typeText_resultStandardSchemeFactory();
+    private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new typeText_resultTupleSchemeFactory();
+
+    public @org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable; // required
+    public @org.apache.thrift.annotation.Nullable InvalidKeyboardInput invalidInput; // required
+
+    /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
+    public enum _Fields implements org.apache.thrift.TFieldIdEnum {
+      UNAVAILABLE((short)1, "unavailable"),
+      INVALID_INPUT((short)2, "invalidInput");
+
+      private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
+
+      static {
+        for (_Fields field : java.util.EnumSet.allOf(_Fields.class)) {
+          byName.put(field.getFieldName(), field);
+        }
+      }
+
+      /**
+       * Find the _Fields constant that matches fieldId, or null if its not found.
+       */
+      @org.apache.thrift.annotation.Nullable
+      public static _Fields findByThriftId(int fieldId) {
+        switch(fieldId) {
+          case 1: // UNAVAILABLE
+            return UNAVAILABLE;
+          case 2: // INVALID_INPUT
+            return INVALID_INPUT;
+          default:
+            return null;
+        }
+      }
+
+      /**
+       * Find the _Fields constant that matches fieldId, throwing an exception
+       * if it is not found.
+       */
+      public static _Fields findByThriftIdOrThrow(int fieldId) {
+        _Fields fields = findByThriftId(fieldId);
+        if (fields == null) throw new java.lang.IllegalArgumentException("Field " + fieldId + " doesn't exist!");
+        return fields;
+      }
+
+      /**
+       * Find the _Fields constant that matches name, or null if its not found.
+       */
+      @org.apache.thrift.annotation.Nullable
+      public static _Fields findByName(java.lang.String name) {
+        return byName.get(name);
+      }
+
+      private final short _thriftId;
+      private final java.lang.String _fieldName;
+
+      _Fields(short thriftId, java.lang.String fieldName) {
+        _thriftId = thriftId;
+        _fieldName = fieldName;
+      }
+
+      @Override
+      public short getThriftFieldId() {
+        return _thriftId;
+      }
+
+      @Override
+      public java.lang.String getFieldName() {
+        return _fieldName;
+      }
+    }
+
+    // isset id assignments
+    public static final java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> metaDataMap;
+    static {
+      java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
+      tmpMap.put(_Fields.UNAVAILABLE, new org.apache.thrift.meta_data.FieldMetaData("unavailable", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, EndpointUnavailable.class)));
+      tmpMap.put(_Fields.INVALID_INPUT, new org.apache.thrift.meta_data.FieldMetaData("invalidInput", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, InvalidKeyboardInput.class)));
+      metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
+      org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(typeText_result.class, metaDataMap);
+    }
+
+    public typeText_result() {
+    }
+
+    public typeText_result(
+      EndpointUnavailable unavailable,
+      InvalidKeyboardInput invalidInput)
+    {
+      this();
+      this.unavailable = unavailable;
+      this.invalidInput = invalidInput;
+    }
+
+    /**
+     * Performs a deep copy on <i>other</i>.
+     */
+    public typeText_result(typeText_result other) {
+      if (other.isSetUnavailable()) {
+        this.unavailable = new EndpointUnavailable(other.unavailable);
+      }
+      if (other.isSetInvalidInput()) {
+        this.invalidInput = new InvalidKeyboardInput(other.invalidInput);
+      }
+    }
+
+    @Override
+    public typeText_result deepCopy() {
+      return new typeText_result(this);
+    }
+
+    @Override
+    public void clear() {
+      this.unavailable = null;
+      this.invalidInput = null;
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    public EndpointUnavailable getUnavailable() {
+      return this.unavailable;
+    }
+
+    public typeText_result setUnavailable(@org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable) {
+      this.unavailable = unavailable;
+      return this;
+    }
+
+    public void unsetUnavailable() {
+      this.unavailable = null;
+    }
+
+    /** Returns true if field unavailable is set (has been assigned a value) and false otherwise */
+    public boolean isSetUnavailable() {
+      return this.unavailable != null;
+    }
+
+    public void setUnavailableIsSet(boolean value) {
+      if (!value) {
+        this.unavailable = null;
+      }
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    public InvalidKeyboardInput getInvalidInput() {
+      return this.invalidInput;
+    }
+
+    public typeText_result setInvalidInput(@org.apache.thrift.annotation.Nullable InvalidKeyboardInput invalidInput) {
+      this.invalidInput = invalidInput;
+      return this;
+    }
+
+    public void unsetInvalidInput() {
+      this.invalidInput = null;
+    }
+
+    /** Returns true if field invalidInput is set (has been assigned a value) and false otherwise */
+    public boolean isSetInvalidInput() {
+      return this.invalidInput != null;
+    }
+
+    public void setInvalidInputIsSet(boolean value) {
+      if (!value) {
+        this.invalidInput = null;
+      }
+    }
+
+    @Override
+    public void setFieldValue(_Fields field, @org.apache.thrift.annotation.Nullable java.lang.Object value) {
+      switch (field) {
+      case UNAVAILABLE:
+        if (value == null) {
+          unsetUnavailable();
+        } else {
+          setUnavailable((EndpointUnavailable)value);
+        }
+        break;
+
+      case INVALID_INPUT:
+        if (value == null) {
+          unsetInvalidInput();
+        } else {
+          setInvalidInput((InvalidKeyboardInput)value);
+        }
+        break;
+
+      }
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    @Override
+    public java.lang.Object getFieldValue(_Fields field) {
+      switch (field) {
+      case UNAVAILABLE:
+        return getUnavailable();
+
+      case INVALID_INPUT:
+        return getInvalidInput();
+
+      }
+      throw new java.lang.IllegalStateException();
+    }
+
+    /** Returns true if field corresponding to fieldID is set (has been assigned a value) and false otherwise */
+    @Override
+    public boolean isSet(_Fields field) {
+      if (field == null) {
+        throw new java.lang.IllegalArgumentException();
+      }
+
+      switch (field) {
+      case UNAVAILABLE:
+        return isSetUnavailable();
+      case INVALID_INPUT:
+        return isSetInvalidInput();
+      }
+      throw new java.lang.IllegalStateException();
+    }
+
+    @Override
+    public boolean equals(java.lang.Object that) {
+      if (that instanceof typeText_result)
+        return this.equals((typeText_result)that);
+      return false;
+    }
+
+    public boolean equals(typeText_result that) {
+      if (that == null)
+        return false;
+      if (this == that)
+        return true;
+
+      boolean this_present_unavailable = true && this.isSetUnavailable();
+      boolean that_present_unavailable = true && that.isSetUnavailable();
+      if (this_present_unavailable || that_present_unavailable) {
+        if (!(this_present_unavailable && that_present_unavailable))
+          return false;
+        if (!this.unavailable.equals(that.unavailable))
+          return false;
+      }
+
+      boolean this_present_invalidInput = true && this.isSetInvalidInput();
+      boolean that_present_invalidInput = true && that.isSetInvalidInput();
+      if (this_present_invalidInput || that_present_invalidInput) {
+        if (!(this_present_invalidInput && that_present_invalidInput))
+          return false;
+        if (!this.invalidInput.equals(that.invalidInput))
+          return false;
+      }
+
+      return true;
+    }
+
+    @Override
+    public int hashCode() {
+      int hashCode = 1;
+
+      hashCode = hashCode * 8191 + ((isSetUnavailable()) ? 131071 : 524287);
+      if (isSetUnavailable())
+        hashCode = hashCode * 8191 + unavailable.hashCode();
+
+      hashCode = hashCode * 8191 + ((isSetInvalidInput()) ? 131071 : 524287);
+      if (isSetInvalidInput())
+        hashCode = hashCode * 8191 + invalidInput.hashCode();
+
+      return hashCode;
+    }
+
+    @Override
+    public int compareTo(typeText_result other) {
+      if (!getClass().equals(other.getClass())) {
+        return getClass().getName().compareTo(other.getClass().getName());
+      }
+
+      int lastComparison = 0;
+
+      lastComparison = java.lang.Boolean.compare(isSetUnavailable(), other.isSetUnavailable());
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+      if (isSetUnavailable()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.unavailable, other.unavailable);
+        if (lastComparison != 0) {
+          return lastComparison;
+        }
+      }
+      lastComparison = java.lang.Boolean.compare(isSetInvalidInput(), other.isSetInvalidInput());
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+      if (isSetInvalidInput()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.invalidInput, other.invalidInput);
+        if (lastComparison != 0) {
+          return lastComparison;
+        }
+      }
+      return 0;
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    @Override
+    public _Fields fieldForId(int fieldId) {
+      return _Fields.findByThriftId(fieldId);
+    }
+
+    @Override
+    public void read(org.apache.thrift.protocol.TProtocol iprot) throws org.apache.thrift.TException {
+      scheme(iprot).read(iprot, this);
+    }
+
+    public void write(org.apache.thrift.protocol.TProtocol oprot) throws org.apache.thrift.TException {
+      scheme(oprot).write(oprot, this);
+      }
+
+    @Override
+    public java.lang.String toString() {
+      java.lang.StringBuilder sb = new java.lang.StringBuilder("typeText_result(");
+      boolean first = true;
+
+      sb.append("unavailable:");
+      if (this.unavailable == null) {
+        sb.append("null");
+      } else {
+        sb.append(this.unavailable);
+      }
+      first = false;
+      if (!first) sb.append(", ");
+      sb.append("invalidInput:");
+      if (this.invalidInput == null) {
+        sb.append("null");
+      } else {
+        sb.append(this.invalidInput);
+      }
+      first = false;
+      sb.append(")");
+      return sb.toString();
+    }
+
+    public void validate() throws org.apache.thrift.TException {
+      // check for required fields
+      // check for sub-struct validity
+    }
+
+    private void writeObject(java.io.ObjectOutputStream out) throws java.io.IOException {
+      try {
+        write(new org.apache.thrift.protocol.TCompactProtocol(new org.apache.thrift.transport.TIOStreamTransport(out)));
+      } catch (org.apache.thrift.TException te) {
+        throw new java.io.IOException(te);
+      }
+    }
+
+    private void readObject(java.io.ObjectInputStream in) throws java.io.IOException, java.lang.ClassNotFoundException {
+      try {
+        read(new org.apache.thrift.protocol.TCompactProtocol(new org.apache.thrift.transport.TIOStreamTransport(in)));
+      } catch (org.apache.thrift.TException te) {
+        throw new java.io.IOException(te);
+      }
+    }
+
+    private static class typeText_resultStandardSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+      @Override
+      public typeText_resultStandardScheme getScheme() {
+        return new typeText_resultStandardScheme();
+      }
+    }
+
+    private static class typeText_resultStandardScheme extends org.apache.thrift.scheme.StandardScheme<typeText_result> {
+
+      @Override
+      public void read(org.apache.thrift.protocol.TProtocol iprot, typeText_result struct) throws org.apache.thrift.TException {
+        org.apache.thrift.protocol.TField schemeField;
+        iprot.readStructBegin();
+        while (true)
+        {
+          schemeField = iprot.readFieldBegin();
+          if (schemeField.type == org.apache.thrift.protocol.TType.STOP) { 
+            break;
+          }
+          switch (schemeField.id) {
+            case 1: // UNAVAILABLE
+              if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
+                struct.unavailable = new EndpointUnavailable();
+                struct.unavailable.read(iprot);
+                struct.setUnavailableIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
+            case 2: // INVALID_INPUT
+              if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
+                struct.invalidInput = new InvalidKeyboardInput();
+                struct.invalidInput.read(iprot);
+                struct.setInvalidInputIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
+            default:
+              org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+          }
+          iprot.readFieldEnd();
+        }
+        iprot.readStructEnd();
+
+        // check for required fields of primitive type, which can't be checked in the validate method
+        struct.validate();
+      }
+
+      @Override
+      public void write(org.apache.thrift.protocol.TProtocol oprot, typeText_result struct) throws org.apache.thrift.TException {
+        struct.validate();
+
+        oprot.writeStructBegin(STRUCT_DESC);
+        if (struct.unavailable != null) {
+          oprot.writeFieldBegin(UNAVAILABLE_FIELD_DESC);
+          struct.unavailable.write(oprot);
+          oprot.writeFieldEnd();
+        }
+        if (struct.invalidInput != null) {
+          oprot.writeFieldBegin(INVALID_INPUT_FIELD_DESC);
+          struct.invalidInput.write(oprot);
+          oprot.writeFieldEnd();
+        }
+        oprot.writeFieldStop();
+        oprot.writeStructEnd();
+      }
+
+    }
+
+    private static class typeText_resultTupleSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+      @Override
+      public typeText_resultTupleScheme getScheme() {
+        return new typeText_resultTupleScheme();
+      }
+    }
+
+    private static class typeText_resultTupleScheme extends org.apache.thrift.scheme.TupleScheme<typeText_result> {
+
+      @Override
+      public void write(org.apache.thrift.protocol.TProtocol prot, typeText_result struct) throws org.apache.thrift.TException {
+        org.apache.thrift.protocol.TTupleProtocol oprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
+        java.util.BitSet optionals = new java.util.BitSet();
+        if (struct.isSetUnavailable()) {
+          optionals.set(0);
+        }
+        if (struct.isSetInvalidInput()) {
+          optionals.set(1);
+        }
+        oprot.writeBitSet(optionals, 2);
+        if (struct.isSetUnavailable()) {
+          struct.unavailable.write(oprot);
+        }
+        if (struct.isSetInvalidInput()) {
+          struct.invalidInput.write(oprot);
+        }
+      }
+
+      @Override
+      public void read(org.apache.thrift.protocol.TProtocol prot, typeText_result struct) throws org.apache.thrift.TException {
+        org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
+        java.util.BitSet incoming = iprot.readBitSet(2);
+        if (incoming.get(0)) {
+          struct.unavailable = new EndpointUnavailable();
+          struct.unavailable.read(iprot);
+          struct.setUnavailableIsSet(true);
+        }
+        if (incoming.get(1)) {
+          struct.invalidInput = new InvalidKeyboardInput();
+          struct.invalidInput.read(iprot);
+          struct.setInvalidInputIsSet(true);
         }
       }
     }

@@ -92,14 +92,14 @@ finally:
 
 ## Limits
 
-- Only the mouse is covered. There is no keyboard or scroll-wheel endpoint yet.
+- Only mouse buttons are covered here; there is no scroll-wheel endpoint yet. For the keyboard see [sendKeyEvent](send-key-event.md), [clickKey](click-key.md) and [typeText](type-text.md).
 - Unless [OS input blocking](../README.md#blocking-operating-system-input) is on, a person moving the real mouse over a focused game window still moves the game cursor between your calls. The expected position is how a test notices that.
 - With OS input blocking on, the game window is disabled and never has focus. The game then pauses on entering a world (`pauseOnLostFocus` in `options.txt`), and even with that option off it does not capture the cursor, so gameplay reports `cursorGrabbed` as `false`. A grabbed cursor, and the expected-position rejection that goes with it, happen with blocking off and the window focused, or with blocking on after [setWindowFocus](set-window-focus.md) fakes focus (checked live: the cursor was captured and a guarded click was refused with `cursorGrabbed` `true`).
 - Checked live in a running client (observations, not a promise that the game acts on every click):
   - Main menu, with blocking on: a real OS click on the first button was ignored, and the real cursor stayed parked while harness clicks ran. Buttons `1` to `7` reported the `Button` target and changed nothing, a click on empty space reported no target, button `9` raised `InvalidMouseButton`, and button `0` opened the world selection screen.
   - Pause menu: buttons `1` and `2` reported the `Button` target and left the screen unchanged. A wrong expected position was refused with `cursorGrabbed` `false`.
   - Gameplay, with blocking off and the window focused: a guarded click was refused with `cursorGrabbed` `true`. After the view was turned down by moving the cursor, buttons `0`, `1` and `2` reported `minecraft:grass_block` with its position, and the left click broke it ("Block broken" subtitle).
-  - Not run live: entity targets and screens other than the menus above (the harness has no keyboard input to open an inventory).
+  - Not run live: entity targets and screens other than the menus above.
 
 ## Source and tests
 
