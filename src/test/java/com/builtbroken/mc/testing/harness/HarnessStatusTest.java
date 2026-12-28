@@ -2,6 +2,7 @@ package com.builtbroken.mc.testing.harness;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.builtbroken.mc.testing.harness.thrift.GameStatus;
@@ -22,8 +23,10 @@ import org.apache.thrift.transport.TSocket;
 import org.apache.thrift.transport.TTransport;
 import org.apache.thrift.transport.TTransportException;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+@DisplayName("Harness status")
 class HarnessStatusTest
 {
 	private static final long JVM_START = 1_000L;
@@ -150,19 +153,6 @@ class HarnessStatusTest
 	}
 
 	@Test
-	void statusReportsTheCurrentScreen() throws TException
-	{
-		// Arrange
-		probe.screen = "MainMenuScreen";
-
-		// Act
-		final GameStatus status = handler.getStatus();
-
-		// Assert
-		assertEquals("MainMenuScreen", status.getScreen(), "Screen must come from the environment");
-	}
-
-	@Test
 	void statusReportsALoadingFailure() throws TException
 	{
 		// Arrange
@@ -200,6 +190,24 @@ class HarnessStatusTest
 
 		// Assert
 		assertEquals(probe.messages, status.getStartupMessages(), "Messages must be passed on unchanged");
+	}
+
+	@Test
+	@DisplayName("keeps screen identity out of game status")
+	void statusDoesNotContainScreenIdentity()
+	{
+		// Assert
+		assertNull(GameStatus._Fields.findByName("screen"),
+				"Screen identity must be reported by the screen endpoint, not game status");
+	}
+
+	@Test
+	@DisplayName("keeps screen elements out of game status")
+	void statusDoesNotContainScreenElements()
+	{
+		// Assert
+		assertNull(GameStatus._Fields.findByName("elements"),
+				"Screen elements must be reported by the screen endpoint, not game status");
 	}
 
 	@Test
@@ -258,7 +266,6 @@ class HarnessStatusTest
 	private static class FakeProbe implements EnvironmentProbe
 	{
 		private String sideName = "CLIENT";
-		private String screen = "";
 		private boolean failed;
 		private int warnings;
 		private List<StartupMessage> messages = Collections.emptyList();
@@ -278,7 +285,7 @@ class HarnessStatusTest
 		@Override
 		public String currentScreen()
 		{
-			return screen;
+			return "";
 		}
 
 		@Override

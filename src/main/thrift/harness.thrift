@@ -35,6 +35,50 @@ struct StartupMessage {
     2: i64 ageMillis
 }
 
+/** Pixel bounds for a screen component, with end coordinates exclusive. */
+struct ScreenBounds {
+    /** Left edge in Minecraft GUI-scaled screen coordinates. */
+    1: i32 startX,
+    /** Top edge in Minecraft GUI-scaled screen coordinates. */
+    2: i32 startY,
+    /** Right edge in Minecraft GUI-scaled screen coordinates, exclusive. */
+    3: i32 endX,
+    /** Bottom edge in Minecraft GUI-scaled screen coordinates, exclusive. */
+    4: i32 endY
+}
+
+/** Classification for a child element exposed by the active screen. */
+enum ScreenElementType {
+    COMPONENT = 1,
+    WIDGET = 2
+}
+
+/** Inspectable details for one element on the active screen. */
+struct ScreenElement {
+    /** Fully qualified Java class name. */
+    1: string className,
+    /** WIDGET for Minecraft widgets, otherwise COMPONENT. */
+    2: ScreenElementType type,
+    /** Set for widgets; reflects the widget's active state. */
+    3: optional bool enabled,
+    /** Set for widgets; reflects the widget's visible state. */
+    4: optional bool visible,
+    /** Set for widgets; true only when the widget is active and visible. */
+    5: optional bool clickable,
+    /** Set for widgets; coordinates use GUI-scaled screen pixels. */
+    6: optional ScreenBounds bounds,
+    /** Additional string properties; empty until a component exposes useful extras. */
+    7: map<string, string> properties
+}
+
+/** Snapshot of the client screen and its inspectable child elements. */
+struct ScreenInfo {
+    /** Simple class name of the screen currently shown; empty when there is none. */
+    1: string screen,
+    /** Active-screen child elements in screen order. */
+    2: list<ScreenElement> elements
+}
+
 /**
  * Snapshot of how far the game has got in starting up.
  */
@@ -56,8 +100,6 @@ struct GameStatus {
     5: list<PhaseTransition> phases,
     /** Forge's startup progress messages, oldest first. */
     6: list<StartupMessage> startupMessages,
-    /** Client only: simple class name of the screen currently shown (for example MainMenuScreen); empty if none. */
-    7: string screen,
     /** True when Forge reported that mod loading failed. */
     8: bool loadingFailed,
     /** Number of mod loading warnings Forge has recorded. */
@@ -118,6 +160,11 @@ service HarnessService {
      * changes, and Forge's own startup messages. Can be called as soon as the harness mod has been constructed.
      */
     GameStatus getStatus() throws (1: EndpointUnavailable unavailable)
+
+    /**
+     * Reports the active client screen and its inspectable child UI items. Only works in a physical client.
+     */
+    ScreenInfo getScreen() throws (1: EndpointUnavailable unavailable)
 
     /**
      * Lists every endpoint with the environments it supports and whether it can be called right now, so a test

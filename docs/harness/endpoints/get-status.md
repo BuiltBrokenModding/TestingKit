@@ -22,7 +22,6 @@ Source: [`harness.thrift`](../../../src/main/thrift/harness.thrift).
 | `jvmUptimeMillis` | `i64` | Milliseconds since the JVM started |
 | `phases` | `list<PhaseTransition>` | Every phase change seen so far, oldest first |
 | `startupMessages` | `list<StartupMessage>` | Forge's own startup progress messages, oldest first |
-| `screen` | `string` | Client only: simple class name of the screen being shown, such as `MainMenuScreen`; empty if none or on a server |
 | `loadingFailed` | `bool` | `true` when Forge reported that mod loading failed |
 | `loadingWarnings` | `i32` | Number of mod loading warnings Forge has recorded |
 
@@ -66,6 +65,7 @@ Repeated events for the current phase are ignored, so each change appears once i
 - The harness is a mod, so `MOD_CONSTRUCT` is the earliest phase it can record. Anything before that, such as mod discovery, appears only in `startupMessages` and in `jvmUptimeMillis`. Catching it as a phase would need a ModLauncher service or coremod, which is not built.
 - `startupMessages` are what Forge's `StartupMessageManager` has recorded. A recorded `runClient` run returned 29 of them; the count is Forge's and varies.
 - A client that connects late still sees earlier phases in `phases`, because the history is kept.
+- Screen identity and children are available from the client-only [getScreen](get-screen.md) endpoint, not from `GameStatus`.
 
 ## Failure state
 
@@ -75,7 +75,7 @@ Repeated events for the current phase are ignored, so each change appears once i
 
 ```java
 GameStatus status = client.getStatus();
-System.out.println(status.getPhase() + " ready=" + status.isReady() + " screen=" + status.getScreen());
+System.out.println(status.getPhase() + " ready=" + status.isReady());
 for (PhaseTransition transition : status.getPhases())
 {
 	System.out.println(transition.getPhase() + " +" + transition.getMillisSinceJvmStart() + "ms");
@@ -86,5 +86,5 @@ for (PhaseTransition transition : status.getPhases())
 
 - Handler: [`HarnessServiceHandler`](../../../src/main/java/com/builtbroken/mc/testing/harness/HarnessServiceHandler.java)
 - Phase recording: [`GamePhaseTracker`](../../../src/main/java/com/builtbroken/mc/testing/harness/GamePhaseTracker.java)
-- Forge and Minecraft values: [`ForgeEnvironmentProbe`](../../../src/main/java/com/builtbroken/mc/testing/harness/ForgeEnvironmentProbe.java)
+- Forge startup values: [`ForgeEnvironmentProbe`](../../../src/main/java/com/builtbroken/mc/testing/harness/ForgeEnvironmentProbe.java)
 - Tests: [`HarnessStatusTest`](../../../src/test/java/com/builtbroken/mc/testing/harness/HarnessStatusTest.java), [`GamePhaseTrackerTest`](../../../src/test/java/com/builtbroken/mc/testing/harness/GamePhaseTrackerTest.java), [`ForgeEnvironmentProbeTest`](../../../src/test/java/com/builtbroken/mc/testing/harness/ForgeEnvironmentProbeTest.java)

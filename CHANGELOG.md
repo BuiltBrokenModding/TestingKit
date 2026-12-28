@@ -8,10 +8,15 @@ Record of version changes for developers
 * Added: Live-game harness mod (`testkit_harness`) with an opt-in Apache Thrift server (system property `testkit.harness.thrift.port`) exposing an `isReady` call that reports whether the game has fully loaded
 * Added: `libthrift` dependency and `src/main/thrift/harness.thrift` service definition; the generated Java is kept in `src/generated/java`, separate from hand-written sources
 * Added: `generateThrift` Gradle task that regenerates the checked-in Thrift Java whenever `harness.thrift` changes (requires Thrift 0.19.0 via `thrift` on the PATH, `THRIFT_COMPILER`, or `-PthriftCompiler`); it is skipped when no compiler is available
-* Added: Harness `getStatus` call reporting the lifecycle phase the game has reached (`MOD_CONSTRUCT` to `MAIN_MENU`, plus `SERVER_STARTING` and `SERVER_STARTED`), a timeline of phase changes with time since JVM start, Forge's own startup messages (which cover the phases before any mod runs), the client's current screen, and loading failure and warning state
-* Added: Harness documentation in `docs/harness`: how to start it, how to make calls, and one page per endpoint (`isReady`, `getStatus`)
+* Added: Harness `getStatus` call reporting the lifecycle phase the game has reached (`MOD_CONSTRUCT` to `MAIN_MENU`, plus `SERVER_STARTING` and `SERVER_STARTED`), a timeline of phase changes with time since JVM start, Forge's own startup messages (which cover the phases before any mod runs), and loading failure and warning state
+* Added: Client-only harness `getScreen` call returning the current screen and its unified, typed UI items with component class/state/bounds and extensible properties
+* Added: Harness documentation in `docs/harness`: how to start it, how to make calls, and one page per endpoint (`isReady`, `getStatus`, `getScreen`)
 * Added: Harness environment detection (`CLIENT`, `LAN_SERVER` for a client hosting an integrated server, `DEDICATED_SERVER`) and a `getEndpoints` call that lists each endpoint with its supported environments and whether it can be called now; calls the active environment cannot support are refused with the new `EndpointUnavailable` exception
-* Changed: `isReady` and `getStatus` now declare `EndpointUnavailable` in the Thrift service; the wire format is otherwise unchanged and both calls work in every environment today
+* Changed: `isReady`, `getStatus`, and `getScreen` declare `EndpointUnavailable` in the Thrift service; `getScreen` is client-only, while the other calls work in every environment
+* Changed: Screen inspection fields have been removed from `getStatus`; use `getScreen` instead
+* Changed: Renamed the screen inspection Thrift type from `UIItem` to `ScreenElement`
+* Changed: `ScreenElement.type` is now the `ScreenElementType` enum instead of a string; this changes the Thrift wire type
+* Changed: Renamed `ScreenInfo.uiItems` to `elements`; the Thrift field ID is unchanged
 * Changed: The harness Thrift server now starts when the mod is constructed instead of during common setup, so the status can be read from the registry phases onward
 
 ## 1.6.0 - Dec 25th, 2026

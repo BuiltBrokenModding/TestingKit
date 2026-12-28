@@ -21,6 +21,7 @@ public final class EndpointRegistry
 {
 	public static final String IS_READY = "isReady";
 	public static final String GET_STATUS = "getStatus";
+	public static final String GET_SCREEN = "getScreen";
 	public static final String GET_ENDPOINTS = "getEndpoints";
 
 	private final List<EndpointDefinition> definitions;
@@ -31,17 +32,20 @@ public final class EndpointRegistry
 	}
 
 	/**
-	 * @return the endpoints this harness ships; all of them only read Forge state
-	 *         that exists in every environment
+	 * @return the endpoints this harness ships and the environments they support
 	 */
 	public static EndpointRegistry defaults()
 	{
 		final Set<HarnessEnvironment> everywhere = EnumSet.allOf(HarnessEnvironment.class);
-		return new EndpointRegistry(Arrays.asList(
-				new EndpointDefinition(IS_READY, "Reports whether the game has fully loaded", everywhere),
-				new EndpointDefinition(GET_STATUS, "Reports how far the game has got in starting up", everywhere),
-				new EndpointDefinition(GET_ENDPOINTS,
-						"Lists every endpoint and whether it can be called in the current environment", everywhere)));
+		final Set<HarnessEnvironment> client = EnumSet.of(HarnessEnvironment.CLIENT);
+		return new EndpointRegistry(
+				Arrays.asList(new EndpointDefinition(IS_READY, "Reports whether the game has fully loaded", everywhere),
+						new EndpointDefinition(GET_STATUS, "Reports how far the game has got in starting up",
+								everywhere),
+						new EndpointDefinition(GET_SCREEN, "Reports the active client screen and its UI items", client),
+						new EndpointDefinition(GET_ENDPOINTS,
+								"Lists every endpoint and whether it can be called in the current environment",
+								everywhere)));
 	}
 
 	/**

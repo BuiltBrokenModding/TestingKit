@@ -1,7 +1,9 @@
 package com.builtbroken.mc.testing.harness;
 
 import com.builtbroken.mc.testing.harness.thrift.StartupMessage;
+import com.builtbroken.mc.testing.harness.thrift.ScreenElement;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.List;
@@ -49,6 +51,13 @@ public class ForgeEnvironmentProbe implements EnvironmentProbe
 	public String currentScreen()
 	{
 		return DistExecutor.runForDist(() -> () -> ClientLoadCheck.currentScreenName(), () -> () -> "");
+	}
+
+	@Override
+	public List<ScreenElement> currentScreenUIItems()
+	{
+		return DistExecutor.runForDist(() -> () -> ClientLoadCheck.currentScreenUIItems(),
+				() -> () -> Collections.emptyList());
 	}
 
 	@Override

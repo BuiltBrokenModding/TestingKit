@@ -43,11 +43,11 @@ A client is always `CLIENT`, and is also `LAN_SERVER` while a world is loaded. A
 
 ## Calling an unavailable endpoint
 
-[`HarnessServiceHandler`](../../../src/main/java/com/builtbroken/mc/testing/harness/HarnessServiceHandler.java) checks the [`EndpointRegistry`](../../../src/main/java/com/builtbroken/mc/testing/harness/EndpointRegistry.java) before running a call. A call the active environments do not support is refused with the Thrift exception `EndpointUnavailable`, which carries the endpoint name and the reason. `isReady` and `getStatus` declare it. A call is only gated if its handler method asks the registry, so a new endpoint needs both a registry entry and that check.
+[`HarnessServiceHandler`](../../../src/main/java/com/builtbroken/mc/testing/harness/HarnessServiceHandler.java) checks the [`EndpointRegistry`](../../../src/main/java/com/builtbroken/mc/testing/harness/EndpointRegistry.java) before running a call. A call the active environments do not support is refused with the Thrift exception `EndpointUnavailable`, which carries the endpoint name and the reason. `isReady`, `getStatus`, and `getScreen` declare it. A call is only gated if its handler method asks the registry, so a new endpoint needs both a registry entry and that check.
 
 ## What is covered today
 
-All three current endpoints (`isReady`, `getStatus`, `getEndpoints`) are listed as supported in all three environments. No current call is refused. The gating and the catalog are in place for endpoints that need a client or a world, which are not yet added.
+`isReady`, `getStatus`, and `getEndpoints` are supported in all three environments. `getScreen` is supported only in `CLIENT` (including a client that also has `LAN_SERVER` active), and is unavailable on a dedicated server.
 
 ## Example
 

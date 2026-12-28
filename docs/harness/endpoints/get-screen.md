@@ -1,0 +1,73 @@
+# getScreen
+
+Reports the current client screen and its inspectable child elements. Back to the [harness overview](../README.md).
+
+## Signature
+
+```thrift
+ScreenInfo getScreen()
+```
+
+Takes no arguments and is available only in a physical `CLIENT` environment. A client hosting an integrated server is also a `CLIENT`, so the endpoint remains available while a world is open. It is refused on a dedicated server with `EndpointUnavailable`; see [getEndpoints](get-endpoints.md).
+
+## ScreenInfo fields
+
+Source: [`harness.thrift`](../../../src/main/thrift/harness.thrift).
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `screen` | `string` | Simple class name of the active screen, such as `MainMenuScreen`; empty when there is no screen |
+| `elements` | `list<ScreenElement>` | Every child of the active screen, in screen order; empty when there are no children or no screen |
+
+### ScreenElement
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `className` | `string` | Fully qualified Java class name |
+| `type` | `ScreenElementType` | `WIDGET` for a Minecraft `Widget`, otherwise `COMPONENT` |
+| `enabled` | `optional bool` | Present for widgets; reflects their `active` state |
+| `visible` | `optional bool` | Present for widgets; reflects their `visible` state |
+| `clickable` | `optional bool` | Present for widgets; true when active and visible, indicating eligibility for mouse interaction |
+| `bounds` | `optional ScreenBounds` | Present for widgets; position and extent in Minecraft GUI-scaled screen coordinates |
+| `properties` | `map<string, string>` | Additional component-specific values; currently empty |
+
+### ScreenElementType
+
+| Value | Meaning |
+| --- | --- |
+| `COMPONENT` | Screen child that is not a Minecraft `Widget` |
+| `WIDGET` | Minecraft `Widget` screen child |
+
+Non-widget children do not expose enabled state, visibility, clickability, or bounds through `Screen.children()`, so those optional fields are unset instead of guessed. `clickable` describes active/visible eligibility; a widget's own click handler may still reject an interaction.
+
+### ScreenBounds
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `startX` | `i32` | Left edge in GUI-scaled screen coordinates |
+| `startY` | `i32` | Top edge in GUI-scaled screen coordinates |
+| `endX` | `i32` | Right edge, exclusive |
+| `endY` | `i32` | Bottom edge, exclusive |
+
+Position is (`startX`, `startY`); width is `endX - startX` and height is `endY - startY`. These are Minecraft's scaled GUI coordinates, not physical framebuffer pixels.
+
+## What is not covered
+
+[`ClientLoadCheck`](../../../src/main/java/com/builtbroken/mc/testing/harness/ClientLoadCheck.java) reads the active screen's `children()`. Each child appears once, and `type` distinguishes widgets from other components. This does not enumerate every rendered element or other UI layers such as the HUD; Minecraft 1.14.4 does not expose a generic visible-layer list through the screen API.
+
+## Example
+
+```java
+ScreenInfo screen = client.getScreen();
+System.out.println("Screen: " + screen.getScreen());
+for (ScreenElement element : screen.getElements())
+{
+	System.out.println(element.getType() + " " + element.getClassName());
+}
+```
+
+## Source and tests
+
+- Handler and environment checks: [`HarnessServiceHandler`](../../../src/main/java/com/builtbroken/mc/testing/harness/HarnessServiceHandler.java), [`EndpointRegistry`](../../../src/main/java/com/builtbroken/mc/testing/harness/EndpointRegistry.java)
+- Client extraction: [`ClientLoadCheck`](../../../src/main/java/com/builtbroken/mc/testing/harness/ClientLoadCheck.java)
+- Tests: [`HarnessScreenTest`](../../../src/test/java/com/builtbroken/mc/testing/harness/HarnessScreenTest.java), [`ClientLoadCheckTest`](../../../src/test/java/com/builtbroken/mc/testing/harness/ClientLoadCheckTest.java), [`HarnessEndpointsTest`](../../../src/test/java/com/builtbroken/mc/testing/harness/HarnessEndpointsTest.java)

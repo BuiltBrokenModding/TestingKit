@@ -25,7 +25,7 @@ Source: [`GameLoadState`](../../../src/main/java/com/builtbroken/mc/testing/harn
 - On the client, the game's loading overlay must also be gone.
 - On a dedicated server there is no overlay, so only the load-complete event counts.
 
-Once the game is ready it stays ready. `true` does not mean the client is at the main menu, and it does not mean loading succeeded: a failed load can also leave the game showing an error screen. Use [getStatus](get-status.md) for the screen and the `loadingFailed` flag.
+Once the game is ready it stays ready. `true` does not mean the client is at the main menu, and it does not mean loading succeeded: a failed load can also leave the game showing an error screen. Use [getScreen](get-screen.md) to inspect the active screen and [getStatus](get-status.md) for the `loadingFailed` flag.
 
 ## Example
 

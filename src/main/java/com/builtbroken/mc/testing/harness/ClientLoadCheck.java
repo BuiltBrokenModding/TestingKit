@@ -1,11 +1,18 @@
 package com.builtbroken.mc.testing.harness;
 
+import com.builtbroken.mc.testing.harness.thrift.ScreenBounds;
+import com.builtbroken.mc.testing.harness.thrift.ScreenElement;
+import com.builtbroken.mc.testing.harness.thrift.ScreenElementType;
 import java.lang.reflect.Field;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.IGuiEventListener;
 import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.widget.Widget;
 import net.minecraftforge.fml.client.gui.LoadingErrorScreen;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -44,6 +51,39 @@ final class ClientLoadCheck
 	{
 		final Screen screen = currentScreen();
 		return screen == null ? "" : screen.getClass().getSimpleName();
+	}
+
+	static List<ScreenElement> currentScreenUIItems()
+	{
+		final Screen screen = currentScreen();
+		return screen == null ? Collections.emptyList() : screenUIItems(screen.children());
+	}
+
+	static List<ScreenElement> screenUIItems(List<? extends IGuiEventListener> children)
+	{
+		final List<ScreenElement> items = new ArrayList<>();
+		for (IGuiEventListener child : children)
+		{
+			items.add(screenElement(child));
+		}
+		return items;
+	}
+
+	private static ScreenElement screenElement(IGuiEventListener child)
+	{
+		final ScreenElement item = new ScreenElement().setClassName(child.getClass().getName())
+				.setType(child instanceof Widget ? ScreenElementType.WIDGET : ScreenElementType.COMPONENT)
+				.setProperties(Collections.emptyMap());
+		if (child instanceof Widget)
+		{
+			final Widget widget = (Widget) child;
+			final boolean enabled = widget.active;
+			final boolean visible = widget.visible;
+			item.setEnabled(enabled).setVisible(visible).setClickable(enabled && visible)
+					.setBounds(new ScreenBounds().setStartX(widget.x).setStartY(widget.y)
+							.setEndX(widget.x + widget.getWidth()).setEndY(widget.y + widget.getHeight()));
+		}
+		return item;
 	}
 
 	/**

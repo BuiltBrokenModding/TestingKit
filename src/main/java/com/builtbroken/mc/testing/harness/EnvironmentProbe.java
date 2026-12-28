@@ -1,14 +1,15 @@
 package com.builtbroken.mc.testing.harness;
 
 import com.builtbroken.mc.testing.harness.thrift.StartupMessage;
+import com.builtbroken.mc.testing.harness.thrift.ScreenElement;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 
 /**
- * Reads the parts of the game status that come from Forge and Minecraft, so the
- * status call can be tested without a running game.
+ * Reads the parts of the game state that come from Forge and Minecraft, so
+ * harness calls can be tested without a running game.
  */
 public interface EnvironmentProbe
 {
@@ -73,6 +74,15 @@ public interface EnvironmentProbe
 	 *         string when there is none (or on a server)
 	 */
 	String currentScreen();
+
+	/**
+	 * @return all inspectable UI items on the active screen, or an empty list when
+	 *         there is no screen or the environment cannot inspect one
+	 */
+	default List<ScreenElement> currentScreenUIItems()
+	{
+		return Collections.emptyList();
+	}
 
 	/**
 	 * @return true if Forge reported that mod loading failed

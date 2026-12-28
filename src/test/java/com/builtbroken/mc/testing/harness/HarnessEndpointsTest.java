@@ -79,12 +79,12 @@ class HarnessEndpointsTest
 		final EndpointCatalog catalog = defaultHandler().getEndpoints();
 
 		// Assert
-		assertEquals(Arrays.asList("isReady", "getStatus", "getEndpoints"), endpointNames(catalog),
+		assertEquals(Arrays.asList("isReady", "getStatus", "getScreen", "getEndpoints"), endpointNames(catalog),
 				"The catalog must list each call of the service");
 	}
 
 	@Test
-	void defaultEndpointsAreAvailableInEveryEnvironment()
+	void nonScreenDefaultEndpointsAreAvailableInEveryEnvironment()
 	{
 		// Act
 		final List<String> unavailable = new ArrayList<>();
@@ -93,7 +93,7 @@ class HarnessEndpointsTest
 			probe.environments = EnumSet.of(environment);
 			for (EndpointInfo info : defaultHandler().getEndpoints().getEndpoints())
 			{
-				if (!info.isAvailable())
+				if (!EndpointRegistry.GET_SCREEN.equals(info.getName()) && !info.isAvailable())
 				{
 					unavailable.add(info.getName() + " on " + environment);
 				}
@@ -105,13 +105,48 @@ class HarnessEndpointsTest
 	}
 
 	@Test
-	void defaultEndpointsListAllEnvironmentsAsSupported()
+	void screenEndpointListsClientAsItsSupportedEnvironment()
+	{
+		// Arrange
+		final EndpointInfo info = find(defaultHandler().getEndpoints(), EndpointRegistry.GET_SCREEN);
+
+		// Assert
+		assertEquals(Collections.singletonList(CLIENT), info.getSupportedEnvironments(),
+				"Screen inspection is only supported by a physical client");
+	}
+
+	@Test
+	void screenEndpointIsAvailableOnClient()
+	{
+		// Act
+		final EndpointInfo info = find(defaultHandler().getEndpoints(), EndpointRegistry.GET_SCREEN);
+
+		// Assert
+		assertTrue(info.isAvailable(), "A client endpoint must be available in a client environment");
+	}
+
+	@Test
+	void screenEndpointIsUnavailableOnDedicatedServer()
+	{
+		// Act
+		probe.environments = DEDICATED_ONLY;
+
+		// Assert
+		assertFalse(find(defaultHandler().getEndpoints(), EndpointRegistry.GET_SCREEN).isAvailable(),
+				"Screen inspection must not be available on a dedicated server");
+	}
+
+	@Test
+	void nonScreenDefaultEndpointsListAllEnvironmentsAsSupported()
 	{
 		// Act
 		final Set<List<String>> supported = new HashSet<>();
 		for (EndpointInfo info : defaultHandler().getEndpoints().getEndpoints())
 		{
-			supported.add(info.getSupportedEnvironments());
+			if (!EndpointRegistry.GET_SCREEN.equals(info.getName()))
+			{
+				supported.add(info.getSupportedEnvironments());
+			}
 		}
 
 		// Assert
@@ -293,6 +328,20 @@ class HarnessEndpointsTest
 	}
 
 	@Test
+	void getScreenIsRefusedWhenItsEnvironmentIsNotActive()
+	{
+		// Arrange
+		final HarnessServiceHandler handler = clientOnlyHandler();
+		probe.environments = DEDICATED_ONLY;
+
+		// Act
+		final EndpointUnavailable refusal = refusalOf(handler::getScreen);
+
+		// Assert
+		assertEquals(EndpointRegistry.GET_SCREEN, refusal.getEndpoint(), "The refusal must name getScreen");
+	}
+
+	@Test
 	void getEndpointsStaysCallableWhenOtherCallsAreRefused()
 	{
 		// Arrange
@@ -303,7 +352,7 @@ class HarnessEndpointsTest
 		final EndpointCatalog catalog = handler.getEndpoints();
 
 		// Assert
-		assertEquals(3, catalog.getEndpoints().size(),
+		assertEquals(4, catalog.getEndpoints().size(),
 				"getEndpoints must stay callable so a runner can ask what works");
 	}
 
@@ -352,13 +401,15 @@ class HarnessEndpointsTest
 	}
 
 	/**
-	 * isReady and getStatus only work on a client; getEndpoints works everywhere.
+	 * isReady, getStatus and getScreen only work on a client; getEndpoints works
+	 * everywhere.
 	 */
 	private static EndpointRegistry clientOnlyRegistry()
 	{
 		return new EndpointRegistry(
 				Arrays.asList(new EndpointDefinition(EndpointRegistry.IS_READY, "ready", CLIENT_ONLY),
 						new EndpointDefinition(EndpointRegistry.GET_STATUS, "status", CLIENT_ONLY),
+						new EndpointDefinition(EndpointRegistry.GET_SCREEN, "screen", CLIENT_ONLY),
 						new EndpointDefinition(EndpointRegistry.GET_ENDPOINTS, "list", EVERYWHERE)));
 	}
 
@@ -503,6 +554,16 @@ class HarnessEndpointsTest
 		}
 
 		@Test
+		void screenEndpointRefusalTravelsOverTheWire()
+		{
+			// Act
+			final EndpointUnavailable refusal = refusalOf(client::getScreen);
+
+			// Assert
+			assertEquals(EndpointRegistry.GET_SCREEN, refusal.getEndpoint(), "The refusal must name getScreen");
+		}
+
+		@Test
 		void availableCallsStillWorkAfterARefusal() throws TException
 		{
 			// Arrange
@@ -532,6 +593,7 @@ class HarnessEndpointsTest
 			return new EndpointRegistry(
 					Arrays.asList(new EndpointDefinition(EndpointRegistry.IS_READY, "ready", CLIENT_ONLY),
 							new EndpointDefinition(EndpointRegistry.GET_STATUS, "status", EVERYWHERE),
+							new EndpointDefinition(EndpointRegistry.GET_SCREEN, "screen", CLIENT_ONLY),
 							new EndpointDefinition(EndpointRegistry.GET_ENDPOINTS, "list", EVERYWHERE)));
 		}
 	}

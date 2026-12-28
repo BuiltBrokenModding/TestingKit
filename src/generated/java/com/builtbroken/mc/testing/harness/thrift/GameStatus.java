@@ -19,7 +19,6 @@ public class GameStatus implements org.apache.thrift.TBase<GameStatus, GameStatu
   private static final org.apache.thrift.protocol.TField JVM_UPTIME_MILLIS_FIELD_DESC = new org.apache.thrift.protocol.TField("jvmUptimeMillis", org.apache.thrift.protocol.TType.I64, (short)4);
   private static final org.apache.thrift.protocol.TField PHASES_FIELD_DESC = new org.apache.thrift.protocol.TField("phases", org.apache.thrift.protocol.TType.LIST, (short)5);
   private static final org.apache.thrift.protocol.TField STARTUP_MESSAGES_FIELD_DESC = new org.apache.thrift.protocol.TField("startupMessages", org.apache.thrift.protocol.TType.LIST, (short)6);
-  private static final org.apache.thrift.protocol.TField SCREEN_FIELD_DESC = new org.apache.thrift.protocol.TField("screen", org.apache.thrift.protocol.TType.STRING, (short)7);
   private static final org.apache.thrift.protocol.TField LOADING_FAILED_FIELD_DESC = new org.apache.thrift.protocol.TField("loadingFailed", org.apache.thrift.protocol.TType.BOOL, (short)8);
   private static final org.apache.thrift.protocol.TField LOADING_WARNINGS_FIELD_DESC = new org.apache.thrift.protocol.TField("loadingWarnings", org.apache.thrift.protocol.TType.I32, (short)9);
 
@@ -53,10 +52,6 @@ public class GameStatus implements org.apache.thrift.TBase<GameStatus, GameStatu
    * Forge's startup progress messages, oldest first.
    */
   public @org.apache.thrift.annotation.Nullable java.util.List<StartupMessage> startupMessages; // required
-  /**
-   * Client only: simple class name of the screen currently shown (for example MainMenuScreen); empty if none.
-   */
-  public @org.apache.thrift.annotation.Nullable java.lang.String screen; // required
   /**
    * True when Forge reported that mod loading failed.
    */
@@ -96,10 +91,6 @@ public class GameStatus implements org.apache.thrift.TBase<GameStatus, GameStatu
      */
     STARTUP_MESSAGES((short)6, "startupMessages"),
     /**
-     * Client only: simple class name of the screen currently shown (for example MainMenuScreen); empty if none.
-     */
-    SCREEN((short)7, "screen"),
-    /**
      * True when Forge reported that mod loading failed.
      */
     LOADING_FAILED((short)8, "loadingFailed"),
@@ -134,8 +125,6 @@ public class GameStatus implements org.apache.thrift.TBase<GameStatus, GameStatu
           return PHASES;
         case 6: // STARTUP_MESSAGES
           return STARTUP_MESSAGES;
-        case 7: // SCREEN
-          return SCREEN;
         case 8: // LOADING_FAILED
           return LOADING_FAILED;
         case 9: // LOADING_WARNINGS
@@ -205,8 +194,6 @@ public class GameStatus implements org.apache.thrift.TBase<GameStatus, GameStatu
     tmpMap.put(_Fields.STARTUP_MESSAGES, new org.apache.thrift.meta_data.FieldMetaData("startupMessages", org.apache.thrift.TFieldRequirementType.DEFAULT, 
         new org.apache.thrift.meta_data.ListMetaData(org.apache.thrift.protocol.TType.LIST, 
             new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, StartupMessage.class))));
-    tmpMap.put(_Fields.SCREEN, new org.apache.thrift.meta_data.FieldMetaData("screen", org.apache.thrift.TFieldRequirementType.DEFAULT, 
-        new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.STRING)));
     tmpMap.put(_Fields.LOADING_FAILED, new org.apache.thrift.meta_data.FieldMetaData("loadingFailed", org.apache.thrift.TFieldRequirementType.DEFAULT, 
         new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.BOOL)));
     tmpMap.put(_Fields.LOADING_WARNINGS, new org.apache.thrift.meta_data.FieldMetaData("loadingWarnings", org.apache.thrift.TFieldRequirementType.DEFAULT, 
@@ -225,7 +212,6 @@ public class GameStatus implements org.apache.thrift.TBase<GameStatus, GameStatu
     long jvmUptimeMillis,
     java.util.List<PhaseTransition> phases,
     java.util.List<StartupMessage> startupMessages,
-    java.lang.String screen,
     boolean loadingFailed,
     int loadingWarnings)
   {
@@ -238,7 +224,6 @@ public class GameStatus implements org.apache.thrift.TBase<GameStatus, GameStatu
     setJvmUptimeMillisIsSet(true);
     this.phases = phases;
     this.startupMessages = startupMessages;
-    this.screen = screen;
     this.loadingFailed = loadingFailed;
     setLoadingFailedIsSet(true);
     this.loadingWarnings = loadingWarnings;
@@ -272,9 +257,6 @@ public class GameStatus implements org.apache.thrift.TBase<GameStatus, GameStatu
       }
       this.startupMessages = __this__startupMessages;
     }
-    if (other.isSetScreen()) {
-      this.screen = other.screen;
-    }
     this.loadingFailed = other.loadingFailed;
     this.loadingWarnings = other.loadingWarnings;
   }
@@ -294,7 +276,6 @@ public class GameStatus implements org.apache.thrift.TBase<GameStatus, GameStatu
     this.jvmUptimeMillis = 0;
     this.phases = null;
     this.startupMessages = null;
-    this.screen = null;
     setLoadingFailedIsSet(false);
     this.loadingFailed = false;
     setLoadingWarningsIsSet(false);
@@ -522,37 +503,6 @@ public class GameStatus implements org.apache.thrift.TBase<GameStatus, GameStatu
   }
 
   /**
-   * Client only: simple class name of the screen currently shown (for example MainMenuScreen); empty if none.
-   */
-  @org.apache.thrift.annotation.Nullable
-  public java.lang.String getScreen() {
-    return this.screen;
-  }
-
-  /**
-   * Client only: simple class name of the screen currently shown (for example MainMenuScreen); empty if none.
-   */
-  public GameStatus setScreen(@org.apache.thrift.annotation.Nullable java.lang.String screen) {
-    this.screen = screen;
-    return this;
-  }
-
-  public void unsetScreen() {
-    this.screen = null;
-  }
-
-  /** Returns true if field screen is set (has been assigned a value) and false otherwise */
-  public boolean isSetScreen() {
-    return this.screen != null;
-  }
-
-  public void setScreenIsSet(boolean value) {
-    if (!value) {
-      this.screen = null;
-    }
-  }
-
-  /**
    * True when Forge reported that mod loading failed.
    */
   public boolean isLoadingFailed() {
@@ -661,14 +611,6 @@ public class GameStatus implements org.apache.thrift.TBase<GameStatus, GameStatu
       }
       break;
 
-    case SCREEN:
-      if (value == null) {
-        unsetScreen();
-      } else {
-        setScreen((java.lang.String)value);
-      }
-      break;
-
     case LOADING_FAILED:
       if (value == null) {
         unsetLoadingFailed();
@@ -710,9 +652,6 @@ public class GameStatus implements org.apache.thrift.TBase<GameStatus, GameStatu
     case STARTUP_MESSAGES:
       return getStartupMessages();
 
-    case SCREEN:
-      return getScreen();
-
     case LOADING_FAILED:
       return isLoadingFailed();
 
@@ -743,8 +682,6 @@ public class GameStatus implements org.apache.thrift.TBase<GameStatus, GameStatu
       return isSetPhases();
     case STARTUP_MESSAGES:
       return isSetStartupMessages();
-    case SCREEN:
-      return isSetScreen();
     case LOADING_FAILED:
       return isSetLoadingFailed();
     case LOADING_WARNINGS:
@@ -820,15 +757,6 @@ public class GameStatus implements org.apache.thrift.TBase<GameStatus, GameStatu
         return false;
     }
 
-    boolean this_present_screen = true && this.isSetScreen();
-    boolean that_present_screen = true && that.isSetScreen();
-    if (this_present_screen || that_present_screen) {
-      if (!(this_present_screen && that_present_screen))
-        return false;
-      if (!this.screen.equals(that.screen))
-        return false;
-    }
-
     boolean this_present_loadingFailed = true;
     boolean that_present_loadingFailed = true;
     if (this_present_loadingFailed || that_present_loadingFailed) {
@@ -873,10 +801,6 @@ public class GameStatus implements org.apache.thrift.TBase<GameStatus, GameStatu
     hashCode = hashCode * 8191 + ((isSetStartupMessages()) ? 131071 : 524287);
     if (isSetStartupMessages())
       hashCode = hashCode * 8191 + startupMessages.hashCode();
-
-    hashCode = hashCode * 8191 + ((isSetScreen()) ? 131071 : 524287);
-    if (isSetScreen())
-      hashCode = hashCode * 8191 + screen.hashCode();
 
     hashCode = hashCode * 8191 + ((loadingFailed) ? 131071 : 524287);
 
@@ -949,16 +873,6 @@ public class GameStatus implements org.apache.thrift.TBase<GameStatus, GameStatu
     }
     if (isSetStartupMessages()) {
       lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.startupMessages, other.startupMessages);
-      if (lastComparison != 0) {
-        return lastComparison;
-      }
-    }
-    lastComparison = java.lang.Boolean.compare(isSetScreen(), other.isSetScreen());
-    if (lastComparison != 0) {
-      return lastComparison;
-    }
-    if (isSetScreen()) {
-      lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.screen, other.screen);
       if (lastComparison != 0) {
         return lastComparison;
       }
@@ -1044,14 +958,6 @@ public class GameStatus implements org.apache.thrift.TBase<GameStatus, GameStatu
       sb.append("null");
     } else {
       sb.append(this.startupMessages);
-    }
-    first = false;
-    if (!first) sb.append(", ");
-    sb.append("screen:");
-    if (this.screen == null) {
-      sb.append("null");
-    } else {
-      sb.append(this.screen);
     }
     first = false;
     if (!first) sb.append(", ");
@@ -1144,14 +1050,14 @@ public class GameStatus implements org.apache.thrift.TBase<GameStatus, GameStatu
           case 5: // PHASES
             if (schemeField.type == org.apache.thrift.protocol.TType.LIST) {
               {
-                org.apache.thrift.protocol.TList _list0 = iprot.readListBegin();
-                struct.phases = new java.util.ArrayList<PhaseTransition>(_list0.size);
-                @org.apache.thrift.annotation.Nullable PhaseTransition _elem1;
-                for (int _i2 = 0; _i2 < _list0.size; ++_i2)
+                org.apache.thrift.protocol.TList _list18 = iprot.readListBegin();
+                struct.phases = new java.util.ArrayList<PhaseTransition>(_list18.size);
+                @org.apache.thrift.annotation.Nullable PhaseTransition _elem19;
+                for (int _i20 = 0; _i20 < _list18.size; ++_i20)
                 {
-                  _elem1 = new PhaseTransition();
-                  _elem1.read(iprot);
-                  struct.phases.add(_elem1);
+                  _elem19 = new PhaseTransition();
+                  _elem19.read(iprot);
+                  struct.phases.add(_elem19);
                 }
                 iprot.readListEnd();
               }
@@ -1163,26 +1069,18 @@ public class GameStatus implements org.apache.thrift.TBase<GameStatus, GameStatu
           case 6: // STARTUP_MESSAGES
             if (schemeField.type == org.apache.thrift.protocol.TType.LIST) {
               {
-                org.apache.thrift.protocol.TList _list3 = iprot.readListBegin();
-                struct.startupMessages = new java.util.ArrayList<StartupMessage>(_list3.size);
-                @org.apache.thrift.annotation.Nullable StartupMessage _elem4;
-                for (int _i5 = 0; _i5 < _list3.size; ++_i5)
+                org.apache.thrift.protocol.TList _list21 = iprot.readListBegin();
+                struct.startupMessages = new java.util.ArrayList<StartupMessage>(_list21.size);
+                @org.apache.thrift.annotation.Nullable StartupMessage _elem22;
+                for (int _i23 = 0; _i23 < _list21.size; ++_i23)
                 {
-                  _elem4 = new StartupMessage();
-                  _elem4.read(iprot);
-                  struct.startupMessages.add(_elem4);
+                  _elem22 = new StartupMessage();
+                  _elem22.read(iprot);
+                  struct.startupMessages.add(_elem22);
                 }
                 iprot.readListEnd();
               }
               struct.setStartupMessagesIsSet(true);
-            } else { 
-              org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
-            }
-            break;
-          case 7: // SCREEN
-            if (schemeField.type == org.apache.thrift.protocol.TType.STRING) {
-              struct.screen = iprot.readString();
-              struct.setScreenIsSet(true);
             } else { 
               org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
             }
@@ -1239,9 +1137,9 @@ public class GameStatus implements org.apache.thrift.TBase<GameStatus, GameStatu
         oprot.writeFieldBegin(PHASES_FIELD_DESC);
         {
           oprot.writeListBegin(new org.apache.thrift.protocol.TList(org.apache.thrift.protocol.TType.STRUCT, struct.phases.size()));
-          for (PhaseTransition _iter6 : struct.phases)
+          for (PhaseTransition _iter24 : struct.phases)
           {
-            _iter6.write(oprot);
+            _iter24.write(oprot);
           }
           oprot.writeListEnd();
         }
@@ -1251,17 +1149,12 @@ public class GameStatus implements org.apache.thrift.TBase<GameStatus, GameStatu
         oprot.writeFieldBegin(STARTUP_MESSAGES_FIELD_DESC);
         {
           oprot.writeListBegin(new org.apache.thrift.protocol.TList(org.apache.thrift.protocol.TType.STRUCT, struct.startupMessages.size()));
-          for (StartupMessage _iter7 : struct.startupMessages)
+          for (StartupMessage _iter25 : struct.startupMessages)
           {
-            _iter7.write(oprot);
+            _iter25.write(oprot);
           }
           oprot.writeListEnd();
         }
-        oprot.writeFieldEnd();
-      }
-      if (struct.screen != null) {
-        oprot.writeFieldBegin(SCREEN_FIELD_DESC);
-        oprot.writeString(struct.screen);
         oprot.writeFieldEnd();
       }
       oprot.writeFieldBegin(LOADING_FAILED_FIELD_DESC);
@@ -1307,16 +1200,13 @@ public class GameStatus implements org.apache.thrift.TBase<GameStatus, GameStatu
       if (struct.isSetStartupMessages()) {
         optionals.set(5);
       }
-      if (struct.isSetScreen()) {
+      if (struct.isSetLoadingFailed()) {
         optionals.set(6);
       }
-      if (struct.isSetLoadingFailed()) {
+      if (struct.isSetLoadingWarnings()) {
         optionals.set(7);
       }
-      if (struct.isSetLoadingWarnings()) {
-        optionals.set(8);
-      }
-      oprot.writeBitSet(optionals, 9);
+      oprot.writeBitSet(optionals, 8);
       if (struct.isSetReady()) {
         oprot.writeBool(struct.ready);
       }
@@ -1332,23 +1222,20 @@ public class GameStatus implements org.apache.thrift.TBase<GameStatus, GameStatu
       if (struct.isSetPhases()) {
         {
           oprot.writeI32(struct.phases.size());
-          for (PhaseTransition _iter8 : struct.phases)
+          for (PhaseTransition _iter26 : struct.phases)
           {
-            _iter8.write(oprot);
+            _iter26.write(oprot);
           }
         }
       }
       if (struct.isSetStartupMessages()) {
         {
           oprot.writeI32(struct.startupMessages.size());
-          for (StartupMessage _iter9 : struct.startupMessages)
+          for (StartupMessage _iter27 : struct.startupMessages)
           {
-            _iter9.write(oprot);
+            _iter27.write(oprot);
           }
         }
-      }
-      if (struct.isSetScreen()) {
-        oprot.writeString(struct.screen);
       }
       if (struct.isSetLoadingFailed()) {
         oprot.writeBool(struct.loadingFailed);
@@ -1361,7 +1248,7 @@ public class GameStatus implements org.apache.thrift.TBase<GameStatus, GameStatu
     @Override
     public void read(org.apache.thrift.protocol.TProtocol prot, GameStatus struct) throws org.apache.thrift.TException {
       org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
-      java.util.BitSet incoming = iprot.readBitSet(9);
+      java.util.BitSet incoming = iprot.readBitSet(8);
       if (incoming.get(0)) {
         struct.ready = iprot.readBool();
         struct.setReadyIsSet(true);
@@ -1380,41 +1267,37 @@ public class GameStatus implements org.apache.thrift.TBase<GameStatus, GameStatu
       }
       if (incoming.get(4)) {
         {
-          org.apache.thrift.protocol.TList _list10 = iprot.readListBegin(org.apache.thrift.protocol.TType.STRUCT);
-          struct.phases = new java.util.ArrayList<PhaseTransition>(_list10.size);
-          @org.apache.thrift.annotation.Nullable PhaseTransition _elem11;
-          for (int _i12 = 0; _i12 < _list10.size; ++_i12)
+          org.apache.thrift.protocol.TList _list28 = iprot.readListBegin(org.apache.thrift.protocol.TType.STRUCT);
+          struct.phases = new java.util.ArrayList<PhaseTransition>(_list28.size);
+          @org.apache.thrift.annotation.Nullable PhaseTransition _elem29;
+          for (int _i30 = 0; _i30 < _list28.size; ++_i30)
           {
-            _elem11 = new PhaseTransition();
-            _elem11.read(iprot);
-            struct.phases.add(_elem11);
+            _elem29 = new PhaseTransition();
+            _elem29.read(iprot);
+            struct.phases.add(_elem29);
           }
         }
         struct.setPhasesIsSet(true);
       }
       if (incoming.get(5)) {
         {
-          org.apache.thrift.protocol.TList _list13 = iprot.readListBegin(org.apache.thrift.protocol.TType.STRUCT);
-          struct.startupMessages = new java.util.ArrayList<StartupMessage>(_list13.size);
-          @org.apache.thrift.annotation.Nullable StartupMessage _elem14;
-          for (int _i15 = 0; _i15 < _list13.size; ++_i15)
+          org.apache.thrift.protocol.TList _list31 = iprot.readListBegin(org.apache.thrift.protocol.TType.STRUCT);
+          struct.startupMessages = new java.util.ArrayList<StartupMessage>(_list31.size);
+          @org.apache.thrift.annotation.Nullable StartupMessage _elem32;
+          for (int _i33 = 0; _i33 < _list31.size; ++_i33)
           {
-            _elem14 = new StartupMessage();
-            _elem14.read(iprot);
-            struct.startupMessages.add(_elem14);
+            _elem32 = new StartupMessage();
+            _elem32.read(iprot);
+            struct.startupMessages.add(_elem32);
           }
         }
         struct.setStartupMessagesIsSet(true);
       }
       if (incoming.get(6)) {
-        struct.screen = iprot.readString();
-        struct.setScreenIsSet(true);
-      }
-      if (incoming.get(7)) {
         struct.loadingFailed = iprot.readBool();
         struct.setLoadingFailedIsSet(true);
       }
-      if (incoming.get(8)) {
+      if (incoming.get(7)) {
         struct.loadingWarnings = iprot.readI32();
         struct.setLoadingWarningsIsSet(true);
       }

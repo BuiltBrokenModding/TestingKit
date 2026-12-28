@@ -4,6 +4,7 @@ import com.builtbroken.mc.testing.harness.thrift.EndpointCatalog;
 import com.builtbroken.mc.testing.harness.thrift.EndpointUnavailable;
 import com.builtbroken.mc.testing.harness.thrift.GameStatus;
 import com.builtbroken.mc.testing.harness.thrift.HarnessService;
+import com.builtbroken.mc.testing.harness.thrift.ScreenInfo;
 
 /**
  * Implementation of the {@link HarnessService} Thrift API. Each call is checked
@@ -57,10 +58,16 @@ public class HarnessServiceHandler implements HarnessService.Iface
 		status.setJvmUptimeMillis(phaseTracker.jvmUptimeMillis());
 		status.setPhases(phaseTracker.history());
 		status.setStartupMessages(probe.startupMessages());
-		status.setScreen(probe.currentScreen());
 		status.setLoadingFailed(probe.loadingFailed());
 		status.setLoadingWarnings(probe.loadingWarnings());
 		return status;
+	}
+
+	@Override
+	public ScreenInfo getScreen() throws EndpointUnavailable
+	{
+		registry.require(EndpointRegistry.GET_SCREEN, probe.activeEnvironments());
+		return new ScreenInfo().setScreen(probe.currentScreen()).setElements(probe.currentScreenUIItems());
 	}
 
 	/**
