@@ -2,7 +2,6 @@ package com.builtbroken.mc.testing.harness;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import com.builtbroken.mc.testing.harness.thrift.HarnessService;
 import com.builtbroken.mc.testing.harness.thrift.ScreenBounds;
 import com.builtbroken.mc.testing.harness.thrift.ScreenElement;
 import com.builtbroken.mc.testing.harness.thrift.ScreenElementType;
@@ -14,13 +13,15 @@ import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
-import org.apache.thrift.protocol.TBinaryProtocol;
 import org.apache.thrift.transport.TSocket;
 import org.apache.thrift.transport.TTransport;
 import org.apache.thrift.transport.TTransportException;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
+@DisplayName("Harness screen endpoint")
 class HarnessScreenTest
 {
 	private FakeProbe probe;
@@ -87,6 +88,8 @@ class HarnessScreenTest
 	}
 
 	@Test
+	@Tag("integration")
+	@DisplayName("preserves screen information over the Thrift wire")
 	void screenInfoSurvivesARoundTripOverTheWire() throws Exception
 	{
 		// Arrange
@@ -95,14 +98,14 @@ class HarnessScreenTest
 				.setType(ScreenElementType.WIDGET).setEnabled(true).setVisible(true).setClickable(true)
 				.setBounds(new ScreenBounds().setStartX(1).setStartY(2).setEndX(31).setEndY(22))
 				.setProperties(Collections.singletonMap("role", "confirm")));
-		final HarnessThriftServer server = new HarnessThriftServer(0, handler);
+		final HarnessThriftServer server = new HarnessThriftServer(0, handler, HarnessThriftTestClient.TEST_TOKEN);
 		server.start();
 
 		// Act
 		final ScreenInfo screen;
 		try (TTransport transport = openTransport(server.getPort()))
 		{
-			screen = new HarnessService.Client(new TBinaryProtocol(transport)).getScreen();
+			screen = HarnessThriftTestClient.authenticated(transport, HarnessThriftTestClient.TEST_TOKEN).getScreen();
 		} finally
 		{
 			server.stop();

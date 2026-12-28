@@ -21,11 +21,12 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import org.apache.thrift.TException;
-import org.apache.thrift.protocol.TBinaryProtocol;
 import org.apache.thrift.transport.TSocket;
 import org.apache.thrift.transport.TTransport;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 
@@ -549,6 +550,8 @@ class HarnessEndpointsTest
 	 * a real loopback socket.
 	 */
 	@org.junit.jupiter.api.Nested
+	@Tag("integration")
+	@DisplayName("endpoint calls over the Thrift wire")
 	class WireTest
 	{
 		private HarnessThriftServer server;
@@ -556,16 +559,16 @@ class HarnessEndpointsTest
 		private HarnessService.Client client;
 
 		@BeforeEach
-		void startServer() throws TException
+		void startServer() throws Exception
 		{
 			probe.environments = DEDICATED_ONLY;
 			final HarnessServiceHandler handler = new HarnessServiceHandler(new GameLoadState(), new GamePhaseTracker(),
 					probe, wireRegistry());
-			server = new HarnessThriftServer(0, handler);
+			server = new HarnessThriftServer(0, handler, HarnessThriftTestClient.TEST_TOKEN);
 			server.start();
 			transport = new TSocket(InetAddress.getLoopbackAddress().getHostAddress(), server.getPort(), 5000);
 			transport.open();
-			client = new HarnessService.Client(new TBinaryProtocol(transport));
+			client = HarnessThriftTestClient.authenticated(transport, HarnessThriftTestClient.TEST_TOKEN);
 		}
 
 		@AfterEach
@@ -576,6 +579,7 @@ class HarnessEndpointsTest
 		}
 
 		@Test
+		@DisplayName("reports active environments over the wire")
 		void catalogActiveEnvironmentsTravelOverTheWire() throws TException
 		{
 			// Act
@@ -587,6 +591,7 @@ class HarnessEndpointsTest
 		}
 
 		@Test
+		@DisplayName("marks refused endpoints unavailable over the wire")
 		void catalogMarksRefusedEndpointUnavailableOverTheWire() throws TException
 		{
 			// Act
@@ -597,6 +602,7 @@ class HarnessEndpointsTest
 		}
 
 		@Test
+		@DisplayName("returns endpoint refusals over the wire")
 		void refusalTravelsOverTheWire()
 		{
 			// Act
@@ -607,6 +613,7 @@ class HarnessEndpointsTest
 		}
 
 		@Test
+		@DisplayName("returns screen endpoint refusals over the wire")
 		void screenEndpointRefusalTravelsOverTheWire()
 		{
 			// Act
@@ -617,6 +624,7 @@ class HarnessEndpointsTest
 		}
 
 		@Test
+		@DisplayName("continues serving after a refused call")
 		void availableCallsStillWorkAfterARefusal() throws TException
 		{
 			// Arrange

@@ -86,7 +86,8 @@ public class HarnessServiceHandler implements HarnessService.Iface
 	}
 
 	/**
-	 * Not gated: it is how a test runner finds out which other calls work.
+	 * Not gated by endpoint availability; the processor still authenticates the
+	 * connection before dispatch.
 	 */
 	@Override
 	public EndpointCatalog getEndpoints()

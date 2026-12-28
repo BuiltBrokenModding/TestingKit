@@ -21,7 +21,27 @@ Each endpoint declares the environments it supports: `CLIENT`, `LAN_SERVER` (a c
 
 ## Starting the harness
 
-The mod id is `testkit_harness` and the entry point is [`TestHarnessMod`](../../src/main/java/com/builtbroken/mc/testing/harness/TestHarnessMod.java). The Thrift server only starts when the system property `testkit.harness.thrift.port` is set to a port number. Without it the mod loads and does nothing. It binds to the loopback interface by default; set `testkit.harness.thrift.bind` to an IP address or hostname to select a different interface.
+The mod id is `testkit_harness` and the entry point is [`TestHarnessMod`](../../src/main/java/com/builtbroken/mc/testing/harness/TestHarnessMod.java). The Thrift server starts when the system property `testkit.harness.thrift.port` is set to a port number and the `TESTKIT_HARNESS_TOKEN` environment variable is non-empty. If the port is absent the mod loads without starting the server; if the token is absent, server startup fails closed. It binds to the loopback interface by default; set `testkit.harness.thrift.bind` to an IP address or hostname to select a different interface.
+
+The launcher or test runner—not the server—must generate a fresh 256-bit token for each game process and put it in `TESTKIT_HARNESS_TOKEN` before starting the game. Use a cryptographically secure random source and URL-safe Base64 without padding (43 characters).
+
+1. Generate the token in PowerShell with this sequence. It does not print the value or write it to a file:
+
+   ```powershell
+   $bytes = New-Object byte[] 32
+   $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+   try {
+       $rng.GetBytes($bytes)
+       $env:TESTKIT_HARNESS_TOKEN = [Convert]::ToBase64String($bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_')
+   } finally {
+       $rng.Dispose()
+       [Array]::Clear($bytes, 0, $bytes.Length)
+   }
+   ```
+
+2. Run the game from that PowerShell session so it inherits the token, for example by running the `runClient` Gradle task. To use an IDE, start it from the session where you generated the token or configure its game run to obtain the value securely; an IDE that was already running will not inherit a later environment change.
+3. Start the client runner with the same environment variable so it can authenticate each connection.
+4. Generate a new value before each game process. Do not put it in command-line arguments, commit it, or print it to logs; CI should inject a per-run secret through its protected environment-variable mechanism.
 
 This project's own Forge run configurations in [`build.gradle`](../../build.gradle) set the port and default bind address:
 
@@ -32,20 +52,20 @@ This project's own Forge run configurations in [`build.gradle`](../../build.grad
 
 `runServer` needs the Minecraft EULA accepted before a dedicated server will start. It has not been run with the harness.
 
-Both run tasks bind to loopback by default. Pass `-PtestkitHarnessBind=<address>` to override the bind address, for example `-PtestkitHarnessBind=0.0.0.0` in a container whose port is published only on a trusted host interface. The Thrift protocol has no authentication or TLS.
+Both run tasks bind to loopback by default. Pass `-PtestkitHarnessBind=<address>` to override the bind address, for example `-PtestkitHarnessBind=0.0.0.0` in a local container whose port is published only on host loopback. The token is sent in cleartext over plain TCP; it authenticates local clients but does not encrypt traffic. Do not expose the server on an untrusted network.
 
-To use the harness from another mod workspace, put the TestKit jar on the game's classpath and add the port property to that workspace's run configuration, for example `property 'testkit.harness.thrift.port', '9090'`. Optionally set `property 'testkit.harness.thrift.bind', '127.0.0.1'` to control which interface it listens on.
+To use the harness from another mod workspace, put the TestKit jar on the game's classpath, add the port property to that workspace's run configuration (for example `property 'testkit.harness.thrift.port', '9090'`), and pass `TESTKIT_HARNESS_TOKEN` in the environment of the game process. Optionally set `property 'testkit.harness.thrift.bind', '127.0.0.1'` to control which interface it listens on.
 
 ### When the server is available
 
 - The server starts in the mod constructor, the earliest point mod code runs. See [`TestHarnessMod`](../../src/main/java/com/builtbroken/mc/testing/harness/TestHarnessMod.java).
 - Until then nothing is listening and a connection is refused. A test runner that launches the game must retry the connection.
-- By default the server listens on the loopback interface only, so it cannot be reached from another machine. Override `testkit.harness.thrift.bind` only when remote access is needed; for containers, bind internally and publish the port only to a trusted host interface. The protocol has no authentication or TLS. See [`HarnessThriftServer`](../../src/main/java/com/builtbroken/mc/testing/harness/HarnessThriftServer.java).
+- By default the server listens on the loopback interface only, so it cannot be reached from another machine. Each connection must present the launch token, including calls to `getEndpoints()`. The server does not create, store, or log the token; the launcher and client runner receive it through their process environments. The token is not encryption: do not expose this plain-TCP service on an untrusted network. See [`HarnessThriftServer`](../../src/main/java/com/builtbroken/mc/testing/harness/HarnessThriftServer.java).
 - It runs on a daemon thread and stops when the game exits.
 
 ## Making calls
 
-The server uses the Thrift binary protocol over a plain TCP socket, with no framing and no TLS. This is the default of Thrift's `TThreadPoolServer`, which `HarnessThriftServer` uses. A client must use the same protocol and transport.
+The server uses the Thrift binary protocol over a plain TCP socket, with no framing and no TLS. Before the first RPC on each connection, write the launch token as a Thrift binary-protocol string and flush it. The generated service calls then use the normal binary protocol. An authenticated connection can be reused for later calls; a new connection must authenticate again.
 
 ### From Java
 
@@ -55,7 +75,15 @@ Add `org.apache.thrift:libthrift` at the version in `thriftVersion` in [`gradle.
 try (TTransport transport = new TSocket("127.0.0.1", 9090, 3000))
 {
 	transport.open();
-	HarnessService.Client client = new HarnessService.Client(new TBinaryProtocol(transport));
+	String token = System.getenv(HarnessThriftServer.TOKEN_ENVIRONMENT_VARIABLE);
+	if (token == null || token.trim().isEmpty())
+	{
+		throw new IllegalStateException("Harness launch token is missing from the environment");
+	}
+	TBinaryProtocol protocol = new TBinaryProtocol(transport);
+	protocol.writeString(token);
+	transport.flush();
+	HarnessService.Client client = new HarnessService.Client(protocol);
 	boolean ready = client.isReady();
 	GameStatus status = client.getStatus();
 	ScreenInfo screen = client.getScreen();
@@ -68,12 +96,12 @@ The classes are in `com.builtbroken.mc.testing.harness.thrift`; the `TSocket` ar
 
 ### From another language
 
-Generate a client from [`harness.thrift`](../../src/main/thrift/harness.thrift) with the Thrift compiler for your language, then connect to `127.0.0.1` with the binary protocol and an unframed socket transport. The compiler version should match `thriftVersion` in `gradle.properties`.
+Generate a client from [`harness.thrift`](../../src/main/thrift/harness.thrift) with the Thrift compiler for your language, then connect to `127.0.0.1` with the binary protocol and an unframed socket transport. The compiler version should match `thriftVersion` in `gradle.properties`. Read `TESTKIT_HARNESS_TOKEN` from the client process environment and write its value as one binary-protocol string on the connection before making the first generated service call; flush it before waiting for a response. Reauthenticate every new connection.
 
 ### Waiting for the game
 
-1. Start the game process.
-2. Retry connecting until the connection succeeds.
+1. Generate a fresh token and set `TESTKIT_HARNESS_TOKEN` in the game launcher's and client runner's environments.
+2. Start the game process, then retry connecting until the connection succeeds and send the authentication preamble.
 3. Poll `isReady()` until it returns `true`, or give up after a timeout and read `getStatus()` to report where loading stopped.
 4. Call `getEndpoints()` to skip any call that is not available in this environment; use `getScreen()`, `getMousePosition()`, and `setMousePosition()` only when `CLIENT` is active.
 
@@ -83,7 +111,7 @@ The generated Java is checked in under `src/generated/java`. The `generateThrift
 
 ## Tests
 
-- [`HarnessThriftServerTest`](../../src/test/java/com/builtbroken/mc/testing/harness/HarnessThriftServerTest.java) calls `isReady` over a real loopback socket.
+- [`HarnessThriftServerTest`](../../src/test/java/com/builtbroken/mc/testing/harness/HarnessThriftServerTest.java) checks required externally supplied tokens, rejection, connection isolation, and authenticated calls over a real loopback socket.
 - [`HarnessStatusTest`](../../src/test/java/com/builtbroken/mc/testing/harness/HarnessStatusTest.java) calls `getStatus` over a real loopback socket.
 - [`HarnessScreenTest`](../../src/test/java/com/builtbroken/mc/testing/harness/HarnessScreenTest.java) calls `getScreen` over a real loopback socket.
 - [`HarnessMouseTest`](../../src/test/java/com/builtbroken/mc/testing/harness/HarnessMouseTest.java) verifies mouse endpoints and their Thrift wire round-trip.

@@ -10,12 +10,12 @@ import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
-import org.apache.thrift.protocol.TBinaryProtocol;
 import org.apache.thrift.transport.TSocket;
 import org.apache.thrift.transport.TTransport;
 import org.apache.thrift.transport.TTransportException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 @DisplayName("Harness mouse endpoints")
@@ -58,18 +58,20 @@ class HarnessMouseTest
 	}
 
 	@Test
+	@Tag("integration")
 	@DisplayName("gets and sets cursor coordinates over Thrift")
 	void mousePositionSurvivesAThriftRoundTrip() throws Exception
 	{
 		// Arrange
-		final HarnessThriftServer server = new HarnessThriftServer(0, handler);
+		final HarnessThriftServer server = new HarnessThriftServer(0, handler, HarnessThriftTestClient.TEST_TOKEN);
 		server.start();
 
 		// Act
 		final MousePosition position;
 		try (TTransport transport = openTransport(server.getPort()))
 		{
-			final HarnessService.Client client = new HarnessService.Client(new TBinaryProtocol(transport));
+			final HarnessService.Client client = HarnessThriftTestClient.authenticated(transport,
+					HarnessThriftTestClient.TEST_TOKEN);
 			client.setMousePosition(123.5, 64.25);
 			position = client.getMousePosition();
 		} finally

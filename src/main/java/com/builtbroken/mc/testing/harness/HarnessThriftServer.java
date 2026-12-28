@@ -12,14 +12,17 @@ import org.apache.thrift.transport.TTransportException;
 /**
  * Apache Thrift server exposing the {@link HarnessService} API. It listens on
  * the loopback interface by default; set {@value #BIND_ADDRESS_PROPERTY} to
- * select another bind address.
+ * select another bind address. The launcher must provide
+ * {@value #TOKEN_ENVIRONMENT_VARIABLE}; the server will not start without it.
  */
 public class HarnessThriftServer
 {
 	public static final String BIND_ADDRESS_PROPERTY = "testkit.harness.thrift.bind";
+	public static final String TOKEN_ENVIRONMENT_VARIABLE = "TESTKIT_HARNESS_TOKEN";
 
 	private final int requestedPort;
 	private final HarnessService.Iface handler;
+	private final String tokenValue;
 
 	private TServerSocket serverSocket;
 	private TServer server;
@@ -35,8 +38,23 @@ public class HarnessThriftServer
 	 */
 	public HarnessThriftServer(int port, HarnessService.Iface handler)
 	{
+		this(port, handler, System.getenv(TOKEN_ENVIRONMENT_VARIABLE));
+	}
+
+	/**
+	 * @param port
+	 *            TCP port to listen on; use 0 to pick any free port (see
+	 *            {@link #getPort()})
+	 * @param handler
+	 *            implementation of the Thrift service
+	 * @param token
+	 *            launch token supplied by the process that starts the game
+	 */
+	public HarnessThriftServer(int port, HarnessService.Iface handler, String token)
+	{
 		this.requestedPort = port;
 		this.handler = handler;
+		this.tokenValue = token;
 	}
 
 	/**
@@ -48,14 +66,23 @@ public class HarnessThriftServer
 		{
 			throw new IllegalStateException("Harness Thrift server is already started");
 		}
+		final HarnessLaunchToken launchToken = HarnessLaunchToken.from(tokenValue);
 		final InetSocketAddress address = new InetSocketAddress(resolveBindAddress(), requestedPort);
 		serverSocket = new TServerSocket(address);
-		server = new TThreadPoolServer(
-				new TThreadPoolServer.Args(serverSocket).processor(new HarnessService.Processor<>(handler)));
-		serverThread = new Thread(server::serve, "testkit-harness-thrift");
-		serverThread.setDaemon(true);
-		serverThread.start();
-		running = true;
+		try
+		{
+			final HarnessService.Processor<HarnessService.Iface> processor = new HarnessService.Processor<>(handler);
+			server = new TThreadPoolServer(new TThreadPoolServer.Args(serverSocket)
+					.processorFactory(new HarnessTokenProcessorFactory(processor, launchToken)));
+			serverThread = new Thread(server::serve, "testkit-harness-thrift");
+			serverThread.setDaemon(true);
+			serverThread.start();
+			running = true;
+		} catch (RuntimeException e)
+		{
+			serverSocket.close();
+			throw e;
+		}
 	}
 
 	private static InetAddress resolveBindAddress() throws TTransportException

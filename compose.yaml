@@ -4,6 +4,8 @@ services:
       context: .
     ports:
       - "127.0.0.1:9090:9090"
+    environment:
+      TESTKIT_HARNESS_TOKEN: "${TESTKIT_HARNESS_TOKEN:?Set TESTKIT_HARNESS_TOKEN before running docker compose}"
     volumes:
       - gradle-cache:/home/minecraft/.gradle
       - client-run:/workspace/run

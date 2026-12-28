@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.builtbroken.mc.testing.harness.thrift.GameStatus;
-import com.builtbroken.mc.testing.harness.thrift.HarnessService;
 import com.builtbroken.mc.testing.harness.thrift.PhaseTransition;
 import com.builtbroken.mc.testing.harness.thrift.StartupMessage;
 import java.net.InetAddress;
@@ -18,12 +17,12 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicLong;
 import org.apache.thrift.TException;
-import org.apache.thrift.protocol.TBinaryProtocol;
 import org.apache.thrift.transport.TSocket;
 import org.apache.thrift.transport.TTransport;
 import org.apache.thrift.transport.TTransportException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 @DisplayName("Harness status")
@@ -211,6 +210,8 @@ class HarnessStatusTest
 	}
 
 	@Test
+	@Tag("integration")
+	@DisplayName("preserves status over the Thrift wire")
 	void statusSurvivesARoundTripOverTheWire() throws Exception
 	{
 		// Arrange
@@ -218,14 +219,14 @@ class HarnessStatusTest
 		tracker.record(GamePhase.MOD_CONSTRUCT);
 		probe.sideName = "DEDICATED_SERVER";
 		probe.messages = Collections.singletonList(new StartupMessage(LOADING_MODS, 10L));
-		final HarnessThriftServer server = new HarnessThriftServer(0, handler);
+		final HarnessThriftServer server = new HarnessThriftServer(0, handler, HarnessThriftTestClient.TEST_TOKEN);
 		server.start();
 
 		// Act
 		final GameStatus status;
 		try (TTransport transport = openTransport(server.getPort()))
 		{
-			status = new HarnessService.Client(new TBinaryProtocol(transport)).getStatus();
+			status = HarnessThriftTestClient.authenticated(transport, HarnessThriftTestClient.TEST_TOKEN).getStatus();
 		} finally
 		{
 			server.stop();

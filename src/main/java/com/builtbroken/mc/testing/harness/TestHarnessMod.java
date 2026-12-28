@@ -21,12 +21,14 @@ import org.apache.logging.log4j.Logger;
 /**
  * Forge mod entry point for the live-game test harness.
  * <p>
- * When the {@value #THRIFT_PORT_PROPERTY} system property is set, an Apache
- * Thrift server is started as soon as the mod is constructed, which is the
- * earliest point mod code runs (before registries are created), so external
- * test runners can query the game while it is still booting. The server answers
- * {@code isReady} with false until Forge reports that loading is complete, and
- * {@code getStatus} reports the lifecycle phase the game has reached.
+ * When the {@value #THRIFT_PORT_PROPERTY} system property and
+ * {@value HarnessThriftServer#TOKEN_ENVIRONMENT_VARIABLE} environment variable
+ * are set, an Apache Thrift server is started as soon as the mod is
+ * constructed, which is the earliest point mod code runs (before registries are
+ * created), so external test runners can query the game while it is still
+ * booting. The server answers {@code isReady} with false until Forge reports
+ * that loading is complete, and {@code getStatus} reports the lifecycle phase
+ * the game has reached.
  */
 @Mod(TestHarnessMod.MOD_ID)
 @SuppressWarnings("PMD.TestClassWithoutTestCases")
@@ -90,7 +92,8 @@ public class TestHarnessMod
 		try
 		{
 			thriftServer = new HarnessThriftServer(Integer.parseInt(portProperty.trim()),
-					new HarnessServiceHandler(loadState, phaseTracker, new ForgeEnvironmentProbe()));
+					new HarnessServiceHandler(loadState, phaseTracker, new ForgeEnvironmentProbe()),
+					System.getenv(HarnessThriftServer.TOKEN_ENVIRONMENT_VARIABLE));
 			thriftServer.start();
 			Runtime.getRuntime().addShutdownHook(new Thread(thriftServer::stop, "testkit-harness-thrift-shutdown"));
 			if (LOGGER.isInfoEnabled())
