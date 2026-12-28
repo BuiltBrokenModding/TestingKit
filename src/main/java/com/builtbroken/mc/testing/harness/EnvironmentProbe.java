@@ -6,6 +6,7 @@ import com.builtbroken.mc.testing.harness.thrift.MousePosition;
 import com.builtbroken.mc.testing.harness.thrift.MousePositionMismatch;
 import com.builtbroken.mc.testing.harness.thrift.ScreenElement;
 import com.builtbroken.mc.testing.harness.thrift.StartupMessage;
+import com.builtbroken.mc.testing.harness.thrift.WindowFocusState;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
@@ -153,6 +154,39 @@ public interface EnvironmentProbe
 	default MouseButtonResult clickMouseButton(int button, MousePosition expected) throws MousePositionMismatch
 	{
 		return new MouseButtonResult().setPosition(currentMousePosition());
+	}
+
+	/**
+	 * @return whether the game treats its window as focused, whether that is faked,
+	 *         and the real operating system focus; all false for probes without a
+	 *         live client
+	 */
+	default WindowFocusState windowFocus()
+	{
+		return new WindowFocusState();
+	}
+
+	/**
+	 * Makes the game treat its window as focused or unfocused whatever the
+	 * operating system reports, until {@link #clearWindowFocus()} is called.
+	 *
+	 * @param focused
+	 *            the focus state the game should see
+	 * @return the state after the change
+	 */
+	default WindowFocusState setWindowFocus(boolean focused)
+	{
+		return windowFocus();
+	}
+
+	/**
+	 * Stops faking the window focus and returns to the real operating system focus.
+	 *
+	 * @return the state after the change
+	 */
+	default WindowFocusState clearWindowFocus()
+	{
+		return windowFocus();
 	}
 
 	/**

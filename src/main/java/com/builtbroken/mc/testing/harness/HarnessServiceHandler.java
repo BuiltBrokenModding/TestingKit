@@ -11,6 +11,7 @@ import com.builtbroken.mc.testing.harness.thrift.MouseButtonResult;
 import com.builtbroken.mc.testing.harness.thrift.MousePosition;
 import com.builtbroken.mc.testing.harness.thrift.MousePositionMismatch;
 import com.builtbroken.mc.testing.harness.thrift.ScreenInfo;
+import com.builtbroken.mc.testing.harness.thrift.WindowFocusState;
 import java.nio.ByteBuffer;
 
 /**
@@ -117,6 +118,27 @@ public class HarnessServiceHandler implements HarnessService.Iface
 		{
 			throw invalidMouseButton(button, e);
 		}
+	}
+
+	@Override
+	public WindowFocusState getWindowFocus() throws EndpointUnavailable
+	{
+		registry.require(EndpointRegistry.GET_WINDOW_FOCUS, probe.activeEnvironments());
+		return probe.windowFocus();
+	}
+
+	@Override
+	public WindowFocusState setWindowFocus(boolean focused) throws EndpointUnavailable
+	{
+		registry.require(EndpointRegistry.SET_WINDOW_FOCUS, probe.activeEnvironments());
+		return probe.setWindowFocus(focused);
+	}
+
+	@Override
+	public WindowFocusState clearWindowFocus() throws EndpointUnavailable
+	{
+		registry.require(EndpointRegistry.CLEAR_WINDOW_FOCUS, probe.activeEnvironments());
+		return probe.clearWindowFocus();
 	}
 
 	private static InvalidMouseButton invalidMouseButton(int button, IllegalArgumentException cause)

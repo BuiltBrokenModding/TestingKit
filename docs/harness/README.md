@@ -15,13 +15,16 @@ The harness is separate from the fast fake-world helpers in [Test environment](.
 | `setMousePosition(x, y)` | `void` | Move the game's cursor in GUI-scaled coordinates; the OS cursor does not move | [setMousePosition](endpoints/set-mouse-position.md) |
 | `sendMouseButtonEvent(button, action, expectedPosition)` | `MouseButtonResult` | Press or release a mouse button in the game and get the cursor position and target; no OS input is sent | [sendMouseButtonEvent](endpoints/send-mouse-button-event.md) |
 | `clickMouseButton(button, expectedPosition)` | `MouseButtonResult` | Press and release a mouse button in one call and get the press position and target | [clickMouseButton](endpoints/click-mouse-button.md) |
+| `getWindowFocus()` | `WindowFocusState` | See whether the game treats its window as focused and whether that is faked | [getWindowFocus](endpoints/get-window-focus.md) |
+| `setWindowFocus(focused)` | `WindowFocusState` | Fake the window focus so a background or input-blocked window keeps behaving as focused | [setWindowFocus](endpoints/set-window-focus.md) |
+| `clearWindowFocus()` | `WindowFocusState` | Stop faking the focus and return to the real one | [clearWindowFocus](endpoints/clear-window-focus.md) |
 | `takeScreenshot()` | `binary` | Capture the active Minecraft window as PNG bytes | [takeScreenshot](endpoints/take-screenshot.md) |
 | `takeScreenshotRegion(startX, startY, endX, endY)` | `binary` | Capture a framebuffer-pixel rectangle as PNG bytes | [takeScreenshotRegion](endpoints/take-screenshot-region.md) |
 | `getEndpoints()` | `EndpointCatalog` | Find out which calls work in the current environment (client, LAN server, dedicated server) | [getEndpoints](endpoints/get-endpoints.md) |
 
 ### Where calls work
 
-Each endpoint declares the environments it supports: `CLIENT`, `LAN_SERVER` (a client hosting an integrated server) and `DEDICATED_SERVER`. Call `getEndpoints()` first to get the active environments and, per endpoint, whether it is usable now. A call that cannot work in the active environments is refused with the `EndpointUnavailable` exception. `getScreen()`, `getMousePosition()`, `setMousePosition()`, `sendMouseButtonEvent()`, `clickMouseButton()`, `takeScreenshot()`, and `takeScreenshotRegion()` are client-only; the other calls work in every environment. See [getEndpoints](endpoints/get-endpoints.md).
+Each endpoint declares the environments it supports: `CLIENT`, `LAN_SERVER` (a client hosting an integrated server) and `DEDICATED_SERVER`. Call `getEndpoints()` first to get the active environments and, per endpoint, whether it is usable now. A call that cannot work in the active environments is refused with the `EndpointUnavailable` exception. `getScreen()`, `getMousePosition()`, `setMousePosition()`, `sendMouseButtonEvent()`, `clickMouseButton()`, `getWindowFocus()`, `setWindowFocus()`, `clearWindowFocus()`, `takeScreenshot()`, and `takeScreenshotRegion()` are client-only; the other calls work in every environment. See [getEndpoints](endpoints/get-endpoints.md).
 
 Mouse input is injected into the game's own mouse handler, so tests never move the operating system cursor or send OS clicks. That keeps the machine usable during a run and allows several clients at once.
 
@@ -39,8 +42,12 @@ Limits:
 - On Linux and macOS only the callback layer applies, so a held key can still be seen where Minecraft polls it. This has not been run on those systems.
 - Input that arrives before the first client tick is not blocked.
 - A disabled Windows window also ignores its own title bar and close button, so close it by stopping the client.
-- If the window loses focus in-world, Minecraft's own pause-on-lost-focus still applies.
-- A grabbed mouse (in-world play) has not been checked.
+- A blocked window never has keyboard focus, so Minecraft's own pause-on-lost-focus opens the pause menu on entering a world, and the cursor is not captured. Call `setWindowFocus(true)` to fake focus; see [Faking window focus](#faking-window-focus).
+- A grabbed mouse (in-world play) was checked live only with focus faked, see [setWindowFocus](endpoints/set-window-focus.md#effects-seen-live).
+
+### Faking window focus
+
+A window that is in the background, or that [blocks OS input](#blocking-operating-system-input), is not focused, and Minecraft reacts: it pauses a world (the `pauseOnLostFocus` option) and does not capture the cursor. `setWindowFocus(true)` makes the game treat the window as focused anyway, `setWindowFocus(false)` does the opposite, and `clearWindowFocus()` returns to the real state. The fake survives real focus events because the window's own focus callback is detached while it is active. Nothing is sent to the operating system. Call it before opening a world, as in [setWindowFocus](endpoints/set-window-focus.md).
 
 ## Starting the harness
 
@@ -117,6 +124,7 @@ try (TTransport transport = new TSocket("127.0.0.1", 9090, 3000))
 	MousePosition mouse = client.getMousePosition();
 	client.setMousePosition(mouse.getX(), mouse.getY());
 	MouseButtonResult click = client.clickMouseButton(0, mouse);
+	WindowFocusState focus = client.setWindowFocus(true);
 	ByteBuffer screenshot = client.takeScreenshot();
 	ByteBuffer regionScreenshot = client.takeScreenshotRegion(100, 80, 500, 300);
 }
@@ -173,7 +181,7 @@ Generate a client from [`harness.thrift`](../../src/main/thrift/harness.thrift) 
 1. Generate a fresh token and set `TESTKIT_HARNESS_TOKEN` in the game launcher's and client runner's environments.
 2. Start the game process, then retry connecting until the connection succeeds and send the authentication preamble.
 3. Poll `isReady()` until it returns `true`, or give up after a timeout and read `getStatus()` to report where loading stopped.
-4. Call `getEndpoints()` to skip any call that is not available in this environment; use `getScreen()`, `getMousePosition()`, `setMousePosition()`, `sendMouseButtonEvent()`, `clickMouseButton()`, `takeScreenshot()`, and `takeScreenshotRegion()` only when `CLIENT` is active.
+4. Call `getEndpoints()` to skip any call that is not available in this environment; use `getScreen()`, `getMousePosition()`, `setMousePosition()`, `sendMouseButtonEvent()`, `clickMouseButton()`, `getWindowFocus()`, `setWindowFocus()`, `clearWindowFocus()`, `takeScreenshot()`, and `takeScreenshotRegion()` only when `CLIENT` is active.
 
 ## Regenerating Thrift bindings
 
@@ -186,6 +194,7 @@ Generated Java is checked in under `src/generated/java`; generated Python is und
 - [`HarnessScreenTest`](../../src/test/java/com/builtbroken/mc/testing/harness/HarnessScreenTest.java) calls `getScreen` over a real loopback socket.
 - [`HarnessMouseTest`](../../src/test/java/com/builtbroken/mc/testing/harness/HarnessMouseTest.java) verifies mouse endpoints and their Thrift wire round-trip.
 - [`ClientMouseButtonTest`](../../src/test/java/com/builtbroken/mc/testing/harness/ClientMouseButtonTest.java) checks the expected-position guard, release and click cleanup, and widget matching against a stand-in for Minecraft.
+- [`WindowFocusControlTest`](../../src/test/java/com/builtbroken/mc/testing/harness/WindowFocusControlTest.java) and [`HarnessWindowFocusTest`](../../src/test/java/com/builtbroken/mc/testing/harness/HarnessWindowFocusTest.java) check the focus fake against a stand-in window and its Thrift wire round-trip.
 - [`HarnessScreenshotTest`](../../src/test/java/com/builtbroken/mc/testing/harness/HarnessScreenshotTest.java) verifies PNG endpoint data and its Thrift wire round-trip.
 - [`ScreenshotPngEncoderTest`](../../src/test/java/com/builtbroken/mc/testing/harness/ScreenshotPngEncoderTest.java) checks full-frame PNG encoding, crop dimensions, pixel preservation, and region bounds.
 - [`HarnessEndpointsTest`](../../src/test/java/com/builtbroken/mc/testing/harness/HarnessEndpointsTest.java) covers the endpoint catalog and the refusal of calls, including over a real socket.

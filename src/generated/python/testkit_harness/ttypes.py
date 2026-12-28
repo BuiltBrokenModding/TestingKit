@@ -793,6 +793,89 @@ class MouseButtonResult(object):
         return not (self == other)
 
 
+class WindowFocusState(object):
+    """
+    Whether the game believes its window has focus, and whether that belief is faked.
+
+    Attributes:
+     - focused: What the game currently believes: true when it treats its window as focused.
+     - overridden: True while the focus state is faked by setWindowFocus, so operating system focus events are ignored.
+     - osFocused: Whether GLFW reports the game window as the active window right now. This is what clearWindowFocus gives the
+    game back. On Windows a window with its input disabled (see OS input blocking) can still be reported as
+    active, so this can be true while the game's own focused flag was false.
+
+    """
+
+
+    def __init__(self, focused=None, overridden=None, osFocused=None,):
+        self.focused = focused
+        self.overridden = overridden
+        self.osFocused = osFocused
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 1:
+                if ftype == TType.BOOL:
+                    self.focused = iprot.readBool()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 2:
+                if ftype == TType.BOOL:
+                    self.overridden = iprot.readBool()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 3:
+                if ftype == TType.BOOL:
+                    self.osFocused = iprot.readBool()
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('WindowFocusState')
+        if self.focused is not None:
+            oprot.writeFieldBegin('focused', TType.BOOL, 1)
+            oprot.writeBool(self.focused)
+            oprot.writeFieldEnd()
+        if self.overridden is not None:
+            oprot.writeFieldBegin('overridden', TType.BOOL, 2)
+            oprot.writeBool(self.overridden)
+            oprot.writeFieldEnd()
+        if self.osFocused is not None:
+            oprot.writeFieldBegin('osFocused', TType.BOOL, 3)
+            oprot.writeBool(self.osFocused)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+
+
 class GameStatus(object):
     """
     Snapshot of how far the game has got in starting up.
@@ -1562,6 +1645,13 @@ MouseButtonResult.thrift_spec = (
     (1, TType.STRUCT, 'position', [MousePosition, None], None, ),  # 1
     (2, TType.STRUCT, 'target', [MouseButtonTarget, None], None, ),  # 2
     (3, TType.BOOL, 'cursorGrabbed', None, None, ),  # 3
+)
+all_structs.append(WindowFocusState)
+WindowFocusState.thrift_spec = (
+    None,  # 0
+    (1, TType.BOOL, 'focused', None, None, ),  # 1
+    (2, TType.BOOL, 'overridden', None, None, ),  # 2
+    (3, TType.BOOL, 'osFocused', None, None, ),  # 3
 )
 all_structs.append(GameStatus)
 GameStatus.thrift_spec = (

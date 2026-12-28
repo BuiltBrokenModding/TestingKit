@@ -31,6 +31,9 @@ if len(sys.argv) <= 1 or sys.argv[1] == '--help':
     print('  void setMousePosition(double x, double y)')
     print('  MouseButtonResult sendMouseButtonEvent(i32 button, MouseButtonAction action, MousePosition expectedPosition)')
     print('  MouseButtonResult clickMouseButton(i32 button, MousePosition expectedPosition)')
+    print('  WindowFocusState getWindowFocus()')
+    print('  WindowFocusState setWindowFocus(bool focused)')
+    print('  WindowFocusState clearWindowFocus()')
     print('  string takeScreenshot()')
     print('  string takeScreenshotRegion(i32 startX, i32 startY, i32 endX, i32 endY)')
     print('  EndpointCatalog getEndpoints()')
@@ -154,6 +157,24 @@ elif cmd == 'clickMouseButton':
         print('clickMouseButton requires 2 args')
         sys.exit(1)
     pp.pprint(client.clickMouseButton(eval(args[0]), eval(args[1]),))
+
+elif cmd == 'getWindowFocus':
+    if len(args) != 0:
+        print('getWindowFocus requires 0 args')
+        sys.exit(1)
+    pp.pprint(client.getWindowFocus())
+
+elif cmd == 'setWindowFocus':
+    if len(args) != 1:
+        print('setWindowFocus requires 1 args')
+        sys.exit(1)
+    pp.pprint(client.setWindowFocus(eval(args[0]),))
+
+elif cmd == 'clearWindowFocus':
+    if len(args) != 0:
+        print('clearWindowFocus requires 0 args')
+        sys.exit(1)
+    pp.pprint(client.clearWindowFocus())
 
 elif cmd == 'takeScreenshot':
     if len(args) != 0:

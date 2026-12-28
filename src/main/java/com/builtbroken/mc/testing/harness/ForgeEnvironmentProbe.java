@@ -6,6 +6,7 @@ import com.builtbroken.mc.testing.harness.thrift.MousePosition;
 import com.builtbroken.mc.testing.harness.thrift.MousePositionMismatch;
 import com.builtbroken.mc.testing.harness.thrift.ScreenElement;
 import com.builtbroken.mc.testing.harness.thrift.StartupMessage;
+import com.builtbroken.mc.testing.harness.thrift.WindowFocusState;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -100,6 +101,24 @@ public class ForgeEnvironmentProbe implements EnvironmentProbe
 			return EnvironmentProbe.super.clickMouseButton(button, expected);
 		}
 		return ClientMouseCheck.click(button, expected);
+	}
+
+	@Override
+	public WindowFocusState windowFocus()
+	{
+		return DistExecutor.runForDist(() -> () -> ClientWindowFocus.state(), () -> () -> new WindowFocusState());
+	}
+
+	@Override
+	public WindowFocusState setWindowFocus(boolean focused)
+	{
+		return DistExecutor.runForDist(() -> () -> ClientWindowFocus.set(focused), () -> () -> new WindowFocusState());
+	}
+
+	@Override
+	public WindowFocusState clearWindowFocus()
+	{
+		return DistExecutor.runForDist(() -> () -> ClientWindowFocus.clear(), () -> () -> new WindowFocusState());
 	}
 
 	@Override

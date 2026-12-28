@@ -130,6 +130,20 @@ struct MouseButtonResult {
     3: bool cursorGrabbed
 }
 
+/** Whether the game believes its window has focus, and whether that belief is faked. */
+struct WindowFocusState {
+    /** What the game currently believes: true when it treats its window as focused. */
+    1: bool focused,
+    /** True while the focus state is faked by setWindowFocus, so operating system focus events are ignored. */
+    2: bool overridden,
+    /**
+     * Whether GLFW reports the game window as the active window right now. This is what clearWindowFocus gives the
+     * game back. On Windows a window with its input disabled (see OS input blocking) can still be reported as
+     * active, so this can be true while the game's own focused flag was false.
+     */
+    3: bool osFocused
+}
+
 /**
  * Snapshot of how far the game has got in starting up.
  */
@@ -270,6 +284,25 @@ service HarnessService {
     MouseButtonResult clickMouseButton(1: i32 button, 2: MousePosition expectedPosition)
         throws (1: EndpointUnavailable unavailable, 2: MousePositionMismatch positionMismatch,
                 3: InvalidMouseButton invalidButton)
+
+    /** Reports whether the game treats its window as focused, whether that is faked, and the real operating system focus. Only works in a physical client. */
+    WindowFocusState getWindowFocus() throws (1: EndpointUnavailable unavailable)
+
+    /**
+     * Makes the game treat its window as focused (true) or unfocused (false) regardless of the operating system, so a
+     * window that is in the background or has its operating system input blocked keeps behaving as focused: it does
+     * not pause on lost focus and can capture the cursor. The game's own window focus events are ignored until
+     * clearWindowFocus is called. Calling it again only changes the faked value. Returns the resulting state. Only
+     * works in a physical client.
+     */
+    WindowFocusState setWindowFocus(1: bool focused) throws (1: EndpointUnavailable unavailable)
+
+    /**
+     * Stops faking the window focus: the game's own focus events are restored and the game takes the real operating
+     * system focus again. Does nothing when focus is not faked. Returns the resulting state. Only works in a physical
+     * client.
+     */
+    WindowFocusState clearWindowFocus() throws (1: EndpointUnavailable unavailable)
 
     /** Captures the current client window as PNG bytes. Only works in a physical client. */
     binary takeScreenshot() throws (1: EndpointUnavailable unavailable)

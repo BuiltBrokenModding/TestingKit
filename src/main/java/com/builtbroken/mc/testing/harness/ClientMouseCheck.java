@@ -466,7 +466,7 @@ final class ClientMouseCheck
 	}
 
 	@SuppressWarnings("PMD.CloseResource") // Minecraft is a process-wide client singleton managed by Forge.
-	private static <T> T callOnClientThread(Supplier<T> operation)
+	static <T> T callOnClientThread(Supplier<T> operation)
 	{
 		final Minecraft minecraft = Minecraft.getInstance();
 		if (minecraft.isOnExecutionThread())
@@ -481,7 +481,7 @@ final class ClientMouseCheck
 		} catch (InterruptedException e)
 		{
 			Thread.currentThread().interrupt();
-			throw new IllegalStateException("Interrupted while accessing the Minecraft mouse", e);
+			throw new IllegalStateException("Interrupted while waiting for the Minecraft client thread", e);
 		} catch (ExecutionException e)
 		{
 			final Throwable cause = e.getCause();
@@ -493,7 +493,7 @@ final class ClientMouseCheck
 			{
 				throw (Error) cause;
 			}
-			throw new IllegalStateException("Unable to access the Minecraft mouse", e);
+			throw new IllegalStateException("Unable to run the operation on the Minecraft client thread", e);
 		} catch (TimeoutException e)
 		{
 			throw new IllegalStateException("Timed out waiting for the Minecraft client thread", e);

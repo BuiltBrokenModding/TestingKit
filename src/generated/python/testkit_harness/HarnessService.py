@@ -93,6 +93,36 @@ class Iface(object):
         """
         pass
 
+    def getWindowFocus(self):
+        """
+        Reports whether the game treats its window as focused, whether that is faked, and the real operating system focus. Only works in a physical client.
+
+        """
+        pass
+
+    def setWindowFocus(self, focused):
+        """
+        Makes the game treat its window as focused (true) or unfocused (false) regardless of the operating system, so a
+        window that is in the background or has its operating system input blocked keeps behaving as focused: it does
+        not pause on lost focus and can capture the cursor. The game's own window focus events are ignored until
+        clearWindowFocus is called. Calling it again only changes the faked value. Returns the resulting state. Only
+        works in a physical client.
+
+        Parameters:
+         - focused
+
+        """
+        pass
+
+    def clearWindowFocus(self):
+        """
+        Stops faking the window focus: the game's own focus events are restored and the game takes the real operating
+        system focus again. Does nothing when focus is not faked. Returns the resulting state. Only works in a physical
+        client.
+
+        """
+        pass
+
     def takeScreenshot(self):
         """
         Captures the current client window as PNG bytes. Only works in a physical client.
@@ -391,6 +421,112 @@ class Client(Iface):
             raise result.invalidButton
         raise TApplicationException(TApplicationException.MISSING_RESULT, "clickMouseButton failed: unknown result")
 
+    def getWindowFocus(self):
+        """
+        Reports whether the game treats its window as focused, whether that is faked, and the real operating system focus. Only works in a physical client.
+
+        """
+        self.send_getWindowFocus()
+        return self.recv_getWindowFocus()
+
+    def send_getWindowFocus(self):
+        self._oprot.writeMessageBegin('getWindowFocus', TMessageType.CALL, self._seqid)
+        args = getWindowFocus_args()
+        args.write(self._oprot)
+        self._oprot.writeMessageEnd()
+        self._oprot.trans.flush()
+
+    def recv_getWindowFocus(self):
+        iprot = self._iprot
+        (fname, mtype, rseqid) = iprot.readMessageBegin()
+        if mtype == TMessageType.EXCEPTION:
+            x = TApplicationException()
+            x.read(iprot)
+            iprot.readMessageEnd()
+            raise x
+        result = getWindowFocus_result()
+        result.read(iprot)
+        iprot.readMessageEnd()
+        if result.success is not None:
+            return result.success
+        if result.unavailable is not None:
+            raise result.unavailable
+        raise TApplicationException(TApplicationException.MISSING_RESULT, "getWindowFocus failed: unknown result")
+
+    def setWindowFocus(self, focused):
+        """
+        Makes the game treat its window as focused (true) or unfocused (false) regardless of the operating system, so a
+        window that is in the background or has its operating system input blocked keeps behaving as focused: it does
+        not pause on lost focus and can capture the cursor. The game's own window focus events are ignored until
+        clearWindowFocus is called. Calling it again only changes the faked value. Returns the resulting state. Only
+        works in a physical client.
+
+        Parameters:
+         - focused
+
+        """
+        self.send_setWindowFocus(focused)
+        return self.recv_setWindowFocus()
+
+    def send_setWindowFocus(self, focused):
+        self._oprot.writeMessageBegin('setWindowFocus', TMessageType.CALL, self._seqid)
+        args = setWindowFocus_args()
+        args.focused = focused
+        args.write(self._oprot)
+        self._oprot.writeMessageEnd()
+        self._oprot.trans.flush()
+
+    def recv_setWindowFocus(self):
+        iprot = self._iprot
+        (fname, mtype, rseqid) = iprot.readMessageBegin()
+        if mtype == TMessageType.EXCEPTION:
+            x = TApplicationException()
+            x.read(iprot)
+            iprot.readMessageEnd()
+            raise x
+        result = setWindowFocus_result()
+        result.read(iprot)
+        iprot.readMessageEnd()
+        if result.success is not None:
+            return result.success
+        if result.unavailable is not None:
+            raise result.unavailable
+        raise TApplicationException(TApplicationException.MISSING_RESULT, "setWindowFocus failed: unknown result")
+
+    def clearWindowFocus(self):
+        """
+        Stops faking the window focus: the game's own focus events are restored and the game takes the real operating
+        system focus again. Does nothing when focus is not faked. Returns the resulting state. Only works in a physical
+        client.
+
+        """
+        self.send_clearWindowFocus()
+        return self.recv_clearWindowFocus()
+
+    def send_clearWindowFocus(self):
+        self._oprot.writeMessageBegin('clearWindowFocus', TMessageType.CALL, self._seqid)
+        args = clearWindowFocus_args()
+        args.write(self._oprot)
+        self._oprot.writeMessageEnd()
+        self._oprot.trans.flush()
+
+    def recv_clearWindowFocus(self):
+        iprot = self._iprot
+        (fname, mtype, rseqid) = iprot.readMessageBegin()
+        if mtype == TMessageType.EXCEPTION:
+            x = TApplicationException()
+            x.read(iprot)
+            iprot.readMessageEnd()
+            raise x
+        result = clearWindowFocus_result()
+        result.read(iprot)
+        iprot.readMessageEnd()
+        if result.success is not None:
+            return result.success
+        if result.unavailable is not None:
+            raise result.unavailable
+        raise TApplicationException(TApplicationException.MISSING_RESULT, "clearWindowFocus failed: unknown result")
+
     def takeScreenshot(self):
         """
         Captures the current client window as PNG bytes. Only works in a physical client.
@@ -510,6 +646,9 @@ class Processor(Iface, TProcessor):
         self._processMap["setMousePosition"] = Processor.process_setMousePosition
         self._processMap["sendMouseButtonEvent"] = Processor.process_sendMouseButtonEvent
         self._processMap["clickMouseButton"] = Processor.process_clickMouseButton
+        self._processMap["getWindowFocus"] = Processor.process_getWindowFocus
+        self._processMap["setWindowFocus"] = Processor.process_setWindowFocus
+        self._processMap["clearWindowFocus"] = Processor.process_clearWindowFocus
         self._processMap["takeScreenshot"] = Processor.process_takeScreenshot
         self._processMap["takeScreenshotRegion"] = Processor.process_takeScreenshotRegion
         self._processMap["getEndpoints"] = Processor.process_getEndpoints
@@ -725,6 +864,84 @@ class Processor(Iface, TProcessor):
             msg_type = TMessageType.EXCEPTION
             result = TApplicationException(TApplicationException.INTERNAL_ERROR, 'Internal error')
         oprot.writeMessageBegin("clickMouseButton", msg_type, seqid)
+        result.write(oprot)
+        oprot.writeMessageEnd()
+        oprot.trans.flush()
+
+    def process_getWindowFocus(self, seqid, iprot, oprot):
+        args = getWindowFocus_args()
+        args.read(iprot)
+        iprot.readMessageEnd()
+        result = getWindowFocus_result()
+        try:
+            result.success = self._handler.getWindowFocus()
+            msg_type = TMessageType.REPLY
+        except TTransport.TTransportException:
+            raise
+        except EndpointUnavailable as unavailable:
+            msg_type = TMessageType.REPLY
+            result.unavailable = unavailable
+        except TApplicationException as ex:
+            logging.exception('TApplication exception in handler')
+            msg_type = TMessageType.EXCEPTION
+            result = ex
+        except Exception:
+            logging.exception('Unexpected exception in handler')
+            msg_type = TMessageType.EXCEPTION
+            result = TApplicationException(TApplicationException.INTERNAL_ERROR, 'Internal error')
+        oprot.writeMessageBegin("getWindowFocus", msg_type, seqid)
+        result.write(oprot)
+        oprot.writeMessageEnd()
+        oprot.trans.flush()
+
+    def process_setWindowFocus(self, seqid, iprot, oprot):
+        args = setWindowFocus_args()
+        args.read(iprot)
+        iprot.readMessageEnd()
+        result = setWindowFocus_result()
+        try:
+            result.success = self._handler.setWindowFocus(args.focused)
+            msg_type = TMessageType.REPLY
+        except TTransport.TTransportException:
+            raise
+        except EndpointUnavailable as unavailable:
+            msg_type = TMessageType.REPLY
+            result.unavailable = unavailable
+        except TApplicationException as ex:
+            logging.exception('TApplication exception in handler')
+            msg_type = TMessageType.EXCEPTION
+            result = ex
+        except Exception:
+            logging.exception('Unexpected exception in handler')
+            msg_type = TMessageType.EXCEPTION
+            result = TApplicationException(TApplicationException.INTERNAL_ERROR, 'Internal error')
+        oprot.writeMessageBegin("setWindowFocus", msg_type, seqid)
+        result.write(oprot)
+        oprot.writeMessageEnd()
+        oprot.trans.flush()
+
+    def process_clearWindowFocus(self, seqid, iprot, oprot):
+        args = clearWindowFocus_args()
+        args.read(iprot)
+        iprot.readMessageEnd()
+        result = clearWindowFocus_result()
+        try:
+            result.success = self._handler.clearWindowFocus()
+            msg_type = TMessageType.REPLY
+        except TTransport.TTransportException:
+            raise
+        except EndpointUnavailable as unavailable:
+            msg_type = TMessageType.REPLY
+            result.unavailable = unavailable
+        except TApplicationException as ex:
+            logging.exception('TApplication exception in handler')
+            msg_type = TMessageType.EXCEPTION
+            result = ex
+        except Exception:
+            logging.exception('Unexpected exception in handler')
+            msg_type = TMessageType.EXCEPTION
+            result = TApplicationException(TApplicationException.INTERNAL_ERROR, 'Internal error')
+        oprot.writeMessageBegin("clearWindowFocus", msg_type, seqid)
         result.write(oprot)
         oprot.writeMessageEnd()
         oprot.trans.flush()
@@ -1768,6 +1985,376 @@ clickMouseButton_result.thrift_spec = (
     (1, TType.STRUCT, 'unavailable', [EndpointUnavailable, None], None, ),  # 1
     (2, TType.STRUCT, 'positionMismatch', [MousePositionMismatch, None], None, ),  # 2
     (3, TType.STRUCT, 'invalidButton', [InvalidMouseButton, None], None, ),  # 3
+)
+
+
+class getWindowFocus_args(object):
+
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('getWindowFocus_args')
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+all_structs.append(getWindowFocus_args)
+getWindowFocus_args.thrift_spec = (
+)
+
+
+class getWindowFocus_result(object):
+    """
+    Attributes:
+     - success
+     - unavailable
+
+    """
+
+
+    def __init__(self, success=None, unavailable=None,):
+        self.success = success
+        self.unavailable = unavailable
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 0:
+                if ftype == TType.STRUCT:
+                    self.success = WindowFocusState()
+                    self.success.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 1:
+                if ftype == TType.STRUCT:
+                    self.unavailable = EndpointUnavailable.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('getWindowFocus_result')
+        if self.success is not None:
+            oprot.writeFieldBegin('success', TType.STRUCT, 0)
+            self.success.write(oprot)
+            oprot.writeFieldEnd()
+        if self.unavailable is not None:
+            oprot.writeFieldBegin('unavailable', TType.STRUCT, 1)
+            self.unavailable.write(oprot)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+all_structs.append(getWindowFocus_result)
+getWindowFocus_result.thrift_spec = (
+    (0, TType.STRUCT, 'success', [WindowFocusState, None], None, ),  # 0
+    (1, TType.STRUCT, 'unavailable', [EndpointUnavailable, None], None, ),  # 1
+)
+
+
+class setWindowFocus_args(object):
+    """
+    Attributes:
+     - focused
+
+    """
+
+
+    def __init__(self, focused=None,):
+        self.focused = focused
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 1:
+                if ftype == TType.BOOL:
+                    self.focused = iprot.readBool()
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('setWindowFocus_args')
+        if self.focused is not None:
+            oprot.writeFieldBegin('focused', TType.BOOL, 1)
+            oprot.writeBool(self.focused)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+all_structs.append(setWindowFocus_args)
+setWindowFocus_args.thrift_spec = (
+    None,  # 0
+    (1, TType.BOOL, 'focused', None, None, ),  # 1
+)
+
+
+class setWindowFocus_result(object):
+    """
+    Attributes:
+     - success
+     - unavailable
+
+    """
+
+
+    def __init__(self, success=None, unavailable=None,):
+        self.success = success
+        self.unavailable = unavailable
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 0:
+                if ftype == TType.STRUCT:
+                    self.success = WindowFocusState()
+                    self.success.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 1:
+                if ftype == TType.STRUCT:
+                    self.unavailable = EndpointUnavailable.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('setWindowFocus_result')
+        if self.success is not None:
+            oprot.writeFieldBegin('success', TType.STRUCT, 0)
+            self.success.write(oprot)
+            oprot.writeFieldEnd()
+        if self.unavailable is not None:
+            oprot.writeFieldBegin('unavailable', TType.STRUCT, 1)
+            self.unavailable.write(oprot)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+all_structs.append(setWindowFocus_result)
+setWindowFocus_result.thrift_spec = (
+    (0, TType.STRUCT, 'success', [WindowFocusState, None], None, ),  # 0
+    (1, TType.STRUCT, 'unavailable', [EndpointUnavailable, None], None, ),  # 1
+)
+
+
+class clearWindowFocus_args(object):
+
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('clearWindowFocus_args')
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+all_structs.append(clearWindowFocus_args)
+clearWindowFocus_args.thrift_spec = (
+)
+
+
+class clearWindowFocus_result(object):
+    """
+    Attributes:
+     - success
+     - unavailable
+
+    """
+
+
+    def __init__(self, success=None, unavailable=None,):
+        self.success = success
+        self.unavailable = unavailable
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 0:
+                if ftype == TType.STRUCT:
+                    self.success = WindowFocusState()
+                    self.success.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 1:
+                if ftype == TType.STRUCT:
+                    self.unavailable = EndpointUnavailable.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('clearWindowFocus_result')
+        if self.success is not None:
+            oprot.writeFieldBegin('success', TType.STRUCT, 0)
+            self.success.write(oprot)
+            oprot.writeFieldEnd()
+        if self.unavailable is not None:
+            oprot.writeFieldBegin('unavailable', TType.STRUCT, 1)
+            self.unavailable.write(oprot)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+all_structs.append(clearWindowFocus_result)
+clearWindowFocus_result.thrift_spec = (
+    (0, TType.STRUCT, 'success', [WindowFocusState, None], None, ),  # 0
+    (1, TType.STRUCT, 'unavailable', [EndpointUnavailable, None], None, ),  # 1
 )
 
 
