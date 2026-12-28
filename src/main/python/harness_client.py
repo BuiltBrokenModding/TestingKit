@@ -5,6 +5,7 @@ import os
 from thrift.protocol import TBinaryProtocol
 from thrift.transport import TSocket, TTransport
 
+from harness_action_log import ACTION_LOG_ENVIRONMENT_VARIABLE, ActionLog
 from testkit_harness import HarnessService
 
 
@@ -15,7 +16,8 @@ DEFAULT_TIMEOUT_MS = 30_000
 class HarnessClient:
 	"""Owns an authenticated transport and delegates endpoint calls to generated bindings."""
 
-	def __init__(self, host, port, token=None, timeout_ms=DEFAULT_TIMEOUT_MS):
+	def __init__(self, host, port, token=None, timeout_ms=DEFAULT_TIMEOUT_MS, action_log=None):
+		self._action_log = None
 		if not isinstance(host, str) or not host.strip():
 			raise ValueError("Harness host must not be empty")
 		if type(port) is not int or port < 1 or port > 65535:
@@ -28,6 +30,11 @@ class HarnessClient:
 		if not isinstance(token, str) or not token.strip():
 			raise ValueError("{} is not set or is empty".format(TOKEN_ENVIRONMENT_VARIABLE))
 
+		if action_log is None:
+			action_log_path = os.environ.get(ACTION_LOG_ENVIRONMENT_VARIABLE)
+			if action_log_path:
+				action_log = ActionLog(action_log_path)
+
 		socket = TSocket.TSocket(host, port)
 		socket.setTimeout(timeout_ms)
 		self._transport = TTransport.TBufferedTransport(socket)
@@ -37,6 +44,7 @@ class HarnessClient:
 			protocol.writeString(token)
 			self._transport.flush()
 			self._client = HarnessService.Client(protocol)
+			self._action_log = action_log
 		except BaseException:
 			self._transport.close()
 			raise
@@ -52,4 +60,7 @@ class HarnessClient:
 		self.close()
 
 	def __getattr__(self, name):
-		return getattr(self._client, name)
+		attribute = getattr(self._client, name)
+		if self._action_log is not None and callable(attribute) and not name.startswith("_"):
+			return self._action_log.wrap(name, attribute)
+		return attribute

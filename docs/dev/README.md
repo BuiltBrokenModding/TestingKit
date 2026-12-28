@@ -99,6 +99,8 @@ Tests use JUnit 5 and run with `.tests/junit` as the working directory. The clie
 
 The Python harness client tests run as part of Gradle's `check` task. Install the client's dependency before running `check` or `testPythonExamples` with `python -m pip install -r src/main/python/requirements.txt`; override the interpreter with `-PpythonExecutable=<command>` if needed.
 
+The client-recording tools in `src/test/python` ([guide](../harness/recording.md)) are covered by the same tests. One test renders a real video and runs only when `ffmpeg` is on the `PATH`; without it that test is skipped and the rest still run.
+
 Existing test classes use the prefix form `Test<Target>` (for example `TestFurnace`), while the shared JUnit 5 page recommends the `<Target>Test` suffix. Do not rename existing tests only to make them uniform. Pick the shared suffix convention for new test classes unless the maintainers decide otherwise.
 
 Existing tests do not use `@DisplayName`, `@Tag`, or `@Nested`. Apply the shared conventions to new and changed tests rather than rewriting old ones.

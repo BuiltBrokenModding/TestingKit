@@ -134,6 +134,8 @@ finally:
     client.stop()
 ```
 
+To replay a run, record the client window together with its inputs and every harness call, and render them into one annotated video; see [Recording a client run](recording.md).
+
 The screenshot CLI and test utilities are examples in `src/test/python`; they are not included in the Java library artifact. Run the tests with `python -m unittest discover -s src/test/python -p 'test_*.py'` or through Gradle's `testPythonExamples` task; both source roots are configured for the tests.
 
 ### From another language
