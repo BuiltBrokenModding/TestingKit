@@ -79,6 +79,12 @@ struct ScreenInfo {
     2: list<ScreenElement> elements
 }
 
+/** Current mouse cursor position in Minecraft GUI-scaled screen coordinates. */
+struct MousePosition {
+    1: double x,
+    2: double y
+}
+
 /**
  * Snapshot of how far the game has got in starting up.
  */
@@ -165,6 +171,12 @@ service HarnessService {
      * Reports the active client screen and its inspectable child UI items. Only works in a physical client.
      */
     ScreenInfo getScreen() throws (1: EndpointUnavailable unavailable)
+
+    /** Reports the mouse cursor position in Minecraft GUI-scaled screen coordinates. Only works in a physical client. */
+    MousePosition getMousePosition() throws (1: EndpointUnavailable unavailable)
+
+    /** Moves the mouse cursor to the given Minecraft GUI-scaled screen coordinates. Only works in a physical client. */
+    void setMousePosition(1: double x, 2: double y) throws (1: EndpointUnavailable unavailable)
 
     /**
      * Lists every endpoint with the environments it supports and whether it can be called right now, so a test

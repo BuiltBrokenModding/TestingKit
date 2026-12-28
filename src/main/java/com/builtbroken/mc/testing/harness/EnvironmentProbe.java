@@ -2,6 +2,7 @@ package com.builtbroken.mc.testing.harness;
 
 import com.builtbroken.mc.testing.harness.thrift.StartupMessage;
 import com.builtbroken.mc.testing.harness.thrift.ScreenElement;
+import com.builtbroken.mc.testing.harness.thrift.MousePosition;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
@@ -82,6 +83,28 @@ public interface EnvironmentProbe
 	default List<ScreenElement> currentScreenUIItems()
 	{
 		return Collections.emptyList();
+	}
+
+	/**
+	 * @return the cursor position in Minecraft GUI-scaled screen coordinates
+	 */
+	default MousePosition currentMousePosition()
+	{
+		return new MousePosition().setX(0).setY(0);
+	}
+
+	/**
+	 * Moves the cursor to Minecraft GUI-scaled screen coordinates. Probes without a
+	 * live client ignore the request.
+	 *
+	 * @param x
+	 *            horizontal coordinate
+	 * @param y
+	 *            vertical coordinate
+	 */
+	default void setMousePosition(double x, double y)
+	{
+		// No live client is available in the default probe.
 	}
 
 	/**

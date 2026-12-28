@@ -35,6 +35,8 @@ class HarnessEndpointsTest
 	private static final String LAN_SERVER = "LAN_SERVER";
 	private static final String DEDICATED_SERVER = "DEDICATED_SERVER";
 	private static final List<String> ALL_NAMES = Arrays.asList(CLIENT, LAN_SERVER, DEDICATED_SERVER);
+	private static final Set<String> CLIENT_ONLY_DEFAULT_CALLS = new HashSet<>(Arrays.asList(
+			EndpointRegistry.GET_SCREEN, EndpointRegistry.GET_MOUSE_POSITION, EndpointRegistry.SET_MOUSE_POSITION));
 
 	private static final String CLIENT_ONLY_CALL = "screenshot";
 	private static final String LAN_ONLY_CALL = "listPlayers";
@@ -79,8 +81,8 @@ class HarnessEndpointsTest
 		final EndpointCatalog catalog = defaultHandler().getEndpoints();
 
 		// Assert
-		assertEquals(Arrays.asList("isReady", "getStatus", "getScreen", "getEndpoints"), endpointNames(catalog),
-				"The catalog must list each call of the service");
+		assertEquals(Arrays.asList("isReady", "getStatus", "getScreen", "getMousePosition", "setMousePosition",
+				"getEndpoints"), endpointNames(catalog), "The catalog must list each call of the service");
 	}
 
 	@Test
@@ -93,7 +95,7 @@ class HarnessEndpointsTest
 			probe.environments = EnumSet.of(environment);
 			for (EndpointInfo info : defaultHandler().getEndpoints().getEndpoints())
 			{
-				if (!EndpointRegistry.GET_SCREEN.equals(info.getName()) && !info.isAvailable())
+				if (!CLIENT_ONLY_DEFAULT_CALLS.contains(info.getName()) && !info.isAvailable())
 				{
 					unavailable.add(info.getName() + " on " + environment);
 				}
@@ -137,13 +139,35 @@ class HarnessEndpointsTest
 	}
 
 	@Test
+	void getMousePositionListsTheClientAsItsOnlySupportedEnvironment()
+	{
+		// Act
+		final EndpointInfo info = find(defaultHandler().getEndpoints(), EndpointRegistry.GET_MOUSE_POSITION);
+
+		// Assert
+		assertEquals(Collections.singletonList(CLIENT), info.getSupportedEnvironments(),
+				"Mouse access must only be supported by a physical client");
+	}
+
+	@Test
+	void setMousePositionListsTheClientAsItsOnlySupportedEnvironment()
+	{
+		// Act
+		final EndpointInfo info = find(defaultHandler().getEndpoints(), EndpointRegistry.SET_MOUSE_POSITION);
+
+		// Assert
+		assertEquals(Collections.singletonList(CLIENT), info.getSupportedEnvironments(),
+				"Mouse access must only be supported by a physical client");
+	}
+
+	@Test
 	void nonScreenDefaultEndpointsListAllEnvironmentsAsSupported()
 	{
 		// Act
 		final Set<List<String>> supported = new HashSet<>();
 		for (EndpointInfo info : defaultHandler().getEndpoints().getEndpoints())
 		{
-			if (!EndpointRegistry.GET_SCREEN.equals(info.getName()))
+			if (!CLIENT_ONLY_DEFAULT_CALLS.contains(info.getName()))
 			{
 				supported.add(info.getSupportedEnvironments());
 			}
@@ -339,6 +363,35 @@ class HarnessEndpointsTest
 
 		// Assert
 		assertEquals(EndpointRegistry.GET_SCREEN, refusal.getEndpoint(), "The refusal must name getScreen");
+	}
+
+	@Test
+	void getMousePositionIsRefusedWhenItsEnvironmentIsNotActive()
+	{
+		// Arrange
+		final HarnessServiceHandler handler = defaultHandler();
+		probe.environments = DEDICATED_ONLY;
+
+		// Act
+		final EndpointUnavailable refusal = refusalOf(handler::getMousePosition);
+
+		// Assert
+		assertEquals(EndpointRegistry.GET_MOUSE_POSITION, refusal.getEndpoint(),
+				"The refusal must name getMousePosition");
+	}
+
+	@Test
+	void setMousePositionIsRefusedWhenItsEnvironmentIsNotActive()
+	{
+		// Arrange
+		probe.environments = DEDICATED_ONLY;
+
+		// Act
+		final EndpointUnavailable refusal = refusalOf(() -> defaultHandler().setMousePosition(1, 2));
+
+		// Assert
+		assertEquals(EndpointRegistry.SET_MOUSE_POSITION, refusal.getEndpoint(),
+				"The refusal must name setMousePosition");
 	}
 
 	@Test

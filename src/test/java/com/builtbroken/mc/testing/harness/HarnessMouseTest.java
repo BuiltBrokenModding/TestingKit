@@ -1,0 +1,144 @@
+package com.builtbroken.mc.testing.harness;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import com.builtbroken.mc.testing.harness.thrift.HarnessService;
+import com.builtbroken.mc.testing.harness.thrift.MousePosition;
+import com.builtbroken.mc.testing.harness.thrift.StartupMessage;
+import java.net.InetAddress;
+import java.util.Collections;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Set;
+import org.apache.thrift.protocol.TBinaryProtocol;
+import org.apache.thrift.transport.TSocket;
+import org.apache.thrift.transport.TTransport;
+import org.apache.thrift.transport.TTransportException;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+@DisplayName("Harness mouse endpoints")
+class HarnessMouseTest
+{
+	private FakeProbe probe;
+	private HarnessServiceHandler handler;
+
+	@BeforeEach
+	void setUp()
+	{
+		probe = new FakeProbe();
+		handler = new HarnessServiceHandler(new GameLoadState(), new GamePhaseTracker(), probe);
+	}
+
+	@Test
+	@DisplayName("reports the probe's cursor position")
+	void reportsCurrentMousePosition() throws Exception
+	{
+		// Arrange
+		probe.position = new MousePosition().setX(45.5).setY(87.25);
+
+		// Act
+		final MousePosition position = handler.getMousePosition();
+
+		// Assert
+		assertEquals(probe.position, position, "The endpoint must expose the current cursor position");
+	}
+
+	@Test
+	@DisplayName("moves the cursor through the environment probe")
+	void changesMousePosition() throws Exception
+	{
+		// Act
+		handler.setMousePosition(45.5, 87.25);
+
+		// Assert
+		assertEquals(new MousePosition().setX(45.5).setY(87.25), probe.position,
+				"The endpoint must pass both requested coordinates to the probe");
+	}
+
+	@Test
+	@DisplayName("gets and sets cursor coordinates over Thrift")
+	void mousePositionSurvivesAThriftRoundTrip() throws Exception
+	{
+		// Arrange
+		final HarnessThriftServer server = new HarnessThriftServer(0, handler);
+		server.start();
+
+		// Act
+		final MousePosition position;
+		try (TTransport transport = openTransport(server.getPort()))
+		{
+			final HarnessService.Client client = new HarnessService.Client(new TBinaryProtocol(transport));
+			client.setMousePosition(123.5, 64.25);
+			position = client.getMousePosition();
+		} finally
+		{
+			server.stop();
+		}
+
+		// Assert
+		assertEquals(new MousePosition().setX(123.5).setY(64.25), position,
+				"Cursor coordinates must be preserved across the Thrift wire");
+	}
+
+	private static TTransport openTransport(int port) throws TTransportException
+	{
+		final TTransport transport = new TSocket(InetAddress.getLoopbackAddress().getHostAddress(), port, 5000);
+		transport.open();
+		return transport;
+	}
+
+	private static class FakeProbe implements EnvironmentProbe
+	{
+		private MousePosition position = new MousePosition().setX(0).setY(0);
+
+		@Override
+		public Set<HarnessEnvironment> activeEnvironments()
+		{
+			return EnumSet.of(HarnessEnvironment.CLIENT);
+		}
+
+		@Override
+		public String side()
+		{
+			return "CLIENT";
+		}
+
+		@Override
+		public String currentScreen()
+		{
+			return "";
+		}
+
+		@Override
+		public MousePosition currentMousePosition()
+		{
+			return position;
+		}
+
+		@Override
+		public void setMousePosition(double x, double y)
+		{
+			position = new MousePosition().setX(x).setY(y);
+		}
+
+		@Override
+		public boolean loadingFailed()
+		{
+			return false;
+		}
+
+		@Override
+		public int loadingWarnings()
+		{
+			return 0;
+		}
+
+		@Override
+		public List<StartupMessage> startupMessages()
+		{
+			return Collections.emptyList();
+		}
+	}
+}

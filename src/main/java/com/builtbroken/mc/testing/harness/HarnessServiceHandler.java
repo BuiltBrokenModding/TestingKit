@@ -5,6 +5,7 @@ import com.builtbroken.mc.testing.harness.thrift.EndpointUnavailable;
 import com.builtbroken.mc.testing.harness.thrift.GameStatus;
 import com.builtbroken.mc.testing.harness.thrift.HarnessService;
 import com.builtbroken.mc.testing.harness.thrift.ScreenInfo;
+import com.builtbroken.mc.testing.harness.thrift.MousePosition;
 
 /**
  * Implementation of the {@link HarnessService} Thrift API. Each call is checked
@@ -68,6 +69,20 @@ public class HarnessServiceHandler implements HarnessService.Iface
 	{
 		registry.require(EndpointRegistry.GET_SCREEN, probe.activeEnvironments());
 		return new ScreenInfo().setScreen(probe.currentScreen()).setElements(probe.currentScreenUIItems());
+	}
+
+	@Override
+	public MousePosition getMousePosition() throws EndpointUnavailable
+	{
+		registry.require(EndpointRegistry.GET_MOUSE_POSITION, probe.activeEnvironments());
+		return probe.currentMousePosition();
+	}
+
+	@Override
+	public void setMousePosition(double x, double y) throws EndpointUnavailable
+	{
+		registry.require(EndpointRegistry.SET_MOUSE_POSITION, probe.activeEnvironments());
+		probe.setMousePosition(x, y);
 	}
 
 	/**

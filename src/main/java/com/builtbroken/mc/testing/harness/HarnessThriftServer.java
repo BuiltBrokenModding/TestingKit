@@ -3,17 +3,21 @@ package com.builtbroken.mc.testing.harness;
 import com.builtbroken.mc.testing.harness.thrift.HarnessService;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.net.UnknownHostException;
 import org.apache.thrift.server.TServer;
 import org.apache.thrift.server.TThreadPoolServer;
 import org.apache.thrift.transport.TServerSocket;
 import org.apache.thrift.transport.TTransportException;
 
 /**
- * Apache Thrift server exposing the {@link HarnessService} API on the loopback
- * interface.
+ * Apache Thrift server exposing the {@link HarnessService} API. It listens on
+ * the loopback interface by default; set {@value #BIND_ADDRESS_PROPERTY} to
+ * select another bind address.
  */
 public class HarnessThriftServer
 {
+	public static final String BIND_ADDRESS_PROPERTY = "testkit.harness.thrift.bind";
+
 	private final int requestedPort;
 	private final HarnessService.Iface handler;
 
@@ -44,7 +48,7 @@ public class HarnessThriftServer
 		{
 			throw new IllegalStateException("Harness Thrift server is already started");
 		}
-		final InetSocketAddress address = new InetSocketAddress(InetAddress.getLoopbackAddress(), requestedPort);
+		final InetSocketAddress address = new InetSocketAddress(resolveBindAddress(), requestedPort);
 		serverSocket = new TServerSocket(address);
 		server = new TThreadPoolServer(
 				new TThreadPoolServer.Args(serverSocket).processor(new HarnessService.Processor<>(handler)));
@@ -52,6 +56,22 @@ public class HarnessThriftServer
 		serverThread.setDaemon(true);
 		serverThread.start();
 		running = true;
+	}
+
+	private static InetAddress resolveBindAddress() throws TTransportException
+	{
+		final String configuredAddress = System.getProperty(BIND_ADDRESS_PROPERTY);
+		if (configuredAddress == null || configuredAddress.trim().isEmpty())
+		{
+			return InetAddress.getLoopbackAddress();
+		}
+		try
+		{
+			return InetAddress.getByName(configuredAddress.trim());
+		} catch (UnknownHostException e)
+		{
+			throw new TTransportException("Unable to resolve harness bind address '" + configuredAddress + "'", e);
+		}
 	}
 
 	/**

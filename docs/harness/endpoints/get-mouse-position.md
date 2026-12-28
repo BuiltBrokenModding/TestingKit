@@ -1,0 +1,37 @@
+# getMousePosition
+
+Reports the current client cursor position in Minecraft GUI-scaled screen coordinates. Back to the [harness overview](../README.md).
+
+## Signature
+
+```thrift
+MousePosition getMousePosition() throws (1: EndpointUnavailable unavailable)
+```
+
+Takes no arguments and is available only in a physical `CLIENT` environment. A client hosting an integrated server is also a `CLIENT`. It is refused on a dedicated server with `EndpointUnavailable`; see [getEndpoints](get-endpoints.md).
+
+## MousePosition fields
+
+Source: [`harness.thrift`](../../../src/main/thrift/harness.thrift).
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `x` | `double` | Horizontal cursor position from the left edge |
+| `y` | `double` | Vertical cursor position from the top edge |
+
+Coordinates use the same GUI-scaled space as `ScreenBounds`, not physical framebuffer pixels. The values may be fractional. When the OS cursor is outside the game window, the returned window-relative coordinates may also fall outside its bounds.
+
+The client reads GLFW's window-relative cursor position on the Minecraft client thread and scales it to the current GUI dimensions. Calls wait for that client-thread read to finish.
+
+## Example
+
+```java
+MousePosition position = client.getMousePosition();
+System.out.println("Mouse: " + position.getX() + ", " + position.getY());
+```
+
+## Source and tests
+
+- Client cursor access and scaling: [`ClientMouseCheck`](../../../src/main/java/com/builtbroken/mc/testing/harness/ClientMouseCheck.java)
+- Handler and environment checks: [`HarnessServiceHandler`](../../../src/main/java/com/builtbroken/mc/testing/harness/HarnessServiceHandler.java), [`EndpointRegistry`](../../../src/main/java/com/builtbroken/mc/testing/harness/EndpointRegistry.java)
+- Tests: [`HarnessMouseTest`](../../../src/test/java/com/builtbroken/mc/testing/harness/HarnessMouseTest.java), [`ClientMouseCheckTest`](../../../src/test/java/com/builtbroken/mc/testing/harness/ClientMouseCheckTest.java), [`HarnessEndpointsTest`](../../../src/test/java/com/builtbroken/mc/testing/harness/HarnessEndpointsTest.java)

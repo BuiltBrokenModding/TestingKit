@@ -95,7 +95,7 @@ public class TestHarnessMod
 			Runtime.getRuntime().addShutdownHook(new Thread(thriftServer::stop, "testkit-harness-thrift-shutdown"));
 			if (LOGGER.isInfoEnabled())
 			{
-				LOGGER.info("Harness Thrift server listening on 127.0.0.1:{}", thriftServer.getPort());
+				LOGGER.info("Harness Thrift server listening on port {}", thriftServer.getPort());
 			}
 		} catch (NumberFormatException e)
 		{

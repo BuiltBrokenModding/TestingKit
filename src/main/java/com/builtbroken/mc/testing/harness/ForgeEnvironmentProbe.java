@@ -2,6 +2,7 @@ package com.builtbroken.mc.testing.harness;
 
 import com.builtbroken.mc.testing.harness.thrift.StartupMessage;
 import com.builtbroken.mc.testing.harness.thrift.ScreenElement;
+import com.builtbroken.mc.testing.harness.thrift.MousePosition;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -58,6 +59,23 @@ public class ForgeEnvironmentProbe implements EnvironmentProbe
 	{
 		return DistExecutor.runForDist(() -> () -> ClientLoadCheck.currentScreenUIItems(),
 				() -> () -> Collections.emptyList());
+	}
+
+	@Override
+	public MousePosition currentMousePosition()
+	{
+		return DistExecutor.runForDist(() -> () -> ClientMouseCheck.currentPosition(),
+				() -> () -> new MousePosition().setX(0).setY(0));
+	}
+
+	@Override
+	public void setMousePosition(double x, double y)
+	{
+		DistExecutor.runForDist(() -> () ->
+		{
+			ClientMouseCheck.setPosition(x, y);
+			return null;
+		}, () -> () -> null);
 	}
 
 	@Override

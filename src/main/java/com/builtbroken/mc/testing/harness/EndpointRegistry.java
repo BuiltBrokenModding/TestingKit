@@ -22,6 +22,8 @@ public final class EndpointRegistry
 	public static final String IS_READY = "isReady";
 	public static final String GET_STATUS = "getStatus";
 	public static final String GET_SCREEN = "getScreen";
+	public static final String GET_MOUSE_POSITION = "getMousePosition";
+	public static final String SET_MOUSE_POSITION = "setMousePosition";
 	public static final String GET_ENDPOINTS = "getEndpoints";
 
 	private final List<EndpointDefinition> definitions;
@@ -43,6 +45,8 @@ public final class EndpointRegistry
 						new EndpointDefinition(GET_STATUS, "Reports how far the game has got in starting up",
 								everywhere),
 						new EndpointDefinition(GET_SCREEN, "Reports the active client screen and its UI items", client),
+						new EndpointDefinition(GET_MOUSE_POSITION, "Reports the client mouse cursor position", client),
+						new EndpointDefinition(SET_MOUSE_POSITION, "Moves the client mouse cursor", client),
 						new EndpointDefinition(GET_ENDPOINTS,
 								"Lists every endpoint and whether it can be called in the current environment",
 								everywhere)));

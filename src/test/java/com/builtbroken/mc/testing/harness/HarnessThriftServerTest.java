@@ -13,6 +13,7 @@ import org.apache.thrift.transport.TSocket;
 import org.apache.thrift.transport.TTransport;
 import org.apache.thrift.transport.TTransportException;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -58,6 +59,35 @@ class HarnessThriftServerTest
 	}
 
 	@Test
+	void configuredBindAddressAllowsConnectionsThroughNetworkInterface() throws Exception
+	{
+		final InetAddress hostAddress = InetAddress.getLocalHost();
+		Assumptions.assumeFalse(hostAddress.isAnyLocalAddress() || hostAddress.isLoopbackAddress(),
+				"A non-loopback interface is required to verify external binding");
+
+		final String previousBindAddress = System.getProperty(HarnessThriftServer.BIND_ADDRESS_PROPERTY);
+		System.setProperty(HarnessThriftServer.BIND_ADDRESS_PROPERTY, hostAddress.getHostAddress());
+		final HarnessThriftServer configuredServer = new HarnessThriftServer(0,
+				new HarnessServiceHandler(new GameLoadState()));
+		try
+		{
+			configuredServer.start();
+			assertFalse(isReadyOverTheWire(hostAddress.getHostAddress(), configuredServer.getPort()),
+					"A newly started game should report not ready");
+		} finally
+		{
+			configuredServer.stop();
+			if (previousBindAddress == null)
+			{
+				System.clearProperty(HarnessThriftServer.BIND_ADDRESS_PROPERTY);
+			} else
+			{
+				System.setProperty(HarnessThriftServer.BIND_ADDRESS_PROPERTY, previousBindAddress);
+			}
+		}
+	}
+
+	@Test
 	void isReadyIsFalseWhileAdditionalLoadCheckFails() throws Exception
 	{
 		final GameLoadState clientState = new GameLoadState(() -> false);
@@ -93,7 +123,12 @@ class HarnessThriftServerTest
 
 	private boolean isReadyOverTheWire() throws Exception
 	{
-		try (TTransport transport = openTransport(server.getPort()))
+		return isReadyOverTheWire(InetAddress.getLoopbackAddress().getHostAddress(), server.getPort());
+	}
+
+	private static boolean isReadyOverTheWire(String host, int port) throws Exception
+	{
+		try (TTransport transport = openTransport(host, port))
 		{
 			return new HarnessService.Client(new TBinaryProtocol(transport)).isReady();
 		}
@@ -101,7 +136,12 @@ class HarnessThriftServerTest
 
 	private static TTransport openTransport(int port) throws TTransportException
 	{
-		final TTransport transport = new TSocket(InetAddress.getLoopbackAddress().getHostAddress(), port, TIMEOUT_MS);
+		return openTransport(InetAddress.getLoopbackAddress().getHostAddress(), port);
+	}
+
+	private static TTransport openTransport(String host, int port) throws TTransportException
+	{
+		final TTransport transport = new TSocket(host, port, TIMEOUT_MS);
 		transport.open();
 		return transport;
 	}
