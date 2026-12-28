@@ -4,9 +4,14 @@ import tempfile
 import threading
 import unittest
 import zlib
+from contextlib import redirect_stdout
+from datetime import datetime
+from io import StringIO
 from pathlib import Path
+from unittest.mock import patch
 
-from capture_harness_screenshot import HarnessScreenshotError, download_screenshot
+import capture_harness_screenshot
+from capture_harness_screenshot import HarnessScreenshotError, create_test_output_directory, download_screenshot, screenshot_output_path
 
 
 def _read_exact(stream, size):
@@ -82,6 +87,74 @@ class _ScreenshotHandler(socketserver.StreamRequestHandler):
 
 
 class HarnessScreenshotClientTest(unittest.TestCase):
+    def test_uses_requested_directory_and_image_name(self):
+        with tempfile.TemporaryDirectory() as temp_directory:
+            output_directory = Path(temp_directory) / "test_main_menu_2026_12_28_0743"
+
+            first_capture = screenshot_output_path("test_main_menu", output_directory, "title.png")
+            second_capture = screenshot_output_path("test_main_menu", output_directory, "singleplayer")
+
+            self.assertEqual(output_directory / "title.png", first_capture)
+            self.assertEqual(output_directory / "singleplayer.png", second_capture)
+            self.assertEqual(first_capture.parent, second_capture.parent)
+            self.assertTrue(output_directory.is_dir())
+
+    def test_rejects_image_names_that_are_not_simple_png_names(self):
+        with tempfile.TemporaryDirectory() as temp_directory:
+            with self.assertRaisesRegex(ValueError, "image name"):
+                screenshot_output_path("test_main_menu", temp_directory, "../outside.png")
+
+    def test_cli_writes_named_captures_into_the_requested_directory(self):
+        with tempfile.TemporaryDirectory() as temp_directory:
+            output_directory = Path(temp_directory) / "test_main_menu"
+            saved_paths = []
+
+            def record_output(host, port, token, output_file, region=None):
+                saved_paths.append(Path(output_file))
+                return Path(output_file)
+
+            with patch.dict("os.environ", {"TESTKIT_HARNESS_TOKEN": "test-token"}):
+                with patch.object(capture_harness_screenshot, "download_screenshot", side_effect=record_output):
+                    with redirect_stdout(StringIO()):
+                        capture_harness_screenshot.main([
+                            "--output-dir", str(output_directory), "--image-name", "main-menu-title"
+                        ])
+                        capture_harness_screenshot.main([
+                            "--output-dir", str(output_directory), "--image-name", "singleplayer.png"
+                        ])
+
+            self.assertEqual([
+                output_directory / "main-menu-title.png",
+                output_directory / "singleplayer.png",
+            ], saved_paths)
+
+    def test_creates_timestamped_test_output_directory(self):
+        timestamp = datetime(2026, 12, 28, 7, 43)
+        with tempfile.TemporaryDirectory() as temp_directory:
+            output_root = Path(temp_directory) / ".tests"
+
+            output_directory = create_test_output_directory("test_main_menu", output_root, timestamp)
+
+            self.assertEqual("test_main_menu_2026_12_28_0743", output_directory.name)
+            self.assertTrue(output_directory.is_dir())
+
+    def test_uses_a_new_directory_when_test_name_and_minute_repeat(self):
+        timestamp = datetime(2026, 12, 28, 7, 43)
+        with tempfile.TemporaryDirectory() as temp_directory:
+            output_root = Path(temp_directory) / ".tests"
+
+            first_directory = create_test_output_directory("test_main_menu", output_root, timestamp)
+            second_directory = create_test_output_directory("test_main_menu", output_root, timestamp)
+
+            self.assertEqual("test_main_menu_2026_12_28_0743", first_directory.name)
+            self.assertEqual("test_main_menu_2026_12_28_0743_2", second_directory.name)
+            self.assertTrue(second_directory.is_dir())
+
+    def test_rejects_test_names_that_could_escape_output_root(self):
+        with tempfile.TemporaryDirectory() as temp_directory:
+            with self.assertRaisesRegex(ValueError, "test name"):
+                create_test_output_directory("../outside", Path(temp_directory) / ".tests")
+
     def test_download_authenticates_and_saves_a_valid_png(self):
         server = socketserver.ThreadingTCPServer(("127.0.0.1", 0), _ScreenshotHandler)
         server.daemon_threads = True

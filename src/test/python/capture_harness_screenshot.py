@@ -3,16 +3,19 @@
 
 import argparse
 import os
+import re
 import socket
 import struct
 import sys
 import zlib
+from datetime import datetime
 from pathlib import Path
 
 
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 9090
-DEFAULT_OUTPUT = Path(".scratch/screenshots/latest.png")
+DEFAULT_TEST_NAME = "test_screenshot"
+DEFAULT_TEST_OUTPUT_ROOT = Path(".tests")
 SOCKET_TIMEOUT_SECONDS = 30
 MAX_BINARY_LENGTH = 128 * 1024 * 1024
 MAX_COLLECTION_SIZE = 1_000_000
@@ -38,6 +41,41 @@ MESSAGE_EXCEPTION = 3
 
 class HarnessScreenshotError(Exception):
 	"""Raised when the harness response cannot be saved as a PNG."""
+
+
+def create_test_output_directory(test_name, output_root=DEFAULT_TEST_OUTPUT_ROOT, now=None):
+	if not isinstance(test_name, str) or re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", test_name) is None:
+		raise ValueError("Screenshot test name must contain only letters, numbers, underscores, and hyphens")
+
+	timestamp = datetime.now() if now is None else now
+	output_root = Path(output_root).expanduser()
+	output_root.mkdir(parents=True, exist_ok=True)
+	base_name = "{}_{}".format(test_name, timestamp.strftime("%Y_%m_%d_%H%M"))
+	output_directory = output_root / base_name
+	suffix = 2
+	while True:
+		try:
+			output_directory.mkdir()
+			return output_directory
+		except FileExistsError:
+			output_directory = output_root / "{}_{}".format(base_name, suffix)
+			suffix += 1
+
+
+def screenshot_output_path(test_name=DEFAULT_TEST_NAME, output_directory=None, image_name="latest.png",
+		output_root=DEFAULT_TEST_OUTPUT_ROOT, now=None):
+	if not isinstance(image_name, str) or re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*(?:\.png)?", image_name,
+			re.IGNORECASE) is None:
+		raise ValueError("Screenshot image name must contain only letters, numbers, underscores, and hyphens, with an optional .png extension")
+	if not image_name.lower().endswith(".png"):
+		image_name += ".png"
+
+	if output_directory is None:
+		output_directory = create_test_output_directory(test_name, output_root, now)
+	else:
+		output_directory = Path(output_directory).expanduser()
+		output_directory.mkdir(parents=True, exist_ok=True)
+	return output_directory / image_name
 
 
 def _read_exact(connection, size):
@@ -309,8 +347,15 @@ def main(argv=None):
 	parser = argparse.ArgumentParser(description=__doc__)
 	parser.add_argument("--host", default=DEFAULT_HOST, help="Harness host (default: %(default)s)")
 	parser.add_argument("--port", type=int, default=DEFAULT_PORT, help="Harness port (default: %(default)s)")
-	parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT,
-			help="PNG destination (default: %(default)s)")
+	parser.add_argument("--test-name", default=DEFAULT_TEST_NAME,
+			help="Name for a new timestamped directory under .tests when --output-dir is omitted (default: %(default)s)")
+	output_target = parser.add_mutually_exclusive_group()
+	output_target.add_argument("--output-dir", type=Path,
+			help="Directory to reuse for captures; overrides the timestamped directory selected by --test-name")
+	output_target.add_argument("--output", type=Path,
+			help="Exact PNG destination; cannot be combined with --image-name")
+	parser.add_argument("--image-name",
+			help="PNG file name for the capture (default: latest.png; .png is added when omitted)")
 	parser.add_argument("--region", type=int, nargs=4,
 			metavar=("START_X", "START_Y", "END_X", "END_Y"),
 			help="Capture this framebuffer-pixel rectangle; end coordinates are exclusive")
@@ -319,7 +364,13 @@ def main(argv=None):
 	if token is None or not token.strip():
 		parser.error("TESTKIT_HARNESS_TOKEN is not set or is empty")
 	try:
-		saved_file = download_screenshot(args.host, args.port, token, args.output, args.region)
+		output_file = args.output
+		if output_file is not None and args.image_name is not None:
+			parser.error("--image-name cannot be combined with --output")
+		if output_file is None:
+			image_name = "latest.png" if args.image_name is None else args.image_name
+			output_file = screenshot_output_path(args.test_name, args.output_dir, image_name)
+		saved_file = download_screenshot(args.host, args.port, token, output_file, args.region)
 	except (HarnessScreenshotError, OSError, ValueError) as error:
 		parser.exit(1, "Error: {}\n".format(error))
 	print("Saved PNG screenshot to {}".format(saved_file))

@@ -41,6 +41,7 @@ server\.properties
 run_tests/
 
 .scratch/
+.tests/
 
 __pycache__/
 *.py[cod]
