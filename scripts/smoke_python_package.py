@@ -56,14 +56,16 @@ def run(wheel_directory):
 import sys
 sys.path.insert(0, sys.argv[1])
 
-from builtbroken_testkit.harness_client import HarnessClient
-from builtbroken_testkit.harness_driver import CheckReport, HarnessDriver
-from builtbroken_testkit.harness_steps import HarnessSteps, WorldSettings
-from builtbroken_testkit.client_suite import run_client_check, suite_main
-from builtbroken_testkit.testkit_harness import HarnessService, ttypes
-from builtbroken_testkit import harness_test_utils
+from builtbroken_testkit.client.harness_action_log import ActionLog
+from builtbroken_testkit.client.harness_client import HarnessClient
+from builtbroken_testkit.client.testkit_harness import HarnessService, ttypes
+from builtbroken_testkit.helpers.harness_driver import CheckReport, HarnessDriver
+from builtbroken_testkit.helpers.harness_steps import HarnessSteps, WorldSettings
+from builtbroken_testkit.helpers.client_suite import run_client_check, suite_main
+from builtbroken_testkit.helpers import harness_test_utils, harness_worlds
 
-assert HarnessClient and CheckReport and HarnessDriver and HarnessSteps and WorldSettings and run_client_check and suite_main
+assert ActionLog and HarnessClient and CheckReport and HarnessDriver and HarnessSteps and WorldSettings and harness_worlds
+assert run_client_check and suite_main
 assert HarnessService.Client and ttypes.MousePosition
 assert harness_test_utils.PROJECT_ROOT is None
 try:

@@ -5,7 +5,7 @@ Record of version changes for developers
 
 ## Unreleased
 
-Breaking change for harness users: the harness moved to its own artifact.
+Breaking change for harness users: the harness moved to its own artifact, and the Python wheel has new import paths.
 
 * Changed: The project is split into `junit` and `harness` Gradle modules. `testkit-forge` now only holds the JUnit helpers, without the `testkit_harness` mod or `libthrift`; add `com.builtbroken.modding.mc:testkit-harness-forge` to use the harness. The Python helpers zip is published with the harness artifact, and the Thrift definition moved to `protocol/harness.thrift`
 
@@ -44,7 +44,9 @@ Breaking change for harness users: the harness moved to its own artifact.
 * Added: Python `harness_worlds` helpers to list saved worlds, check that one exists and set `options.txt` values for a run
 * Added: Python `client_suite` runner (`run_client_check`, `suite_main`) that starts a local client, runs one check function, saves `report.json` and stops the client, and `StartedClient.wait_until_ready()` that fails fast when the client exits
 * Added: `pythonHelpersZip` Gradle task and a `python` zip published with the library, bundling the Python helpers, generated Thrift bindings and an example check
-* Changed: Python `harness_driver` and `harness_test_utils` moved from `src/test/python` to `src/main/python` so they ship with the helpers; module names are unchanged
+* Changed: Python `harness_driver` and `harness_test_utils` ship with the helpers; module names are unchanged
+* Changed: The Python wheel is split into `builtbroken_testkit.client` (`harness_client`, `harness_action_log`, `testkit_harness`) and `builtbroken_testkit.helpers` (`harness_driver`, `harness_steps`, `harness_worlds`, `harness_test_utils`, `client_suite`); update imports such as `builtbroken_testkit.harness_client` to `builtbroken_testkit.client.harness_client`. The compatibility zip keeps its flat imports
+* Changed: In the repository, Python sources moved from `src/` to `python/` and the example scripts to `examples/python/`
 * Changed: Screen inspection fields have been removed from `getStatus`; use `getScreen` instead
 * Changed: Renamed the screen inspection Thrift type from `UIItem` to `ScreenElement`
 * Changed: `ScreenElement.type` is now the `ScreenElementType` enum instead of a string; this changes the Thrift wire type

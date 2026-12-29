@@ -12,7 +12,7 @@ The rendered video has three areas:
 
 Text never covers the game. The cursor arrow turns red while a mouse button is held, and a ring expands from each click. The cursor and clicks come from two sources on one timeline: the real mouse (`inputs.jsonl`) and the harness's own `setMousePosition`, `sendMouseButtonEvent` and `clickMouseButton` calls (`actions.jsonl`). Tests should use the harness calls, which send no operating system input; see [sendMouseButtonEvent](endpoints/send-mouse-button-event.md) and [clickMouseButton](endpoints/click-mouse-button.md).
 
-The tools are examples in `src/test/python`; they are not part of the Java library artifact. They need [ffmpeg](https://ffmpeg.org/) on the `PATH` (or `--ffmpeg <path>`).
+The tools are in `python/tools`; they are not part of the Java library artifact. They need [ffmpeg](https://ffmpeg.org/) on the `PATH` (or `--ffmpeg <path>`).
 
 This page covers recording a desktop client. For videos of the containerized client, see [harness cursor in videos](../dev/container-checks.md#harness-cursor-in-videos).
 
@@ -33,13 +33,13 @@ The raw video is never modified, so you can re-render it after changing the layo
 ## Record from the command line
 
 ```powershell
-python src/test/python/record_session.py --test-name test_main_menu --compose
+python python/tools/record_session.py --test-name test_main_menu --compose
 ```
 
 The script waits for a window whose title is `Minecraft` or starts with `Minecraft ` or `Minecraft*` (for example `Minecraft* 1.14.4`), records that window's client area, and stops on Ctrl+C or after `--duration <seconds>`. Start it before or after `runClient`; it waits up to `--wait-timeout` seconds (default 300) for the window. `--compose` renders the video when recording stops; without it, render later with:
 
 ```powershell
-python src/test/python/compose_recording.py .tests\2026_12_28\1004_test_main_menu
+python python/tools/compose_recording.py .tests\2026_12_28\1004_test_main_menu
 ```
 
 Other options: `--output-dir`, `--window-title`, `--framerate`, `--no-input`, `--region X Y WIDTH HEIGHT` and `--display` (Linux). Run either script with `--help` for the full list.
@@ -94,7 +94,7 @@ While a `RecordingSession` is running it sets `TESTKIT_HARNESS_ACTION_LOG` in th
 
 ## Source and tests
 
-- Recorder, input poller, window lookup: [`recording_session.py`](../../src/test/python/recording_session.py), tests in [`test_recording_session.py`](../../src/test/python/test_recording_session.py)
-- Overlay builder: [`recording_overlay.py`](../../src/test/python/recording_overlay.py), tests in [`test_recording_overlay.py`](../../src/test/python/test_recording_overlay.py)
-- Render step, including a real ffmpeg run: [`compose_recording.py`](../../src/test/python/compose_recording.py), tests in [`test_compose_recording.py`](../../src/test/python/test_compose_recording.py)
-- Harness call log: [`harness_action_log.py`](../../src/main/python/harness_action_log.py), tests in [`test_harness_action_log.py`](../../src/test/python/test_harness_action_log.py)
+- Recorder, input poller, window lookup: [`recording_session.py`](../../python/tools/recording_session.py), tests in [`test_recording_session.py`](../../python/tools/tests/test_recording_session.py)
+- Overlay builder: [`recording_overlay.py`](../../python/tools/recording_overlay.py), tests in [`test_recording_overlay.py`](../../python/tools/tests/test_recording_overlay.py)
+- Render step, including a real ffmpeg run: [`compose_recording.py`](../../python/tools/compose_recording.py), tests in [`test_compose_recording.py`](../../python/tools/tests/test_compose_recording.py)
+- Harness call log: [`harness_action_log.py`](../../python/client/harness_action_log.py), tests in [`test_harness_action_log.py`](../../python/client/tests/test_harness_action_log.py)

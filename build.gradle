@@ -57,17 +57,12 @@ apply from: 'gradle/thrift.gradle'
 
 def defaultPythonExecutable = System.getProperty('os.name').toLowerCase().contains('windows') ? 'python' : 'python3'
 def pythonExecutable = project.findProperty('pythonExecutable') ?: defaultPythonExecutable
-def pythonSourcePath = [file('src/main/python'), file('src/generated/python')]
-        .collect { it.absolutePath }
-        .join(File.pathSeparator)
 
 task testPythonExamples(type: Exec) {
     group = 'verification'
-    description = 'Runs tests for the Python harness examples (requires src/main/python/requirements.txt).'
+    description = 'Runs tests for the Python harness examples (requires python/requirements.txt).'
     workingDir project.projectDir
-    environment 'PYTHONPATH', [pythonSourcePath, System.getenv('PYTHONPATH')].findAll { it }.join(File.pathSeparator)
-    commandLine pythonExecutable, '-m', 'unittest', 'discover',
-            '-s', 'src/test/python', '-p', 'test_*.py'
+    commandLine pythonExecutable, 'scripts/run_python_tests.py'
 }
 
 testPythonExamples.dependsOn generateThriftPython
@@ -80,13 +75,18 @@ task pythonHelpersZip(type: Zip) {
     classifier = 'python'
     exclude '**/__pycache__/**'
     into('testkit-python') {
-        from('src/main/python') {
-            include '*.py', 'requirements.txt'
+        from('python') {
+            include 'requirements.txt'
         }
-        from('src/generated/python') {
+        // One flat folder, so that a single PYTHONPATH entry is enough.
+        from(['python/client', 'python/helpers']) {
+            include '*.py'
+            exclude '__init__.py'
+        }
+        from('python/client/generated') {
             include 'testkit_harness/**'
         }
-        from('src/test/python') {
+        from('examples/python') {
             include 'check_client_world.py'
             into 'examples'
         }

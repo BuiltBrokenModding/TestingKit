@@ -50,9 +50,10 @@ Versions and identifiers are intentionally not repeated in the docs. Read them f
 | `junit/`                | Java module: `TestManager`, helpers, fake server and world, and their tests    |
 | `harness/`              | Java module: the live-game harness mod, its tests and generated Thrift code    |
 | `protocol/`             | `harness.thrift`, shared by the Java harness and the Python client             |
-| `src/main/python`       | Reusable Python harness client, driver, steps and runners, packaged in the release wheel and compatibility zip |
-| `src/test/python`       | Python harness example scripts and tests                                      |
-| `src/generated/python`  | Generated Python Thrift harness bindings                                       |
+| `python/client`         | Thrift client and action log; its generated bindings are in `generated/`       |
+| `python/helpers`        | Driver, steps and runners, packaged with the client in the wheel and zip       |
+| `python/tools`          | Container and recording tools used from a checkout; not packaged               |
+| `examples/python`       | Python harness check and capture scripts                                       |
 | `docs/`                 | Documentation for library users, plus this developer folder                    |
 | `config/pmd`            | PMD rulesets, including the custom Lombok rules                                |
 | `.githooks/`            | The Spotless pre-commit hook                                                   |
@@ -97,9 +98,9 @@ Minecraft 1.14.4's `GameSettings` startup logic applies `overrideWidth` and `ove
 
 Tests use JUnit 5 and run with `.tests/junit` or `.tests/harness` as the working directory, depending on the module. The client run uses `.tests/client` and the server run uses `.tests/server`, so runtime files stay out of the project root. Library tests create a `TestManager` and clean it up between tests and after the class; see the existing tests such as `TestCrafting` for the lifecycle.
 
-The Python harness client tests run as part of Gradle's `check` task. Install the client's dependency before running `check` or `testPythonExamples` with `python -m pip install -r src/main/python/requirements.txt`; override the interpreter with `-PpythonExecutable=<command>` if needed.
+The Python tests of every folder run as part of Gradle's `check` task, or directly with `python scripts/run_python_tests.py`. Install the client's dependency before running `check` or `testPythonExamples` with `python -m pip install -r python/requirements.txt`; override the interpreter with `-PpythonExecutable=<command>` if needed.
 
-The client-recording tools in `src/test/python` ([guide](../harness/recording.md)) are covered by the same tests. One test renders a real video and runs only when `ffmpeg` is on the `PATH`; without it that test is skipped and the rest still run.
+The client-recording tools in `python/tools` ([guide](../harness/recording.md)) are covered by the same tests. One test renders a real video and runs only when `ffmpeg` is on the `PATH`; without it that test is skipped and the rest still run.
 
 Existing test classes use the prefix form `Test<Target>` (for example `TestFurnace`), while the shared JUnit 5 page recommends the `<Target>Test` suffix. Do not rename existing tests only to make them uniform. Pick the shared suffix convention for new test classes unless the maintainers decide otherwise.
 

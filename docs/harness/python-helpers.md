@@ -4,11 +4,11 @@ Python modules for writing checks that drive a real Minecraft 1.14.4 client thro
 
 ## Install the wheel
 
-Download `builtbroken_mc_testkit-<version>-py3-none-any.whl` from the matching GitHub Release and install it with `python -m pip install path/to/builtbroken_mc_testkit-<version>-py3-none-any.whl`. The wheel supports Python 3.8 or newer and installs its pinned Thrift runtime dependency. It provides the `builtbroken_testkit` import namespace and includes the generated Thrift bindings.
+Download `builtbroken_mc_testkit-<version>-py3-none-any.whl` from the matching GitHub Release and install it with `python -m pip install path/to/builtbroken_mc_testkit-<version>-py3-none-any.whl`. The wheel supports Python 3.8 or newer and installs its pinned Thrift runtime dependency. It provides the `builtbroken_testkit` import namespace, with `client` and `helpers` subpackages, and includes the generated Thrift bindings.
 
-For example, connect to an already-running harness with `from builtbroken_testkit.harness_client import HarnessClient`. The installed `start_client()` and `suite_main()` launcher need an explicit consumer workspace: pass `repository_root=` or use `--repository-root` to point to a folder containing `gradlew` or `gradlew.bat` and a compatible `runClient` task. The package does not infer a workspace from its installation location.
+For example, connect to an already-running harness with `from builtbroken_testkit.client.harness_client import HarnessClient`. The installed `start_client()` and `suite_main()` launcher need an explicit consumer workspace: pass `repository_root=` or use `--repository-root` to point to a folder containing `gradlew` or `gradlew.bat` and a compatible `runClient` task. The package does not infer a workspace from its installation location.
 
-The wheel version is read from `gradle.properties`; the runtime dependency is read from `src/main/python/requirements.txt`.
+The wheel version is read from `gradle.properties`; the runtime dependency is read from `python/requirements.txt`.
 
 ## Compatibility zip
 
@@ -26,9 +26,9 @@ The wheel version is read from `gradle.properties`; the runtime dependency is re
 | `examples/check_client_world.py` | A complete check to copy |
 | `requirements.txt` | The Thrift runtime to install |
 
-The same files are in `src/main/python` of this repository, except `examples/`, which is `src/test/python/check_client_world.py`.
+In this repository the files are in `python/client` and `python/helpers`, and the example is `examples/python/check_client_world.py`.
 
-The compatibility zip keeps the original flat imports (for example, `from client_suite import suite_main`). The check example below uses the wheel's `builtbroken_testkit` namespace; change those imports to flat module names when using the zip.
+The compatibility zip keeps the original flat imports (for example, `from client_suite import suite_main`). The check example below uses the wheel's `builtbroken_testkit` namespace; change those imports to flat module names (for example, `client_suite`) when using the zip.
 
 ## Set up from the compatibility zip
 
@@ -44,8 +44,8 @@ A check is a function `check(client, harness, driver, report)`. Build the steps 
 ```python
 import sys
 
-from builtbroken_testkit.client_suite import suite_main
-from builtbroken_testkit.harness_steps import HarnessSteps, WorldSettings
+from builtbroken_testkit.helpers.client_suite import suite_main
+from builtbroken_testkit.helpers.harness_steps import HarnessSteps, WorldSettings
 
 
 def check_my_mod(client, harness, driver, report):
@@ -95,11 +95,11 @@ Steps raise `TimeoutError` when a screen never arrives, which the runner turns i
 
 ## Containers
 
-The same steps run inside the [container checks](../dev/container-checks.md), which use `container_suite` instead of `client_suite`. Those scripts live in `src/test/python` and are not part of the zip.
+The same steps run inside the [container checks](../dev/container-checks.md), which use `container_suite` instead of `client_suite`. `container_suite` is in `python/tools`, those scripts are in `examples/python`, and neither is part of the zip.
 
 ## Limits
 
 - The steps find buttons by reading order and vanilla 1.14.4 screen geometry. A mod that adds buttons to the main menu, world list or Create World screen can change which button is "first" and needs its own lookup.
 - The harness cannot read text, so checks compare screens, element counts and screenshots instead of reading a text box.
-- The steps are tested against a fake game that reproduces the screen layout (`src/test/python/fake_game.py`) and were moved out of scripts that ran against a real client. The scripts as refactored onto the steps, and `client_suite` against a real `runClient`, have not been re-run live.
+- The steps are tested against a fake game that reproduces the screen layout (`python/helpers/tests/fake_game.py`) and were moved out of scripts that ran against a real client. The scripts as refactored onto the steps, and `client_suite` against a real `runClient`, have not been re-run live.
 - The wheel build and isolated installation smoke check pass locally; the GitHub release workflow has not yet been run.
