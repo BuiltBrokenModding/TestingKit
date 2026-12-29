@@ -12,6 +12,7 @@ game folder before the game starts.
 """
 
 import argparse
+import os
 import sys
 import time
 import traceback
@@ -21,7 +22,8 @@ SOURCE_ROOT = Path(__file__).resolve().parents[3]
 sys.path[:0] = [str(SOURCE_ROOT / "src" / "main" / "python"), str(SOURCE_ROOT / "src" / "generated" / "python"),
 		str(SOURCE_ROOT / "src" / "test" / "python")]
 
-from container_harness import DEFAULT_IMAGE, DEFAULT_SCREEN, start_container
+from container_harness import (CONTAINER_HARNESS_PORT, DEFAULT_IMAGE, DEFAULT_SCREEN, TOKEN_ENVIRONMENT_VARIABLE,
+		attach_container, start_container)
 from harness_driver import CheckReport, HarnessDriver, log, validate_artifacts
 
 
@@ -50,12 +52,24 @@ def check_artifacts(container, report):
 
 
 def run_check(name, check, screen=DEFAULT_SCREEN, window=None, block_os_input=False, image=DEFAULT_IMAGE, engine=None,
-		pause=1.0, keep_running=False, ready_timeout=900, overrides=None, game_volume=True):
-	"""Start a container, run `check`, save `report.json` and return the report. The container is always removed."""
+		pause=1.0, keep_running=False, ready_timeout=900, overrides=None, game_volume=True, attach=None):
+	"""Start a container, run `check`, save `report.json` and return the report. The container is always removed.
+
+	`attach` is `{"name", "port", "output_directory"}` of a container someone else started (Compose); the check then runs
+	against it, the token comes from TESTKIT_HARNESS_TOKEN, and the container is left running.
+	"""
 	started = time.time()
-	log("starting container for {} ({}x{} screen)".format(name, *screen))
-	container = start_container(name, screen=screen, window=window, block_os_input=block_os_input, image=image,
-			engine=engine, ready_timeout=ready_timeout, overrides=overrides, game_volume=game_volume)
+	if attach is not None:
+		token = os.environ.get(TOKEN_ENVIRONMENT_VARIABLE)
+		if not token:
+			raise SystemExit("Set {} to the token the container was started with".format(TOKEN_ENVIRONMENT_VARIABLE))
+		log("attaching to container {} on port {} for {}".format(attach["name"], attach["port"], name))
+		container = attach_container(attach["name"], token, attach["port"], attach["output_directory"], screen=screen,
+				window=window, engine=engine, ready_timeout=ready_timeout)
+	else:
+		log("starting container for {} ({}x{} screen)".format(name, *screen))
+		container = start_container(name, screen=screen, window=window, block_os_input=block_os_input, image=image,
+				engine=engine, ready_timeout=ready_timeout, overrides=overrides, game_volume=game_volume)
 	log("harness ready after {:.0f}s; output {}".format(time.time() - started, container.output_directory))
 	report = CheckReport(name, container.output_directory)
 	report.note("screen", list(screen))
@@ -100,8 +114,20 @@ def suite_main(name, check, argv=None, default_screen=DEFAULT_SCREEN, default_bl
 			help="Folder copied over the game folder before the game starts (options.txt, config/, mods/, saves/)")
 	parser.add_argument("--game-volume", action=argparse.BooleanOptionalAction, default=True,
 			help="Mount the game folder into the output directory so its logs and crash reports reach the host")
+	parser.add_argument("--attach", default=None, metavar="CONTAINER",
+			help="Run against this already running container (for example one started by Compose) instead of starting "
+					"one; needs --output-directory and TESTKIT_HARNESS_TOKEN, and leaves the container running")
+	parser.add_argument("--port", type=int, default=CONTAINER_HARNESS_PORT,
+			help="Host port of the attached container's harness (default: %(default)s)")
+	parser.add_argument("--output-directory", type=Path, default=None, metavar="FOLDER",
+			help="With --attach: the host folder the container mounts at /artifacts (its game folder is FOLDER/game)")
 	args = parser.parse_args(argv)
+	attach = None
+	if args.attach:
+		if args.output_directory is None:
+			parser.error("--attach needs --output-directory")
+		attach = {"name": args.attach, "port": args.port, "output_directory": args.output_directory}
 	report = run_check(name, check, screen=args.screen, window=args.window, block_os_input=args.block_os_input,
 			image=args.image, engine=args.engine, pause=args.pause, keep_running=args.keep_running,
-			overrides=args.overrides, game_volume=args.game_volume)
+			overrides=args.overrides, game_volume=args.game_volume, attach=attach)
 	return 0 if report.ok else 1

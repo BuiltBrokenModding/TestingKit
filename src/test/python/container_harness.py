@@ -124,8 +124,10 @@ class StartedContainer:
 	"""A running client container and the credentials assigned to it."""
 
 	def __init__(self, engine, name, token, port, output_directory, screen, window, artifacts_mounted=False,
-			game_mounted=False):
+			game_mounted=False, owned=True):
 		self.engine = engine
+		# False for a container started by someone else (Compose): `stop` then leaves it running.
+		self.owned = owned
 		self.name = name
 		self.token = token
 		self.port = port
@@ -273,13 +275,15 @@ class StartedContainer:
 		return ("container.log",) + ((GAME_LOG,) if self.game_mounted else ())
 
 	def stop(self):
-		"""Save the container log into the output directory (if not saved yet), then remove the container."""
+		"""Save the container log into the output directory (if not saved yet), then remove the container unless it is
+		attached (not owned)."""
 		if not (self.output_directory / "container.log").is_file():
 			try:
 				self.save_log()
 			except (OSError, subprocess.SubprocessError):
 				pass
-		self._run(["rm", "--force", self.name], check=False, timeout=120)
+		if self.owned:
+			self._run(["rm", "--force", self.name], check=False, timeout=120)
 
 	def __enter__(self):
 		return self
@@ -327,4 +331,19 @@ def start_container(test_name, screen=DEFAULT_SCREEN, window=None, block_os_inpu
 	except BaseException:
 		container.stop()
 		raise
+	return container
+
+
+def attach_container(name, token, port, output_directory, screen=DEFAULT_SCREEN, window=None, engine=None,
+		ready_timeout=900):
+	"""Use a container somebody else started, for example with `compose up`, and return once its harness is ready.
+
+	`output_directory` is the host folder that container mounts at /artifacts, with the game folder mounted from its
+	`game` subfolder (the layout `start_container` creates), so video and the game's logs land in it. The container is
+	left running when the returned object is stopped.
+	"""
+	container = StartedContainer(find_engine(engine), name, token, port, Path(output_directory), screen, window,
+			artifacts_mounted=True, game_mounted=True, owned=False)
+	container.output_directory.mkdir(parents=True, exist_ok=True)
+	container.wait_until_ready(timeout=ready_timeout)
 	return container

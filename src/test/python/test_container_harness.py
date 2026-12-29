@@ -2,8 +2,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from container_harness import (TOKEN_ENVIRONMENT_VARIABLE, build_run_command, container_name, find_engine,
-		free_loopback_port, prepare_output_mounts)
+from unittest import mock
+
+from container_harness import (TOKEN_ENVIRONMENT_VARIABLE, StartedContainer, attach_container, build_run_command,
+		container_name, find_engine, free_loopback_port, prepare_output_mounts)
 
 
 class ContainerHarnessTest(unittest.TestCase):
@@ -68,6 +70,27 @@ class ContainerHarnessTest(unittest.TestCase):
 
 			self.assertEqual(Path(root) / "run" / "game", game)
 			self.assertTrue(game.is_dir())
+
+	def test_attached_container_is_not_removed_when_stopped(self):
+		with tempfile.TemporaryDirectory() as root:
+			with mock.patch.object(StartedContainer, "wait_until_ready"):
+				attached = attach_container("compose_client_1", "token", 9090, root, (1280, 720), engine="podman")
+			self.assertTrue(attached.artifacts_mounted)
+			self.assertTrue(attached.game_mounted)
+			self.assertEqual(Path(root), attached.output_directory)
+			with mock.patch.object(StartedContainer, "_run") as run, \
+					mock.patch.object(StartedContainer, "logs", return_value="log"):
+				attached.stop()
+			self.assertEqual([], [call for call in run.call_args_list if call.args[0][0] == "rm"])
+			self.assertTrue((Path(root) / "container.log").is_file())
+
+	def test_started_container_is_removed_when_stopped(self):
+		with tempfile.TemporaryDirectory() as root:
+			container = StartedContainer("podman", "name", "token", 1, root, (1280, 720), None)
+			with mock.patch.object(StartedContainer, "_run") as run, \
+					mock.patch.object(StartedContainer, "logs", return_value="log"):
+				container.stop()
+			self.assertEqual([["rm", "--force", "name"]], [call.args[0] for call in run.call_args_list])
 
 	def test_run_command_rejects_invalid_screen_sizes(self):
 		for screen in ((0, 720), (1280, -1), (1280.5, 720)):

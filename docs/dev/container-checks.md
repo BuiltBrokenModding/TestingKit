@@ -32,6 +32,22 @@ python src/test/python/run_container_checks.py --only world --overrides my-overr
 
 The folder is mounted read-only at `/overrides` and copied over the game folder before the game starts. It can hold `options.txt`, `config/`, `mods/`, `saves/` and `servers.dat`. A supplied `options.txt` replaces the seeded one, so include `tutorialStep:none` and `pauseOnLostFocus:false` in it. In code, pass `overrides=` to `start_container()` or `run_check()`; `game_volume=False` keeps the game folder inside the container. See [Volumes](docker-client.md#volumes) for the paths and the Linux permissions note.
 
+## Checks against a Compose container
+
+To test the Compose setup itself, start it with the folders the checks will write to, then attach the scripts to the running container. Attached scripts use the container's token from `TESTKIT_HARNESS_TOKEN`, leave the container running, and write into `--output-directory`, which must be the folder Compose mounts at `/artifacts` (the game folder is its `game` subfolder):
+
+```powershell
+$out = "$PWD\.tests\compose_run"
+New-Item -ItemType Directory -Force "$out\game", "$out\overrides" | Out-Null
+$env:TESTKIT_HARNESS_TOKEN = [Convert]::ToBase64String((1..32 | ForEach-Object { Get-Random -Maximum 256 }) -as [byte[]])
+$env:TESTKIT_ARTIFACTS_DIR = $out; $env:TESTKIT_GAME_DIR = "$out\game"; $env:TESTKIT_OVERRIDES_DIR = "$out\overrides"
+podman compose up --build --detach
+python src/test/python/check_container_main_menu.py --attach minecraftjunit_minecraft-client_1 --output-directory $out
+podman compose down
+```
+
+The container name is `<project>_minecraft-client_1`, where the project is the lower-cased repository folder name; `podman ps` shows it. Every script rewrites `report.json` in the shared folder, so copy it aside between scripts. `--port` selects another host port. The main menu, navigation, input, video and world checks passed this way, and the output was still on the host after `compose down`. The screen size is set by the Compose environment (`TESTKIT_SCREEN_WIDTH` and `TESTKIT_SCREEN_HEIGHT`), not by `--screen`, so pass `--screen` only when it matches.
+
 ## Steps, from simple to involved
 
 | Step | Script | What it confirms |
@@ -46,7 +62,7 @@ The folder is mounted read-only at `/overrides` and copied over the game folder 
 
 ## Building blocks
 
-- `container_harness.py`: `start_container()` returns a `StartedContainer` with the port, token, output directory and helpers for `xdotool` input, display screenshots and video capture. The token is passed to the engine by variable name, never on the command line.
+- `container_harness.py`: `start_container()` returns a `StartedContainer` with the port, token, output directory and helpers for `xdotool` input, display screenshots and video capture. The token is passed to the engine by variable name, never on the command line. `attach_container()` returns the same object for a container someone else started (Compose) and leaves it running when stopped.
 - `harness_driver.py`: `HarnessDriver` (wait for a screen, click an element, type, screenshot), screen-element helpers, GUI-scale arithmetic, PNG checks, `validate_artifacts()` and `CheckReport`.
 - `container_suite.py`: `run_check()` and `suite_main()` wrap one check function, so a new check is a function `check(container, harness, driver, report)` plus a two-line `main`.
 
