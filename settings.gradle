@@ -1,1 +1,3 @@
 rootProject.name = 'BuiltBroken MC Mod TestKit'
+
+include 'junit'

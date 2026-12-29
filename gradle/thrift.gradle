@@ -1,38 +1,20 @@
-// Apache Thrift support for the live-game harness. Applied from build.gradle with `apply from: 'gradle/thrift.gradle'`.
+// Apache Thrift support for the live-game harness. Applied from the root build.gradle with `apply from: 'gradle/thrift.gradle'`.
 //
 // Scope:
-//  * src/main/thrift/harness.thrift is the service definition (IDL).
-//  * Generated Java lives in src/generated/java and generated Python in src/generated/python.
+//  * protocol/harness.thrift is the service definition (IDL) shared by the Java server and the Python client.
+//  * Generated Java lives in junit/src/generated/java and generated Python in src/generated/python.
 //  * Both outputs are checked in so building never requires the Thrift compiler. When a compiler is available
 //    (-PthriftCompiler=<path>, the THRIFT_COMPILER environment variable, or `thrift` on the PATH), the matching
 //    generation task re-runs whenever the .thrift file changes and the refreshed output should be committed. Without a
 //    compiler the tasks are skipped.
 
-// thriftVersion comes from gradle.properties and is shared with the Java libthrift runtime dependency in build.gradle.
+// thriftVersion comes from gradle.properties and is shared with the Java libthrift runtime dependency.
 // The published Python runtime version is pinned separately in src/main/python/requirements.txt.
-def thriftIdl = file('src/main/thrift/harness.thrift')
-def thriftOutputDir = file('src/generated/java')
+def thriftIdl = file('protocol/harness.thrift')
+def thriftOutputDir = file('junit/src/generated/java')
 def thriftPythonOutputDir = file('src/generated/python')
 def thriftCompilerCommand = project.findProperty('thriftCompiler') ?: System.getenv('THRIFT_COMPILER') ?: 'thrift'
 
-// Compile the generated sources with the rest of main, but keep them out of static analysis and formatting.
-sourceSets {
-    main {
-        java {
-            srcDir thriftOutputDir
-        }
-    }
-}
-
-tasks.withType(Pmd) {
-    exclude 'com/builtbroken/mc/testing/harness/thrift/**'
-}
-
-spotless {
-    java {
-        targetExclude 'src/generated/**'
-    }
-}
 
 def thriftCompilerVersion = {
     try {
@@ -56,7 +38,7 @@ task generateThrift {
     onlyIf {
         def available = thriftCompilerVersion() != null
         if (!available) {
-            logger.lifecycle("Thrift compiler '${thriftCompilerCommand}' not found; using the checked-in sources in src/generated/java. " +
+            logger.lifecycle("Thrift compiler '${thriftCompilerCommand}' not found; using the checked-in sources in junit/src/generated/java. " +
                     "If you changed ${thriftIdl.name}, install Thrift ${thriftVersion} (or set -PthriftCompiler) and rebuild.")
         }
         available
@@ -70,7 +52,7 @@ task generateThrift {
         project.exec {
             workingDir projectDir
             commandLine thriftCompilerCommand, '--gen', 'java:generated_annotations=suppress',
-                    '-out', 'src/generated/java', 'src/main/thrift/harness.thrift'
+                    '-out', 'junit/src/generated/java', 'protocol/harness.thrift'
         }
     }
 }
@@ -98,9 +80,7 @@ task generateThriftPython {
         project.exec {
             workingDir projectDir
             commandLine thriftCompilerCommand, '--gen', 'py',
-                    '-out', 'src/generated/python', 'src/main/thrift/harness.thrift'
+                    '-out', 'src/generated/python', 'protocol/harness.thrift'
         }
     }
 }
-
-compileJava.dependsOn generateThrift

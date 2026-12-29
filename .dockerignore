@@ -8,6 +8,7 @@
 .github
 logs
 build
+**/build
 run
 run_tests
 output_tests

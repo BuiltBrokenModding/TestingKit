@@ -9,134 +9,51 @@ buildscript {
 }
 
 plugins {
-    id 'com.diffplug.gradle.spotless' version '4.5.1'
+    id 'com.diffplug.gradle.spotless' version '4.5.1' apply false
 }
 
-apply plugin: 'java'
-apply plugin: 'maven-publish'
+apply plugin: 'base'
 apply plugin: 'idea'
-apply plugin: 'net.minecraftforge.gradle'
 apply plugin: 'eclipse'
-apply plugin: 'jacoco'
-apply plugin: 'pmd'
-apply plugin: 'signing'
 
-def minecraftVersion = project.minecraftVersion
-
-group = project.groupid
+def releaseVersion = project.version
 def snapshotProperty = project.findProperty('snapshot')
 if (snapshotProperty != null && snapshotProperty.toString().equalsIgnoreCase('true')) {
     def snapshotTimestamp = new Date().format("yyyyMMdd'T'HHmmssSSS", TimeZone.getTimeZone('UTC'))
-    project.version = "${project.version}-SNAPSHOT.${snapshotTimestamp}"
-    logger.lifecycle("Snapshot version: ${project.version}")
-}
-archivesBaseName = "${project.archivebase}-${minecraftVersion}"
-
-pmd {
-    toolVersion = '6.55.0'
-    consoleOutput = true
-    ignoreFailures = false
-    ruleSets = ['category/java/errorprone.xml', 'category/java/bestpractices.xml']
-    ruleSetFiles = files('config/pmd/lombok-rules.xml')
+    releaseVersion = "${releaseVersion}-SNAPSHOT.${snapshotTimestamp}"
+    logger.lifecycle("Snapshot version: ${releaseVersion}")
 }
 
-spotless {
-    lineEndings 'UNIX'
-    java {
-        eclipse().configFile('spotless.eclipseformat.xml')
-        encoding 'UTF-8'
-        trimTrailingWhitespace()
-        endWithNewline()
-    }
+allprojects {
+    group = rootProject.groupid
+    version = releaseVersion
 }
 
-// Apache Thrift service definition and generated sources for the live-game harness (generateThrift task).
-apply from: 'gradle/thrift.gradle'
-
-def javaVersion = JavaVersion.VERSION_1_8
-def ideaJdkName = javaVersion.toString()
-
-sourceCompatibility = targetCompatibility = compileJava.sourceCompatibility = compileJava.targetCompatibility = javaVersion
-
-dependencies {
-    minecraft "net.minecraftforge:forge:${minecraftVersion}-28.2.26"
-
-    //Apache Thrift (live-game harness RPC server)
-    implementation "org.apache.thrift:libthrift:${thriftVersion}"
-
-    //Lombok
-    compileOnly 'org.projectlombok:lombok:1.18.48'
-    annotationProcessor 'org.projectlombok:lombok:1.18.48'
-    testCompileOnly 'org.projectlombok:lombok:1.18.48'
-    testAnnotationProcessor 'org.projectlombok:lombok:1.18.48'
-
-    //Junit 5
-    testImplementation 'org.junit.jupiter:junit-jupiter-api:5.8.2'
-    testImplementation 'org.junit.jupiter:junit-jupiter-params:5.8.2'
-    testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine:5.8.2'
-
-    //Mockito
-    testImplementation 'org.mockito:mockito-inline:4.3.1'
-    testImplementation 'org.mockito:mockito-core:4.3.1'
-}
+// Names the archives built by the root project itself (the Python helpers zip).
+archivesBaseName = "${project.archivebase}-${project.minecraftVersion}"
 
 idea {
     project {
-        jdkName = ideaJdkName
-    }
-    module {
-        jdkName = ideaJdkName
-        inheritOutputDirs = true
-        downloadJavadoc = true
-        downloadSources = true
+        jdkName = JavaVersion.VERSION_1_8.toString()
     }
 }
 
-minecraft {
-    mappings channel: 'snapshot', version: "20200119-${minecraftVersion}"
+subprojects {
+    apply plugin: 'java'
+    apply plugin: 'maven-publish'
+    apply plugin: 'idea'
+    apply plugin: 'net.minecraftforge.gradle'
+    apply plugin: 'eclipse'
+    apply plugin: 'jacoco'
+    apply plugin: 'pmd'
+    apply plugin: 'signing'
+    apply plugin: 'com.diffplug.gradle.spotless'
 
-    accessTransformer = file('src/main/resources/MJU_at.cfg')
-
-    runs {
-        client {
-            workingDirectory project.file('.tests/client')
-            property 'forge.logging.markers', 'SCAN,REGISTRIES,REGISTRYDUMP'
-            property 'forge.logging.console.level', 'debug'
-            property 'testkit.harness.thrift.port', project.findProperty('testkitHarnessPort') ?: '9090'
-            property 'testkit.harness.thrift.bind', project.findProperty('testkitHarnessBind') ?: '127.0.0.1'
-            property 'testkit.harness.block.os.input', project.findProperty('testkitBlockOsInput') ?: 'false'
-            def windowWidth = project.findProperty('mcWidth')
-            if (windowWidth != null) {
-                args '--width', windowWidth.toString()
-            }
-            def windowHeight = project.findProperty('mcHeight')
-            if (windowHeight != null) {
-                args '--height', windowHeight.toString()
-            }
-            if (project.findProperty('mcpRemoteControl') == 'true') {
-                property 'mcp.remote_control', 'true'
-                property 'mcp.background_input', 'true'
-            }
-        }
-
-        server {
-            workingDirectory project.file('.tests/server')
-            property 'forge.logging.markers', 'SCAN,REGISTRIES,REGISTRYDUMP'
-            property 'forge.logging.console.level', 'debug'
-            property 'testkit.harness.thrift.port', '9091'
-            property 'testkit.harness.thrift.bind', project.findProperty('testkitHarnessBind') ?: '127.0.0.1'
-        }
-    }
+    apply from: rootProject.file('gradle/forge-library.gradle')
 }
 
-test {
-    useJUnitPlatform()
-
-    maxHeapSize = '1G'
-    failFast = false
-    workingDir = project.file('.tests/junit')
-    mkdir workingDir
-}
+// Apache Thrift code generation from protocol/harness.thrift (generateThrift and generateThriftPython tasks).
+apply from: 'gradle/thrift.gradle'
 
 def defaultPythonExecutable = System.getProperty('os.name').toLowerCase().contains('windows') ? 'python' : 'python3'
 def pythonExecutable = project.findProperty('pythonExecutable') ?: defaultPythonExecutable
@@ -181,162 +98,6 @@ task pythonHelpersZip(type: Zip) {
 
 pythonHelpersZip.dependsOn generateThriftPython
 
-jacocoTestReport {
-    reports {
-        xml.enabled = true
-        html.enabled = true
-    }
-}
-
-jar {
-    manifest.mainAttributes(
-            "Built-By": System.properties['user.name'],
-            "Created-By": "Gradle ${gradle.gradleVersion}",
-            'Build-Jdk': "${System.properties['java.version']} (${System.properties['java.vendor']} ${System.properties['java.vm.version']})",
-            'Build-OS': "${System.properties['os.name']} ${System.properties['os.arch']} ${System.properties['os.version']}",
-            "Implementation-Title": project.name,
-            "Implementation-Version": "${version}",
-            "Implementation-Timestamp": new Date().format("yyyy-MM-dd'T'HH:mm:ssZ"),
-            "FMLAT": "MJU_at.cfg")
-}
-
-repositories {
-    maven { url = 'https://maven.minecraftforge.net/' }
-    mavenCentral()
-}
-jar.finalizedBy('reobfJar')
-
-task sourcesJar(type: Jar, dependsOn: classes) {
-
-    description = 'Creates a JAR containing the source code.'
-    from sourceSets.main.allSource
-    classifier = 'sources'
-}
-
-task javadocJar(type: Jar, dependsOn: javadoc) {
-
-    description = 'Creates a JAR containing the JavaDocs.'
-    from javadoc.destinationDir
-    classifier = 'javadoc'
-}
-
-task deobfJar(type: Jar) {
-
-    description = 'Creates a JAR containing the non-obfuscated compiled code.'
-    from sourceSets.main.output
-    classifier = "deobf"
-}
-
-task forgelibJar(type: Jar) {
-    description = 'Creates a compiled JAR which also contains raw sources.'
-    from sourceSets.main.output
-    from sourceSets.main.allJava
-    classifier = 'forgelib'
-}
-
-//Adds the artifact types added by this script to the actual artifacts list.
 artifacts {
-
-    archives sourcesJar
-    archives javadocJar
-    archives deobfJar
-    archives forgelibJar
     archives pythonHelpersZip
-}
-
-publishing {
-    publications {
-        mavenJava(MavenPublication) {
-            groupId = project.group.toString()
-            artifactId = project.artifactid
-            version = project.version.toString()
-
-            from components.java
-            artifact sourcesJar
-            artifact javadocJar
-            artifact pythonHelpersZip
-
-            pom {
-                name = 'BuiltBroken MC Mod TestKit'
-                description = 'Built Broken\'s testing utilities and helpers for Minecraft mod workspaces.\n\nNOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.'
-                url = 'https://github.com/BuiltBrokenModding/TestingKit'
-                licenses {
-                    license {
-                        name = 'MIT License'
-                        url = 'https://opensource.org/licenses/MIT'
-                        distribution = 'repo'
-                    }
-                }
-                developers {
-                    developer {
-                        id = 'BuiltBrokenModding'
-                        name = 'Built Broken Modding'
-                        url = 'https://github.com/BuiltBrokenModding'
-                    }
-                }
-                scm {
-                    connection = 'scm:git:git://github.com/BuiltBrokenModding/TestingKit.git'
-                    developerConnection = 'scm:git:ssh://git@github.com/BuiltBrokenModding/TestingKit.git'
-                    url = 'https://github.com/BuiltBrokenModding/TestingKit'
-                }
-                withXml {
-                    // Exclude ForgeGradle's workspace-mapped Forge dependencies from the consumer POM.
-                    def pomNode = asNode()
-                    def dependenciesNode = pomNode.dependencies
-                    if (dependenciesNode) {
-                        def dependencyNode = dependenciesNode[0]
-                        dependencyNode.dependency.findAll {
-                            it.groupId.text() == 'net.minecraftforge' && it.artifactId.text() == 'forge'
-                        }.each {
-                            dependencyNode.remove(it)
-                        }
-                        if (!dependencyNode.children()) {
-                            pomNode.remove(dependencyNode)
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    repositories {
-        def repositoryUrl = project.findProperty('mavenUrl') ?: System.getenv('MAVEN_REPOSITORY_URL')
-        if (repositoryUrl) {
-            maven {
-                name = 'configured'
-                url = uri(repositoryUrl)
-
-                def repositoryUsername = project.findProperty('mavenUsername') ?: System.getenv('MAVEN_USERNAME')
-                def repositoryPassword = project.findProperty('mavenPassword') ?: System.getenv('MAVEN_PASSWORD')
-                if (repositoryUsername && repositoryPassword) {
-                    credentials {
-                        username = repositoryUsername
-                        password = repositoryPassword
-                    }
-                }
-            }
-        }
-    }
-}
-
-def signingKeyId = System.getenv('SIGNING_KEY_ID')
-def signingKeyRingFile = System.getenv('SIGNING_SECRET_KEY_RING_FILE')
-def signingPassword = System.getenv('SIGNING_PASSWORD')
-
-if (signingKeyId) {
-    project.ext.set('signing.keyId', signingKeyId)
-}
-if (signingKeyRingFile) {
-    project.ext.set('signing.secretKeyRingFile', signingKeyRingFile)
-}
-if (signingPassword) {
-    project.ext.set('signing.password', signingPassword)
-}
-
-def isReleaseVersion = !project.version.toString().toUpperCase().contains('SNAPSHOT')
-signing {
-    required {
-        isReleaseVersion && (gradle.taskGraph.hasTask('publish') || gradle.taskGraph.hasTask('signMavenJavaPublication'))
-    }
-    sign publishing.publications.mavenJava
 }
