@@ -2,7 +2,7 @@
 //
 // Scope:
 //  * protocol/harness.thrift is the service definition (IDL) shared by the Java server and the Python client.
-//  * Generated Java lives in junit/src/generated/java and generated Python in src/generated/python.
+//  * Generated Java lives in harness/src/generated/java and generated Python in src/generated/python.
 //  * Both outputs are checked in so building never requires the Thrift compiler. When a compiler is available
 //    (-PthriftCompiler=<path>, the THRIFT_COMPILER environment variable, or `thrift` on the PATH), the matching
 //    generation task re-runs whenever the .thrift file changes and the refreshed output should be committed. Without a
@@ -11,7 +11,7 @@
 // thriftVersion comes from gradle.properties and is shared with the Java libthrift runtime dependency.
 // The published Python runtime version is pinned separately in src/main/python/requirements.txt.
 def thriftIdl = file('protocol/harness.thrift')
-def thriftOutputDir = file('junit/src/generated/java')
+def thriftOutputDir = file('harness/src/generated/java')
 def thriftPythonOutputDir = file('src/generated/python')
 def thriftCompilerCommand = project.findProperty('thriftCompiler') ?: System.getenv('THRIFT_COMPILER') ?: 'thrift'
 
@@ -38,7 +38,7 @@ task generateThrift {
     onlyIf {
         def available = thriftCompilerVersion() != null
         if (!available) {
-            logger.lifecycle("Thrift compiler '${thriftCompilerCommand}' not found; using the checked-in sources in junit/src/generated/java. " +
+            logger.lifecycle("Thrift compiler '${thriftCompilerCommand}' not found; using the checked-in sources in harness/src/generated/java. " +
                     "If you changed ${thriftIdl.name}, install Thrift ${thriftVersion} (or set -PthriftCompiler) and rebuild.")
         }
         available
@@ -52,7 +52,7 @@ task generateThrift {
         project.exec {
             workingDir projectDir
             commandLine thriftCompilerCommand, '--gen', 'java:generated_annotations=suppress',
-                    '-out', 'junit/src/generated/java', 'protocol/harness.thrift'
+                    '-out', 'harness/src/generated/java', 'protocol/harness.thrift'
         }
     }
 }
