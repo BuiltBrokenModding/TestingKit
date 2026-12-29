@@ -182,11 +182,14 @@ class StartClientTest(unittest.TestCase):
         process.wait.side_effect = [subprocess.TimeoutExpired("gradle", 12), None]
         client = harness_test_utils.StartedClient(process, "test-token", 9090, Path(".tests/test"))
 
-        with patch.object(harness_test_utils.os, "name", "nt"):
-            with patch.object(harness_test_utils.subprocess, "run") as run_taskkill:
-                client.stop(timeout=12)
+        # CTRL_BREAK_EVENT only exists on Windows, so supply it for other platforms.
+        ctrl_break = getattr(signal, "CTRL_BREAK_EVENT", 1)
+        with patch.object(harness_test_utils.signal, "CTRL_BREAK_EVENT", ctrl_break, create=True):
+            with patch.object(harness_test_utils.os, "name", "nt"):
+                with patch.object(harness_test_utils.subprocess, "run") as run_taskkill:
+                    client.stop(timeout=12)
 
-        process.send_signal.assert_called_once_with(signal.CTRL_BREAK_EVENT)
+        process.send_signal.assert_called_once_with(ctrl_break)
         run_taskkill.assert_called_once_with(
             ["taskkill", "/PID", str(process.pid), "/T", "/F"],
             check=False,
@@ -203,8 +206,10 @@ class StartClientTest(unittest.TestCase):
         process.poll.return_value = None
         client = harness_test_utils.StartedClient(process, "test-token", 9090, Path(".tests/test"))
 
-        with client as running_client:
-            self.assertIs(client, running_client)
+        # Keeps the Mock process away from the real process group call on POSIX.
+        with patch.object(harness_test_utils.os, "killpg", create=True):
+            with client as running_client:
+                self.assertIs(client, running_client)
 
         process.wait.assert_called_once_with(timeout=30)
 

@@ -165,7 +165,8 @@ class ContainerHarnessTest(unittest.TestCase):
 
 	def test_attached_container_is_not_removed_when_stopped(self):
 		with tempfile.TemporaryDirectory() as root:
-			with mock.patch.object(StartedContainer, "wait_until_ready"):
+			with mock.patch.object(StartedContainer, "wait_until_ready"), \
+					mock.patch("shutil.which", return_value="podman"):
 				attached = attach_container("compose_client_1", "token", 9090, root, (1280, 720), engine="podman")
 			self.assertTrue(attached.artifacts_mounted)
 			self.assertTrue(attached.game_mounted)

@@ -23,6 +23,11 @@ jobs:
       with:
         distribution: temurin
         java-version: '8'
+    - name: Install Python test dependencies
+      run: |
+        python3 -m venv "$RUNNER_TEMP/python-venv"
+        "$RUNNER_TEMP/python-venv/bin/python" -m pip install --disable-pip-version-check -r src/main/python/requirements.txt
+        echo "$RUNNER_TEMP/python-venv/bin" >> "$GITHUB_PATH"
     - name: Build and test
       run: ./gradlew build
     - name: Resolve and validate release version
