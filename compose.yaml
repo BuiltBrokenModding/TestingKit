@@ -6,11 +6,18 @@ services:
       - "127.0.0.1:9090:9090"
     environment:
       TESTKIT_HARNESS_TOKEN: "${TESTKIT_HARNESS_TOKEN:?Set TESTKIT_HARNESS_TOKEN before running docker compose}"
+      TESTKIT_SCREEN_WIDTH: "${TESTKIT_SCREEN_WIDTH:-1280}"
+      TESTKIT_SCREEN_HEIGHT: "${TESTKIT_SCREEN_HEIGHT:-720}"
+      TESTKIT_BLOCK_OS_INPUT: "${TESTKIT_BLOCK_OS_INPUT:-false}"
     volumes:
       - gradle-cache:/home/minecraft/.gradle
-      - client-run:/workspace/.tests/client
+      # The game's folder: logs, crash reports, saves, options. Survives the container.
+      - "${TESTKIT_GAME_DIR:-./.tests/container/game}:/workspace/.tests/client"
+      # Video and other outputs.
+      - "${TESTKIT_ARTIFACTS_DIR:-./.tests/container/artifacts}:/artifacts"
+      # Optional inputs (options.txt, config, mods, saves) copied over the game folder at start.
+      - "${TESTKIT_OVERRIDES_DIR:-./.tests/container/overrides}:/overrides:ro"
     init: true
 
 volumes:
   gradle-cache:
-  client-run:

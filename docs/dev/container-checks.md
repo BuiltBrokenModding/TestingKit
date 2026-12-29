@@ -1,0 +1,60 @@
+# Container checks
+
+Python scripts in `src/test/python` that start the [container](docker-client.md), drive the game through the harness and report pass or fail. They need only Python, the Thrift runtime from `src/main/python/requirements.txt`, and Podman or Docker; no window system or physical display on the host. Each script starts its own fresh container and removes it afterwards.
+
+## Run them
+
+Build the image once from the repository root, then run one script or the whole set:
+
+```powershell
+podman build -t testkit-harness .
+python src/test/python/run_container_checks.py
+python src/test/python/run_container_checks.py --only main_menu navigation
+python src/test/python/check_container_main_menu.py --screen 1920x1080
+```
+
+The engine is Podman when found, otherwise Docker. Set `TESTKIT_CONTAINER_ENGINE` to `podman` or `docker`, or pass `--engine`, to choose. On a Podman machine give the VM at least 6 GiB of memory first (see [Requirements](docker-client.md#requirements)). The first container fills a named volume, `testkit-gradle-cache`, with the Gradle and Minecraft downloads; later containers reuse it and the client reaches the main menu in about 40 seconds on the machine used for the results below.
+
+Output goes to `.tests/<name>_<timestamp>/`: `report.json`, the screenshots and videos, `container.log`, and `game/` (the game's own folder with `logs/`, `crash-reports/` and `saves/`). The exit code is non-zero when any check fails.
+
+After every check the runner saves `container.log`, then adds one check per file left in the output folder (every PNG has a valid header, every MP4 has a valid header, JSON parses, logs are not empty) and requires `container.log` and `game/logs/latest.log`, so a copy that silently failed turns the report red. The report is written after those checks.
+
+## Volumes and overrides
+
+The output folder is mounted into the container at `/artifacts`, and its `game` subfolder is mounted as the game's folder. Both are written while the test runs, so the video, the game's logs and any crash report are on the host even when the container is killed, runs out of memory or is removed. A test that force-removed the container eight seconds into a recording still left a readable video (135 frames), `container.log` and `game/logs`.
+
+To start a test with prepared settings, put the files in a folder laid out like the game folder and pass it in:
+
+```powershell
+python src/test/python/check_container_video.py --overrides .scratch/overrides_demo
+python src/test/python/run_container_checks.py --only world --overrides my-overrides
+```
+
+The folder is mounted read-only at `/overrides` and copied over the game folder before the game starts. It can hold `options.txt`, `config/`, `mods/`, `saves/` and `servers.dat`. A supplied `options.txt` replaces the seeded one, so include `tutorialStep:none` and `pauseOnLostFocus:false` in it. In code, pass `overrides=` to `start_container()` or `run_check()`; `game_volume=False` keeps the game folder inside the container. See [Volumes](docker-client.md#volumes) for the paths and the Linux permissions note.
+
+## Steps, from simple to involved
+
+| Step | Script | What it confirms |
+| --- | --- | --- |
+| `main_menu` | `check_container_main_menu.py` | Harness ready, phase `MAIN_MENU`, every client endpoint available, screenshot and region crop sizes, outside capture of the display, mouse round trip |
+| `navigation` | `check_container_navigation.py` | Singleplayer, Multiplayer, Mods, Options and Language open the expected screen and return with both Escape and the back button |
+| `input` | `check_container_input.py` | Mouse moves to the corners, hover highlight, left and right click targets, the expected-position guard, press then release, Escape, rejected invalid keys and text, typing into the world search box |
+| `os_input` | `check_container_os_input.py` | With blocking off, real X11 pointer, click and key events reach the game; with blocking on they are ignored and harness input still works |
+| `screen_sizes` | `check_container_screen_sizes.py` | 854x480, 1280x720, 1920x1080 and an 800x600 window on a 1280x720 display: screenshot size, GUI scale, mouse round trips, click placement |
+| `video` | `check_container_video.py` | Recording the display with `ffmpeg` while navigating: video size, length, frame count and sampled frames |
+| `world` | `check_container_world.py` | Create a creative Superflat world, enter it, run chat commands, save and quit, search and select it, re-enter it, switch creative tabs and move an item between hotbar slots |
+
+## Building blocks
+
+- `container_harness.py`: `start_container()` returns a `StartedContainer` with the port, token, output directory and helpers for `xdotool` input, display screenshots and video capture. The token is passed to the engine by variable name, never on the command line.
+- `harness_driver.py`: `HarnessDriver` (wait for a screen, click an element, type, screenshot), screen-element helpers, GUI-scale arithmetic, PNG checks, `validate_artifacts()` and `CheckReport`.
+- `container_suite.py`: `run_check()` and `suite_main()` wrap one check function, so a new check is a function `check(container, harness, driver, report)` plus a two-line `main`.
+
+`test_container_harness.py` and `test_harness_driver.py` cover the pure parts of these modules and run with the other Python tests.
+
+## Limits
+
+- The harness API has no call that reads text, so checks compare screenshots or screen names instead. A text box is checked by seeing its pixels change, not by reading its contents.
+- Button positions are found by reading order on the screen, for example Options is the fifth text button on the 1.14.4 main menu.
+- Creative inventory slot positions assume the vanilla 1.14.4 layout, as in [`capture_creative_tabs.py`](../harness/README.md#from-python).
+- Screenshots in the container show a software-rendered frame. The X11 cursor appears in captures taken from outside the game, not in harness screenshots.

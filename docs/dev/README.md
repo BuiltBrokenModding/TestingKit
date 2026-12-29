@@ -121,7 +121,7 @@ Minecraft Mod MCP can optionally help compare behavior exercised by mocked tests
 
 ## Containerized virtual-display client
 
-For running the Forge development client in Docker under `Xvfb` with software rendering, see the [container setup guide](docker-client.md).
+For running the Forge development client in Docker under `Xvfb` with software rendering, see the [container setup guide](docker-client.md). The scripts that drive it (main menu, navigation, input, OS input blocking, screen sizes, video and the world flow) are in [Container checks](container-checks.md).
 
 ## Verify every change
 

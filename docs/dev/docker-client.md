@@ -4,7 +4,8 @@ This optional Docker setup launches the regular Forge development client under `
 
 ## Requirements
 
-- Docker Engine or Docker Desktop with the Compose plugin
+- Docker Engine or Docker Desktop with the Compose plugin (Podman also works; see the note at the end)
+- At least 6 GiB of memory available to the container engine. The client used about 3.2 GB while idle at the main menu, and Gradle's first-run setup was killed by the out-of-memory killer on a 3.7 GiB Podman VM
 - Outbound network access for the initial image build and first Gradle/game launch
 - A free host port `9090`
 
@@ -25,19 +26,57 @@ try {
 docker compose up --build
 ```
 
-This creates a fresh 256-bit token outside the server and exports it only to the current PowerShell process tree. Compose requires and passes `TESTKIT_HARNESS_TOKEN` to the game container; a host-side client must receive the same value through its environment. To run that client from this PowerShell session, add `--detach` to the Compose command so the shell remains available. Do not print the token or run commands that display resolved Compose configuration; anyone with access to the Docker daemon can inspect container environment variables. The first run downloads ForgeGradle dependencies and Minecraft assets and may take several minutes. Compose keeps the Gradle cache and client run directory in named volumes. Without `--detach`, the client runs in the foreground; press `Ctrl+C` to stop it.
+This creates a fresh 256-bit token outside the server and exports it only to the current PowerShell process tree. Compose requires and passes `TESTKIT_HARNESS_TOKEN` to the game container; a host-side client must receive the same value through its environment. To run that client from this PowerShell session, add `--detach` to the Compose command so the shell remains available. Do not print the token or run commands that display resolved Compose configuration; anyone with access to the Docker daemon can inspect container environment variables. The first run downloads ForgeGradle dependencies and Minecraft assets and may take several minutes. Compose keeps the Gradle cache in a named volume and mounts three host folders (see [Volumes](#volumes)). Without `--detach`, the client runs in the foreground; press `Ctrl+C` to stop it.
 
 The harness Thrift server is available from the host at `127.0.0.1:9090`. In the container it binds to all interfaces so Docker's port forwarding can reach it; Compose publishes it only on host loopback. The server does not create or persist the token. The token is sent in cleartext over plain TCP and does not encrypt traffic, so keep the published port on host loopback and do not expose it on a public interface.
 
-Connect with a Thrift client generated from [`harness.thrift`](../../src/main/thrift/harness.thrift). The [harness guide](../harness/README.md#making-calls) includes a Java client example and describes the supported endpoints. The API can report readiness, startup status, active endpoints, the client screen tree, and mouse position; `setMousePosition()` can move the cursor. It does not send clicks or keyboard input and cannot capture screenshots, so use it for observing game state and cursor movement rather than full interactive UI automation.
+Connect with a Thrift client generated from [`harness.thrift`](../../src/main/thrift/harness.thrift). The [harness guide](../harness/README.md#making-calls) includes Java and Python client examples and describes every endpoint. The harness in the container supports the same calls as on a desktop: reading readiness, status and the screen tree, moving the cursor, clicking, key presses, typed text, window focus and screenshots.
 
-Treat this as a manual real-client cross-check, not as an automated replacement for the JUnit suite. Use a disposable test instance rather than a valuable world save.
+Treat this as a real-client cross-check, not as an automated replacement for the JUnit suite. Use a disposable test instance rather than a valuable world save. The ready-made scripts that drive the container are described in [Container checks](container-checks.md).
+
+## Environment variables
+
+Set these with `--env` on `podman run` or `docker run`. They only affect the container's start command.
+
+| Variable | Default | Effect |
+| --- | --- | --- |
+| `TESTKIT_HARNESS_TOKEN` | none, required | Launch token that clients must send first |
+| `TESTKIT_SCREEN_WIDTH`, `TESTKIT_SCREEN_HEIGHT` | `1280`, `720` | Size of the virtual display |
+| `TESTKIT_WINDOW_WIDTH`, `TESTKIT_WINDOW_HEIGHT` | the display size | Size of the game window, passed to `runClient` as `-PmcWidth` and `-PmcHeight` |
+| `TESTKIT_BLOCK_OS_INPUT` | `false` | Passed as `-PtestkitBlockOsInput`; see [Blocking operating system input](../harness/README.md#blocking-operating-system-input) |
+
+Xvfb runs on display `:99` with access control off, so `xdotool` and `ffmpeg -f x11grab -i :99` work inside the container through `exec` (set `DISPLAY=:99`). At start, `scripts/container-entrypoint.sh` applies the overrides folder (see below) and then, when `.tests/client/options.txt` still does not exist, writes `tutorialStep:none` and `pauseOnLostFocus:false` to it.
+
+## Volumes
+
+Everything the container writes lives inside the container unless it is mounted, and `rm` deletes it. A mounted host folder is written as the data is produced, so it survives a crashed, killed or out-of-memory container. All of these mounts are optional.
+
+| Container path | Purpose | Notes |
+| --- | --- | --- |
+| `/artifacts` | Outputs of the run: video, and the folder the check scripts save screenshots, reports and the container log to | `ffmpeg` writes the video straight here as a fragmented MP4 with a keyframe each second, so a recording cut short by a crash is readable up to the last second |
+| `/workspace/.tests/client` | The game's own folder: `logs/latest.log`, `logs/debug.log`, `crash-reports/`, `saves/`, `options.txt`, `config/`, `mods/` | The check scripts mount `<output>/game` here. Without this mount the game's logs and crash reports are deleted with the container |
+| `/overrides` | Input files copied over the game folder before the game starts: `options.txt`, `config/`, `mods/`, `saves/`, `servers.dat` | Mount it read-only (`:ro`). It is copied, not linked, so the game cannot change your source files. Starting from prepared settings and worlds removes setup clicks from a test |
+| `/home/minecraft/.gradle` | Gradle and Minecraft downloads | A named volume, `testkit-gradle-cache`, shared by every container |
+
+The check scripts set the first three up through `start_container(overrides=...)` or `--overrides FOLDER`; see [Container checks](container-checks.md#volumes-and-overrides). With plain `podman run`:
+
+```powershell
+podman run --detach --init --publish 127.0.0.1:9090:9090 --env TESTKIT_HARNESS_TOKEN `
+    --volume "$PWD\.tests\run1:/artifacts" `
+    --volume "$PWD\.tests\run1\game:/workspace/.tests/client" `
+    --volume "$PWD\my-overrides:/overrides:ro" `
+    testkit-harness
+```
+
+The game user inside the image is uid 10001, not you. On Windows and macOS engines the mounted folders are writable as they are. On Linux, make the host folders writable by that user first (for example `chmod 777`), because the files the container creates are owned by that uid, or by a subordinate uid under rootless Podman, and may need `sudo` to delete. On SELinux hosts add `:z` to each `--volume`.
 
 ## Implementation notes
 
-- `Dockerfile` installs `Xvfb`, `xauth`, Mesa, and the Linux libraries used by the Minecraft client. `llvmpipe` forces CPU-based software rendering.
-- `.dockerignore` leaves local run data, Gradle caches, IDE configuration, and scratch files out of the build context.
-- `compose.yaml` requires the launcher-supplied token environment variable, persists Gradle and game state in named volumes, and binds the Thrift port to host loopback only.
+- `Dockerfile` installs `Xvfb`, `xauth`, Mesa, and the Linux libraries used by the Minecraft client, plus `xdotool` (operating system level input), `ffmpeg` (video and display capture) and `x11-utils`. `llvmpipe` forces CPU-based software rendering.
+- `.dockerignore` leaves local run data (including `.tests`), Gradle caches, IDE configuration, and scratch files out of the build context, so local desktop runs cannot leak settings or worlds into the image.
+- `compose.yaml` requires the launcher-supplied token environment variable, keeps the Gradle cache in a named volume, mounts the game, artifact and overrides folders from `.tests/container` (change the locations with `TESTKIT_GAME_DIR`, `TESTKIT_ARTIFACTS_DIR` and `TESTKIT_OVERRIDES_DIR`), and binds the Thrift port to host loopback only. Create those three folders before the first run; on a Linux host Docker would otherwise create them owned by root.
 - The client run configuration sets `testkit.harness.thrift.bind` to `0.0.0.0` only for this container; ordinary project launches bind to loopback by default.
 
-The image has not been built or smoke-tested in this environment because Docker is unavailable. Confirm client startup and a Thrift `getStatus()`/`isReady()` call on the exact Forge/LWJGL stack before relying on this setup in CI.
+The image was built and tested with Podman 6.2.0 (Hyper-V machine with 8 CPUs and 10 GiB of memory) using `podman build` and `podman run` with the same `Dockerfile` and a published loopback port; the full check suite is described in [Container checks](container-checks.md). `compose.yaml` itself was not run, so its volume lines are untested. Bind mounts of Windows folders, the overrides copy, and recovery of a video and logs after a force-removed container were tested with `podman run`. A connection with a wrong token is closed with no response. The log shows a harmless OpenAL/ALSA error because the container has no audio device; Minecraft turns sound off and continues.
+
+On a Podman machine, raise the VM memory first, for example `podman machine set --memory 10240` while the machine is stopped. Run `podman compose` in place of `docker compose`. Confirm the setup on your CI engine before relying on it there.

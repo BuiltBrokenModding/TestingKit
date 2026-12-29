@@ -4,6 +4,7 @@ RUN apt-get update \
     && DEBIAN_FRONTEND=noninteractive apt-get install --no-install-recommends --yes \
         ca-certificates \
         fontconfig \
+        ffmpeg \
         fonts-dejavu-core \
         libasound2 \
         libgl1 \
@@ -20,7 +21,9 @@ RUN apt-get update \
         libxtst6 \
         libxxf86vm1 \
         mesa-utils \
+        x11-utils \
         xauth \
+        xdotool \
         xvfb \
     && rm -rf /var/lib/apt/lists/*
 
@@ -30,14 +33,26 @@ RUN groupadd --gid 10001 minecraft \
 WORKDIR /workspace
 COPY --chown=minecraft:minecraft . /workspace
 
-RUN mkdir -p /home/minecraft/.gradle .tests/client \
-    && chown -R minecraft:minecraft /home/minecraft/.gradle .tests
+RUN mkdir -p /home/minecraft/.gradle .tests/client /artifacts \
+    && sed -i 's/\r$//' scripts/container-entrypoint.sh \
+    && chown -R minecraft:minecraft /home/minecraft/.gradle .tests /artifacts scripts
 
 ENV LIBGL_ALWAYS_SOFTWARE=1 \
-    GALLIUM_DRIVER=llvmpipe
+    GALLIUM_DRIVER=llvmpipe \
+    DISPLAY=:99 \
+    TESTKIT_SCREEN_WIDTH=1280 \
+    TESTKIT_SCREEN_HEIGHT=720 \
+    TESTKIT_BLOCK_OS_INPUT=false
 
 USER minecraft
 
 EXPOSE 9090
 
-CMD ["xvfb-run", "-a", "-s", "-screen 0 1280x720x24", "java", "-classpath", "gradle/wrapper/gradle-wrapper.jar", "org.gradle.wrapper.GradleWrapperMain", "runClient", "-PtestkitHarnessBind=0.0.0.0"]
+# The virtual screen is TESTKIT_SCREEN_WIDTH x TESTKIT_SCREEN_HEIGHT. The game window defaults to filling it; set
+# TESTKIT_WINDOW_WIDTH and TESTKIT_WINDOW_HEIGHT to use a different window size. Xvfb runs on the fixed display :99 with
+# access control off, so `xdotool` and `ffmpeg -f x11grab` can run inside the container through `exec`.
+#
+# Volumes (all optional): /workspace/.tests/client is the game folder (logs, crash reports, saves, options.txt, config,
+# mods); /artifacts is where video and other outputs are written; /overrides is copied over the game folder at start.
+# scripts/container-entrypoint.sh applies the overrides and seeds options.txt when none exists.
+CMD ["sh", "scripts/container-entrypoint.sh"]

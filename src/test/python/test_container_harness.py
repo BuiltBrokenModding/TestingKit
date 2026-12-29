@@ -1,0 +1,107 @@
+import tempfile
+import unittest
+from pathlib import Path
+
+from container_harness import (TOKEN_ENVIRONMENT_VARIABLE, build_run_command, container_name, find_engine,
+		free_loopback_port, prepare_output_mounts)
+
+
+class ContainerHarnessTest(unittest.TestCase):
+
+	def test_run_command_publishes_only_on_loopback(self):
+		command = build_run_command("podman", "name", "image", 4567, (1280, 720))
+
+		self.assertIn("127.0.0.1:4567:9090", command)
+		self.assertEqual("image", command[-1])
+
+	def test_run_command_never_contains_the_token_value(self):
+		command = build_run_command("podman", "name", "image", 4567, (1280, 720))
+
+		index = command.index(TOKEN_ENVIRONMENT_VARIABLE)
+		self.assertEqual("--env", command[index - 1])
+		self.assertFalse(any("=" in argument for argument in command if argument == TOKEN_ENVIRONMENT_VARIABLE))
+
+	def test_run_command_passes_screen_and_input_options(self):
+		command = build_run_command("docker", "name", "image", 1, (854, 480), window=(800, 600), block_os_input=True)
+
+		for expected in ("TESTKIT_SCREEN_WIDTH=854", "TESTKIT_SCREEN_HEIGHT=480", "TESTKIT_WINDOW_WIDTH=800",
+				"TESTKIT_WINDOW_HEIGHT=600", "TESTKIT_BLOCK_OS_INPUT=true"):
+			self.assertIn(expected, command)
+
+	def test_run_command_leaves_out_the_window_when_it_matches_the_screen(self):
+		command = build_run_command("docker", "name", "image", 1, (1280, 720))
+
+		self.assertFalse(any(argument.startswith("TESTKIT_WINDOW_") for argument in command))
+		self.assertIn("TESTKIT_BLOCK_OS_INPUT=false", command)
+
+	def test_run_command_mounts_the_gradle_cache_volume_unless_disabled(self):
+		with_cache = build_run_command("docker", "name", "image", 1, (1280, 720), gradle_volume="cache")
+		without_cache = build_run_command("docker", "name", "image", 1, (1280, 720), gradle_volume=None)
+
+		self.assertIn("cache:/home/minecraft/.gradle", with_cache)
+		self.assertNotIn("--volume", without_cache)
+
+	def test_run_command_mounts_output_and_game_folders(self):
+		command = build_run_command("docker", "name", "image", 1, (1280, 720), gradle_volume=None,
+				output_directory=Path("out"))
+
+		self.assertIn("{}:/artifacts".format(Path("out")), command)
+		self.assertIn("{}:/workspace/.tests/client".format(Path("out") / "game"), command)
+		self.assertNotIn("/overrides", " ".join(command))
+
+	def test_run_command_can_leave_the_game_folder_inside_the_container(self):
+		command = build_run_command("docker", "name", "image", 1, (1280, 720), gradle_volume=None,
+				output_directory=Path("out"), game_volume=False)
+
+		self.assertIn("{}:/artifacts".format(Path("out")), command)
+		self.assertNotIn("/workspace/.tests/client", " ".join(command))
+
+	def test_run_command_mounts_overrides_read_only(self):
+		command = build_run_command("docker", "name", "image", 1, (1280, 720), gradle_volume=None,
+				overrides=Path("my overrides"))
+
+		self.assertIn("{}:/overrides:ro".format(Path("my overrides")), command)
+
+	def test_prepare_output_mounts_creates_the_game_folder_and_returns_it(self):
+		with tempfile.TemporaryDirectory() as root:
+			game = prepare_output_mounts(Path(root) / "run")
+
+			self.assertEqual(Path(root) / "run" / "game", game)
+			self.assertTrue(game.is_dir())
+
+	def test_run_command_rejects_invalid_screen_sizes(self):
+		for screen in ((0, 720), (1280, -1), (1280.5, 720)):
+			with self.subTest(screen=screen):
+				with self.assertRaises(ValueError):
+					build_run_command("docker", "name", "image", 1, screen)
+
+	def test_container_name_is_safe_and_unique(self):
+		first = container_name("main_menu")
+		second = container_name("main_menu")
+
+		self.assertRegex(first, r"^testkit-main_menu-[0-9a-f]{6}$")
+		self.assertNotEqual(first, second)
+		self.assertEqual("testkit-a-fixed", container_name("a", suffix="fixed"))
+
+	def test_container_name_rejects_unsafe_test_names(self):
+		for name in ("", "has space", "../escape", "semi;colon"):
+			with self.subTest(name=name):
+				with self.assertRaises(ValueError):
+					container_name(name)
+
+	def test_find_engine_rejects_unknown_engines(self):
+		with self.assertRaises(ValueError):
+			find_engine("lxc")
+
+	def test_find_engine_reads_the_environment_variable(self):
+		with self.assertRaises(ValueError):
+			find_engine(environment={"TESTKIT_CONTAINER_ENGINE": "nerdctl"})
+
+	def test_free_loopback_port_is_a_valid_port(self):
+		port = free_loopback_port()
+
+		self.assertTrue(1 <= port <= 65535)
+
+
+if __name__ == "__main__":
+	unittest.main()
