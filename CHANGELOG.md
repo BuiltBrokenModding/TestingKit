@@ -32,6 +32,7 @@ Record of version changes for developers
 * Added: Python example scripts that record the Minecraft window with ffmpeg, log keys, mouse input, and harness calls, and render an annotated replay video; see `docs/harness/recording.md`
 * Changed: The recording overlay also draws the cursor and click rings for harness `setMousePosition`, `sendMouseButtonEvent` and `clickMouseButton` calls, which the input log cannot see
 * Changed: Container example videos now also get an annotated `<name>_composed.mp4` showing the harness cursor, clicks and calls, and leave out the X11 pointer when operating system input is blocked
+* Changed: Files and folders the container writes into mounted folders are now open to all users, so a Linux host can change and delete them without `sudo`
 * Changed: The Python `start_client` helper now opens the game window at half the width and height of the active display; explicit `-PmcWidth` or `-PmcHeight` arguments still win
 * Added: Opt-in blocking of operating system mouse and keyboard input for the game client (system property `testkit.harness.block.os.input`, Gradle `-PtestkitBlockOsInput=true`); harness calls still work. The Python `start_client` helper turns it on by default
 * Added: Python `harness_steps` module of reusable, verifiable client steps (wait for and navigate the main menu, open the world list, check for existing worlds, create worlds, enter or create a world, run chat commands, save and quit, use the creative inventory) that record named results in a `CheckReport`; see `docs/harness/python-helpers.md`

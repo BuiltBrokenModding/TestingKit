@@ -84,6 +84,16 @@ class ContainerVideoTest(unittest.TestCase):
 		command = engine.command_containing("subtitles=")
 		self.assertEqual("/artifacts/tour_composed.mp4", command[-1])
 
+	def test_videos_are_written_so_the_host_user_can_change_and_delete_them(self):
+		engine = FakeEngine()
+
+		self.record(engine)
+
+		for writer in ("x11grab", "subtitles="):
+			with self.subTest(writer=writer):
+				command = engine.command_containing(writer)
+				self.assertTrue(command[command.index("-c") + 1].startswith("umask 0; "), command)
+
 	def test_the_cursor_follows_the_window_position_and_gui_scale_option(self):
 		engine = FakeEngine(geometry="WINDOW=1\nX=240\nY=60\nWIDTH=800\nHEIGHT=600\n", options="guiScale:2\n")
 

@@ -38,6 +38,8 @@ CONTAINER_DISPLAY = ":99"
 CONTAINER_ARTIFACTS = "/artifacts"
 CONTAINER_GAME_DIRECTORY = "/workspace/.tests/client"
 CONTAINER_OVERRIDES = "/overrides"
+# `exec` does not inherit the entrypoint's umask, so writers into mounted folders set it to stay open to the host user.
+OPEN_UMASK = "umask 0; "
 GAME_DIRECTORY_NAME = "game"
 # What the game leaves in its folder, relative to the output directory when the game folder is mounted.
 GAME_LOG = GAME_DIRECTORY_NAME + "/logs/latest.log"
@@ -236,7 +238,7 @@ class StartedContainer:
 		launched = time.time()
 		# ffmpeg's log holds the time of the first frame, which the overlay needs; the shell only redirects it to a file.
 		self._run(["exec", "--detach", "--env", "DISPLAY=" + CONTAINER_DISPLAY, self.name,
-				"sh", "-c", 'exec "$@" 2>"$0"', "/tmp/{}.ffmpeg.log".format(name), "ffmpeg", "-y",
+				"sh", "-c", OPEN_UMASK + 'exec "$@" 2>"$0"', "/tmp/{}.ffmpeg.log".format(name), "ffmpeg", "-y",
 				"-loglevel", "info", "-nostats", "-f", "x11grab", "-draw_mouse", "0" if self.block_os_input else "1",
 				"-framerate", str(frame_rate),
 				"-video_size", "{}x{}".format(width, height), "-i", CONTAINER_DISPLAY, "-c:v", "libx264",
@@ -284,7 +286,8 @@ class StartedContainer:
 		if not self.artifacts_mounted:
 			self._run(["cp", str(script), "{}:{}".format(self.name, remote_script)])
 		remote_output = "{}/{}_composed.mp4".format(folder, name)
-		self.exec(build_compose_command("ffmpeg", remote, remote_script, remote_output, layout), timeout=900)
+		compose = build_compose_command("ffmpeg", remote, remote_script, remote_output, layout)
+		self.exec(["sh", "-c", OPEN_UMASK + 'exec "$@"', "sh"] + compose, timeout=900)
 		output = self.output_directory / "{}_composed.mp4".format(name)
 		if not self.artifacts_mounted:
 			self.copy_out(remote_output, output)
