@@ -34,9 +34,29 @@ Gradle's test task uses JUnit Platform and runs with `.tests/junit` as its worki
 
 ## Shared Guidance Rules
 
-Project-independent rules live in the shared [Minecraft-Modding-Guidance](https://github.com/DarkGuardsman/Minecraft-Modding-Guidance) repository, expected at `../../Minecraft-Modding-Guidance` (see [the developer guide](docs/dev/README.md#shared-guidelines)). Clone it with `git clone https://github.com/DarkGuardsman/Minecraft-Modding-Guidance.git ../../Minecraft-Modding-Guidance`. Treat it as read-only.
+Project-independent rules live in the shared [Minecraft-Modding-Guidance](https://github.com/DarkGuardsman/Minecraft-Modding-Guidance) repository (see [the developer guide](docs/dev/README.md#shared-guidelines)). Treat it as read-only.
 
-**Before doing anything else, confirm the repository exists by opening `../../Minecraft-Modding-Guidance/development/agent-workflow/README.md`. If it is missing, stop.** Do not edit files, run builds or tests, or create commits, and do not guess the rules from memory. Tell the user the shared guidance repository was not found, give the path you checked and the clone command above, and wait for them to confirm it is cloned (or to give another location). Do not clone it unless the user asks. If you can only answer a read-only question, say that the shared rules were not checked.
+### Context variable: GUIDANCE_DIR
+
+```text
+GUIDANCE_DIR = ../../Minecraft-Modding-Guidance
+```
+
+`GUIDANCE_DIR` is a name used by these instructions, not an operating system environment variable. Its value is relative to the repository root (the folder holding this file), and `<GUIDANCE_DIR>` means that folder.
+
+Do not work out the absolute path by hand. Run this from the repository root and use the result:
+
+```powershell
+(Resolve-Path '..\..\Minecraft-Modding-Guidance').Path
+```
+
+The two `..` steps leave both the project folder and its parent: for a project at `<dev>/minecraft/1.14/MinecraftJUnit`, the result is `<dev>/minecraft/Minecraft-Modding-Guidance`, not `<dev>/minecraft/1.14/Minecraft-Modding-Guidance`.
+
+If the folder does not exist, clone it from the repository root with `git clone https://github.com/DarkGuardsman/Minecraft-Modding-Guidance.git ../../Minecraft-Modding-Guidance`.
+
+### Required check
+
+**Before doing anything else, confirm the repository exists by opening `<GUIDANCE_DIR>/development/agent-workflow/README.md`. If it is missing, stop.** Do not edit files, run builds or tests, or create commits, and do not guess the rules from memory. Tell the user the shared guidance repository was not found, give the absolute path you checked and the clone command above, and wait for them to confirm it is cloned (or to give another location). Do not clone it unless the user asks. If you can only answer a read-only question, say that the shared rules were not checked.
 
 The rules are not all loaded for every task. Read only the pages that match the files you will edit, using the [rules index](https://github.com/DarkGuardsman/Minecraft-Modding-Guidance/tree/main/development/agent-workflow#which-pages-apply) (`development/agent-workflow/README.md`). In this project:
 

@@ -157,6 +157,30 @@ testPythonExamples.dependsOn generateThriftPython
 
 check.dependsOn testPythonExamples
 
+task pythonHelpersZip(type: Zip) {
+    group = 'build'
+    description = 'Bundles the Python harness helpers, generated Thrift bindings and the example check for use in other workspaces.'
+    classifier = 'python'
+    exclude '**/__pycache__/**'
+    into('testkit-python') {
+        from('src/main/python') {
+            include '*.py', 'requirements.txt'
+        }
+        from('src/generated/python') {
+            include 'testkit_harness/**'
+        }
+        from('src/test/python') {
+            include 'check_client_world.py'
+            into 'examples'
+        }
+        from('docs/harness/python-helpers.md') {
+            rename { 'README.md' }
+        }
+    }
+}
+
+pythonHelpersZip.dependsOn generateThriftPython
+
 jacocoTestReport {
     reports {
         xml.enabled = true
@@ -217,6 +241,7 @@ artifacts {
     archives javadocJar
     archives deobfJar
     archives forgelibJar
+    archives pythonHelpersZip
 }
 
 publishing {
@@ -229,6 +254,7 @@ publishing {
             from components.java
             artifact sourcesJar
             artifact javadocJar
+            artifact pythonHelpersZip
 
             pom {
                 name = 'BuiltBroken MC Mod TestKit'

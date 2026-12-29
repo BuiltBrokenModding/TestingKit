@@ -5,14 +5,20 @@ import re
 import secrets
 import signal
 import subprocess
+import time
 from datetime import datetime
 from pathlib import Path
+
+from harness_client import HarnessClient
 
 
 DEFAULT_TEST_OUTPUT_ROOT = Path(".tests")
 DEFAULT_CLIENT_PORT = 9090
 HARNESS_TOKEN_ENVIRONMENT_VARIABLE = "TESTKIT_HARNESS_TOKEN"
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
+# The game folder of the repository's `runClient` task (see `build.gradle`).
+CLIENT_GAME_DIRECTORY = Path(".tests") / "client"
+LOOPBACK_HOST = "127.0.0.1"
 WINDOW_WIDTH_PROPERTY = "-PmcWidth="
 WINDOW_HEIGHT_PROPERTY = "-PmcHeight="
 BLOCK_OS_INPUT_PROPERTY = "-PtestkitBlockOsInput="
@@ -89,14 +95,50 @@ def create_test_output_directory(test_name, output_root=DEFAULT_TEST_OUTPUT_ROOT
 			suffix += 1
 
 
+def wait_for_harness(host, port, token, timeout=600, interval=2, process=None):
+	"""Poll a harness until `isReady()` is true; connection errors are retried.
+
+	With a `process` (the client's), raises RuntimeError at once when it has exited. Raises TimeoutError after `timeout`
+	seconds.
+	"""
+	deadline = time.time() + timeout
+	while True:
+		if process is not None:
+			exit_code = process.poll()
+			if exit_code is not None:
+				raise RuntimeError("The client exited with exit code {} before the harness was ready".format(exit_code))
+		try:
+			with HarnessClient(host, port, token, timeout_ms=10_000) as probe:
+				if probe.isReady():
+					return
+		except Exception:
+			pass
+		if time.time() > deadline:
+			raise TimeoutError("The harness never became ready")
+		time.sleep(interval)
+
+
 class StartedClient:
 	"""A running Forge development client and the credentials assigned to it."""
 
-	def __init__(self, process, token, port, output_directory):
+	def __init__(self, process, token, port, output_directory, game_directory=None):
 		self.process = process
 		self.token = token
 		self.port = port
 		self.output_directory = output_directory
+		# The client's own folder (saves, options.txt, logs); None when it is not known.
+		self.game_directory = game_directory
+
+	def harness(self, timeout_ms=60_000):
+		"""A new authenticated harness connection; use it as a context manager."""
+		return HarnessClient(LOOPBACK_HOST, self.port, self.token, timeout_ms=timeout_ms)
+
+	def wait_until_ready(self, timeout=600, interval=2):
+		"""Poll the harness until `isReady()` is true.
+
+		Raises RuntimeError at once when the client process has exited, and TimeoutError after `timeout` seconds.
+		"""
+		wait_for_harness(LOOPBACK_HOST, self.port, self.token, timeout, interval, self.process)
 
 	def stop(self, timeout=30):
 		if not isinstance(timeout, (int, float)) or timeout <= 0:
@@ -134,7 +176,8 @@ class StartedClient:
 
 
 def start_client(test_name, port=DEFAULT_CLIENT_PORT, gradle_arguments=(),
-		output_root=DEFAULT_TEST_OUTPUT_ROOT, repository_root=PROJECT_ROOT, environment=None, now=None):
+		output_root=DEFAULT_TEST_OUTPUT_ROOT, repository_root=PROJECT_ROOT, environment=None, now=None,
+		game_directory=None):
 	if type(port) is not int or port < 1 or port > 65535:
 		raise ValueError("Harness port must be between 1 and 65535")
 	if isinstance(gradle_arguments, str):
@@ -175,4 +218,6 @@ def start_client(test_name, port=DEFAULT_CLIENT_PORT, gradle_arguments=(),
 		process_options["start_new_session"] = True
 
 	process = subprocess.Popen(command, **process_options)
-	return StartedClient(process, token, port, output_directory)
+	if game_directory is None:
+		game_directory = repository_root / CLIENT_GAME_DIRECTORY
+	return StartedClient(process, token, port, output_directory, Path(game_directory))

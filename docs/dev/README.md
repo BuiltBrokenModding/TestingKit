@@ -11,7 +11,7 @@ This index is for human contributors and coding agents working on the TestKit li
 
 ## Shared guidelines
 
-Project-independent guidance is kept in the shared [Minecraft-Modding-Guidance](https://github.com/DarkGuardsman/Minecraft-Modding-Guidance) repository so several projects can use the same rules. Clone it once per machine at `../../Minecraft-Modding-Guidance` relative to this repository.
+Project-independent guidance is kept in the shared [Minecraft-Modding-Guidance](https://github.com/DarkGuardsman/Minecraft-Modding-Guidance) repository so several projects can use the same rules. Clone it once per machine at the location named by the `GUIDANCE_DIR` [context variable](../../AGENTS.md#context-variable-guidance_dir).
 
 The repository is required for this project. If it is not cloned, agents must stop and tell the user instead of guessing the rules; see [AGENTS.md](../../AGENTS.md#shared-guidance-rules) for the check and the clone command.
 
@@ -48,7 +48,7 @@ Versions and identifiers are intentionally not repeated in the docs. Read them f
 | Path                    | Holds                                                                          |
 |-------------------------|--------------------------------------------------------------------------------|
 | `src/main/java`         | Library code (`TestManager`, helpers, fake server and world)                   |
-| `src/main/python`       | Reusable Python harness client                                                 |
+| `src/main/python`       | Reusable Python harness client, driver, steps and runners, shipped as a zip    |
 | `src/test/java`         | Tests, including example tests used by the feature docs                        |
 | `src/test/python`       | Python harness example scripts and tests                                      |
 | `src/generated/java`    | Generated Java Thrift harness code                                             |

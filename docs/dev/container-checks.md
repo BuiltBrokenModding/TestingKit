@@ -63,10 +63,11 @@ The container name is `<project>_minecraft-client_1`, where the project is the l
 ## Building blocks
 
 - `container_harness.py`: `start_container()` returns a `StartedContainer` with the port, token, output directory and helpers for `xdotool` input, display screenshots and video capture. The token is passed to the engine by variable name, never on the command line. `attach_container()` returns the same object for a container someone else started (Compose) and leaves it running when stopped.
-- `harness_driver.py`: `HarnessDriver` (wait for a screen, click an element, type, screenshot), screen-element helpers, GUI-scale arithmetic, PNG checks, `validate_artifacts()` and `CheckReport`.
+- `harness_driver.py` (in `src/main/python`, shipped with the library): `HarnessDriver` (wait for a screen, click an element, type, screenshot), screen-element helpers, GUI-scale arithmetic, PNG checks, `validate_artifacts()` and `CheckReport`.
+- `harness_steps.py` and `harness_worlds.py` (also in `src/main/python`): the reusable steps the checks are built from, such as opening a main menu item, creating or entering a world, running chat commands, saving and quitting, and using the creative inventory. They are shared with checks against a local client; see [Python helpers for client checks](../harness/python-helpers.md).
 - `container_suite.py`: `run_check()` and `suite_main()` wrap one check function, so a new check is a function `check(container, harness, driver, report)` plus a two-line `main`.
 
-`test_container_harness.py` and `test_harness_driver.py` cover the pure parts of these modules and run with the other Python tests.
+`test_container_harness.py`, `test_harness_driver.py`, `test_harness_steps.py` and `test_harness_worlds.py` cover these modules and run with the other Python tests; the steps are tested against `fake_game.py`, a stand-in client with the same screen layout.
 
 ## Limits
 

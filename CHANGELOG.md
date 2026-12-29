@@ -32,6 +32,11 @@ Record of version changes for developers
 * Changed: The recording overlay also draws the cursor and click rings for harness `setMousePosition`, `sendMouseButtonEvent` and `clickMouseButton` calls, which the input log cannot see
 * Changed: The Python `start_client` helper now opens the game window at half the width and height of the active display; explicit `-PmcWidth` or `-PmcHeight` arguments still win
 * Added: Opt-in blocking of operating system mouse and keyboard input for the game client (system property `testkit.harness.block.os.input`, Gradle `-PtestkitBlockOsInput=true`); harness calls still work. The Python `start_client` helper turns it on by default
+* Added: Python `harness_steps` module of reusable, verifiable client steps (wait for and navigate the main menu, open the world list, check for existing worlds, create worlds, enter or create a world, run chat commands, save and quit, use the creative inventory) that record named results in a `CheckReport`; see `docs/harness/python-helpers.md`
+* Added: Python `harness_worlds` helpers to list saved worlds, check that one exists and set `options.txt` values for a run
+* Added: Python `client_suite` runner (`run_client_check`, `suite_main`) that starts a local client, runs one check function, saves `report.json` and stops the client, and `StartedClient.wait_until_ready()` that fails fast when the client exits
+* Added: `pythonHelpersZip` Gradle task and a `python` zip published with the library, bundling the Python helpers, generated Thrift bindings and an example check
+* Changed: Python `harness_driver` and `harness_test_utils` moved from `src/test/python` to `src/main/python` so they ship with the helpers; module names are unchanged
 * Changed: Screen inspection fields have been removed from `getStatus`; use `getScreen` instead
 * Changed: Renamed the screen inspection Thrift type from `UIItem` to `ScreenElement`
 * Changed: `ScreenElement.type` is now the `ScreenElementType` enum instead of a string; this changes the Thrift wire type

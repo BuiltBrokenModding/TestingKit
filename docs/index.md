@@ -35,6 +35,8 @@ The [live-game harness](harness/README.md) is a Forge mod that exposes an Apache
 | `getStatus()` | [getStatus](harness/endpoints/get-status.md) |
 | `getEndpoints()` | [getEndpoints](harness/endpoints/get-endpoints.md) |
 
+To script a client run from Python (launch the client, navigate the main menu, create or enter worlds, run commands, save a report), see [Python helpers for client checks](harness/python-helpers.md); they ship as a zip next to the library jar.
+
 ## Developing this project
 
 The [developer guide](dev/README.md) is for contributors and coding agents working on the TestKit itself, not for using the library. It links the shared Minecraft-Modding-Guidance rules and records this project's build, formatting, analysis, and testing facts.

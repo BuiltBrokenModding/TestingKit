@@ -3,9 +3,10 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 
-import capture_creative_tabs
-from capture_creative_tabs import (CREATIVE_TABS, GAME_RULE_COMMANDS, WORLD_NAME, clickable_buttons,
-        creative_tab_center, gui_origin_from_search_field, with_option, world_exists)
+from capture_creative_tabs import GAME_RULE_COMMANDS, WORLD_NAME
+from harness_driver import clickable_buttons
+from harness_steps import CREATIVE_TABS, creative_tab_center, gui_origin_from_search_field
+from harness_worlds import with_option, world_exists
 
 
 def _button(start_x, start_y, end_x, end_y, clickable=True, class_name="net.minecraft.client.gui.widget.button.Button"):
