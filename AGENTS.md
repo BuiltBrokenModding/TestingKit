@@ -9,7 +9,7 @@ This file provides guidance for AI coding agents working in this repository.
 * **Minecraft/Forge dependencies and Java compatibility**: declared in `build.gradle`; consult it rather than duplicating version values in documentation.
 * **Project name**: declared in `settings.gradle`.
 * **Version and artifact metadata**: see `gradle.properties` and the Gradle configuration in `build.gradle`.
-* **Source layout**: library code is in `src/main/java`; tests are in `src/test/java`.
+* **Source layout**: two Gradle modules, `junit` (JUnit helpers) and `harness` (live-game harness mod), each with code in `src/main/java` and tests in `src/test/java`. The Thrift definition is in `protocol/`, and the Python code is still in the root `src/`.
 
 This is a library, not a mod. It has no registration classes or container menus of its own, so the mod-specific shared pages do not apply to it unless a task touches them.
 
@@ -30,7 +30,7 @@ Verify the wrapper is using Java 8 with `.\gradlew.bat --version`; the `JVM` lin
 * Format Java: `.\gradlew.bat spotlessApply` (check with `.\gradlew.bat spotlessCheck`)
 * Static analysis: `.\gradlew.bat pmdMain pmdTest`
 
-Gradle's test task uses JUnit Platform and runs with `.tests/junit` as its working directory; this is configured in `build.gradle`. ForgeGradle client and server runs are also configured there (working directories `.tests/client` and `.tests/server`) for manual runtime verification when needed.
+Gradle's test tasks use JUnit Platform and run with `.tests/junit` and `.tests/harness` as their working directories; this is configured in each module's `build.gradle`. ForgeGradle client and server runs are configured in `harness/build.gradle` (working directories `.tests/client` and `.tests/server`) for manual runtime verification when needed. Shared module setup is in `gradle/forge-library.gradle`.
 
 ## Shared Guidance Rules
 

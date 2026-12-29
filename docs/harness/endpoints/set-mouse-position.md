@@ -28,6 +28,6 @@ client.setMousePosition(120.5, 64.0);
 
 ## Source and tests
 
-- Client cursor access and scaling: [`ClientMouseCheck`](../../../src/main/java/com/builtbroken/mc/testing/harness/ClientMouseCheck.java)
-- Handler and environment checks: [`HarnessServiceHandler`](../../../src/main/java/com/builtbroken/mc/testing/harness/HarnessServiceHandler.java), [`EndpointRegistry`](../../../src/main/java/com/builtbroken/mc/testing/harness/EndpointRegistry.java)
-- Tests: [`HarnessMouseTest`](../../../src/test/java/com/builtbroken/mc/testing/harness/HarnessMouseTest.java), [`ClientMouseCheckTest`](../../../src/test/java/com/builtbroken/mc/testing/harness/ClientMouseCheckTest.java), [`HarnessEndpointsTest`](../../../src/test/java/com/builtbroken/mc/testing/harness/HarnessEndpointsTest.java)
+- Client cursor access and scaling: [`ClientMouseCheck`](../../../harness/src/main/java/com/builtbroken/mc/testing/harness/ClientMouseCheck.java)
+- Handler and environment checks: [`HarnessServiceHandler`](../../../harness/src/main/java/com/builtbroken/mc/testing/harness/HarnessServiceHandler.java), [`EndpointRegistry`](../../../harness/src/main/java/com/builtbroken/mc/testing/harness/EndpointRegistry.java)
+- Tests: [`HarnessMouseTest`](../../../harness/src/test/java/com/builtbroken/mc/testing/harness/HarnessMouseTest.java), [`ClientMouseCheckTest`](../../../harness/src/test/java/com/builtbroken/mc/testing/harness/ClientMouseCheckTest.java), [`HarnessEndpointsTest`](../../../harness/src/test/java/com/builtbroken/mc/testing/harness/HarnessEndpointsTest.java)

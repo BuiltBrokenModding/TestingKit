@@ -51,6 +51,6 @@ harness.typeText("my world")
 
 ## Source and tests
 
-- Typing and validation: [`ClientKeyboardCheck`](../../../src/main/java/com/builtbroken/mc/testing/harness/ClientKeyboardCheck.java)
-- Handler and environment checks: [`HarnessServiceHandler`](../../../src/main/java/com/builtbroken/mc/testing/harness/HarnessServiceHandler.java), [`EndpointRegistry`](../../../src/main/java/com/builtbroken/mc/testing/harness/EndpointRegistry.java)
-- Tests: [`HarnessKeyboardTest`](../../../src/test/java/com/builtbroken/mc/testing/harness/HarnessKeyboardTest.java), [`ClientKeyboardCheckTest`](../../../src/test/java/com/builtbroken/mc/testing/harness/ClientKeyboardCheckTest.java), [`HarnessEndpointsTest`](../../../src/test/java/com/builtbroken/mc/testing/harness/HarnessEndpointsTest.java)
+- Typing and validation: [`ClientKeyboardCheck`](../../../harness/src/main/java/com/builtbroken/mc/testing/harness/ClientKeyboardCheck.java)
+- Handler and environment checks: [`HarnessServiceHandler`](../../../harness/src/main/java/com/builtbroken/mc/testing/harness/HarnessServiceHandler.java), [`EndpointRegistry`](../../../harness/src/main/java/com/builtbroken/mc/testing/harness/EndpointRegistry.java)
+- Tests: [`HarnessKeyboardTest`](../../../harness/src/test/java/com/builtbroken/mc/testing/harness/HarnessKeyboardTest.java), [`ClientKeyboardCheckTest`](../../../harness/src/test/java/com/builtbroken/mc/testing/harness/ClientKeyboardCheckTest.java), [`HarnessEndpointsTest`](../../../harness/src/test/java/com/builtbroken/mc/testing/harness/HarnessEndpointsTest.java)

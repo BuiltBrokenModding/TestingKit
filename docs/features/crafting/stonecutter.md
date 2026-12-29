@@ -6,5 +6,5 @@ Use `StonecuttingHelper` to check a stonecutting recipe against the expected res
 StonecuttingHelper.assertCuts(world, new ItemStack(Items.STONE_BRICKS), new ItemStack(Items.STONE));
 ```
 
-- Helper source: [`StonecuttingHelper`](../../../src/main/java/com/builtbroken/mc/testing/junit/helpers/StonecuttingHelper.java)
-- Example test: [`TestStonecuttingHelper`](../../../src/test/java/com/builtbroken/tests/example/TestStonecuttingHelper.java)
+- Helper source: [`StonecuttingHelper`](../../../junit/src/main/java/com/builtbroken/mc/testing/junit/helpers/StonecuttingHelper.java)
+- Example test: [`TestStonecuttingHelper`](../../../junit/src/test/java/com/builtbroken/tests/example/TestStonecuttingHelper.java)

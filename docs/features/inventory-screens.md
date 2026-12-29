@@ -2,7 +2,7 @@
 
 `InventoryScreenTestHelper` provides reusable slot-coordinate assertions, a schematic renderer, and pixel assertions for inventory-style containers. It lives in this repository's test source set and is an example utility, not part of the published main library artifact. Use it here to check container layout and simple schematic pixel behavior when an initialized Minecraft client renderer is not available.
 
-[`TestFurnaceUi`](../../src/test/java/com/builtbroken/tests/example/TestFurnaceUi.java) demonstrates furnace, dispenser, three-row chest, and smoker layouts. It also checks furnace item insertion rules and an item-name tooltip in an in-memory Java2D pixel buffer. Run that focused example with:
+[`TestFurnaceUi`](../../junit/src/test/java/com/builtbroken/tests/example/TestFurnaceUi.java) demonstrates furnace, dispenser, three-row chest, and smoker layouts. It also checks furnace item insertion rules and an item-name tooltip in an in-memory Java2D pixel buffer. Run that focused example with:
 
 ```powershell
 .\gradlew.bat test --tests com.builtbroken.tests.example.TestFurnaceUi
@@ -14,5 +14,5 @@ The pixel buffer is only a simulation built from the container's slot data and t
 
 ## Examples and helper source
 
-- Test-only helper source: [`InventoryScreenTestHelper`](../../src/test/java/com/builtbroken/mc/testing/junit/helpers/InventoryScreenTestHelper.java)
-- Layout and schematic-pixel examples: [`TestFurnaceUi`](../../src/test/java/com/builtbroken/tests/example/TestFurnaceUi.java)
+- Test-only helper source: [`InventoryScreenTestHelper`](../../junit/src/test/java/com/builtbroken/mc/testing/junit/helpers/InventoryScreenTestHelper.java)
+- Layout and schematic-pixel examples: [`TestFurnaceUi`](../../junit/src/test/java/com/builtbroken/tests/example/TestFurnaceUi.java)

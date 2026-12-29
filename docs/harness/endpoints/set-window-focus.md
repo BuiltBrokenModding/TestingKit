@@ -57,6 +57,6 @@ harness.clearWindowFocus()
 
 ## Source and tests
 
-- Control logic: [`WindowFocusControl`](../../../src/main/java/com/builtbroken/mc/testing/harness/WindowFocusControl.java); live window access: [`ClientWindowFocus`](../../../src/main/java/com/builtbroken/mc/testing/harness/ClientWindowFocus.java)
-- Handler and environment checks: [`HarnessServiceHandler`](../../../src/main/java/com/builtbroken/mc/testing/harness/HarnessServiceHandler.java), [`EndpointRegistry`](../../../src/main/java/com/builtbroken/mc/testing/harness/EndpointRegistry.java)
-- Tests: [`WindowFocusControlTest`](../../../src/test/java/com/builtbroken/mc/testing/harness/WindowFocusControlTest.java), [`HarnessWindowFocusTest`](../../../src/test/java/com/builtbroken/mc/testing/harness/HarnessWindowFocusTest.java), [`HarnessEndpointsTest`](../../../src/test/java/com/builtbroken/mc/testing/harness/HarnessEndpointsTest.java). They use stand-ins for Minecraft, so they do not prove behavior in a running game.
+- Control logic: [`WindowFocusControl`](../../../harness/src/main/java/com/builtbroken/mc/testing/harness/WindowFocusControl.java); live window access: [`ClientWindowFocus`](../../../harness/src/main/java/com/builtbroken/mc/testing/harness/ClientWindowFocus.java)
+- Handler and environment checks: [`HarnessServiceHandler`](../../../harness/src/main/java/com/builtbroken/mc/testing/harness/HarnessServiceHandler.java), [`EndpointRegistry`](../../../harness/src/main/java/com/builtbroken/mc/testing/harness/EndpointRegistry.java)
+- Tests: [`WindowFocusControlTest`](../../../harness/src/test/java/com/builtbroken/mc/testing/harness/WindowFocusControlTest.java), [`HarnessWindowFocusTest`](../../../harness/src/test/java/com/builtbroken/mc/testing/harness/HarnessWindowFocusTest.java), [`HarnessEndpointsTest`](../../../harness/src/test/java/com/builtbroken/mc/testing/harness/HarnessEndpointsTest.java). They use stand-ins for Minecraft, so they do not prove behavior in a running game.

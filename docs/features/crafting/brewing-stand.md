@@ -17,5 +17,5 @@ PotionHelper.assertBrews(expectedPotion, inputPotion, ingredient);
 
 `PotionHelper.assertBrews` checks the Forge brewing registry first and falls back to vanilla brewing conversions.
 
-- Helper source: [`PotionHelper`](../../../src/main/java/com/builtbroken/mc/testing/junit/helpers/PotionHelper.java)
-- Example test: [`TestPotionHelper`](../../../src/test/java/com/builtbroken/tests/example/TestPotionHelper.java)
+- Helper source: [`PotionHelper`](../../../junit/src/main/java/com/builtbroken/mc/testing/junit/helpers/PotionHelper.java)
+- Example test: [`TestPotionHelper`](../../../junit/src/test/java/com/builtbroken/tests/example/TestPotionHelper.java)

@@ -37,6 +37,8 @@ test {
 
 Replace `<version>` with the release you want, for example the version shown in `gradle.properties`.
 
+The [live-game harness](harness/README.md) is a separate artifact, `com.builtbroken.modding.mc:testkit-harness-forge`, with the same version. It is not needed for JUnit tests.
+
 ## Your first test
 
 Each test class normally owns one `TestManager`. It creates the fake server, worlds, and players the first time a test asks for them, and cleans them up afterwards:
@@ -74,7 +76,7 @@ class TestMyFeature
 * `tearDownTest()` additionally disposes the server and should be called once after the last test.
 * `Assertions::fail` is passed as the error handler so that failures inside the fake server fail the test instead of being swallowed.
 
-The [test environment guide](features/test-environment.md) explains the lifecycle, the fake world and player, and the stubbed behavior in detail. For complete working tests, see [`TestCrafting`](../src/test/java/com/builtbroken/tests/example/TestCrafting.java) and the [recipe testing guide](features/crafting/recipes.md).
+The [test environment guide](features/test-environment.md) explains the lifecycle, the fake world and player, and the stubbed behavior in detail. For complete working tests, see [`TestCrafting`](../junit/src/test/java/com/builtbroken/tests/example/TestCrafting.java) and the [recipe testing guide](features/crafting/recipes.md).
 
 ## Running tests
 

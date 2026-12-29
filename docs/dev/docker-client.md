@@ -30,7 +30,7 @@ This creates a fresh 256-bit token outside the server and exports it only to the
 
 The harness Thrift server is available from the host at `127.0.0.1:9090`. In the container it binds to all interfaces so Docker's port forwarding can reach it; Compose publishes it only on host loopback. The server does not create or persist the token. The token is sent in cleartext over plain TCP and does not encrypt traffic, so keep the published port on host loopback and do not expose it on a public interface.
 
-Connect with a Thrift client generated from [`harness.thrift`](../../src/main/thrift/harness.thrift). The [harness guide](../harness/README.md#making-calls) includes Java and Python client examples and describes every endpoint. The harness in the container supports the same calls as on a desktop: reading readiness, status and the screen tree, moving the cursor, clicking, key presses, typed text, window focus and screenshots.
+Connect with a Thrift client generated from [`harness.thrift`](../../protocol/harness.thrift). The [harness guide](../harness/README.md#making-calls) includes Java and Python client examples and describes every endpoint. The harness in the container supports the same calls as on a desktop: reading readiness, status and the screen tree, moving the cursor, clicking, key presses, typed text, window focus and screenshots.
 
 Treat this as a real-client cross-check, not as an automated replacement for the JUnit suite. Use a disposable test instance rather than a valuable world save. The ready-made scripts that drive the container are described in [Container checks](container-checks.md).
 

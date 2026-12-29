@@ -16,5 +16,5 @@ Slot indices and expected transfer destinations are specific to the container un
 
 ## Examples and API
 
-- API source: [`ContainerTestHelper`](../../src/main/java/com/builtbroken/mc/testing/junit/helpers/ContainerTestHelper.java)
-- Slot setup, repeated tick assertions, and shift-click: [`TestContainerTestHelper`](../../src/test/java/com/builtbroken/mc/testing/junit/helpers/TestContainerTestHelper.java)
+- API source: [`ContainerTestHelper`](../../junit/src/main/java/com/builtbroken/mc/testing/junit/helpers/ContainerTestHelper.java)
+- Slot setup, repeated tick assertions, and shift-click: [`TestContainerTestHelper`](../../junit/src/test/java/com/builtbroken/mc/testing/junit/helpers/TestContainerTestHelper.java)

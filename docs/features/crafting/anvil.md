@@ -7,5 +7,5 @@ AnvilHelper.assertRepairs(player, expectedOutput, damagedItem, repairMaterial);
 AnvilHelper.assertRenames(player, namedItem, inputItem, "My Item");
 ```
 
-- Helper source: [`AnvilHelper`](../../../src/main/java/com/builtbroken/mc/testing/junit/helpers/AnvilHelper.java)
-- Example test: [`TestAnvilHelper`](../../../src/test/java/com/builtbroken/tests/example/TestAnvilHelper.java)
+- Helper source: [`AnvilHelper`](../../../junit/src/main/java/com/builtbroken/mc/testing/junit/helpers/AnvilHelper.java)
+- Example test: [`TestAnvilHelper`](../../../junit/src/test/java/com/builtbroken/tests/example/TestAnvilHelper.java)

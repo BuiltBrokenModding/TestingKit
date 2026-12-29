@@ -19,7 +19,7 @@ Takes no arguments and returns a boolean. It can be called as soon as the server
 
 ## What "ready" means
 
-Source: [`GameLoadState`](../../../src/main/java/com/builtbroken/mc/testing/harness/GameLoadState.java) and [`ClientLoadCheck`](../../../src/main/java/com/builtbroken/mc/testing/harness/ClientLoadCheck.java).
+Source: [`GameLoadState`](../../../harness/src/main/java/com/builtbroken/mc/testing/harness/GameLoadState.java) and [`ClientLoadCheck`](../../../harness/src/main/java/com/builtbroken/mc/testing/harness/ClientLoadCheck.java).
 
 - Forge's `FMLLoadCompleteEvent` must have fired. The harness records this as the `LOAD_COMPLETE` phase.
 - On the client, the game's loading overlay must also be gone.
@@ -37,5 +37,5 @@ In one `runClient` launch the call answered `false` while loading and `true` abo
 
 ## Source and tests
 
-- Handler: [`HarnessServiceHandler`](../../../src/main/java/com/builtbroken/mc/testing/harness/HarnessServiceHandler.java)
-- Test: [`HarnessThriftServerTest`](../../../src/test/java/com/builtbroken/mc/testing/harness/HarnessThriftServerTest.java)
+- Handler: [`HarnessServiceHandler`](../../../harness/src/main/java/com/builtbroken/mc/testing/harness/HarnessServiceHandler.java)
+- Test: [`HarnessThriftServerTest`](../../../harness/src/test/java/com/builtbroken/mc/testing/harness/HarnessThriftServerTest.java)

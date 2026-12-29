@@ -47,8 +47,8 @@ To capture only part of the framebuffer, use [`takeScreenshotRegion`](take-scree
 
 ## Source and tests
 
-- Client framebuffer capture: [`ClientScreenshotCheck`](../../../src/main/java/com/builtbroken/mc/testing/harness/ClientScreenshotCheck.java)
-- PNG encoding: [`ScreenshotPngEncoder`](../../../src/main/java/com/builtbroken/mc/testing/harness/ScreenshotPngEncoder.java)
+- Client framebuffer capture: [`ClientScreenshotCheck`](../../../harness/src/main/java/com/builtbroken/mc/testing/harness/ClientScreenshotCheck.java)
+- PNG encoding: [`ScreenshotPngEncoder`](../../../harness/src/main/java/com/builtbroken/mc/testing/harness/ScreenshotPngEncoder.java)
 - Local downloader: [`capture_harness_screenshot.py`](../../../src/test/python/capture_harness_screenshot.py)
-- Handler and environment checks: [`HarnessServiceHandler`](../../../src/main/java/com/builtbroken/mc/testing/harness/HarnessServiceHandler.java), [`EndpointRegistry`](../../../src/main/java/com/builtbroken/mc/testing/harness/EndpointRegistry.java)
-- Tests: [`test_capture_harness_screenshot.py`](../../../src/test/python/test_capture_harness_screenshot.py), [`HarnessScreenshotTest`](../../../src/test/java/com/builtbroken/mc/testing/harness/HarnessScreenshotTest.java), [`ScreenshotPngEncoderTest`](../../../src/test/java/com/builtbroken/mc/testing/harness/ScreenshotPngEncoderTest.java), [`HarnessEndpointsTest`](../../../src/test/java/com/builtbroken/mc/testing/harness/HarnessEndpointsTest.java)
+- Handler and environment checks: [`HarnessServiceHandler`](../../../harness/src/main/java/com/builtbroken/mc/testing/harness/HarnessServiceHandler.java), [`EndpointRegistry`](../../../harness/src/main/java/com/builtbroken/mc/testing/harness/EndpointRegistry.java)
+- Tests: [`test_capture_harness_screenshot.py`](../../../src/test/python/test_capture_harness_screenshot.py), [`HarnessScreenshotTest`](../../../harness/src/test/java/com/builtbroken/mc/testing/harness/HarnessScreenshotTest.java), [`ScreenshotPngEncoderTest`](../../../harness/src/test/java/com/builtbroken/mc/testing/harness/ScreenshotPngEncoderTest.java), [`HarnessEndpointsTest`](../../../harness/src/test/java/com/builtbroken/mc/testing/harness/HarnessEndpointsTest.java)

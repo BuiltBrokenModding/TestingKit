@@ -1,6 +1,6 @@
 # Live-game harness
 
-The harness is a Forge mod inside this library. When enabled, it runs an Apache Thrift server in the game process so an external test runner can ask the game what state it is in. The service definition is [`harness.thrift`](../../src/main/thrift/harness.thrift).
+The harness is a Forge mod inside this library. When enabled, it runs an Apache Thrift server in the game process so an external test runner can ask the game what state it is in. The service definition is [`harness.thrift`](../../protocol/harness.thrift).
 
 The harness is separate from the fast fake-world helpers in [Test environment](../features/test-environment.md). It talks to a real Forge client or dedicated server, so it is slower to start and is not part of the `test` task.
 
@@ -37,7 +37,7 @@ Button calls return a `MouseButtonResult`: the cursor position sampled just befo
 
 A client can also refuse the real mouse and keyboard, so a person using the machine cannot disturb a test. Set the system property `testkit.harness.block.os.input` to `true`. The `runClient` task takes `-PtestkitBlockOsInput=true` and defaults to `false`, so manual `runClient` play keeps working. The Python `start_client` helper turns it on by default; put `-PtestkitBlockOsInput=false` in `gradle_arguments` to opt out.
 
-On the first client tick the harness removes the game's GLFW key, character, cursor, button and scroll callbacks. On Windows it also disables the game window, which stops the system sending it input and so also stops the keys Minecraft reads by polling (such as Shift and Control). Harness calls are unaffected because they go straight to the game's handlers. See [`ClientInputBlock`](../../src/main/java/com/builtbroken/mc/testing/harness/ClientInputBlock.java).
+On the first client tick the harness removes the game's GLFW key, character, cursor, button and scroll callbacks. On Windows it also disables the game window, which stops the system sending it input and so also stops the keys Minecraft reads by polling (such as Shift and Control). Harness calls are unaffected because they go straight to the game's handlers. See [`ClientInputBlock`](../../harness/src/main/java/com/builtbroken/mc/testing/harness/ClientInputBlock.java).
 
 Limits:
 
@@ -54,7 +54,7 @@ A window that is in the background, or that [blocks OS input](#blocking-operatin
 
 ## Starting the harness
 
-The mod id is `testkit_harness` and the entry point is [`TestHarnessMod`](../../src/main/java/com/builtbroken/mc/testing/harness/TestHarnessMod.java). The Thrift server starts when the system property `testkit.harness.thrift.port` is set to a port number and the `TESTKIT_HARNESS_TOKEN` environment variable is non-empty. If the port is absent the mod loads without starting the server; if the token is absent, server startup fails closed. It binds to the loopback interface by default; set `testkit.harness.thrift.bind` to an IP address or hostname to select a different interface.
+The mod id is `testkit_harness` and the entry point is [`TestHarnessMod`](../../harness/src/main/java/com/builtbroken/mc/testing/harness/TestHarnessMod.java). The Thrift server starts when the system property `testkit.harness.thrift.port` is set to a port number and the `TESTKIT_HARNESS_TOKEN` environment variable is non-empty. If the port is absent the mod loads without starting the server; if the token is absent, server startup fails closed. It binds to the loopback interface by default; set `testkit.harness.thrift.bind` to an IP address or hostname to select a different interface.
 
 The launcher or test runner—not the server—must generate a fresh 256-bit token for each game process and put it in `TESTKIT_HARNESS_TOKEN` before starting the game. Use a cryptographically secure random source and URL-safe Base64 without padding (43 characters).
 
@@ -91,13 +91,13 @@ When a client check is finished, quit Minecraft and stop its `runClient` Gradle 
 
 Both run tasks bind to loopback by default. Pass `-PtestkitHarnessBind=<address>` to override the bind address, for example `-PtestkitHarnessBind=0.0.0.0` in a local container whose port is published only on host loopback. The token is sent in cleartext over plain TCP; it authenticates local clients but does not encrypt traffic. Do not expose the server on an untrusted network.
 
-To use the harness from another mod workspace, put the TestKit jar on the game's classpath, add the port property to that workspace's run configuration (for example `property 'testkit.harness.thrift.port', '9090'`), and pass `TESTKIT_HARNESS_TOKEN` in the environment of the game process. Optionally set `property 'testkit.harness.thrift.bind', '127.0.0.1'` to control which interface it listens on.
+To use the harness from another mod workspace, put the TestKit harness jar (`testkit-harness-forge`) on the game's classpath, add the port property to that workspace's run configuration (for example `property 'testkit.harness.thrift.port', '9090'`), and pass `TESTKIT_HARNESS_TOKEN` in the environment of the game process. Optionally set `property 'testkit.harness.thrift.bind', '127.0.0.1'` to control which interface it listens on.
 
 ### When the server is available
 
-- The server starts in the mod constructor, the earliest point mod code runs. See [`TestHarnessMod`](../../src/main/java/com/builtbroken/mc/testing/harness/TestHarnessMod.java).
+- The server starts in the mod constructor, the earliest point mod code runs. See [`TestHarnessMod`](../../harness/src/main/java/com/builtbroken/mc/testing/harness/TestHarnessMod.java).
 - Until then nothing is listening and a connection is refused. A test runner that launches the game must retry the connection.
-- By default the server listens on the loopback interface only, so it cannot be reached from another machine. Each connection must present the launch token, including calls to `getEndpoints()`. The server does not create, store, or log the token; the launcher and client runner receive it through their process environments. The token is not encryption: do not expose this plain-TCP service on an untrusted network. See [`HarnessThriftServer`](../../src/main/java/com/builtbroken/mc/testing/harness/HarnessThriftServer.java).
+- By default the server listens on the loopback interface only, so it cannot be reached from another machine. Each connection must present the launch token, including calls to `getEndpoints()`. The server does not create, store, or log the token; the launcher and client runner receive it through their process environments. The token is not encryption: do not expose this plain-TCP service on an untrusted network. See [`HarnessThriftServer`](../../harness/src/main/java/com/builtbroken/mc/testing/harness/HarnessThriftServer.java).
 - It runs on a daemon thread and stops when the game exits.
 
 ## Making calls
@@ -106,7 +106,7 @@ The server uses the Thrift binary protocol over a plain TCP socket, with no fram
 
 ### From Java
 
-Add `org.apache.thrift:libthrift` at the version in `thriftVersion` in [`gradle.properties`](../../gradle.properties), plus the TestKit jar, which contains the generated `HarnessService` client. A client does not need Forge on its classpath.
+Add `org.apache.thrift:libthrift` at the version in `thriftVersion` in [`gradle.properties`](../../gradle.properties), plus the TestKit harness jar, which contains the generated `HarnessService` client. A client does not need Forge on its classpath.
 
 ```java
 try (TTransport transport = new TSocket("127.0.0.1", 9090, 3000))
@@ -185,7 +185,7 @@ The screenshot CLI and the recording tools are examples in `src/test/python`. Th
 
 ### From another language
 
-Generate a client from [`harness.thrift`](../../src/main/thrift/harness.thrift) with the Thrift compiler for your language, then connect to `127.0.0.1` with the binary protocol and an unframed socket transport. The compiler version should match `thriftVersion` in `gradle.properties`. Read `TESTKIT_HARNESS_TOKEN` from the client process environment and write its value as one binary-protocol string on the connection before making the first generated service call; flush it before waiting for a response. Reauthenticate every new connection.
+Generate a client from [`harness.thrift`](../../protocol/harness.thrift) with the Thrift compiler for your language, then connect to `127.0.0.1` with the binary protocol and an unframed socket transport. The compiler version should match `thriftVersion` in `gradle.properties`. Read `TESTKIT_HARNESS_TOKEN` from the client process environment and write its value as one binary-protocol string on the connection before making the first generated service call; flush it before waiting for a response. Reauthenticate every new connection.
 
 ### Waiting for the game
 
@@ -196,18 +196,18 @@ Generate a client from [`harness.thrift`](../../src/main/thrift/harness.thrift) 
 
 ## Regenerating Thrift bindings
 
-Generated Java is checked in under `src/generated/java`; generated Python is under `src/generated/python`. The `generateThrift` and `generateThriftPython` Gradle tasks regenerate their respective outputs when `harness.thrift` changes and a matching compiler is available. See the header of [`harness.thrift`](../../src/main/thrift/harness.thrift) and [`gradle/thrift.gradle`](../../gradle/thrift.gradle) for the compiler lookup and manual commands.
+Generated Java is checked in under `harness/src/generated/java`; generated Python is under `src/generated/python`. The `generateThrift` and `generateThriftPython` Gradle tasks regenerate their respective outputs when `harness.thrift` changes and a matching compiler is available. See the header of [`harness.thrift`](../../protocol/harness.thrift) and [`gradle/thrift.gradle`](../../gradle/thrift.gradle) for the compiler lookup and manual commands.
 
 ## Tests
 
-- [`HarnessThriftServerTest`](../../src/test/java/com/builtbroken/mc/testing/harness/HarnessThriftServerTest.java) checks required externally supplied tokens, rejection, connection isolation, and authenticated calls over a real loopback socket.
-- [`HarnessStatusTest`](../../src/test/java/com/builtbroken/mc/testing/harness/HarnessStatusTest.java) calls `getStatus` over a real loopback socket.
-- [`HarnessScreenTest`](../../src/test/java/com/builtbroken/mc/testing/harness/HarnessScreenTest.java) calls `getScreen` over a real loopback socket.
-- [`HarnessMouseTest`](../../src/test/java/com/builtbroken/mc/testing/harness/HarnessMouseTest.java) verifies mouse endpoints and their Thrift wire round-trip.
-- [`ClientMouseButtonTest`](../../src/test/java/com/builtbroken/mc/testing/harness/ClientMouseButtonTest.java) checks the expected-position guard, release and click cleanup, and widget matching against a stand-in for Minecraft.
-- [`HarnessKeyboardTest`](../../src/test/java/com/builtbroken/mc/testing/harness/HarnessKeyboardTest.java) and [`ClientKeyboardCheckTest`](../../src/test/java/com/builtbroken/mc/testing/harness/ClientKeyboardCheckTest.java) check the keyboard endpoints, their Thrift wire round-trip, key and text validation, and release-after-failure against a stand-in for Minecraft.
-- [`WindowFocusControlTest`](../../src/test/java/com/builtbroken/mc/testing/harness/WindowFocusControlTest.java) and [`HarnessWindowFocusTest`](../../src/test/java/com/builtbroken/mc/testing/harness/HarnessWindowFocusTest.java) check the focus fake against a stand-in window and its Thrift wire round-trip.
-- [`HarnessScreenshotTest`](../../src/test/java/com/builtbroken/mc/testing/harness/HarnessScreenshotTest.java) verifies PNG endpoint data and its Thrift wire round-trip.
-- [`ScreenshotPngEncoderTest`](../../src/test/java/com/builtbroken/mc/testing/harness/ScreenshotPngEncoderTest.java) checks full-frame PNG encoding, crop dimensions, pixel preservation, and region bounds.
-- [`HarnessEndpointsTest`](../../src/test/java/com/builtbroken/mc/testing/harness/HarnessEndpointsTest.java) covers the endpoint catalog and the refusal of calls, including over a real socket.
+- [`HarnessThriftServerTest`](../../harness/src/test/java/com/builtbroken/mc/testing/harness/HarnessThriftServerTest.java) checks required externally supplied tokens, rejection, connection isolation, and authenticated calls over a real loopback socket.
+- [`HarnessStatusTest`](../../harness/src/test/java/com/builtbroken/mc/testing/harness/HarnessStatusTest.java) calls `getStatus` over a real loopback socket.
+- [`HarnessScreenTest`](../../harness/src/test/java/com/builtbroken/mc/testing/harness/HarnessScreenTest.java) calls `getScreen` over a real loopback socket.
+- [`HarnessMouseTest`](../../harness/src/test/java/com/builtbroken/mc/testing/harness/HarnessMouseTest.java) verifies mouse endpoints and their Thrift wire round-trip.
+- [`ClientMouseButtonTest`](../../harness/src/test/java/com/builtbroken/mc/testing/harness/ClientMouseButtonTest.java) checks the expected-position guard, release and click cleanup, and widget matching against a stand-in for Minecraft.
+- [`HarnessKeyboardTest`](../../harness/src/test/java/com/builtbroken/mc/testing/harness/HarnessKeyboardTest.java) and [`ClientKeyboardCheckTest`](../../harness/src/test/java/com/builtbroken/mc/testing/harness/ClientKeyboardCheckTest.java) check the keyboard endpoints, their Thrift wire round-trip, key and text validation, and release-after-failure against a stand-in for Minecraft.
+- [`WindowFocusControlTest`](../../harness/src/test/java/com/builtbroken/mc/testing/harness/WindowFocusControlTest.java) and [`HarnessWindowFocusTest`](../../harness/src/test/java/com/builtbroken/mc/testing/harness/HarnessWindowFocusTest.java) check the focus fake against a stand-in window and its Thrift wire round-trip.
+- [`HarnessScreenshotTest`](../../harness/src/test/java/com/builtbroken/mc/testing/harness/HarnessScreenshotTest.java) verifies PNG endpoint data and its Thrift wire round-trip.
+- [`ScreenshotPngEncoderTest`](../../harness/src/test/java/com/builtbroken/mc/testing/harness/ScreenshotPngEncoderTest.java) checks full-frame PNG encoding, crop dimensions, pixel preservation, and region bounds.
+- [`HarnessEndpointsTest`](../../harness/src/test/java/com/builtbroken/mc/testing/harness/HarnessEndpointsTest.java) covers the endpoint catalog and the refusal of calls, including over a real socket.
 - These tests use stand-ins for Forge, so they do not prove behavior in a running game. `isReady` and `getStatus` were also checked against a real `runClient` launch, polling until the main menu.

@@ -8,11 +8,11 @@ Lists every harness endpoint, the environments it works in, and whether it can b
 EndpointCatalog getEndpoints()
 ```
 
-Takes no arguments. It is available in every environment and is never refused, so a test runner can always use it to ask which other calls work. Source: [`harness.thrift`](../../../src/main/thrift/harness.thrift).
+Takes no arguments. It is available in every environment and is never refused, so a test runner can always use it to ask which other calls work. Source: [`harness.thrift`](../../../protocol/harness.thrift).
 
 ## Environments
 
-Source: [`HarnessEnvironment`](../../../src/main/java/com/builtbroken/mc/testing/harness/HarnessEnvironment.java) and [`ForgeEnvironmentProbe`](../../../src/main/java/com/builtbroken/mc/testing/harness/ForgeEnvironmentProbe.java). The names are part of the wire API.
+Source: [`HarnessEnvironment`](../../../harness/src/main/java/com/builtbroken/mc/testing/harness/HarnessEnvironment.java) and [`ForgeEnvironmentProbe`](../../../harness/src/main/java/com/builtbroken/mc/testing/harness/ForgeEnvironmentProbe.java). The names are part of the wire API.
 
 | Environment | Active when |
 | --- | --- |
@@ -43,7 +43,7 @@ A client is always `CLIENT`, and is also `LAN_SERVER` while a world is loaded. A
 
 ## Calling an unavailable endpoint
 
-[`HarnessServiceHandler`](../../../src/main/java/com/builtbroken/mc/testing/harness/HarnessServiceHandler.java) checks the [`EndpointRegistry`](../../../src/main/java/com/builtbroken/mc/testing/harness/EndpointRegistry.java) before running a call. A call the active environments do not support is refused with the Thrift exception `EndpointUnavailable`, which carries the endpoint name and the reason. `isReady`, `getStatus`, `getScreen`, `getMousePosition`, `setMousePosition`, `sendMouseButtonEvent`, `clickMouseButton`, `sendKeyEvent`, `clickKey`, `typeText`, `getWindowFocus`, `setWindowFocus`, `clearWindowFocus`, `takeScreenshot`, and `takeScreenshotRegion` declare it. A call is only gated if its handler method asks the registry, so a new endpoint needs both a registry entry and that check.
+[`HarnessServiceHandler`](../../../harness/src/main/java/com/builtbroken/mc/testing/harness/HarnessServiceHandler.java) checks the [`EndpointRegistry`](../../../harness/src/main/java/com/builtbroken/mc/testing/harness/EndpointRegistry.java) before running a call. A call the active environments do not support is refused with the Thrift exception `EndpointUnavailable`, which carries the endpoint name and the reason. `isReady`, `getStatus`, `getScreen`, `getMousePosition`, `setMousePosition`, `sendMouseButtonEvent`, `clickMouseButton`, `sendKeyEvent`, `clickKey`, `typeText`, `getWindowFocus`, `setWindowFocus`, `clearWindowFocus`, `takeScreenshot`, and `takeScreenshotRegion` declare it. A call is only gated if its handler method asks the registry, so a new endpoint needs both a registry entry and that check.
 
 ## What is covered today
 
@@ -65,6 +65,6 @@ for (EndpointInfo info : catalog.getEndpoints())
 
 ## Source and tests
 
-- Registry and catalog: [`EndpointRegistry`](../../../src/main/java/com/builtbroken/mc/testing/harness/EndpointRegistry.java), [`EndpointDefinition`](../../../src/main/java/com/builtbroken/mc/testing/harness/EndpointDefinition.java)
-- Tests: [`HarnessEndpointsTest`](../../../src/test/java/com/builtbroken/mc/testing/harness/HarnessEndpointsTest.java), which uses a stand-in probe and a restricted registry, so it does not prove detection in a running game.
+- Registry and catalog: [`EndpointRegistry`](../../../harness/src/main/java/com/builtbroken/mc/testing/harness/EndpointRegistry.java), [`EndpointDefinition`](../../../harness/src/main/java/com/builtbroken/mc/testing/harness/EndpointDefinition.java)
+- Tests: [`HarnessEndpointsTest`](../../../harness/src/test/java/com/builtbroken/mc/testing/harness/HarnessEndpointsTest.java), which uses a stand-in probe and a restricted registry, so it does not prove detection in a running game.
 - A live `runClient` launch answered this call during loading with `CLIENT` active and every endpoint listed for all three environments. The `LAN_SERVER` case (a loaded world) and a dedicated server have not been checked live.

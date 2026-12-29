@@ -5,10 +5,14 @@ Record of version changes for developers
 
 ## Unreleased
 
+Breaking change for harness users: the harness moved to its own artifact.
+
+* Changed: The project is split into `junit` and `harness` Gradle modules. `testkit-forge` now only holds the JUnit helpers, without the `testkit_harness` mod or `libthrift`; add `com.builtbroken.modding.mc:testkit-harness-forge` to use the harness. The Python helpers zip is published with the harness artifact, and the Thrift definition moved to `protocol/harness.thrift`
+
 * Added: Version-matched Python wheel for the harness client and helpers, attached to GitHub Releases alongside the compatibility zip
 * Added: Live-game harness mod (`testkit_harness`) with an opt-in Apache Thrift server (system property `testkit.harness.thrift.port`) exposing an `isReady` call that reports whether the game has fully loaded
 * Added: Optional `testkit.harness.thrift.bind` system property to select the harness server bind address; it defaults to loopback
-* Added: `libthrift` dependency and `src/main/thrift/harness.thrift` service definition; the generated Java is kept in `src/generated/java`, separate from hand-written sources
+* Added: `libthrift` dependency and `protocol/harness.thrift` service definition; the generated Java is kept in `harness/src/generated/java`, separate from hand-written sources
 * Added: `generateThrift` Gradle task that regenerates the checked-in Thrift Java whenever `harness.thrift` changes (requires Thrift 0.19.0 via `thrift` on the PATH, `THRIFT_COMPILER`, or `-PthriftCompiler`); it is skipped when no compiler is available
 * Added: Harness `getStatus` call reporting the lifecycle phase the game has reached (`MOD_CONSTRUCT` to `MAIN_MENU`, plus `SERVER_STARTING` and `SERVER_STARTED`), a timeline of phase changes with time since JVM start, Forge's own startup messages (which cover the phases before any mod runs), and loading failure and warning state
 * Added: Client-only harness `getScreen` call returning the current screen and its unified, typed UI items with component class/state/bounds and extensible properties

@@ -61,6 +61,6 @@ if result.target is not None:
 
 ## Source and tests
 
-- Click handling: [`ClientMouseCheck`](../../../src/main/java/com/builtbroken/mc/testing/harness/ClientMouseCheck.java)
-- Handler and environment checks: [`HarnessServiceHandler`](../../../src/main/java/com/builtbroken/mc/testing/harness/HarnessServiceHandler.java), [`EndpointRegistry`](../../../src/main/java/com/builtbroken/mc/testing/harness/EndpointRegistry.java)
-- Tests: [`HarnessMouseTest`](../../../src/test/java/com/builtbroken/mc/testing/harness/HarnessMouseTest.java), [`ClientMouseButtonTest`](../../../src/test/java/com/builtbroken/mc/testing/harness/ClientMouseButtonTest.java), [`HarnessEndpointsTest`](../../../src/test/java/com/builtbroken/mc/testing/harness/HarnessEndpointsTest.java)
+- Click handling: [`ClientMouseCheck`](../../../harness/src/main/java/com/builtbroken/mc/testing/harness/ClientMouseCheck.java)
+- Handler and environment checks: [`HarnessServiceHandler`](../../../harness/src/main/java/com/builtbroken/mc/testing/harness/HarnessServiceHandler.java), [`EndpointRegistry`](../../../harness/src/main/java/com/builtbroken/mc/testing/harness/EndpointRegistry.java)
+- Tests: [`HarnessMouseTest`](../../../harness/src/test/java/com/builtbroken/mc/testing/harness/HarnessMouseTest.java), [`ClientMouseButtonTest`](../../../harness/src/test/java/com/builtbroken/mc/testing/harness/ClientMouseButtonTest.java), [`HarnessEndpointsTest`](../../../harness/src/test/java/com/builtbroken/mc/testing/harness/HarnessEndpointsTest.java)

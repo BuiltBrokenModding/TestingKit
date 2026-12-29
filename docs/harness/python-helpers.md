@@ -34,7 +34,7 @@ The compatibility zip keeps the original flat imports (for example, `from client
 
 1. Install the Thrift runtime: `python -m pip install -r requirements.txt`.
 2. Put the `testkit-python` folder on `PYTHONPATH`, for example `$env:PYTHONPATH = 'C:\path\to\testkit-python'`. The Thrift bindings are inside that folder, so one entry is enough.
-3. Make the harness start with your client: add the TestKit jar to the game's classpath and the `testkit.harness.thrift.port` property to the run configuration. See [Starting the harness](README.md#starting-the-harness).
+3. Make the harness start with your client: add the TestKit harness jar (`testkit-harness-forge`) to the game's classpath and the `testkit.harness.thrift.port` property to the run configuration. See [Starting the harness](README.md#starting-the-harness).
 4. `start_client()` runs `gradlew runClient` in a repository root. Pass `repository_root=` (and `game_directory=` when the run folder is not `.tests/client`) to point it at your workspace; the `runClient` task there must accept `-PtestkitHarnessPort` and `-PtestkitBlockOsInput`, as this repository's does.
 
 ## Write a check

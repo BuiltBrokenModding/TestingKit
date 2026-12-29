@@ -2,7 +2,7 @@
 
 `TestManager` is the entry point for most tests. It lazily creates and caches a fake dedicated server, fake server worlds, and fake players, and it cleans them up again. Nothing is created until a test asks for it.
 
-Helper source: [`TestManager`](../../src/main/java/com/builtbroken/mc/testing/junit/TestManager.java). Representative tests: [`TestCrafting`](../../src/test/java/com/builtbroken/tests/example/TestCrafting.java) and [`TestManagerPlayers`](../../src/test/java/com/builtbroken/tests/TestManagerPlayers.java).
+Helper source: [`TestManager`](../../junit/src/main/java/com/builtbroken/mc/testing/junit/TestManager.java). Representative tests: [`TestCrafting`](../../junit/src/test/java/com/builtbroken/tests/example/TestCrafting.java) and [`TestManagerPlayers`](../../junit/src/test/java/com/builtbroken/tests/TestManagerPlayers.java).
 
 ## Lifecycle
 

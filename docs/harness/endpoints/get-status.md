@@ -12,7 +12,7 @@ Takes no arguments. It can be called as soon as the harness mod has been constru
 
 ## GameStatus fields
 
-Source: [`harness.thrift`](../../../src/main/thrift/harness.thrift).
+Source: [`harness.thrift`](../../../protocol/harness.thrift).
 
 | Field | Type | Meaning |
 | --- | --- | --- |
@@ -42,7 +42,7 @@ Source: [`harness.thrift`](../../../src/main/thrift/harness.thrift).
 
 ## Phases
 
-Source: [`GamePhase`](../../../src/main/java/com/builtbroken/mc/testing/harness/GamePhase.java) and [`TestHarnessMod`](../../../src/main/java/com/builtbroken/mc/testing/harness/TestHarnessMod.java). The names are part of the wire API.
+Source: [`GamePhase`](../../../harness/src/main/java/com/builtbroken/mc/testing/harness/GamePhase.java) and [`TestHarnessMod`](../../../harness/src/main/java/com/builtbroken/mc/testing/harness/TestHarnessMod.java). The names are part of the wire API.
 
 | Phase | Recorded when |
 | --- | --- |
@@ -69,7 +69,7 @@ Repeated events for the current phase are ignored, so each change appears once i
 
 ## Failure state
 
-`loadingFailed` is `true` only when Forge's loading-error screen lists real errors. A warnings-only error screen reports `loadingFailed=false` and a non-zero `loadingWarnings`. The case where the screen holds real errors has not been triggered in a live run, and the reflection that reads Forge's error list is not unit tested. See [`ClientLoadCheck`](../../../src/main/java/com/builtbroken/mc/testing/harness/ClientLoadCheck.java). On a dedicated server the value comes from `ServerModLoader.hasErrors()`.
+`loadingFailed` is `true` only when Forge's loading-error screen lists real errors. A warnings-only error screen reports `loadingFailed=false` and a non-zero `loadingWarnings`. The case where the screen holds real errors has not been triggered in a live run, and the reflection that reads Forge's error list is not unit tested. See [`ClientLoadCheck`](../../../harness/src/main/java/com/builtbroken/mc/testing/harness/ClientLoadCheck.java). On a dedicated server the value comes from `ServerModLoader.hasErrors()`.
 
 ## Example
 
@@ -84,7 +84,7 @@ for (PhaseTransition transition : status.getPhases())
 
 ## Source and tests
 
-- Handler: [`HarnessServiceHandler`](../../../src/main/java/com/builtbroken/mc/testing/harness/HarnessServiceHandler.java)
-- Phase recording: [`GamePhaseTracker`](../../../src/main/java/com/builtbroken/mc/testing/harness/GamePhaseTracker.java)
-- Forge startup values: [`ForgeEnvironmentProbe`](../../../src/main/java/com/builtbroken/mc/testing/harness/ForgeEnvironmentProbe.java)
-- Tests: [`HarnessStatusTest`](../../../src/test/java/com/builtbroken/mc/testing/harness/HarnessStatusTest.java), [`GamePhaseTrackerTest`](../../../src/test/java/com/builtbroken/mc/testing/harness/GamePhaseTrackerTest.java), [`ForgeEnvironmentProbeTest`](../../../src/test/java/com/builtbroken/mc/testing/harness/ForgeEnvironmentProbeTest.java)
+- Handler: [`HarnessServiceHandler`](../../../harness/src/main/java/com/builtbroken/mc/testing/harness/HarnessServiceHandler.java)
+- Phase recording: [`GamePhaseTracker`](../../../harness/src/main/java/com/builtbroken/mc/testing/harness/GamePhaseTracker.java)
+- Forge startup values: [`ForgeEnvironmentProbe`](../../../harness/src/main/java/com/builtbroken/mc/testing/harness/ForgeEnvironmentProbe.java)
+- Tests: [`HarnessStatusTest`](../../../harness/src/test/java/com/builtbroken/mc/testing/harness/HarnessStatusTest.java), [`GamePhaseTrackerTest`](../../../harness/src/test/java/com/builtbroken/mc/testing/harness/GamePhaseTrackerTest.java), [`ForgeEnvironmentProbeTest`](../../../harness/src/test/java/com/builtbroken/mc/testing/harness/ForgeEnvironmentProbeTest.java)

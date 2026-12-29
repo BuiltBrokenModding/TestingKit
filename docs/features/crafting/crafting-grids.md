@@ -33,7 +33,7 @@ The grid type is still required and appears in the failure message, but the widt
 
 ## More
 
-For setup and lifecycle examples, see [`TestCrafting`](../../../src/test/java/com/builtbroken/tests/example/TestCrafting.java) and the [test environment guide](../test-environment.md).
+For setup and lifecycle examples, see [`TestCrafting`](../../../junit/src/test/java/com/builtbroken/tests/example/TestCrafting.java) and the [test environment guide](../test-environment.md).
 
-- Helper source: [`CraftingHelper`](../../../src/main/java/com/builtbroken/mc/testing/junit/helpers/CraftingHelper.java)
+- Helper source: [`CraftingHelper`](../../../junit/src/main/java/com/builtbroken/mc/testing/junit/helpers/CraftingHelper.java)
 - [Recipe loading overview](recipes.md)

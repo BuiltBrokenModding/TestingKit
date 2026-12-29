@@ -40,6 +40,6 @@ The standard-library Python client validates the returned PNG and writes it only
 
 ## Source and tests
 
-- Client framebuffer capture and cropping: [`ClientScreenshotCheck`](../../../src/main/java/com/builtbroken/mc/testing/harness/ClientScreenshotCheck.java), [`ScreenshotPngEncoder`](../../../src/main/java/com/builtbroken/mc/testing/harness/ScreenshotPngEncoder.java)
-- Thrift definition and handler: [`harness.thrift`](../../../src/main/thrift/harness.thrift), [`HarnessServiceHandler`](../../../src/main/java/com/builtbroken/mc/testing/harness/HarnessServiceHandler.java)
-- Tests: [`HarnessScreenshotTest`](../../../src/test/java/com/builtbroken/mc/testing/harness/HarnessScreenshotTest.java), [`ScreenshotPngEncoderTest`](../../../src/test/java/com/builtbroken/mc/testing/harness/ScreenshotPngEncoderTest.java), [`test_capture_harness_screenshot.py`](../../../src/test/python/test_capture_harness_screenshot.py)
+- Client framebuffer capture and cropping: [`ClientScreenshotCheck`](../../../harness/src/main/java/com/builtbroken/mc/testing/harness/ClientScreenshotCheck.java), [`ScreenshotPngEncoder`](../../../harness/src/main/java/com/builtbroken/mc/testing/harness/ScreenshotPngEncoder.java)
+- Thrift definition and handler: [`harness.thrift`](../../../protocol/harness.thrift), [`HarnessServiceHandler`](../../../harness/src/main/java/com/builtbroken/mc/testing/harness/HarnessServiceHandler.java)
+- Tests: [`HarnessScreenshotTest`](../../../harness/src/test/java/com/builtbroken/mc/testing/harness/HarnessScreenshotTest.java), [`ScreenshotPngEncoderTest`](../../../harness/src/test/java/com/builtbroken/mc/testing/harness/ScreenshotPngEncoderTest.java), [`test_capture_harness_screenshot.py`](../../../src/test/python/test_capture_harness_screenshot.py)

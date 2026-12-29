@@ -38,5 +38,5 @@ print(state.focused, state.overridden, state.osFocused)
 
 ## Source and tests
 
-- [`ClientWindowFocus`](../../../src/main/java/com/builtbroken/mc/testing/harness/ClientWindowFocus.java), [`WindowFocusControl`](../../../src/main/java/com/builtbroken/mc/testing/harness/WindowFocusControl.java)
-- Tests: [`WindowFocusControlTest`](../../../src/test/java/com/builtbroken/mc/testing/harness/WindowFocusControlTest.java), [`HarnessWindowFocusTest`](../../../src/test/java/com/builtbroken/mc/testing/harness/HarnessWindowFocusTest.java)
+- [`ClientWindowFocus`](../../../harness/src/main/java/com/builtbroken/mc/testing/harness/ClientWindowFocus.java), [`WindowFocusControl`](../../../harness/src/main/java/com/builtbroken/mc/testing/harness/WindowFocusControl.java)
+- Tests: [`WindowFocusControlTest`](../../../harness/src/test/java/com/builtbroken/mc/testing/harness/WindowFocusControlTest.java), [`HarnessWindowFocusTest`](../../../harness/src/test/java/com/builtbroken/mc/testing/harness/HarnessWindowFocusTest.java)

@@ -28,7 +28,7 @@ boolean loaded = RecipeLoadingHelper.loadRecipe(world,
 Assertions.assertTrue(loaded);
 ```
 
-Here `recipeJson` is a `Path` to a JSON file. Its ID is `examplemod_test:smelting/iron_ingot`; it is not inferred from the file name. Tests can keep fixtures under `src/test/resources/data/<namespace>/recipes/` and load them through the test class loader or by resolving the resource to a `Path`.
+Here `recipeJson` is a `Path` to a JSON file. Its ID is `examplemod_test:smelting/iron_ingot`; it is not inferred from the file name. Tests can keep fixtures under `junit/src/test/resources/data/<namespace>/recipes/` and load them through the test class loader or by resolving the resource to a `Path`.
 
 ## Registering recipe objects
 
@@ -70,7 +70,7 @@ void testOakLogCraftsIntoPlanks() throws IOException
 }
 ```
 
-For an isolated test, load only the required JSON recipe instead of the full vanilla set. [`TestCrafting`](../../../src/test/java/com/builtbroken/tests/example/TestCrafting.java) also demonstrates shaped and shapeless recipes, recipes loaded from a test resource, and a multi-step oak-log-to-torch chain. `CraftingHelper` uses Minecraft's standard grid crafting recipe type; a modded custom recipe type needs its own matching helper. Inputs are passed in row-major slot order, with `ItemStack.EMPTY` for empty slots.
+For an isolated test, load only the required JSON recipe instead of the full vanilla set. [`TestCrafting`](../../../junit/src/test/java/com/builtbroken/tests/example/TestCrafting.java) also demonstrates shaped and shapeless recipes, recipes loaded from a test resource, and a multi-step oak-log-to-torch chain. `CraftingHelper` uses Minecraft's standard grid crafting recipe type; a modded custom recipe type needs its own matching helper. Inputs are passed in row-major slot order, with `ItemStack.EMPTY` for empty slots.
 
 ## Testing Minecraft processing recipes
 
@@ -103,17 +103,17 @@ void testIronOreSmelting() throws IOException
 }
 ```
 
-The repository's example fixture is [`smelting_iron_ore.json`](../../../src/test/resources/data/minecraftjunit_fixtures/recipes/smelting_iron_ore.json), and its test-local `RecipeTestHelper` loads it with the ID `minecraftjunit_fixtures:smelting_iron_ore`. That convenience class is not part of the library; use `RecipeLoadingHelper` or an equivalent test-local resource loader in your own tests.
+The repository's example fixture is [`smelting_iron_ore.json`](../../../junit/src/test/resources/data/minecraftjunit_fixtures/recipes/smelting_iron_ore.json), and its test-local `RecipeTestHelper` loads it with the ID `minecraftjunit_fixtures:smelting_iron_ore`. That convenience class is not part of the library; use `RecipeLoadingHelper` or an equivalent test-local resource loader in your own tests.
 
 The same load-then-assert pattern applies to other Minecraft recipe types:
 
 | Minecraft recipe type | Test helper | Example test |
 | --- | --- | --- |
-| `minecraft:blasting` | `BlastFurnaceHelper.assertBlasts` | [`TestBlastFurnaceHelper`](../../../src/test/java/com/builtbroken/tests/example/TestBlastFurnaceHelper.java) |
-| `minecraft:campfire_cooking` | `CampfireHelper.assertCooks` | [`TestCampfireHelper`](../../../src/test/java/com/builtbroken/tests/example/TestCampfireHelper.java) |
-| `minecraft:smelting` | `FurnaceHelper.assertSmelts` | [`TestFurnaceHelper`](../../../src/test/java/com/builtbroken/tests/example/TestFurnaceHelper.java) |
-| `minecraft:smoking` | `SmokerHelper.assertSmokes` | [`TestSmokerHelper`](../../../src/test/java/com/builtbroken/tests/example/TestSmokerHelper.java) |
-| `minecraft:stonecutting` | `StonecuttingHelper.assertCuts` | [`TestStonecuttingHelper`](../../../src/test/java/com/builtbroken/tests/example/TestStonecuttingHelper.java) |
+| `minecraft:blasting` | `BlastFurnaceHelper.assertBlasts` | [`TestBlastFurnaceHelper`](../../../junit/src/test/java/com/builtbroken/tests/example/TestBlastFurnaceHelper.java) |
+| `minecraft:campfire_cooking` | `CampfireHelper.assertCooks` | [`TestCampfireHelper`](../../../junit/src/test/java/com/builtbroken/tests/example/TestCampfireHelper.java) |
+| `minecraft:smelting` | `FurnaceHelper.assertSmelts` | [`TestFurnaceHelper`](../../../junit/src/test/java/com/builtbroken/tests/example/TestFurnaceHelper.java) |
+| `minecraft:smoking` | `SmokerHelper.assertSmokes` | [`TestSmokerHelper`](../../../junit/src/test/java/com/builtbroken/tests/example/TestSmokerHelper.java) |
+| `minecraft:stonecutting` | `StonecuttingHelper.assertCuts` | [`TestStonecuttingHelper`](../../../junit/src/test/java/com/builtbroken/tests/example/TestStonecuttingHelper.java) |
 
 ## Crafting and processing guides
 
@@ -128,6 +128,6 @@ The same load-then-assert pattern applies to other Minecraft recipe types:
 
 ## API reference
 
-- Loader API: [`RecipeLoadingHelper`](../../../src/main/java/com/builtbroken/mc/testing/junit/helpers/RecipeLoadingHelper.java)
-- Crafting API: [`CraftingHelper`](../../../src/main/java/com/builtbroken/mc/testing/junit/helpers/CraftingHelper.java)
-- Processing APIs: [`FurnaceHelper`](../../../src/main/java/com/builtbroken/mc/testing/junit/helpers/FurnaceHelper.java), [`BlastFurnaceHelper`](../../../src/main/java/com/builtbroken/mc/testing/junit/helpers/BlastFurnaceHelper.java), [`CampfireHelper`](../../../src/main/java/com/builtbroken/mc/testing/junit/helpers/CampfireHelper.java), [`SmokerHelper`](../../../src/main/java/com/builtbroken/mc/testing/junit/helpers/SmokerHelper.java), and [`StonecuttingHelper`](../../../src/main/java/com/builtbroken/mc/testing/junit/helpers/StonecuttingHelper.java)
+- Loader API: [`RecipeLoadingHelper`](../../../junit/src/main/java/com/builtbroken/mc/testing/junit/helpers/RecipeLoadingHelper.java)
+- Crafting API: [`CraftingHelper`](../../../junit/src/main/java/com/builtbroken/mc/testing/junit/helpers/CraftingHelper.java)
+- Processing APIs: [`FurnaceHelper`](../../../junit/src/main/java/com/builtbroken/mc/testing/junit/helpers/FurnaceHelper.java), [`BlastFurnaceHelper`](../../../junit/src/main/java/com/builtbroken/mc/testing/junit/helpers/BlastFurnaceHelper.java), [`CampfireHelper`](../../../junit/src/main/java/com/builtbroken/mc/testing/junit/helpers/CampfireHelper.java), [`SmokerHelper`](../../../junit/src/main/java/com/builtbroken/mc/testing/junit/helpers/SmokerHelper.java), and [`StonecuttingHelper`](../../../junit/src/main/java/com/builtbroken/mc/testing/junit/helpers/StonecuttingHelper.java)

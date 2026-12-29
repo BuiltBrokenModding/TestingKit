@@ -37,21 +37,21 @@ Versions and identifiers are intentionally not repeated in the docs. Read them f
 | Fact                                   | Where                                                  |
 |----------------------------------------|--------------------------------------------------------|
 | Project name                           | `settings.gradle`                                      |
-| Version, artifact metadata             | `gradle.properties`, `build.gradle`                    |
-| Minecraft, Forge, and Java settings    | `build.gradle`                                         |
-| Test working directory and run configs | `build.gradle` (`test` block and `minecraft.runs`)     |
-| Spotless and PMD configuration         | `build.gradle`, `spotless.eclipseformat.xml`, `config/pmd` |
+| Version, artifact metadata             | `gradle.properties`, each module's `build.gradle`      |
+| Minecraft, Forge, and Java settings    | `gradle/forge-library.gradle`                          |
+| Test working directory and run configs | each module's `build.gradle` (`test` and `minecraft.runs`) |
+| Spotless and PMD configuration         | `gradle/forge-library.gradle`, `spotless.eclipseformat.xml`, `config/pmd` |
 | CI                                     | `.github/workflows`                                    |
 
 ## Layout
 
 | Path                    | Holds                                                                          |
 |-------------------------|--------------------------------------------------------------------------------|
-| `src/main/java`         | Library code (`TestManager`, helpers, fake server and world)                   |
+| `junit/`                | Java module: `TestManager`, helpers, fake server and world, and their tests    |
+| `harness/`              | Java module: the live-game harness mod, its tests and generated Thrift code    |
+| `protocol/`             | `harness.thrift`, shared by the Java harness and the Python client             |
 | `src/main/python`       | Reusable Python harness client, driver, steps and runners, packaged in the release wheel and compatibility zip |
-| `src/test/java`         | Tests, including example tests used by the feature docs                        |
 | `src/test/python`       | Python harness example scripts and tests                                      |
-| `src/generated/java`    | Generated Java Thrift harness code                                             |
 | `src/generated/python`  | Generated Python Thrift harness bindings                                       |
 | `docs/`                 | Documentation for library users, plus this developer folder                    |
 | `config/pmd`            | PMD rulesets, including the custom Lombok rules                                |
@@ -65,7 +65,7 @@ The wrapper requires a Java 8 JDK to run Gradle. [AGENTS.md](../../AGENTS.md#com
 
 ## IntelliJ IDEA
 
-Import the project as a Gradle project and use the Gradle wrapper. Set IntelliJ's Gradle JVM and Project SDK to Java 8, and delegate build, run, and test actions to Gradle; this preserves the configured Forge tasks and the `.tests/junit` test working directory. ForgeGradle controls the compiled output directories (`inheritOutputDirs` is enabled). The `idea` block in `build.gradle` supplies the Java version name to generated IDEA metadata, but does not select the JVM that runs Gradle. These IDE selections are per-user; do not commit a machine-specific JDK path.
+Import the project as a Gradle project and use the Gradle wrapper. Set IntelliJ's Gradle JVM and Project SDK to Java 8, and delegate build, run, and test actions to Gradle; this preserves the configured Forge tasks and test working directories. ForgeGradle controls the compiled output directories (`inheritOutputDirs` is enabled). The `idea` block in `gradle/forge-library.gradle` supplies the Java version name to generated IDEA metadata, but does not select the JVM that runs Gradle. These IDE selections are per-user; do not commit a machine-specific JDK path.
 
 ## Adjusting the client window size
 
@@ -75,14 +75,14 @@ Pass the desired dimensions as Gradle project properties when starting the clien
 .\gradlew.bat runClient -PmcWidth=1280 -PmcHeight=720
 ```
 
-The client run in [`build.gradle`](../../build.gradle) forwards these properties as Minecraft's `--width` and `--height` arguments. Either property can be set independently; leaving one unset leaves that dimension to Minecraft's normal startup default.
+The client run in [`harness/build.gradle`](../../harness/build.gradle) forwards these properties as Minecraft's `--width` and `--height` arguments. Either property can be set independently; leaving one unset leaves that dimension to Minecraft's normal startup default.
 
 Minecraft 1.14.4's `GameSettings` startup logic applies `overrideWidth` and `overrideHeight` from `options.txt` when both values are nonzero, replacing the requested dimensions. Check `options.txt` in the active game directory if the requested size is not applied.
 
 ## Formatting, analysis, and the commit hook
 
 - Run `.\gradlew.bat spotlessApply` before committing Java changes, and `.\gradlew.bat spotlessCheck` to check the whole tree.
-- Run `.\gradlew.bat pmdMain pmdTest` (or `check`) when changing Java code. The `pmd` block in `build.gradle` applies the `errorprone` and `bestpractices` rulesets plus the custom Lombok rules in `config/pmd/lombok-rules.xml`. Follow the shared static-analysis rules in `development/java/static-analysis.md`.
+- Run `.\gradlew.bat pmdMain pmdTest` (or `check`) when changing Java code. The `pmd` block in `gradle/forge-library.gradle` applies the `errorprone` and `bestpractices` rulesets plus the custom Lombok rules in `config/pmd/lombok-rules.xml`. Follow the shared static-analysis rules in `development/java/static-analysis.md`.
 - The pre-commit hook in `.githooks/pre-commit` checks only staged Java files. Enable it once per clone:
 
   ```powershell
@@ -95,7 +95,7 @@ Minecraft 1.14.4's `GameSettings` startup logic applies `overrideWidth` and `ove
 
 ## Testing
 
-Tests use JUnit 5 and run with `.tests/junit` as the working directory. The client run uses `.tests/client` and the server run uses `.tests/server`, so runtime files stay out of the project root. Library tests create a `TestManager` and clean it up between tests and after the class; see the existing tests such as `TestCrafting` for the lifecycle.
+Tests use JUnit 5 and run with `.tests/junit` or `.tests/harness` as the working directory, depending on the module. The client run uses `.tests/client` and the server run uses `.tests/server`, so runtime files stay out of the project root. Library tests create a `TestManager` and clean it up between tests and after the class; see the existing tests such as `TestCrafting` for the lifecycle.
 
 The Python harness client tests run as part of Gradle's `check` task. Install the client's dependency before running `check` or `testPythonExamples` with `python -m pip install -r src/main/python/requirements.txt`; override the interpreter with `-PpythonExecutable=<command>` if needed.
 

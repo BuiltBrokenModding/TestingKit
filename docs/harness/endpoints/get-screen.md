@@ -12,7 +12,7 @@ Takes no arguments and is available only in a physical `CLIENT` environment. A c
 
 ## ScreenInfo fields
 
-Source: [`harness.thrift`](../../../src/main/thrift/harness.thrift).
+Source: [`harness.thrift`](../../../protocol/harness.thrift).
 
 | Field | Type | Meaning |
 | --- | --- | --- |
@@ -53,7 +53,7 @@ Position is (`startX`, `startY`); width is `endX - startX` and height is `endY -
 
 ## What is not covered
 
-[`ClientLoadCheck`](../../../src/main/java/com/builtbroken/mc/testing/harness/ClientLoadCheck.java) reads the active screen's `children()`. Each child appears once, and `type` distinguishes widgets from other components. This does not enumerate every rendered element or other UI layers such as the HUD; Minecraft 1.14.4 does not expose a generic visible-layer list through the screen API.
+[`ClientLoadCheck`](../../../harness/src/main/java/com/builtbroken/mc/testing/harness/ClientLoadCheck.java) reads the active screen's `children()`. Each child appears once, and `type` distinguishes widgets from other components. This does not enumerate every rendered element or other UI layers such as the HUD; Minecraft 1.14.4 does not expose a generic visible-layer list through the screen API.
 
 ## Example
 
@@ -68,6 +68,6 @@ for (ScreenElement element : screen.getElements())
 
 ## Source and tests
 
-- Handler and environment checks: [`HarnessServiceHandler`](../../../src/main/java/com/builtbroken/mc/testing/harness/HarnessServiceHandler.java), [`EndpointRegistry`](../../../src/main/java/com/builtbroken/mc/testing/harness/EndpointRegistry.java)
-- Client extraction: [`ClientLoadCheck`](../../../src/main/java/com/builtbroken/mc/testing/harness/ClientLoadCheck.java)
-- Tests: [`HarnessScreenTest`](../../../src/test/java/com/builtbroken/mc/testing/harness/HarnessScreenTest.java), [`ClientLoadCheckTest`](../../../src/test/java/com/builtbroken/mc/testing/harness/ClientLoadCheckTest.java), [`HarnessEndpointsTest`](../../../src/test/java/com/builtbroken/mc/testing/harness/HarnessEndpointsTest.java)
+- Handler and environment checks: [`HarnessServiceHandler`](../../../harness/src/main/java/com/builtbroken/mc/testing/harness/HarnessServiceHandler.java), [`EndpointRegistry`](../../../harness/src/main/java/com/builtbroken/mc/testing/harness/EndpointRegistry.java)
+- Client extraction: [`ClientLoadCheck`](../../../harness/src/main/java/com/builtbroken/mc/testing/harness/ClientLoadCheck.java)
+- Tests: [`HarnessScreenTest`](../../../harness/src/test/java/com/builtbroken/mc/testing/harness/HarnessScreenTest.java), [`ClientLoadCheckTest`](../../../harness/src/test/java/com/builtbroken/mc/testing/harness/ClientLoadCheckTest.java), [`HarnessEndpointsTest`](../../../harness/src/test/java/com/builtbroken/mc/testing/harness/HarnessEndpointsTest.java)
