@@ -48,7 +48,7 @@ Versions and identifiers are intentionally not repeated in the docs. Read them f
 | Path                    | Holds                                                                          |
 |-------------------------|--------------------------------------------------------------------------------|
 | `src/main/java`         | Library code (`TestManager`, helpers, fake server and world)                   |
-| `src/main/python`       | Reusable Python harness client, driver, steps and runners, shipped as a zip    |
+| `src/main/python`       | Reusable Python harness client, driver, steps and runners, packaged in the release wheel and compatibility zip |
 | `src/test/java`         | Tests, including example tests used by the feature docs                        |
 | `src/test/python`       | Python harness example scripts and tests                                      |
 | `src/generated/java`    | Generated Java Thrift harness code                                             |

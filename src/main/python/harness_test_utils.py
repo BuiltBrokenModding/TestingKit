@@ -9,13 +9,29 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-from harness_client import HarnessClient
+if __package__:
+	from .harness_client import HarnessClient
+else:
+	from harness_client import HarnessClient
 
 
 DEFAULT_TEST_OUTPUT_ROOT = Path(".tests")
 DEFAULT_CLIENT_PORT = 9090
 HARNESS_TOKEN_ENVIRONMENT_VARIABLE = "TESTKIT_HARNESS_TOKEN"
-PROJECT_ROOT = Path(__file__).resolve().parents[3]
+
+
+def _find_project_root():
+	python_directory = Path(__file__).resolve().parent
+	if (python_directory.name != "python" or python_directory.parent.name != "main"
+			or python_directory.parent.parent.name != "src"):
+		return None
+	project_root = python_directory.parent.parent.parent
+	if (project_root / "gradlew").is_file() or (project_root / "gradlew.bat").is_file():
+		return project_root
+	return None
+
+
+PROJECT_ROOT = _find_project_root()
 # The game folder of the repository's `runClient` task (see `build.gradle`).
 CLIENT_GAME_DIRECTORY = Path(".tests") / "client"
 LOOPBACK_HOST = "127.0.0.1"
@@ -188,6 +204,8 @@ def start_client(test_name, port=DEFAULT_CLIENT_PORT, gradle_arguments=(),
 		raise ValueError("Gradle arguments must be a sequence of strings") from error
 	if any(not isinstance(argument, str) for argument in gradle_arguments):
 		raise ValueError("Gradle arguments must be a sequence of strings")
+	if repository_root is None:
+		raise ValueError("repository_root is required to start a client from an installed Python package")
 
 	repository_root = Path(repository_root).expanduser().resolve()
 	output_directory = create_test_output_directory(test_name, output_root, now)

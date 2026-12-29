@@ -139,12 +139,14 @@ The classes are in `com.builtbroken.mc.testing.harness.thrift`; the `TSocket` ar
 
 ### From Python
 
+The installable `builtbroken-mc-testkit` wheel is attached to each GitHub Release. Install it with `python -m pip install path/to/builtbroken_mc_testkit-<version>-py3-none-any.whl`; it provides namespaced imports such as `builtbroken_testkit.harness_client` and installs the pinned Thrift runtime. The `pythonHelpersZip` archive remains available for scripts using the original flat imports. See [Python helpers for client checks](python-helpers.md) for wheel setup, launcher configuration, and the compatibility zip.
+
 The reusable Python client is in `src/main/python`, and its generated `HarnessService` bindings are in `src/generated/python`. Install the pinned Apache Thrift runtime from the repository root with `python -m pip install -r src/main/python/requirements.txt`. The 0.19.0 Thrift compiler generates the bindings; PyPI does not publish a 0.19.0 Python runtime, so the client currently pins the published 0.20.0 runtime, which is covered by the Python client tests. `.\gradlew.bat pythonHelpersZip` bundles the client, the generated bindings and the check helpers into one zip; see [Python helpers for client checks](python-helpers.md). When using the source checkout, put both source directories on `PYTHONPATH` (for example, `$env:PYTHONPATH = 'src/main/python;src/generated/python'` in PowerShell); Gradle configures them automatically for Python tests.
 
 `HarnessClient` owns the socket and binary protocol, authenticates the connection using the explicit token or `TESTKIT_HARNESS_TOKEN`, and delegates endpoint calls to the generated client:
 
 ```python
-from harness_client import HarnessClient
+from builtbroken_testkit.harness_client import HarnessClient
 
 with HarnessClient("127.0.0.1", 9090) as client:
     if client.isReady():
@@ -179,7 +181,7 @@ Add `--record` to `capture_creative_tabs.py` (Windows, ffmpeg on the `PATH`) to 
 
 To replay a run, record the client window together with its inputs and every harness call, and render them into one annotated video; see [Recording a client run](recording.md).
 
-The screenshot CLI and the recording tools are examples in `src/test/python`. The helpers in `src/main/python` are not in the Java jar; they ship in the separate `python` zip described in [Python helpers for client checks](python-helpers.md). Run the tests with `python -m unittest discover -s src/test/python -p 'test_*.py'` or through Gradle's `testPythonExamples` task; both source roots are configured for the tests.
+The screenshot CLI and the recording tools are examples in `src/test/python`. The helpers in `src/main/python` are not in the Java jar; they ship in the GitHub Release wheel and the separate compatibility `python` zip described in [Python helpers for client checks](python-helpers.md). Run the tests with `python -m unittest discover -s src/test/python -p 'test_*.py'` or through Gradle's `testPythonExamples` task; both source roots are configured for the tests.
 
 ### From another language
 

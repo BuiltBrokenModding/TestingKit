@@ -1,8 +1,16 @@
 # Python helpers for client checks
 
-Python modules for writing checks that drive a real Minecraft 1.14.4 client through the [harness](README.md): start the client, wait for the main menu, open menus, check for and create worlds, run chat commands, use the creative inventory, and save a pass/fail report. The same modules ship in a zip next to the library jar, so a mod workspace can run its own checks with the client it already builds.
+Python modules for writing checks that drive a real Minecraft 1.14.4 client through the [harness](README.md): start the client, wait for the main menu, open menus, check for and create worlds, run chat commands, use the creative inventory, and save a pass/fail report. A namespaced wheel is attached to GitHub Releases, and the existing flat-module zip remains available for compatibility.
 
-## What ships
+## Install the wheel
+
+Download `builtbroken_mc_testkit-<version>-py3-none-any.whl` from the matching GitHub Release and install it with `python -m pip install path/to/builtbroken_mc_testkit-<version>-py3-none-any.whl`. The wheel supports Python 3.8 or newer and installs its pinned Thrift runtime dependency. It provides the `builtbroken_testkit` import namespace and includes the generated Thrift bindings.
+
+For example, connect to an already-running harness with `from builtbroken_testkit.harness_client import HarnessClient`. The installed `start_client()` and `suite_main()` launcher need an explicit consumer workspace: pass `repository_root=` or use `--repository-root` to point to a folder containing `gradlew` or `gradlew.bat` and a compatible `runClient` task. The package does not infer a workspace from its installation location.
+
+The wheel version is read from `gradle.properties`; the runtime dependency is read from `src/main/python/requirements.txt`.
+
+## Compatibility zip
 
 `.\gradlew.bat pythonHelpersZip` writes `build/distributions/<artifact>-<version>-python.zip`, which is also published with the library. It unpacks to a `testkit-python` folder:
 
@@ -20,7 +28,9 @@ Python modules for writing checks that drive a real Minecraft 1.14.4 client thro
 
 The same files are in `src/main/python` of this repository, except `examples/`, which is `src/test/python/check_client_world.py`.
 
-## Set up
+The compatibility zip keeps the original flat imports (for example, `from client_suite import suite_main`). The check example below uses the wheel's `builtbroken_testkit` namespace; change those imports to flat module names when using the zip.
+
+## Set up from the compatibility zip
 
 1. Install the Thrift runtime: `python -m pip install -r requirements.txt`.
 2. Put the `testkit-python` folder on `PYTHONPATH`, for example `$env:PYTHONPATH = 'C:\path\to\testkit-python'`. The Thrift bindings are inside that folder, so one entry is enough.
@@ -34,8 +44,8 @@ A check is a function `check(client, harness, driver, report)`. Build the steps 
 ```python
 import sys
 
-from client_suite import suite_main
-from harness_steps import HarnessSteps, WorldSettings
+from builtbroken_testkit.client_suite import suite_main
+from builtbroken_testkit.harness_steps import HarnessSteps, WorldSettings
 
 
 def check_my_mod(client, harness, driver, report):
@@ -92,4 +102,4 @@ The same steps run inside the [container checks](../dev/container-checks.md), wh
 - The steps find buttons by reading order and vanilla 1.14.4 screen geometry. A mod that adds buttons to the main menu, world list or Create World screen can change which button is "first" and needs its own lookup.
 - The harness cannot read text, so checks compare screens, element counts and screenshots instead of reading a text box.
 - The steps are tested against a fake game that reproduces the screen layout (`src/test/python/fake_game.py`) and were moved out of scripts that ran against a real client. The scripts as refactored onto the steps, and `client_suite` against a real `runClient`, have not been re-run live.
-- `pythonHelpersZip` has been built, but publishing it has not been run.
+- The wheel build and isolated installation smoke check pass locally; the GitHub release workflow has not yet been run.

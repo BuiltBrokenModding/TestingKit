@@ -14,9 +14,14 @@ from dataclasses import dataclass
 
 from thrift.Thrift import TApplicationException
 
-from harness_driver import (KEY_BACKSPACE, KEY_E, KEY_ENTER, KEY_ESCAPE, KEY_T, MAIN_MENU_SCREEN, clickable_buttons,
+if __package__:
+	from .harness_driver import (KEY_BACKSPACE, KEY_E, KEY_ENTER, KEY_ESCAPE, KEY_T, MAIN_MENU_SCREEN, clickable_buttons,
 		clickable_widgets, text_fields)
-from harness_worlds import list_worlds, world_exists
+	from .harness_worlds import list_worlds, world_exists
+else:
+	from harness_driver import (KEY_BACKSPACE, KEY_E, KEY_ENTER, KEY_ESCAPE, KEY_T, MAIN_MENU_SCREEN, clickable_buttons,
+		clickable_widgets, text_fields)
+	from harness_worlds import list_worlds, world_exists
 
 
 IN_WORLD_SCREEN = ""

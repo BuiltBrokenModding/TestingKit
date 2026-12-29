@@ -10,7 +10,10 @@ import time
 import zlib
 from pathlib import Path
 
-from testkit_harness.ttypes import MousePosition
+if __package__:
+	from .testkit_harness.ttypes import MousePosition
+else:
+	from testkit_harness.ttypes import MousePosition
 
 
 KEY_BACKSPACE = 259

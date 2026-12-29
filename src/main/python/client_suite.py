@@ -24,10 +24,16 @@ import time
 import traceback
 from pathlib import Path
 
-from harness_driver import CheckReport, HarnessDriver, log
-from harness_test_utils import (CLIENT_GAME_DIRECTORY, DEFAULT_CLIENT_PORT, DEFAULT_TEST_OUTPUT_ROOT, PROJECT_ROOT,
+if __package__:
+	from .harness_driver import CheckReport, HarnessDriver, log
+	from .harness_test_utils import (CLIENT_GAME_DIRECTORY, DEFAULT_CLIENT_PORT, DEFAULT_TEST_OUTPUT_ROOT, PROJECT_ROOT,
 		start_client)
-from harness_worlds import temporary_options
+	from .harness_worlds import temporary_options
+else:
+	from harness_driver import CheckReport, HarnessDriver, log
+	from harness_test_utils import (CLIENT_GAME_DIRECTORY, DEFAULT_CLIENT_PORT, DEFAULT_TEST_OUTPUT_ROOT, PROJECT_ROOT,
+		start_client)
+	from harness_worlds import temporary_options
 
 
 # The tutorial hint would otherwise cover screenshots, and a window that lost focus would pause the world.
@@ -43,6 +49,8 @@ def run_client_check(name, check, port=DEFAULT_CLIENT_PORT, game_directory=None,
 	runs). `options` are `options.txt` values applied over `DEFAULT_OPTIONS` for the run. A client that never becomes
 	ready is stopped and the error is raised after a failed report is saved. `start` replaces `start_client` in tests.
 	"""
+	if repository_root is None:
+		raise ValueError("repository_root is required to start a client from an installed Python package")
 	game_directory = Path(repository_root) / CLIENT_GAME_DIRECTORY if game_directory is None else Path(game_directory)
 	with temporary_options(game_directory, **dict(DEFAULT_OPTIONS, **(options or {}))):
 		started = time.time()

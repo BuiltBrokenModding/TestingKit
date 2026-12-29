@@ -5,8 +5,12 @@ import os
 from thrift.protocol import TBinaryProtocol
 from thrift.transport import TSocket, TTransport
 
-from harness_action_log import ACTION_LOG_ENVIRONMENT_VARIABLE, ActionLog
-from testkit_harness import HarnessService
+if __package__:
+	from .harness_action_log import ACTION_LOG_ENVIRONMENT_VARIABLE, ActionLog
+	from .testkit_harness import HarnessService
+else:
+	from harness_action_log import ACTION_LOG_ENVIRONMENT_VARIABLE, ActionLog
+	from testkit_harness import HarnessService
 
 
 TOKEN_ENVIRONMENT_VARIABLE = "TESTKIT_HARNESS_TOKEN"

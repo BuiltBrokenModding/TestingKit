@@ -5,6 +5,7 @@ Record of version changes for developers
 
 ## Unreleased
 
+* Added: Version-matched Python wheel for the harness client and helpers, attached to GitHub Releases alongside the compatibility zip
 * Added: Live-game harness mod (`testkit_harness`) with an opt-in Apache Thrift server (system property `testkit.harness.thrift.port`) exposing an `isReady` call that reports whether the game has fully loaded
 * Added: Optional `testkit.harness.thrift.bind` system property to select the harness server bind address; it defaults to loopback
 * Added: `libthrift` dependency and `src/main/thrift/harness.thrift` service definition; the generated Java is kept in `src/generated/java`, separate from hand-written sources
