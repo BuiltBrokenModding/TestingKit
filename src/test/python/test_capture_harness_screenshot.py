@@ -88,7 +88,7 @@ class _ScreenshotHandler(socketserver.StreamRequestHandler):
 class HarnessScreenshotClientTest(unittest.TestCase):
     def test_uses_requested_directory_and_image_name(self):
         with tempfile.TemporaryDirectory() as temp_directory:
-            output_directory = Path(temp_directory) / "test_main_menu_2026_12_28_0743"
+            output_directory = Path(temp_directory) / "2026_12_28" / "0743_test_main_menu"
 
             first_capture = screenshot_output_path("test_main_menu", output_directory, "title.png")
             second_capture = screenshot_output_path("test_main_menu", output_directory, "singleplayer")

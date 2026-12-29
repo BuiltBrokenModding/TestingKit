@@ -15,7 +15,7 @@ python src/test/python/check_container_main_menu.py --screen 1920x1080
 
 The engine is Podman when found, otherwise Docker. Set `TESTKIT_CONTAINER_ENGINE` to `podman` or `docker`, or pass `--engine`, to choose. On a Podman machine give the VM at least 6 GiB of memory first (see [Requirements](docker-client.md#requirements)). The first container fills a named volume, `testkit-gradle-cache`, with the Gradle and Minecraft downloads; later containers reuse it and the client reaches the main menu in about 40 seconds on the machine used for the results below.
 
-Output goes to `.tests/<name>_<timestamp>/`: `report.json`, the screenshots and videos, `container.log`, and `game/` (the game's own folder with `logs/`, `crash-reports/` and `saves/`). The exit code is non-zero when any check fails.
+Output goes to `.tests/YYYY_MM_DD/HHMM_<name>/`: `report.json`, the screenshots and videos, `container.log`, and `game/` (the game's own folder with `logs/`, `crash-reports/` and `saves/`). The exit code is non-zero when any check fails.
 
 After every check the runner saves `container.log`, then adds one check per file left in the output folder (every PNG has a valid header, every MP4 has a valid header, JSON parses, logs are not empty) and requires `container.log` and `game/logs/latest.log`, so a copy that silently failed turns the report red. The report is written after those checks.
 

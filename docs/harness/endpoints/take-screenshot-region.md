@@ -33,7 +33,7 @@ The connection must be authenticated with the launch token like every other harn
 With the game and harness running, use this from a PowerShell session with `TESTKIT_HARNESS_TOKEN` set to the same value as the game:
 
 ```powershell
-python src\test\python\capture_harness_screenshot.py --output-dir .tests\test_inventory_2026_12_28_0743 --image-name inventory-region --region 10 20 110 70
+python src\test\python\capture_harness_screenshot.py --output-dir .tests\2026_12_28\0743_test_inventory --image-name inventory-region --region 10 20 110 70
 ```
 
 The standard-library Python client validates the returned PNG and writes it only after a successful response. Reuse the same `--output-dir` for related captures and provide a different `--image-name` for each one. See [takeScreenshot](take-screenshot.md#save-a-screenshot-for-local-inspection) for connection options and direct test commands.

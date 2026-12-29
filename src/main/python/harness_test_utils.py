@@ -75,16 +75,17 @@ def create_test_output_directory(test_name, output_root=DEFAULT_TEST_OUTPUT_ROOT
 
 	timestamp = datetime.now() if now is None else now
 	output_root = Path(output_root).expanduser()
-	output_root.mkdir(parents=True, exist_ok=True)
-	base_name = "{}_{}".format(test_name, timestamp.strftime("%Y_%m_%d_%H%M"))
-	output_directory = output_root / base_name
+	date_directory = output_root / timestamp.strftime("%Y_%m_%d")
+	date_directory.mkdir(parents=True, exist_ok=True)
+	base_name = "{}_{}".format(timestamp.strftime("%H%M"), test_name)
+	output_directory = date_directory / base_name
 	suffix = 2
 	while True:
 		try:
 			output_directory.mkdir()
 			return output_directory
 		except FileExistsError:
-			output_directory = output_root / "{}_{}".format(base_name, suffix)
+			output_directory = date_directory / "{}_{}".format(base_name, suffix)
 			suffix += 1
 
 

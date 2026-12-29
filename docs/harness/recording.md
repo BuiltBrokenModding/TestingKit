@@ -16,7 +16,7 @@ The tools are examples in `src/test/python`; they are not part of the Java libra
 
 ## What gets recorded
 
-A recording directory (by default `.tests/{test_name}_{YYYY_MM_DD_HHMM}`) holds:
+A recording directory (by default `.tests/YYYY_MM_DD/HHMM_{test_name}`) holds:
 
 | File | Content |
 | --- | --- |
@@ -37,7 +37,7 @@ python src/test/python/record_session.py --test-name test_main_menu --compose
 The script waits for a window whose title is `Minecraft` or starts with `Minecraft ` or `Minecraft*` (for example `Minecraft* 1.14.4`), records that window's client area, and stops on Ctrl+C or after `--duration <seconds>`. Start it before or after `runClient`; it waits up to `--wait-timeout` seconds (default 300) for the window. `--compose` renders the video when recording stops; without it, render later with:
 
 ```powershell
-python src/test/python/compose_recording.py .tests\test_main_menu_2026_12_28_1004
+python src/test/python/compose_recording.py .tests\2026_12_28\1004_test_main_menu
 ```
 
 Other options: `--output-dir`, `--window-title`, `--framerate`, `--no-input`, `--region X Y WIDTH HEIGHT` and `--display` (Linux). Run either script with `--help` for the full list.

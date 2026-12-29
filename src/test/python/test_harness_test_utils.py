@@ -12,14 +12,15 @@ from harness_test_utils import create_test_output_directory, start_client
 
 
 class TestOutputDirectoryTest(unittest.TestCase):
-    def test_creates_timestamped_test_output_directory(self):
+    def test_creates_date_folder_with_time_first_test_output_directory(self):
         timestamp = datetime(2026, 12, 28, 7, 43)
         with tempfile.TemporaryDirectory() as temp_directory:
             output_root = Path(temp_directory) / ".tests"
 
             output_directory = create_test_output_directory("test_main_menu", output_root, timestamp)
 
-            self.assertEqual("test_main_menu_2026_12_28_0743", output_directory.name)
+            self.assertEqual(output_root / "2026_12_28", output_directory.parent)
+            self.assertEqual("0743_test_main_menu", output_directory.name)
             self.assertTrue(output_directory.is_dir())
 
     def test_uses_a_new_directory_when_test_name_and_minute_repeat(self):
@@ -30,8 +31,9 @@ class TestOutputDirectoryTest(unittest.TestCase):
             first_directory = create_test_output_directory("test_main_menu", output_root, timestamp)
             second_directory = create_test_output_directory("test_main_menu", output_root, timestamp)
 
-            self.assertEqual("test_main_menu_2026_12_28_0743", first_directory.name)
-            self.assertEqual("test_main_menu_2026_12_28_0743_2", second_directory.name)
+            self.assertEqual(output_root / "2026_12_28", first_directory.parent)
+            self.assertEqual("0743_test_main_menu", first_directory.name)
+            self.assertEqual("0743_test_main_menu_2", second_directory.name)
             self.assertTrue(second_directory.is_dir())
 
     def test_rejects_test_names_that_could_escape_output_root(self):
@@ -94,7 +96,7 @@ class StartClientTest(unittest.TestCase):
             self.assertEqual(process, client.process)
             self.assertEqual("fresh-token", client.token)
             self.assertEqual(9092, client.port)
-            self.assertEqual(output_root / "test_main_menu_2026_12_28_0743", client.output_directory)
+            self.assertEqual(output_root / "2026_12_28" / "0743_test_main_menu", client.output_directory)
 
             if os.name == "nt":
                 self.assertEqual(subprocess.CREATE_NEW_PROCESS_GROUP, process_options["creationflags"])
