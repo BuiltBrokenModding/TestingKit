@@ -55,16 +55,16 @@ Everything the container writes lives inside the container unless it is mounted,
 | --- | --- | --- |
 | `/artifacts` | Outputs of the run: video, and the folder the check scripts save screenshots, reports and the container log to | `ffmpeg` writes the video straight here as a fragmented MP4 with a keyframe each second, so a recording cut short by a crash is readable up to the last second |
 | `/workspace/.tests/client` | The game's own folder: `logs/latest.log`, `logs/debug.log`, `crash-reports/`, `saves/`, `options.txt`, `config/`, `mods/` | The check scripts mount `<output>/game` here. Without this mount the game's logs and crash reports are deleted with the container |
-| `/overrides` | Input files copied over the game folder before the game starts: `options.txt`, `config/`, `mods/`, `saves/`, `servers.dat` | Mount it read-only (`:ro`). It is copied, not linked, so the game cannot change your source files. Starting from prepared settings and worlds removes setup clicks from a test |
+| `/overrides` | Input files copied over the game folder before the game starts: `options.txt`, `config/`, `mods/`, `saves/`, `servers.dat` | Mount it read-only (`:ro`, or `:ro,z` on SELinux hosts). It is copied, not linked, so the game cannot change your source files. Starting from prepared settings and worlds removes setup clicks from a test |
 | `/home/minecraft/.gradle` | Gradle and Minecraft downloads | A named volume, `testkit-gradle-cache`, shared by every container |
 
 The check scripts set the first three up through `start_container(overrides=...)` or `--overrides FOLDER`; see [Container checks](container-checks.md#volumes-and-overrides). With plain `podman run`:
 
 ```powershell
 podman run --detach --init --publish 127.0.0.1:9090:9090 --env TESTKIT_HARNESS_TOKEN `
-    --volume "$PWD\.tests\run1:/artifacts" `
-    --volume "$PWD\.tests\run1\game:/workspace/.tests/client" `
-    --volume "$PWD\my-overrides:/overrides:ro" `
+    --volume "$PWD\.tests\run1:/artifacts:z" `
+    --volume "$PWD\.tests\run1\game:/workspace/.tests/client:z" `
+    --volume "$PWD\my-overrides:/overrides:ro,z" `
     testkit-harness
 ```
 
@@ -74,7 +74,8 @@ The game user inside the image is uid 10001, not you. On Windows and macOS engin
 - Files and folders the container creates are owned by that uid (a subordinate uid under rootless Podman), but the entrypoint sets `umask 0000` and opens what is already there, so folders are `777` and files `666`. You can read, change, rename and delete them without `sudo`. Changing their owner or mode still needs `sudo`.
 - This also lets every other local user change them. Keep the output folders under a directory only you can enter if the machine is shared.
 - A command you run through `exec` does not inherit that umask. To write into a mounted folder, start it with `sh -c 'umask 0; ...'`, as the video recording does.
-- On SELinux hosts add `:z` to each `--volume`; without it the game cannot write even to a `777` folder. `start_container()` and `compose.yaml` do not add it.
+- SELinux hosts such as Fedora also need each host folder labelled for containers, or the game cannot read or write it even when it is `777`. `start_container()` (`:z`) and `compose.yaml` (`selinux: z`) do this; add `:z` yourself to your own `--volume` options. Other hosts ignore it.
+- The label is written onto the host folder and everything in it, including the overrides folder, and stays after the run. Mount only folders made for the container, never your home or a system folder. `z` is the label every container may share; `Z` would limit a folder to one container.
 
 ## Implementation notes
 

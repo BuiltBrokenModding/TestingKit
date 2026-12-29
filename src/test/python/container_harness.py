@@ -38,6 +38,9 @@ CONTAINER_DISPLAY = ":99"
 CONTAINER_ARTIFACTS = "/artifacts"
 CONTAINER_GAME_DIRECTORY = "/workspace/.tests/client"
 CONTAINER_OVERRIDES = "/overrides"
+# SELinux hosts such as Fedora deny the container any host folder without this label. It is the shared one, so several
+# containers can use a folder; engines on hosts without SELinux ignore it.
+SELINUX_SHARED_LABEL = "z"
 # `exec` does not inherit the entrypoint's umask, so writers into mounted folders set it to stay open to the host user.
 OPEN_UMASK = "umask 0; "
 GAME_DIRECTORY_NAME = "game"
@@ -121,11 +124,12 @@ def build_run_command(engine, name, image, host_port, screen, window=None, block
 	if gradle_volume:
 		command += ["--volume", "{}:/home/minecraft/.gradle".format(gradle_volume)]
 	if output_directory is not None:
-		command += ["--volume", "{}:{}".format(output_directory, CONTAINER_ARTIFACTS)]
+		command += ["--volume", "{}:{}:{}".format(output_directory, CONTAINER_ARTIFACTS, SELINUX_SHARED_LABEL)]
 		if game_volume:
-			command += ["--volume", "{}:{}".format(Path(output_directory) / GAME_DIRECTORY_NAME, CONTAINER_GAME_DIRECTORY)]
+			command += ["--volume", "{}:{}:{}".format(Path(output_directory) / GAME_DIRECTORY_NAME,
+					CONTAINER_GAME_DIRECTORY, SELINUX_SHARED_LABEL)]
 	if overrides is not None:
-		command += ["--volume", "{}:{}:ro".format(overrides, CONTAINER_OVERRIDES)]
+		command += ["--volume", "{}:{}:ro,{}".format(overrides, CONTAINER_OVERRIDES, SELINUX_SHARED_LABEL)]
 	command.append(image)
 	return command
 

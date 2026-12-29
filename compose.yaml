@@ -13,18 +13,21 @@ services:
       - gradle-cache:/home/minecraft/.gradle
       # The three host folders use the long syntax: the short "host:container" form breaks on Windows drive paths
       # such as C:\... when podman-compose splits it at the colons.
+      # `selinux: z` lets the container use them on SELinux hosts such as Fedora; other hosts ignore it.
       # The game's folder: logs, crash reports, saves, options. Survives the container.
       - type: bind
         source: "${TESTKIT_GAME_DIR:-./.tests/container/game}"
         target: /workspace/.tests/client
         bind:
           create_host_path: true
+          selinux: z
       # Video and other outputs.
       - type: bind
         source: "${TESTKIT_ARTIFACTS_DIR:-./.tests/container/artifacts}"
         target: /artifacts
         bind:
           create_host_path: true
+          selinux: z
       # Optional inputs (options.txt, config, mods, saves) copied over the game folder at start.
       - type: bind
         source: "${TESTKIT_OVERRIDES_DIR:-./.tests/container/overrides}"
@@ -32,6 +35,7 @@ services:
         read_only: true
         bind:
           create_host_path: true
+          selinux: z
     init: true
 
 volumes:

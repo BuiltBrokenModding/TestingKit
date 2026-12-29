@@ -112,6 +112,27 @@ class ContainerVideoTest(unittest.TestCase):
 
 class ContainerHarnessTest(unittest.TestCase):
 
+	def test_host_folders_are_labelled_so_selinux_hosts_let_the_container_use_them(self):
+		command = build_run_command("podman", "name", "image", 1, (1280, 720), output_directory=Path("out"),
+				overrides="inputs")
+
+		volumes = [command[index + 1] for index, argument in enumerate(command) if argument == "--volume"]
+		self.assertEqual([
+			"testkit-gradle-cache:/home/minecraft/.gradle",
+			"out:/artifacts:z",
+			"{}:/workspace/.tests/client:z".format(Path("out") / "game"),
+			"inputs:/overrides:ro,z",
+		], volumes)
+
+	def test_compose_labels_every_host_folder_for_selinux_hosts(self):
+		compose = Path(__file__).resolve().parents[3] / "compose.yaml"
+
+		mounts = compose.read_text(encoding="utf-8").split("- type: bind")[1:]
+
+		self.assertEqual(3, len(mounts))
+		for mount in mounts:
+			self.assertIn("selinux: z", mount)
+
 	def test_run_command_publishes_only_on_loopback(self):
 		command = build_run_command("podman", "name", "image", 4567, (1280, 720))
 
@@ -149,22 +170,22 @@ class ContainerHarnessTest(unittest.TestCase):
 		command = build_run_command("docker", "name", "image", 1, (1280, 720), gradle_volume=None,
 				output_directory=Path("out"))
 
-		self.assertIn("{}:/artifacts".format(Path("out")), command)
-		self.assertIn("{}:/workspace/.tests/client".format(Path("out") / "game"), command)
+		self.assertIn("{}:/artifacts:z".format(Path("out")), command)
+		self.assertIn("{}:/workspace/.tests/client:z".format(Path("out") / "game"), command)
 		self.assertNotIn("/overrides", " ".join(command))
 
 	def test_run_command_can_leave_the_game_folder_inside_the_container(self):
 		command = build_run_command("docker", "name", "image", 1, (1280, 720), gradle_volume=None,
 				output_directory=Path("out"), game_volume=False)
 
-		self.assertIn("{}:/artifacts".format(Path("out")), command)
+		self.assertIn("{}:/artifacts:z".format(Path("out")), command)
 		self.assertNotIn("/workspace/.tests/client", " ".join(command))
 
 	def test_run_command_mounts_overrides_read_only(self):
 		command = build_run_command("docker", "name", "image", 1, (1280, 720), gradle_volume=None,
 				overrides=Path("my overrides"))
 
-		self.assertIn("{}:/overrides:ro".format(Path("my overrides")), command)
+		self.assertIn("{}:/overrides:ro,z".format(Path("my overrides")), command)
 
 	def test_prepare_output_mounts_creates_the_game_folder_and_returns_it(self):
 		with tempfile.TemporaryDirectory() as root:
