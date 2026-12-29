@@ -217,6 +217,23 @@ class OverlayAssTest(unittest.TestCase):
         self.assertEqual([], [item for item in dialogues if "Q" in item["text"] and item["style"] == "Keys"])
 
 
+class OffsetGameWindowTest(unittest.TestCase):
+    def test_harness_cursor_is_placed_inside_a_window_that_is_smaller_than_the_video(self):
+        actions = [{"t": 1.0, "method": "setMousePosition", "args": [50.0, 100.0]}]
+
+        events = harness_mouse_events(actions, 800, 600, 2, origin=(240, 60))
+
+        self.assertEqual((340.0, 260.0), (events[0]["x"], events[0]["y"]))
+
+    def test_overlay_draws_the_cursor_relative_to_the_game_region(self):
+        actions = [{"t": START + 1.0, "method": "setMousePosition", "args": [50.0, 100.0]}]
+
+        script = build_overlay_ass(OverlayLayout(1280, 720), START, [], actions, 3.0, 2,
+            game_region=(240, 60, 800, 600))
+
+        self.assertIn("\\pos(340,260)", script)
+
+
 class GuiScaleTest(unittest.TestCase):
     def test_auto_scale_is_the_largest_that_keeps_320_by_240_gui_units(self):
         self.assertEqual(2, auto_gui_scale(854, 480))

@@ -19,6 +19,21 @@ Output goes to `.tests/YYYY_MM_DD/HHMM_<name>/`: `report.json`, the screenshots 
 
 After every check the runner saves `container.log`, then adds one check per file left in the output folder (every PNG has a valid header, every MP4 has a valid header, JSON parses, logs are not empty) and requires `container.log` and `game/logs/latest.log`, so a copy that silently failed turns the report red. The report is written after those checks.
 
+## Harness cursor in videos
+
+The harness moves the game's own cursor and clicks inside the game, so the X11 display never sees either, and a plain recording of the display shows no harness cursor. `stop_video()` therefore writes two videos:
+
+| File | Content |
+| --- | --- |
+| `<name>.mp4` | The display as recorded. The X11 pointer is drawn only when OS input is not blocked |
+| `<name>_composed.mp4` | The same video with the harness cursor, click rings, and a panel of harness calls |
+
+The annotated copy is rendered by the `ffmpeg` inside the container, so the host does not need it. It is built from `actions.jsonl`, which records the calls made through `container.harness()` (the connection the check scripts use). Calls made through a `HarnessClient` you create yourself are only drawn if you give it that log; see [logging harness calls](../harness/recording.md#log-harness-calls-without-recording-video).
+
+To hide the X11 pointer, block OS input: `--block-os-input`, or `block_os_input=True` in code (including `attach_container()`, which cannot detect how the container was started). The video check blocks it by default; `--no-block-os-input` turns that off.
+
+Live runs of the video check at 1280x720, with a full-size window and with an 800x600 window, showed the harness cursor on the clicked button and the click ring as the next screen opened.
+
 ## Volumes and overrides
 
 The output folder is mounted into the container at `/artifacts`, and its `game` subfolder is mounted as the game's folder. Both are written while the test runs, so the video, the game's logs and any crash report are on the host even when the container is killed, runs out of memory or is removed. A test that force-removed the container eight seconds into a recording still left a readable video (135 frames), `container.log` and `game/logs`.
@@ -57,7 +72,7 @@ The container name is `<project>_minecraft-client_1`, where the project is the l
 | `input` | `check_container_input.py` | Mouse moves to the corners, hover highlight, left and right click targets, the expected-position guard, press then release, Escape, rejected invalid keys and text, typing into the world search box |
 | `os_input` | `check_container_os_input.py` | With blocking off, real X11 pointer, click and key events reach the game; with blocking on they are ignored and harness input still works |
 | `screen_sizes` | `check_container_screen_sizes.py` | 854x480, 1280x720, 1920x1080 and an 800x600 window on a 1280x720 display: screenshot size, GUI scale, mouse round trips, click placement |
-| `video` | `check_container_video.py` | Recording the display with `ffmpeg` while navigating: video size, length, frame count and sampled frames |
+| `video` | `check_container_video.py` | Recording the display with `ffmpeg` while navigating, with OS input blocked: video size, length, frame count, sampled frames and the [annotated copy](#harness-cursor-in-videos) |
 | `world` | `check_container_world.py` | Create a creative Superflat world, enter it, run chat commands, save and quit, search and select it, re-enter it, switch creative tabs and move an item between hotbar slots |
 
 ## Building blocks

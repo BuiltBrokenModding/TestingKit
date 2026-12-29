@@ -51,7 +51,7 @@ STEPS = (
 	("input", lambda **o: run_single("container_input", check_container_input.check_input, **o)),
 	("os_input", run_os_input),
 	("screen_sizes", run_screen_sizes),
-	("video", lambda **o: run_single("container_video", check_container_video.check_video, **o)),
+	("video", lambda **o: run_single("container_video", check_container_video.check_video, block_os_input=True, **o)),
 	("world", lambda **o: run_single("container_world", check_container_world.check_world, **o)),
 )
 

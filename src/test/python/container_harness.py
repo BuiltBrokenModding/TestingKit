@@ -5,6 +5,9 @@ The container image is built from the repository `Dockerfile`. It runs the Forge
 generates the launch token, publishes the harness port on host loopback only, waits for the harness, runs tools such as
 `xdotool` and `ffmpeg` inside the container, and always removes the container afterwards.
 
+Harness calls made through `StartedContainer.harness()` are logged, so a recorded video also gets an annotated copy
+showing the harness cursor and clicks, which are not visible to the display being recorded.
+
 Nothing here needs a window system on the host, so the same checks run on Windows, Linux and CI.
 """
 
@@ -18,8 +21,13 @@ import subprocess
 import time
 from pathlib import Path
 
+from harness_action_log import ActionLog
 from harness_client import HarnessClient
+from harness_driver import expected_gui_scale
 from harness_test_utils import PROJECT_ROOT, create_test_output_directory
+from compose_recording import build_compose_command
+from recording_overlay import OverlayLayout, build_overlay_ass, read_events
+from recording_session import ACTION_LOG_FILE_NAME
 
 
 DEFAULT_IMAGE = "testkit-harness"
@@ -124,8 +132,9 @@ class StartedContainer:
 	"""A running client container and the credentials assigned to it."""
 
 	def __init__(self, engine, name, token, port, output_directory, screen, window, artifacts_mounted=False,
-			game_mounted=False, owned=True):
+			game_mounted=False, owned=True, block_os_input=False):
 		self.engine = engine
+		self.block_os_input = block_os_input
 		# False for a container started by someone else (Compose): `stop` then leaves it running.
 		self.owned = owned
 		self.name = name
@@ -137,6 +146,7 @@ class StartedContainer:
 		self.artifacts_mounted = artifacts_mounted
 		self.game_mounted = game_mounted
 		self.last_video_remote = None
+		self.last_composed_video = None
 		self._recording = None
 
 	def _run(self, arguments, check=True, timeout=120, **options):
@@ -178,7 +188,8 @@ class StartedContainer:
 
 	def harness(self, timeout_ms=60_000):
 		"""A new authenticated harness connection; use it as a context manager."""
-		return HarnessClient("127.0.0.1", self.port, self.token, timeout_ms=timeout_ms)
+		return HarnessClient("127.0.0.1", self.port, self.token, timeout_ms=timeout_ms,
+				action_log=ActionLog(self.output_directory / ACTION_LOG_FILE_NAME))
 
 	# Operating system level input, delivered to the virtual display like a real mouse or keyboard.
 
@@ -214,26 +225,33 @@ class StartedContainer:
 
 	def start_video(self, name="capture", frame_rate=15):
 		"""Start recording the virtual display to an mp4: straight into the output folder when it is mounted, otherwise
-		inside the container, where `stop_video` copies it out."""
+		inside the container, where `stop_video` copies it out. The X11 pointer is left out when operating system input
+		is blocked, because the game ignores it."""
 		if self._recording is not None:
 			raise RuntimeError("A recording is already running")
 		width, height = self.screen
 		# With the output folder mounted the video is written straight to the host. Fragmented MP4 stays playable up to
 		# the last fragment even when ffmpeg or the container is killed before it can finish the file.
 		remote = "{}/{}.mp4".format(CONTAINER_ARTIFACTS if self.artifacts_mounted else "/tmp", name)
-		self._run(["exec", "--detach", "--env", "DISPLAY=" + CONTAINER_DISPLAY, self.name, "ffmpeg", "-y",
-				"-loglevel", "error", "-f", "x11grab", "-framerate", str(frame_rate),
+		launched = time.time()
+		# ffmpeg's log holds the time of the first frame, which the overlay needs; the shell only redirects it to a file.
+		self._run(["exec", "--detach", "--env", "DISPLAY=" + CONTAINER_DISPLAY, self.name,
+				"sh", "-c", 'exec "$@" 2>"$0"', "/tmp/{}.ffmpeg.log".format(name), "ffmpeg", "-y",
+				"-loglevel", "info", "-nostats", "-f", "x11grab", "-draw_mouse", "0" if self.block_os_input else "1",
+				"-framerate", str(frame_rate),
 				"-video_size", "{}x{}".format(width, height), "-i", CONTAINER_DISPLAY, "-c:v", "libx264",
 				"-preset", "ultrafast", "-pix_fmt", "yuv420p", "-g", str(frame_rate), "-flush_packets", "1",
 				"-movflags", "+frag_keyframe+empty_moov", remote])
-		self._recording = (name, remote)
+		self._recording = (name, remote, launched)
 		time.sleep(1.5)
 
 	def stop_video(self, timeout=60):
-		"""Finish the recording and return its path in the output directory (copied out when it was not mounted)."""
+		"""Finish the recording and return its path in the output directory (copied out when it was not mounted).
+
+		An annotated copy, `<name>_composed.mp4`, is rendered next to it and its path kept in `last_composed_video`."""
 		if self._recording is None:
 			raise RuntimeError("No recording is running")
-		name, remote = self._recording
+		name, remote, launched = self._recording
 		self._recording = None
 		self.exec(["sh", "-c", "kill -INT $(pidof ffmpeg)"], check=False)
 		deadline = time.time() + timeout
@@ -242,9 +260,56 @@ class StartedContainer:
 				raise TimeoutError("ffmpeg did not finish writing the video")
 			time.sleep(0.5)
 		self.last_video_remote = remote
-		if self.artifacts_mounted:
-			return self.output_directory / "{}.mp4".format(name)
-		return self.copy_out(remote, self.output_directory / "{}.mp4".format(name))
+		video = self.output_directory / "{}.mp4".format(name)
+		if not self.artifacts_mounted:
+			self.copy_out(remote, video)
+		self.last_composed_video = self._compose_video(name, remote, launched)
+		return video
+
+	def _compose_video(self, name, remote, launched):
+		"""Render the recording with the harness cursor, clicks and calls, using the ffmpeg in the container."""
+		info = self.probe_video(remote)
+		region = self._game_region()
+		layout = OverlayLayout(info["width"], info["height"])
+		options = self.exec(["cat", CONTAINER_GAME_DIRECTORY + "/options.txt"], check=False).stdout
+		setting = re.search(r"^guiScale:(\d+)", options, re.MULTILINE)
+		gui_scale = expected_gui_scale(region[2], region[3], int(setting.group(1)) if setting else 0)
+		overlay = build_overlay_ass(layout, self._video_start_epoch(name, launched), [],
+				read_events(self.output_directory / ACTION_LOG_FILE_NAME), info["duration"], gui_scale, region)
+		script = self.output_directory / "{}.ass".format(name)
+		script.write_text(overlay, encoding="utf-8")
+
+		folder = CONTAINER_ARTIFACTS if self.artifacts_mounted else "/tmp"
+		remote_script = "{}/{}.ass".format(folder, name)
+		if not self.artifacts_mounted:
+			self._run(["cp", str(script), "{}:{}".format(self.name, remote_script)])
+		remote_output = "{}/{}_composed.mp4".format(folder, name)
+		self.exec(build_compose_command("ffmpeg", remote, remote_script, remote_output, layout), timeout=900)
+		output = self.output_directory / "{}_composed.mp4".format(name)
+		if not self.artifacts_mounted:
+			self.copy_out(remote_output, output)
+		return output
+
+	def _video_start_epoch(self, name, launched):
+		"""The host time of the first video frame. x11grab stamps frames with the container's clock, which can differ
+		from the host's, so the difference is measured and removed. Falls back to the time recording was started."""
+		log = self.exec(["cat", "/tmp/{}.ffmpeg.log".format(name)], check=False).stdout
+		start = re.search(r"start: (\d+\.\d+)", log)
+		if start is None:
+			return launched
+		before = time.time()
+		container_now = float(self.exec(["date", "+%s.%N"]).stdout)
+		return float(start.group(1)) - (container_now - (before + time.time()) / 2)
+
+	def _game_region(self):
+		"""(x, y, width, height) of the game window on the virtual display."""
+		if tuple(self.window) != tuple(self.screen):
+			output = self.exec(["xdotool", "search", "--name", "^Minecraft", "getwindowgeometry", "--shell"],
+					check=False).stdout
+			values = dict(line.split("=", 1) for line in output.split() if "=" in line)
+			if all(key in values for key in ("X", "Y", "WIDTH", "HEIGHT")):
+				return tuple(int(values[key]) for key in ("X", "Y", "WIDTH", "HEIGHT"))
+		return (0, 0) + tuple(self.window)
 
 	def probe_video(self, remote=None):
 		"""Read a video inside the container with ffprobe: dict with width, height, frames and duration (seconds)."""
@@ -325,7 +390,7 @@ def start_container(test_name, screen=DEFAULT_SCREEN, window=None, block_os_inpu
 	subprocess.run(command, check=True, env=environment, cwd=str(PROJECT_ROOT), stdout=subprocess.PIPE,
 			stderr=subprocess.STDOUT, text=True, timeout=300)
 	container = StartedContainer(engine, name, token, port, output_directory, screen, window,
-			artifacts_mounted=mount_output, game_mounted=mount_output and game_volume)
+			artifacts_mounted=mount_output, game_mounted=mount_output and game_volume, block_os_input=block_os_input)
 	try:
 		container.wait_until_ready(timeout=ready_timeout)
 	except BaseException:
@@ -335,7 +400,7 @@ def start_container(test_name, screen=DEFAULT_SCREEN, window=None, block_os_inpu
 
 
 def attach_container(name, token, port, output_directory, screen=DEFAULT_SCREEN, window=None, engine=None,
-		ready_timeout=900):
+		ready_timeout=900, block_os_input=False):
 	"""Use a container somebody else started, for example with `compose up`, and return once its harness is ready.
 
 	`output_directory` is the host folder that container mounts at /artifacts, with the game folder mounted from its
@@ -343,7 +408,7 @@ def attach_container(name, token, port, output_directory, screen=DEFAULT_SCREEN,
 	left running when the returned object is stopped.
 	"""
 	container = StartedContainer(find_engine(engine), name, token, port, Path(output_directory), screen, window,
-			artifacts_mounted=True, game_mounted=True, owned=False)
+			artifacts_mounted=True, game_mounted=True, owned=False, block_os_input=block_os_input)
 	container.output_directory.mkdir(parents=True, exist_ok=True)
 	container.wait_until_ready(timeout=ready_timeout)
 	return container

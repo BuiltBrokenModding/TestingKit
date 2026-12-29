@@ -1,4 +1,7 @@
+import json
+import subprocess
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -6,6 +9,95 @@ from unittest import mock
 
 from container_harness import (TOKEN_ENVIRONMENT_VARIABLE, StartedContainer, attach_container, build_run_command,
 		container_name, find_engine, free_loopback_port, prepare_output_mounts)
+
+
+class FakeEngine:
+	"""Stands in for `StartedContainer._run`, answering the commands a recording makes."""
+
+	def __init__(self, geometry="", options=""):
+		self.commands = []
+		self.geometry = geometry
+		self.options = options
+		self.video_start = time.time()
+
+	def __call__(self, arguments, check=True, timeout=120, **options):
+		self.commands.append(list(arguments))
+		output, code = "", 0
+		if "pidof" in arguments:
+			code = 1
+		elif "date" in arguments:
+			output = "{:.6f}\n".format(time.time())
+		elif "ffprobe" in arguments:
+			output = json.dumps({"streams": [{"width": 1280, "height": 720, "nb_read_frames": "90"}],
+					"format": {"duration": "6.0"}})
+		elif "xdotool" in arguments:
+			output = self.geometry
+		elif "cat" in arguments and arguments[-1].endswith("options.txt"):
+			output = self.options
+		elif "cat" in arguments:
+			output = "  Duration: N/A, start: {:.6f}, bitrate: 1 kb/s\n".format(self.video_start)
+		return subprocess.CompletedProcess(arguments, code, stdout=output)
+
+	def command_containing(self, text):
+		return next(command for command in self.commands if any(text in argument for argument in command))
+
+
+class ContainerVideoTest(unittest.TestCase):
+
+	def setUp(self):
+		self.root = tempfile.TemporaryDirectory()
+		self.addCleanup(self.root.cleanup)
+		self.output = Path(self.root.name)
+
+	def record(self, engine, block_os_input=True, window=None):
+		container = StartedContainer("podman", "name", "token", 1, self.output, (1280, 720), window,
+				artifacts_mounted=True, block_os_input=block_os_input)
+		with mock.patch.object(container, "_run", engine), mock.patch("container_harness.time.sleep"):
+			container.start_video("tour")
+			engine.video_start = time.time()
+			(self.output / "actions.jsonl").write_text(json.dumps(
+					{"t": engine.video_start + 1.0, "method": "setMousePosition", "args": [50.0, 100.0]}) + "\n",
+					encoding="utf-8")
+			video = container.stop_video()
+		return container, video
+
+	def draw_mouse(self, engine):
+		command = engine.command_containing("x11grab")
+		return command[command.index("-draw_mouse") + 1]
+
+	def test_the_system_pointer_is_hidden_only_when_os_input_is_blocked(self):
+		for blocked, expected in ((True, "0"), (False, "1")):
+			with self.subTest(blocked=blocked):
+				engine = FakeEngine()
+				self.record(engine, block_os_input=blocked)
+				self.assertEqual(expected, self.draw_mouse(engine))
+
+	def test_stopping_renders_a_copy_with_the_harness_cursor(self):
+		engine = FakeEngine()
+
+		container, video = self.record(engine)
+
+		self.assertEqual(self.output / "tour.mp4", video)
+		self.assertEqual(self.output / "tour_composed.mp4", container.last_composed_video)
+		# GUI scale 3 at 1280x720: the GUI is 427x240 units
+		self.assertIn("\\pos(150,300)", (self.output / "tour.ass").read_text(encoding="utf-8"))
+		command = engine.command_containing("subtitles=")
+		self.assertEqual("/artifacts/tour_composed.mp4", command[-1])
+
+	def test_the_cursor_follows_the_window_position_and_gui_scale_option(self):
+		engine = FakeEngine(geometry="WINDOW=1\nX=240\nY=60\nWIDTH=800\nHEIGHT=600\n", options="guiScale:2\n")
+
+		self.record(engine, window=(800, 600))
+
+		self.assertIn("\\pos(340,260)", (self.output / "tour.ass").read_text(encoding="utf-8"))
+
+	def test_harness_connections_log_their_calls_into_the_output_folder(self):
+		container = StartedContainer("podman", "name", "token", 1, self.output, (1280, 720), None)
+
+		with mock.patch("container_harness.HarnessClient") as client:
+			container.harness()
+
+		self.assertEqual(self.output / "actions.jsonl", client.call_args.kwargs["action_log"].path)
 
 
 class ContainerHarnessTest(unittest.TestCase):

@@ -88,16 +88,17 @@ def _button_event(seconds, kind, button, position):
 	return {"t": seconds, "type": kind, "button": name, "x": position[0], "y": position[1]}
 
 
-def harness_mouse_events(action_events, video_width, video_height, gui_scale):
+def harness_mouse_events(action_events, window_width, window_height, gui_scale, origin=(0, 0)):
 	"""Turns logged setMousePosition, sendMouseButtonEvent and clickMouseButton calls into input events in video pixels.
 
 	The harness moves the game's own cursor and sends in-game clicks, so the operating system sees neither and
 	the input log has nothing for them. Failed calls (including a press refused by the expected-position guard)
 	are skipped, and so are button events before the first move, because their position is unknown. A click
-	becomes a press followed by a release when the call finished.
+	becomes a press followed by a release when the call finished. The origin is the game window's top left corner
+	in the video, for videos that show more than the window.
 	"""
-	gui_width = math.ceil(video_width / gui_scale)
-	gui_height = math.ceil(video_height / gui_scale)
+	gui_width = math.ceil(window_width / gui_scale)
+	gui_height = math.ceil(window_height / gui_scale)
 	events = []
 	position = None
 	for action in sorted(action_events, key=lambda item: item.get("t", 0)):
@@ -106,7 +107,8 @@ def harness_mouse_events(action_events, video_width, video_height, gui_scale):
 		args = action.get("args") or []
 		method = action.get("method")
 		if method == "setMousePosition" and len(args) == 2:
-			position = (args[0] * video_width / gui_width, args[1] * video_height / gui_height)
+			position = (origin[0] + args[0] * window_width / gui_width,
+				origin[1] + args[1] * window_height / gui_height)
 			events.append({"t": action["t"], "type": "mouse_move", "x": position[0], "y": position[1]})
 		elif method == "sendMouseButtonEvent" and len(args) >= 2 and position is not None:
 			kind = "mouse_down" if args[1] == THRIFT_PRESS else "mouse_up"
@@ -301,14 +303,16 @@ def _action_dialogues(layout, action_pairs, duration):
 	return dialogues
 
 
-def build_overlay_ass(layout, start_epoch, input_events, action_events, duration=None, gui_scale=None):
+def build_overlay_ass(layout, start_epoch, input_events, action_events, duration=None, gui_scale=None,
+		game_region=None):
 	"""Returns the ASS script for a recording whose first frame was captured at start_epoch (epoch seconds).
 
-	With a gui_scale, the harness's mouse calls are drawn too, merged into the cursor and click timeline.
+	With a gui_scale, the harness's mouse calls are drawn too, merged into the cursor and click timeline. The game
+	window fills the video unless game_region gives its (x, y, width, height) inside it.
 	"""
 	if gui_scale:
-		input_events = list(input_events) + harness_mouse_events(action_events, layout.video_width,
-			layout.video_height, gui_scale)
+		x, y, width, height = game_region or (0, 0, layout.video_width, layout.video_height)
+		input_events = list(input_events) + harness_mouse_events(action_events, width, height, gui_scale, (x, y))
 	input_pairs = _relative(input_events, start_epoch)
 	action_pairs = _relative(action_events, start_epoch)
 	if duration is None:

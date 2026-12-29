@@ -14,6 +14,8 @@ Text never covers the game. The cursor arrow turns red while a mouse button is h
 
 The tools are examples in `src/test/python`; they are not part of the Java library artifact. They need [ffmpeg](https://ffmpeg.org/) on the `PATH` (or `--ffmpeg <path>`).
 
+This page covers recording a desktop client. For videos of the containerized client, see [harness cursor in videos](../dev/container-checks.md#harness-cursor-in-videos).
+
 ## What gets recorded
 
 A recording directory (by default `.tests/YYYY_MM_DD/HHMM_{test_name}`) holds:

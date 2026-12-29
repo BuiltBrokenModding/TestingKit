@@ -4,6 +4,9 @@
 ffmpeg records the display (x11grab) inside the container, so the host needs no screen recorder. The script opens the
 options and multiplayer screens while recording, then checks the video's size, length and frame count with ffprobe,
 and saves frames from the start, the options screen and the end for a quick look.
+
+Operating system input is blocked by default, so the only cursor is the harness's. The display does not show it;
+`video_composed` is the annotated copy that does.
 """
 
 import sys
@@ -42,6 +45,8 @@ def check_video(container, harness, driver, report):
 
 	video = container.stop_video()
 	report.check("video file was copied out", video.is_file() and video.stat().st_size > 0, video)
+	composed = container.last_composed_video
+	report.check("annotated video was rendered", composed.is_file() and composed.stat().st_size > 0, composed)
 
 	info = container.probe_video()
 	report.note("video", info)
@@ -63,4 +68,4 @@ def check_video(container, harness, driver, report):
 
 
 if __name__ == "__main__":
-	sys.exit(suite_main("container_video", check_video))
+	sys.exit(suite_main("container_video", check_video, default_block_os_input=True))

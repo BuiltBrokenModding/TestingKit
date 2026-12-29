@@ -65,7 +65,7 @@ def run_check(name, check, screen=DEFAULT_SCREEN, window=None, block_os_input=Fa
 			raise SystemExit("Set {} to the token the container was started with".format(TOKEN_ENVIRONMENT_VARIABLE))
 		log("attaching to container {} on port {} for {}".format(attach["name"], attach["port"], name))
 		container = attach_container(attach["name"], token, attach["port"], attach["output_directory"], screen=screen,
-				window=window, engine=engine, ready_timeout=ready_timeout)
+				window=window, engine=engine, ready_timeout=ready_timeout, block_os_input=block_os_input)
 	else:
 		log("starting container for {} ({}x{} screen)".format(name, *screen))
 		container = start_container(name, screen=screen, window=window, block_os_input=block_os_input, image=image,
