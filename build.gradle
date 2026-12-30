@@ -11,6 +11,7 @@ buildscript {
 plugins {
     id 'com.diffplug.gradle.spotless' version '4.5.1' apply false
     id 'com.github.johnrengelman.shadow' version '4.0.4' apply false
+    id 'com.github.spotbugs' version '1.6.4' apply false
 }
 
 apply plugin: 'base'
@@ -54,6 +55,7 @@ subprojects {
     apply plugin: 'eclipse'
     apply plugin: 'jacoco'
     apply plugin: 'pmd'
+    apply plugin: 'com.github.spotbugs'
     apply plugin: 'signing'
     apply plugin: 'com.diffplug.gradle.spotless'
 

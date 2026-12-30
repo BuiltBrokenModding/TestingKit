@@ -24,6 +24,7 @@ downloads/
 settings/
 *.xml
 !spotless.eclipseformat.xml
+!config/spotbugs-exclude.xml
 VoltzEngine.txt
 APP-AuthTest/
 CompiledWith.txt

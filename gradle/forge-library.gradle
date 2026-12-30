@@ -11,6 +11,13 @@ pmd {
     ruleSetFiles = rootProject.files('config/pmd/lombok-rules.xml')
 }
 
+spotbugs {
+    toolVersion = '3.1.12'
+    effort = 'max'
+    reportLevel = 'low'
+    ignoreFailures = false
+}
+
 spotless {
     lineEndings 'UNIX'
     java {
@@ -30,8 +37,15 @@ repositories {
     mavenCentral()
 }
 
+configurations {
+    spotbugsLogging
+}
+
 dependencies {
     minecraft "net.minecraftforge:forge:${minecraftVersion}-28.2.26"
+    spotbugsPlugins 'com.h3xstream.findsecbugs:findsecbugs-plugin:1.10.0'
+    spotbugsLogging 'org.slf4j:slf4j-api:1.7.25'
+    spotbugsLogging 'org.slf4j:slf4j-nop:1.7.25'
 
     //Lombok
     compileOnly 'org.projectlombok:lombok:1.18.48'
@@ -49,6 +63,10 @@ dependencies {
     testImplementation 'org.mockito:mockito-core:4.3.1'
 }
 
+tasks.matching { it.name.startsWith('spotbugs') }.all {
+    spotbugsClasspath += configurations.spotbugsLogging
+}
+
 idea {
     module {
         jdkName = javaVersion.toString()
@@ -60,6 +78,10 @@ idea {
 
 minecraft {
     mappings channel: 'snapshot', version: "20200119-${minecraftVersion}"
+}
+
+tasks.matching { it.name == 'createMcpToSrg' }.all {
+    setMappings(project.minecraft.mappings)
 }
 
 test {

@@ -32,6 +32,8 @@ Verify the wrapper is using Java 8 with `.\gradlew.bat --version`; the `JVM` lin
 
 Gradle's test tasks use JUnit Platform and run with `.tests/junit` and `.tests/harness` as their working directories; this is configured in each module's `build.gradle`. ForgeGradle client and server runs are configured in `harness/build.gradle` (working directories `.tests/client` and `.tests/server`) for manual runtime verification when needed. Shared module setup is in `gradle/forge-library.gradle`.
 
+* Static security analysis: run `spotbugsMain spotbugsTest`; reports are written under each module's `build/reports/spotbugs`. See the [developer guide](docs/dev/README.md#formatting-analysis-and-the-commit-hook) for the plugin configuration and baseline behavior.
+
 ## Shared Guidance Rules
 
 Project-independent rules live in the shared [Minecraft-Modding-Guidance](https://github.com/DarkGuardsman/Minecraft-Modding-Guidance) repository (see [the developer guide](docs/dev/README.md#shared-guidelines)). Treat it as read-only.
@@ -72,7 +74,7 @@ The test-driven workflow (write a failing test first, confirm it fails, then imp
 
 ## Project Docs
 
-Start at the [developer guide index](docs/dev/README.md) for the project layout, the facts that are specific to this project (Java 8 wrapper, Spotless, PMD, the pre-commit hook, MCP setup), and the verification checklist.
+Start at the [developer guide index](docs/dev/README.md) for the project layout, the facts that are specific to this project (Java 8 wrapper, Spotless, PMD, SpotBugs with Find Security Bugs, the pre-commit hook, MCP setup), and the verification checklist.
 
 ## Changelog and Documentation
 
