@@ -3,24 +3,26 @@
 // Scope:
 //  * protocol/harness.thrift is the service definition (IDL) shared by the Java server and the Python client.
 //  * Generated Java lives in harness/src/generated/java and generated Python in python/client/generated.
-//  * Both outputs are checked in so building never requires the Thrift compiler. When a compiler is available
-//    (-PthriftCompiler=<path>, the THRIFT_COMPILER environment variable, or `thrift` on the PATH), the matching
-//    generation task re-runs whenever the .thrift file changes and the refreshed output should be committed. Without a
-//    compiler the tasks are skipped.
+//  * Both outputs are checked in, so builds that do not need regeneration do not require the Thrift compiler. On Windows,
+//    the matching compiler is downloaded and checksum-verified on demand. Elsewhere, install it or set
+//    -PthriftCompiler=<path>, THRIFT_COMPILER, or put `thrift` on the PATH. Refreshed generated outputs should be committed.
 
 // thriftVersion comes from gradle.properties and is shared with the Java libthrift runtime dependency.
 // The published Python runtime version is pinned separately in python/requirements.txt.
 def thriftIdl = file('protocol/harness.thrift')
 def thriftOutputDir = file('harness/src/generated/java')
 def thriftPythonOutputDir = file('python/client/generated')
-def thriftCompilerCommand = project.findProperty('thriftCompiler') ?: System.getenv('THRIFT_COMPILER') ?: 'thrift'
+def thriftCompilerOverride = project.findProperty('thriftCompiler') ?: System.getenv('THRIFT_COMPILER')
+def thriftCompilerFile = file("$buildDir/thrift/thrift-${thriftVersion}.exe")
+def thriftCompilerUrl = "https://archive.apache.org/dist/thrift/${thriftVersion}/thrift-${thriftVersion}.exe"
+def thriftCompilerSha256 = project.property('thriftCompilerSha256').toString()
+def isWindows = System.getProperty('os.name').toLowerCase().contains('windows')
 
-
-def thriftCompilerVersion = {
+def getThriftCompilerVersion = { String compilerCommand ->
     try {
         def output = new ByteArrayOutputStream()
         def result = project.exec {
-            commandLine thriftCompilerCommand, '-version'
+            commandLine compilerCommand, '-version'
             standardOutput = output
             ignoreExitValue = true
         }
@@ -30,28 +32,106 @@ def thriftCompilerVersion = {
     }
 }
 
+def thriftCompilerCommand = {
+    if (thriftCompilerOverride) {
+        return thriftCompilerOverride
+    }
+    def pathVersion = getThriftCompilerVersion('thrift')
+    pathVersion != null && pathVersion.endsWith(thriftVersion) ? 'thrift' : thriftCompilerFile.absolutePath
+}
+
+def fileSha256 = { File source ->
+    def digest = java.security.MessageDigest.getInstance('SHA-256')
+    source.withInputStream { input ->
+        byte[] buffer = new byte[8192]
+        int read
+        while ((read = input.read(buffer)) != -1) {
+            digest.update(buffer, 0, read)
+        }
+    }
+    digest.digest().collect { String.format('%02x', it & 0xff) }.join()
+}
+
+task setupThriftCompiler {
+    description = 'Downloads and verifies the pinned Apache Thrift compiler on Windows when it is not already available.'
+    group = 'build setup'
+    inputs.property 'thriftVersion', thriftVersion
+    inputs.property 'thriftCompilerSha256', thriftCompilerSha256
+    outputs.file thriftCompilerFile
+    outputs.upToDateWhen {
+        thriftCompilerFile.isFile() && fileSha256(thriftCompilerFile) == thriftCompilerSha256
+    }
+    onlyIf {
+        def pathVersion = getThriftCompilerVersion('thrift')
+        if (thriftCompilerOverride || (pathVersion != null && pathVersion.endsWith(thriftVersion))) {
+            return false
+        }
+        if (!isWindows) {
+            logger.lifecycle("Thrift ${thriftVersion} is not available; install it or set -PthriftCompiler/THRIFT_COMPILER to regenerate bindings.")
+            return false
+        }
+        true
+    }
+    doLast {
+        def partialFile = new File(thriftCompilerFile.parentFile, thriftCompilerFile.name + '.download')
+        try {
+            thriftCompilerFile.parentFile.mkdirs()
+            def connection = new URL(thriftCompilerUrl).openConnection()
+            connection.connectTimeout = 15000
+            connection.readTimeout = 60000
+            connection.inputStream.withCloseable { input ->
+                partialFile.withOutputStream { output ->
+                    byte[] buffer = new byte[8192]
+                    int read
+                    while ((read = input.read(buffer)) != -1) {
+                        output.write(buffer, 0, read)
+                    }
+                }
+            }
+            def actualSha256 = fileSha256(partialFile)
+            if (actualSha256 != thriftCompilerSha256) {
+                throw new GradleException("Downloaded Thrift compiler SHA-256 '${actualSha256}' does not match the pinned digest.")
+            }
+            java.nio.file.Files.move(partialFile.toPath(), thriftCompilerFile.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+            def actualVersion = getThriftCompilerVersion(thriftCompilerFile.absolutePath)
+            if (actualVersion == null || !actualVersion.endsWith(thriftVersion)) {
+                throw new GradleException("Downloaded Thrift compiler reports '${actualVersion}', but ${thriftVersion} is required.")
+            }
+            logger.lifecycle("Installed verified Thrift compiler ${actualVersion} at ${thriftCompilerFile}")
+        } catch (GradleException e) {
+            throw e
+        } catch (Exception e) {
+            throw new GradleException("Could not download Thrift compiler ${thriftVersion} from ${thriftCompilerUrl}.", e)
+        } finally {
+            partialFile.delete()
+        }
+    }
+}
+
 task generateThrift {
     description = 'Regenerates the checked-in Thrift Java sources when harness.thrift changes (needs the Thrift compiler).'
     group = 'build'
     inputs.file thriftIdl
     outputs.dir thriftOutputDir
     onlyIf {
-        def available = thriftCompilerVersion() != null
+        def compilerCommand = thriftCompilerCommand()
+        def available = getThriftCompilerVersion(compilerCommand) != null
         if (!available) {
-            logger.lifecycle("Thrift compiler '${thriftCompilerCommand}' not found; using the checked-in sources in harness/src/generated/java. " +
-                    "If you changed ${thriftIdl.name}, install Thrift ${thriftVersion} (or set -PthriftCompiler) and rebuild.")
+            logger.lifecycle("Thrift compiler '${compilerCommand}' not found; using the checked-in sources in harness/src/generated/java. " +
+                    "If you changed ${thriftIdl.name}, run setupThriftCompiler or set -PthriftCompiler and rebuild.")
         }
         available
     }
     doLast {
-        def actualVersion = thriftCompilerVersion()
+        def compilerCommand = thriftCompilerCommand()
+        def actualVersion = getThriftCompilerVersion(compilerCommand)
         if (!actualVersion.endsWith(thriftVersion)) {
-            throw new GradleException("Thrift compiler '${thriftCompilerCommand}' reports '${actualVersion}' but ${thriftVersion} is required " +
+            throw new GradleException("Thrift compiler '${compilerCommand}' reports '${actualVersion}' but ${thriftVersion} is required " +
                     'to match the libthrift runtime dependency.')
         }
         project.exec {
             workingDir projectDir
-            commandLine thriftCompilerCommand, '--gen', 'java:generated_annotations=suppress',
+            commandLine compilerCommand, '--gen', 'java:generated_annotations=suppress',
                     '-out', 'harness/src/generated/java', 'protocol/harness.thrift'
         }
     }
@@ -64,22 +144,24 @@ task generateThriftPython {
     outputs.dir thriftPythonOutputDir
     outputs.file file('python/client/generated/__init__.py')
     onlyIf {
-        def available = thriftCompilerVersion() != null
+        def compilerCommand = thriftCompilerCommand()
+        def available = getThriftCompilerVersion(compilerCommand) != null
         if (!available) {
-            logger.lifecycle("Thrift compiler '${thriftCompilerCommand}' not found; using the checked-in Python sources in python/client/generated. " +
-                    "If you changed ${thriftIdl.name}, install Thrift ${thriftVersion} (or set -PthriftCompiler) and rebuild.")
+            logger.lifecycle("Thrift compiler '${compilerCommand}' not found; using the checked-in Python sources in python/client/generated. " +
+                    "If you changed ${thriftIdl.name}, run setupThriftCompiler or set -PthriftCompiler and rebuild.")
         }
         available
     }
     doLast {
-        def actualVersion = thriftCompilerVersion()
+        def compilerCommand = thriftCompilerCommand()
+        def actualVersion = getThriftCompilerVersion(compilerCommand)
         if (!actualVersion.endsWith(thriftVersion)) {
-            throw new GradleException("Thrift compiler '${thriftCompilerCommand}' reports '${actualVersion}' but ${thriftVersion} is required " +
+            throw new GradleException("Thrift compiler '${compilerCommand}' reports '${actualVersion}' but ${thriftVersion} is required " +
                     'to match the libthrift runtime dependency.')
         }
         project.exec {
             workingDir projectDir
-            commandLine thriftCompilerCommand, '--gen', 'py',
+            commandLine compilerCommand, '--gen', 'py',
                     '-out', 'python/client/generated', 'protocol/harness.thrift'
         }
     }

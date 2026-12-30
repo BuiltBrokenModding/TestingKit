@@ -62,11 +62,30 @@ subprojects {
     apply from: rootProject.file('gradle/forge-library.gradle')
 }
 
+task publishAllToMavenLocal {
+    group = 'publishing'
+    description = 'Publishes the JUnit and harness Maven publications, including the Python helpers ZIP, to Maven Local.'
+    dependsOn ':junit:publishMavenJavaPublicationToMavenLocal', ':harness:publishMavenJavaPublicationToMavenLocal'
+}
+
+task publishAllLocalArtifacts {
+    group = 'publishing'
+    description = 'Publishes all Maven artifacts locally and builds and smoke-tests the Python wheel.'
+    dependsOn 'publishAllToMavenLocal', 'buildAndSmokePythonWheel'
+}
+
 // Apache Thrift code generation from protocol/harness.thrift (generateThrift and generateThriftPython tasks).
 apply from: 'gradle/thrift.gradle'
 
 def defaultPythonExecutable = System.getProperty('os.name').toLowerCase().contains('windows') ? 'python' : 'python3'
 def pythonExecutable = project.findProperty('pythonExecutable') ?: defaultPythonExecutable
+
+task buildAndSmokePythonWheel(type: Exec) {
+    group = 'distribution'
+    description = 'Builds the Python wheel in build/distributions and smoke-tests its isolated installation.'
+    workingDir project.projectDir
+    commandLine pythonExecutable, 'scripts/smoke_python_package.py', '--wheel-dir', file('build/distributions')
+}
 
 task testPythonExamples(type: Exec) {
     group = 'verification'

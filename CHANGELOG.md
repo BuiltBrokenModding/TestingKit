@@ -14,7 +14,7 @@ Breaking change for harness users: the harness moved to its own artifact, and th
 * Added: Optional `testkit.harness.thrift.bind` system property to select the harness server bind address; it defaults to loopback
 * Added: `protocol/harness.thrift` service definition; the generated Java is kept in `harness/src/generated/java`, separate from hand-written sources
 * Added: The harness jar bundles `libthrift` under `com.builtbroken.mc.testing.harness.shaded.thrift`, so mods do not declare it and Java clients import Thrift from that package
-* Added: `generateThrift` Gradle task that regenerates the checked-in Thrift Java whenever `harness.thrift` changes (requires Thrift 0.19.0 via `thrift` on the PATH, `THRIFT_COMPILER`, or `-PthriftCompiler`); it is skipped when no compiler is available
+* Added: `generateThrift` and `generateThriftPython` Gradle tasks for regenerating the checked-in bindings; `setupThriftCompiler` downloads and verifies the pinned Thrift 0.19.0 Windows executable, while other platforms can use `thrift` on the PATH, `THRIFT_COMPILER`, or `-PthriftCompiler`
 * Added: Harness `getStatus` call reporting the lifecycle phase the game has reached (`MOD_CONSTRUCT` to `MAIN_MENU`, plus `SERVER_STARTING` and `SERVER_STARTED`), a timeline of phase changes with time since JVM start, Forge's own startup messages (which cover the phases before any mod runs), and loading failure and warning state
 * Added: Client-only harness `getScreen` call returning the current screen and its unified, typed UI items with component class/state/bounds and extensible properties
 * Added: Client-only `getMousePosition` and `setMousePosition` Thrift calls for reading and moving the cursor in GUI-scaled coordinates

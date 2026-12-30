@@ -23,15 +23,15 @@ You do not need your own access transformer for the library. The jar declares it
 
 ## Getting the artifacts
 
-As of 2026-12-30, Maven Central has no `testkit-forge` or `testkit-harness-forge` artifacts. Until a release is published there, build them from a checkout of this repository with a Java 8 JDK:
+As of 2026-12-30, Maven Central has no `testkit-forge` or `testkit-harness-forge` artifacts. Until a release is published there, build them from a checkout of this repository with a Java 8 JDK. For a downstream check, publish a uniquely versioned local snapshot:
 
 ```powershell
 git clone https://github.com/BuiltBrokenModding/TestingKit.git
 cd TestingKit
-.\gradlew.bat publishToMavenLocal
+.\gradlew.bat publishAllLocalArtifacts -Psnapshot=true
 ```
 
-This puts both Java artifacts and the Python zip in your local Maven cache, which your mod reads through `mavenLocal()`. See [Publish locally](#publish-locally) for snapshot builds.
+Copy the `Snapshot version` printed by Gradle into the consumer project's dependencies. This publishes both Java artifacts and the harness Python ZIP to your local Maven cache, which the consumer reads through `mavenLocal()`. The same command builds and smoke-tests the Python wheel under `build/distributions`; the wheel is not published to Maven Local. See [Publish locally](#publish-locally) for the downstream verification steps.
 
 ## Adding the JUnit library
 
@@ -115,25 +115,43 @@ Run the tests with the Java 8 JDK:
 
 ## Publish locally
 
-Publish to the local Maven cache during development:
+For downstream development, publish a unique snapshot to the local Maven cache from this repository's root, using the Java 8 JDK required by the wrapper:
 
 ```powershell
-.\gradlew.bat publishToMavenLocal
+.\gradlew.bat publishAllLocalArtifacts -Psnapshot=true
 ```
 
-To publish a local development snapshot instead, add the `snapshot` project property:
+Each invocation creates a distinct, sortable UTC-timestamped SemVer prerelease version and prints it as `Snapshot version`. Use that exact value in the downstream project; this avoids confusing the new build with a previously cached artifact. The root `publishAllLocalArtifacts` task publishes both module publications to Maven Local and builds and smoke-tests the Python wheel:
 
-```powershell
-.\gradlew.bat publishToMavenLocal -Psnapshot=true
-```
+* `com.builtbroken.modding.mc:testkit-forge`: the JUnit library, sources, and Javadoc.
+* `com.builtbroken.modding.mc:testkit-harness-forge`: the harness JAR, sources, Javadoc, and Python helpers ZIP with the `python` classifier.
 
-Each invocation creates a distinct, sortable UTC-timestamped SemVer prerelease version, such as `<version>-SNAPSHOT.20261225T084712123`. Copy the exact version printed as `Snapshot version` into the consuming project's dependency so it imports that specific local build:
+The wheel is written to `build/distributions` and is not published to Maven Local. Its version comes from `gradle.properties`; `-Psnapshot=true` only changes the Maven publication versions.
+
+In the downstream ForgeGradle project, make the local Maven cache available and use the printed version for the module being tested:
 
 ```groovy
-testImplementation fg.deobf('com.builtbroken.modding.mc:testkit-forge:<version>-SNAPSHOT.20261225T084712123')
+repositories {
+    mavenLocal()
+    mavenCentral()
+}
+
+dependencies {
+    testImplementation fg.deobf('com.builtbroken.modding.mc:testkit-forge:<snapshot-version>')
+    // Include when testing the live-game harness:
+    runtimeOnly fg.deobf('com.builtbroken.modding.mc:testkit-harness-forge:<snapshot-version>')
+}
 ```
 
-Normal builds continue to use the release version from `gradle.properties`; pass `-Psnapshot=false` to explicitly disable snapshot mode.
+Run the relevant test or client task from the downstream project to check that Gradle resolves and uses the local publication. The harness requires an explicit Thrift runtime dependency in ForgeGradle consumers; see [Harness Gradle setup](harness/gradle-setup.md) for its version and client configuration.
+
+The Python ZIP is included in the harness Maven publication, so there is no separate Maven upload step. To use it from the downstream project, request the `python` classifier and unpack it as described in [Python helpers for client checks](harness/python-helpers.md#pull-in-with-gradle). The aggregate task runs the wheel smoke check. To run that check by itself:
+
+```powershell
+python scripts\smoke_python_package.py --wheel-dir build\distributions
+```
+
+For a non-snapshot local publication, omit `-Psnapshot=true` to use the version from `gradle.properties`; pass `-Psnapshot=false` to explicitly disable snapshot mode.
 
 ## Publish to a hosted Maven repository
 
@@ -146,4 +164,4 @@ $env:MAVEN_PASSWORD = 'your-password'
 
 Release versions are signed when published; see [signing and verification](developer-signing.md). Snapshot versions are not signed.
 
-The publication includes the main jar, a sources jar, and a Javadoc jar.
+Each module publishes its main jar, sources jar, and Javadoc jar; the harness publication also includes the Python helpers ZIP with the `python` classifier.

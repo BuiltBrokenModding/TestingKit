@@ -196,7 +196,9 @@ Generate a client from [`harness.thrift`](../../protocol/harness.thrift) with th
 
 ## Regenerating Thrift bindings
 
-Generated Java is checked in under `harness/src/generated/java`; generated Python is under `python/client/generated`. The `generateThrift` and `generateThriftPython` Gradle tasks regenerate their respective outputs when `harness.thrift` changes and a matching compiler is available. See the header of [`harness.thrift`](../../protocol/harness.thrift) and [`gradle/thrift.gradle`](../../gradle/thrift.gradle) for the compiler lookup and manual commands.
+Generated Java is checked in under `harness/src/generated/java`; generated Python is under `python/client/generated`. To set up the pinned compiler on Windows, run `.\gradlew.bat setupThriftCompiler` from the repository root. If no matching compiler is on `PATH` and no `THRIFT_COMPILER` / `-PthriftCompiler` override is set, Gradle downloads the Apache Thrift executable into the ignored `build/thrift` directory and checks its SHA-256 and version; this setup task does not install anything system-wide. Then run `.\gradlew.bat generateThrift generateThriftPython` to regenerate the bindings.
+
+On other platforms, install Thrift `0.19.0` separately and put `thrift` on `PATH`, or provide its path with `THRIFT_COMPILER` / `-PthriftCompiler`. Regeneration is optional: ordinary builds continue using the checked-in outputs without downloading a compiler. See [`gradle/thrift.gradle`](../../gradle/thrift.gradle) for the setup and version checks.
 
 ## Tests
 
