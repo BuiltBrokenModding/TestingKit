@@ -1,6 +1,8 @@
 package com.builtbroken.mc.testing.junit.world;
 
 import com.builtbroken.mc.testing.junit.server.FakeDedicatedServer;
+import java.io.File;
+import java.io.IOException;
 import net.minecraft.util.math.ChunkPos;
 import net.minecraft.util.registry.Bootstrap;
 import net.minecraft.world.chunk.ChunkStatus;
@@ -48,5 +50,33 @@ class TestFakeWorldServerCoverage
 						return false;
 					}
 				}));
+	}
+
+	@Test
+	void testWorldFactoriesRejectPathsOutsideBaseFolder() throws IOException
+	{
+		File originalBaseFolder = FakeWorldServer.baseFolder;
+		File testBaseFolder = new File("build/tmp/fake-world-path-validation").getAbsoluteFile();
+		FakeWorldServer.baseFolder = testBaseFolder;
+		try
+		{
+			File nestedWorldDirectory = new File(testBaseFolder, "nested" + File.separator + "world")
+					.getCanonicalFile();
+			Assertions.assertEquals(nestedWorldDirectory,
+					FakeWorldServer.resolveWorldDirectory("nested" + File.separator + "world"));
+
+			String[] invalidNames =
+			{"..", ".." + File.separator + "outside",
+					new File(testBaseFolder.getParentFile(), "outside").getAbsolutePath()};
+			for (String name : invalidNames)
+			{
+				Assertions.assertThrows(IllegalArgumentException.class,
+						() -> FakeWorldServer.createServer(name, file -> null));
+				Assertions.assertThrows(IllegalArgumentException.class, () -> FakeWorldServer.newWorld(null, 0, name));
+			}
+		} finally
+		{
+			FakeWorldServer.baseFolder = originalBaseFolder;
+		}
 	}
 }

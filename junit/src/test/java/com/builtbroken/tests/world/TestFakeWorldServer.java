@@ -12,7 +12,6 @@ import org.junit.jupiter.api.BeforeAll;
 public class TestFakeWorldServer extends TestFakeWorld
 {
 	static FakeDedicatedServer server;
-	static FakeWorldServer world;
 
 	@BeforeAll
 	public static void setUpForEntireClass()
@@ -21,7 +20,7 @@ public class TestFakeWorldServer extends TestFakeWorld
 		FakeDedicatedServer.exceptionHandler = Assertions::fail;
 
 		server = FakeWorldServer.createServer("FakeWorldServerTest");
-		world = FakeWorldServer.newWorld(server, 0, "FakeWorldServerTest");
+		FakeWorldServer.newWorld(server, 0, "FakeWorldServerTest");
 	}
 
 	@AfterAll

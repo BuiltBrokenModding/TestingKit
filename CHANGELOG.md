@@ -7,6 +7,8 @@ Record of version changes for developers
 
 Breaking change for harness users: the harness moved to its own artifact, and the Python wheel has new import paths.
 
+* Fixed: Fake server and world factory names cannot resolve outside the configured fake-world root; names that stay under the root continue to work.
+
 * Changed: The project is split into `junit` and `harness` Gradle modules. `testkit-forge` now only holds the JUnit helpers, without the `testkit_harness` mod or `libthrift`; add `com.builtbroken.modding.mc:testkit-harness-forge` to use the harness. The Python helpers zip is published with the harness artifact, and the Thrift definition moved to `protocol/harness.thrift`
 
 * Added: Experimental IntelliJ plugin in `ide-plugin/` that starts a development client from an IDE run configuration and shows it inside a tool window or editor tab, filling the view or at a chosen screen size with scrollbars (Windows only, independent of the harness)

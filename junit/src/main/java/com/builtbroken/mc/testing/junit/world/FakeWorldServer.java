@@ -2,6 +2,7 @@ package com.builtbroken.mc.testing.junit.world;
 
 import com.builtbroken.mc.testing.junit.server.FakeDedicatedServer;
 import java.io.File;
+import java.io.IOException;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 import net.minecraft.block.BlockState;
@@ -81,6 +82,8 @@ public class FakeWorldServer extends ServerWorld
 	 * @return the initialized server
 	 * @throws IllegalStateException
 	 *             if the server fails to initialize
+	 * @throws IllegalArgumentException
+	 *             if the server name resolves outside {@link #baseFolder}
 	 */
 	public static FakeDedicatedServer createServer(String name)
 	{
@@ -89,12 +92,30 @@ public class FakeWorldServer extends ServerWorld
 
 	static FakeDedicatedServer createServer(String name, Function<File, FakeDedicatedServer> serverFactory)
 	{
-		FakeDedicatedServer server = serverFactory.apply(new File(baseFolder, name));
+		FakeDedicatedServer server = serverFactory.apply(resolveWorldDirectory(name));
 		if (!server.init())
 		{
 			throw new IllegalStateException("Failed to initialize fake server " + name);
 		}
 		return server;
+	}
+
+	static File resolveWorldDirectory(String name)
+	{
+		File configuredBaseFolder = baseFolder != null ? baseFolder : new File(".");
+		try
+		{
+			File canonicalBaseFolder = configuredBaseFolder.getCanonicalFile();
+			File worldDirectory = new File(configuredBaseFolder, name).getCanonicalFile();
+			if (!worldDirectory.toPath().startsWith(canonicalBaseFolder.toPath()))
+			{
+				throw new IllegalArgumentException("World path escapes base folder: " + name);
+			}
+			return worldDirectory;
+		} catch (IOException e)
+		{
+			throw new IllegalArgumentException("Could not resolve world path: " + name, e);
+		}
 	}
 
 	static IChunkStatusListener createStatusListener()
@@ -136,6 +157,8 @@ public class FakeWorldServer extends ServerWorld
 	 * @param name
 	 *            the name for the server folder and world
 	 * @return the new world
+	 * @throws IllegalArgumentException
+	 *             if the name resolves outside {@link #baseFolder}
 	 */
 	public static FakeWorldServer newWorld(String name)
 	{
@@ -154,17 +177,30 @@ public class FakeWorldServer extends ServerWorld
 	 *            the world name
 	 * @return the new world
 	 * @throws IllegalArgumentException
-	 *             if no dimension type is registered for {@code dim}
+	 *             if no dimension type is registered for {@code dim}, or if
+	 *             {@code name} resolves outside {@link #baseFolder}
 	 */
 	public static FakeWorldServer newWorld(MinecraftServer server, int dim, String name)
 	{
+		File worldDirectory = resolveWorldDirectory(name);
 		WorldSettings settings = new WorldSettings(0, GameType.SURVIVAL, false, false, WorldType.FLAT);
 		WorldInfo worldInfo = new WorldInfo(settings, name);
-		FakeWorldSaveHandler handler = new FakeWorldSaveHandler(baseFolder, name, server, worldInfo);
+		File parentFolder = worldDirectory.getParentFile();
+		File saveParent;
+		String worldFolderName;
+		if (parentFolder == null)
+		{
+			saveParent = worldDirectory;
+			worldFolderName = "";
+		} else
+		{
+			saveParent = parentFolder;
+			worldFolderName = worldDirectory.getName();
+		}
+		FakeWorldSaveHandler handler = new FakeWorldSaveHandler(saveParent, worldFolderName, server, worldInfo);
 
 		// Create world
-		FakeWorldServer world = new FakeWorldServer(worldInfo, server, new File(baseFolder, name), handler, dim,
-				settings);
+		FakeWorldServer world = new FakeWorldServer(worldInfo, server, worldDirectory, handler, dim, settings);
 		server.forgeGetWorldMap().put(world.dimension.getType(), world);
 		server.markWorldsDirty();
 

@@ -12,6 +12,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.registry.Bootstrap;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 
 class TestManagerPlayers
 {
@@ -127,8 +128,10 @@ class TestManagerPlayers
 		try
 		{
 			TestPlayer player = new TestPlayer(manager.getServer(), manager.getWorld());
-			player.addStat((Stat<?>) null, 2);
+			Stat<?> stat = Mockito.mock(Stat.class);
+			player.addStat(stat, 2);
 			Assertions.assertEquals(1, player.statsReceived.size());
+			Assertions.assertSame(stat, player.statsReceived.peek().getLeft());
 			Assertions.assertEquals(2, player.statsReceived.peek().getRight().intValue());
 			player.openGui(this, 0, manager.getWorld(), 0, 0, 0);
 			player.setGameType(net.minecraft.world.GameType.SPECTATOR);
