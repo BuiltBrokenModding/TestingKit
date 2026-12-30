@@ -737,13 +737,13 @@ public class EndpointInfo implements org.apache.thrift.TBase<EndpointInfo, Endpo
           case 3: // SUPPORTED_ENVIRONMENTS
             if (schemeField.type == org.apache.thrift.protocol.TType.LIST) {
               {
-                org.apache.thrift.protocol.TList _list44 = iprot.readListBegin();
-                struct.supportedEnvironments = new java.util.ArrayList<java.lang.String>(_list44.size);
-                @org.apache.thrift.annotation.Nullable java.lang.String _elem45;
-                for (int _i46 = 0; _i46 < _list44.size; ++_i46)
+                org.apache.thrift.protocol.TList _list54 = iprot.readListBegin();
+                struct.supportedEnvironments = new java.util.ArrayList<java.lang.String>(_list54.size);
+                @org.apache.thrift.annotation.Nullable java.lang.String _elem55;
+                for (int _i56 = 0; _i56 < _list54.size; ++_i56)
                 {
-                  _elem45 = iprot.readString();
-                  struct.supportedEnvironments.add(_elem45);
+                  _elem55 = iprot.readString();
+                  struct.supportedEnvironments.add(_elem55);
                 }
                 iprot.readListEnd();
               }
@@ -798,9 +798,9 @@ public class EndpointInfo implements org.apache.thrift.TBase<EndpointInfo, Endpo
         oprot.writeFieldBegin(SUPPORTED_ENVIRONMENTS_FIELD_DESC);
         {
           oprot.writeListBegin(new org.apache.thrift.protocol.TList(org.apache.thrift.protocol.TType.STRING, struct.supportedEnvironments.size()));
-          for (java.lang.String _iter47 : struct.supportedEnvironments)
+          for (java.lang.String _iter57 : struct.supportedEnvironments)
           {
-            oprot.writeString(_iter47);
+            oprot.writeString(_iter57);
           }
           oprot.writeListEnd();
         }
@@ -858,9 +858,9 @@ public class EndpointInfo implements org.apache.thrift.TBase<EndpointInfo, Endpo
       if (struct.isSetSupportedEnvironments()) {
         {
           oprot.writeI32(struct.supportedEnvironments.size());
-          for (java.lang.String _iter48 : struct.supportedEnvironments)
+          for (java.lang.String _iter58 : struct.supportedEnvironments)
           {
-            oprot.writeString(_iter48);
+            oprot.writeString(_iter58);
           }
         }
       }
@@ -886,13 +886,13 @@ public class EndpointInfo implements org.apache.thrift.TBase<EndpointInfo, Endpo
       }
       if (incoming.get(2)) {
         {
-          org.apache.thrift.protocol.TList _list49 = iprot.readListBegin(org.apache.thrift.protocol.TType.STRING);
-          struct.supportedEnvironments = new java.util.ArrayList<java.lang.String>(_list49.size);
-          @org.apache.thrift.annotation.Nullable java.lang.String _elem50;
-          for (int _i51 = 0; _i51 < _list49.size; ++_i51)
+          org.apache.thrift.protocol.TList _list59 = iprot.readListBegin(org.apache.thrift.protocol.TType.STRING);
+          struct.supportedEnvironments = new java.util.ArrayList<java.lang.String>(_list59.size);
+          @org.apache.thrift.annotation.Nullable java.lang.String _elem60;
+          for (int _i61 = 0; _i61 < _list59.size; ++_i61)
           {
-            _elem50 = iprot.readString();
-            struct.supportedEnvironments.add(_elem50);
+            _elem60 = iprot.readString();
+            struct.supportedEnvironments.add(_elem60);
           }
         }
         struct.setSupportedEnvironmentsIsSet(true);

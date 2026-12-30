@@ -1406,38 +1406,39 @@ class Vec3d(object):
 
 class EntityInfo(object):
     """
-    Basic state of one entity.
+    State every entity has, plus a map for values that depend on the kind of entity.
 
     Attributes:
      - uuid
      - entityId: Network id of the entity; only stable while the entity is loaded.
-     - type: Registry name of the entity type, for example minecraft:player.
-     - displayName: Name shown in game; the custom name when the entity has one.
+     - key: Registry name of the entity type, for example minecraft:player.
+     - name: Name shown in game; the custom name when the entity has one.
      - position: Position of the entity's feet.
      - yaw: Horizontal look angle in Minecraft degrees, not normalised.
      - pitch: Vertical look angle in Minecraft degrees; negative looks up.
      - dimensionId: Registry name of the dimension the entity is in.
-     - alive
-     - onGround
-     - health: Only set for living entities.
-     - maxHealth: Only set for living entities.
+     - isAlive
+     - isGrounded
+     - properties: Values that only some entities have, as strings. Always present; a value that does not apply has no key.
+    Keys are lowercase snake case. Living entities have health and max_health.
+     - isFlying: True in creative flight, while gliding with an elytra, and for flying mobs that are off the ground.
 
     """
 
 
-    def __init__(self, uuid=None, entityId=None, type=None, displayName=None, position=None, yaw=None, pitch=None, dimensionId=None, alive=None, onGround=None, health=None, maxHealth=None,):
+    def __init__(self, uuid=None, entityId=None, key=None, name=None, position=None, yaw=None, pitch=None, dimensionId=None, isAlive=None, isGrounded=None, properties=None, isFlying=None,):
         self.uuid = uuid
         self.entityId = entityId
-        self.type = type
-        self.displayName = displayName
+        self.key = key
+        self.name = name
         self.position = position
         self.yaw = yaw
         self.pitch = pitch
         self.dimensionId = dimensionId
-        self.alive = alive
-        self.onGround = onGround
-        self.health = health
-        self.maxHealth = maxHealth
+        self.isAlive = isAlive
+        self.isGrounded = isGrounded
+        self.properties = properties
+        self.isFlying = isFlying
 
     def read(self, iprot):
         if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
@@ -1460,12 +1461,12 @@ class EntityInfo(object):
                     iprot.skip(ftype)
             elif fid == 3:
                 if ftype == TType.STRING:
-                    self.type = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                    self.key = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
                 else:
                     iprot.skip(ftype)
             elif fid == 4:
                 if ftype == TType.STRING:
-                    self.displayName = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                    self.name = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
                 else:
                     iprot.skip(ftype)
             elif fid == 5:
@@ -1491,22 +1492,28 @@ class EntityInfo(object):
                     iprot.skip(ftype)
             elif fid == 9:
                 if ftype == TType.BOOL:
-                    self.alive = iprot.readBool()
+                    self.isAlive = iprot.readBool()
                 else:
                     iprot.skip(ftype)
             elif fid == 10:
                 if ftype == TType.BOOL:
-                    self.onGround = iprot.readBool()
+                    self.isGrounded = iprot.readBool()
                 else:
                     iprot.skip(ftype)
             elif fid == 11:
-                if ftype == TType.DOUBLE:
-                    self.health = iprot.readDouble()
+                if ftype == TType.MAP:
+                    self.properties = {}
+                    (_ktype40, _vtype41, _size39) = iprot.readMapBegin()
+                    for _i43 in range(_size39):
+                        _key44 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        _val45 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        self.properties[_key44] = _val45
+                    iprot.readMapEnd()
                 else:
                     iprot.skip(ftype)
             elif fid == 12:
-                if ftype == TType.DOUBLE:
-                    self.maxHealth = iprot.readDouble()
+                if ftype == TType.BOOL:
+                    self.isFlying = iprot.readBool()
                 else:
                     iprot.skip(ftype)
             else:
@@ -1527,13 +1534,13 @@ class EntityInfo(object):
             oprot.writeFieldBegin('entityId', TType.I32, 2)
             oprot.writeI32(self.entityId)
             oprot.writeFieldEnd()
-        if self.type is not None:
-            oprot.writeFieldBegin('type', TType.STRING, 3)
-            oprot.writeString(self.type.encode('utf-8') if sys.version_info[0] == 2 else self.type)
+        if self.key is not None:
+            oprot.writeFieldBegin('key', TType.STRING, 3)
+            oprot.writeString(self.key.encode('utf-8') if sys.version_info[0] == 2 else self.key)
             oprot.writeFieldEnd()
-        if self.displayName is not None:
-            oprot.writeFieldBegin('displayName', TType.STRING, 4)
-            oprot.writeString(self.displayName.encode('utf-8') if sys.version_info[0] == 2 else self.displayName)
+        if self.name is not None:
+            oprot.writeFieldBegin('name', TType.STRING, 4)
+            oprot.writeString(self.name.encode('utf-8') if sys.version_info[0] == 2 else self.name)
             oprot.writeFieldEnd()
         if self.position is not None:
             oprot.writeFieldBegin('position', TType.STRUCT, 5)
@@ -1551,21 +1558,25 @@ class EntityInfo(object):
             oprot.writeFieldBegin('dimensionId', TType.STRING, 8)
             oprot.writeString(self.dimensionId.encode('utf-8') if sys.version_info[0] == 2 else self.dimensionId)
             oprot.writeFieldEnd()
-        if self.alive is not None:
-            oprot.writeFieldBegin('alive', TType.BOOL, 9)
-            oprot.writeBool(self.alive)
+        if self.isAlive is not None:
+            oprot.writeFieldBegin('isAlive', TType.BOOL, 9)
+            oprot.writeBool(self.isAlive)
             oprot.writeFieldEnd()
-        if self.onGround is not None:
-            oprot.writeFieldBegin('onGround', TType.BOOL, 10)
-            oprot.writeBool(self.onGround)
+        if self.isGrounded is not None:
+            oprot.writeFieldBegin('isGrounded', TType.BOOL, 10)
+            oprot.writeBool(self.isGrounded)
             oprot.writeFieldEnd()
-        if self.health is not None:
-            oprot.writeFieldBegin('health', TType.DOUBLE, 11)
-            oprot.writeDouble(self.health)
+        if self.properties is not None:
+            oprot.writeFieldBegin('properties', TType.MAP, 11)
+            oprot.writeMapBegin(TType.STRING, TType.STRING, len(self.properties))
+            for kiter46, viter47 in self.properties.items():
+                oprot.writeString(kiter46.encode('utf-8') if sys.version_info[0] == 2 else kiter46)
+                oprot.writeString(viter47.encode('utf-8') if sys.version_info[0] == 2 else viter47)
+            oprot.writeMapEnd()
             oprot.writeFieldEnd()
-        if self.maxHealth is not None:
-            oprot.writeFieldBegin('maxHealth', TType.DOUBLE, 12)
-            oprot.writeDouble(self.maxHealth)
+        if self.isFlying is not None:
+            oprot.writeFieldBegin('isFlying', TType.BOOL, 12)
+            oprot.writeBool(self.isFlying)
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
         oprot.writeStructEnd()
@@ -1597,12 +1608,14 @@ class PlayerInfo(object):
      - saturation
      - experienceLevel
      - selectedSlot: Selected hotbar slot, 0 to 8.
-     - flying
+     - isFlying: Same value as entity.isFlying.
+     - health
+     - maxHealth
 
     """
 
 
-    def __init__(self, entity=None, name=None, gameMode=None, foodLevel=None, saturation=None, experienceLevel=None, selectedSlot=None, flying=None,):
+    def __init__(self, entity=None, name=None, gameMode=None, foodLevel=None, saturation=None, experienceLevel=None, selectedSlot=None, isFlying=None, health=None, maxHealth=None,):
         self.entity = entity
         self.name = name
         self.gameMode = gameMode
@@ -1610,7 +1623,9 @@ class PlayerInfo(object):
         self.saturation = saturation
         self.experienceLevel = experienceLevel
         self.selectedSlot = selectedSlot
-        self.flying = flying
+        self.isFlying = isFlying
+        self.health = health
+        self.maxHealth = maxHealth
 
     def read(self, iprot):
         if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
@@ -1659,7 +1674,17 @@ class PlayerInfo(object):
                     iprot.skip(ftype)
             elif fid == 8:
                 if ftype == TType.BOOL:
-                    self.flying = iprot.readBool()
+                    self.isFlying = iprot.readBool()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 9:
+                if ftype == TType.DOUBLE:
+                    self.health = iprot.readDouble()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 10:
+                if ftype == TType.DOUBLE:
+                    self.maxHealth = iprot.readDouble()
                 else:
                     iprot.skip(ftype)
             else:
@@ -1700,9 +1725,17 @@ class PlayerInfo(object):
             oprot.writeFieldBegin('selectedSlot', TType.I32, 7)
             oprot.writeI32(self.selectedSlot)
             oprot.writeFieldEnd()
-        if self.flying is not None:
-            oprot.writeFieldBegin('flying', TType.BOOL, 8)
-            oprot.writeBool(self.flying)
+        if self.isFlying is not None:
+            oprot.writeFieldBegin('isFlying', TType.BOOL, 8)
+            oprot.writeBool(self.isFlying)
+            oprot.writeFieldEnd()
+        if self.health is not None:
+            oprot.writeFieldBegin('health', TType.DOUBLE, 9)
+            oprot.writeDouble(self.health)
+            oprot.writeFieldEnd()
+        if self.maxHealth is not None:
+            oprot.writeFieldBegin('maxHealth', TType.DOUBLE, 10)
+            oprot.writeDouble(self.maxHealth)
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
         oprot.writeStructEnd()
@@ -2374,10 +2407,10 @@ class EndpointInfo(object):
             elif fid == 3:
                 if ftype == TType.LIST:
                     self.supportedEnvironments = []
-                    (_etype42, _size39) = iprot.readListBegin()
-                    for _i43 in range(_size39):
-                        _elem44 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                        self.supportedEnvironments.append(_elem44)
+                    (_etype51, _size48) = iprot.readListBegin()
+                    for _i52 in range(_size48):
+                        _elem53 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        self.supportedEnvironments.append(_elem53)
                     iprot.readListEnd()
                 else:
                     iprot.skip(ftype)
@@ -2412,8 +2445,8 @@ class EndpointInfo(object):
         if self.supportedEnvironments is not None:
             oprot.writeFieldBegin('supportedEnvironments', TType.LIST, 3)
             oprot.writeListBegin(TType.STRING, len(self.supportedEnvironments))
-            for iter45 in self.supportedEnvironments:
-                oprot.writeString(iter45.encode('utf-8') if sys.version_info[0] == 2 else iter45)
+            for iter54 in self.supportedEnvironments:
+                oprot.writeString(iter54.encode('utf-8') if sys.version_info[0] == 2 else iter54)
             oprot.writeListEnd()
             oprot.writeFieldEnd()
         if self.available is not None:
@@ -2470,21 +2503,21 @@ class EndpointCatalog(object):
             if fid == 1:
                 if ftype == TType.LIST:
                     self.activeEnvironments = []
-                    (_etype49, _size46) = iprot.readListBegin()
-                    for _i50 in range(_size46):
-                        _elem51 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                        self.activeEnvironments.append(_elem51)
+                    (_etype58, _size55) = iprot.readListBegin()
+                    for _i59 in range(_size55):
+                        _elem60 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        self.activeEnvironments.append(_elem60)
                     iprot.readListEnd()
                 else:
                     iprot.skip(ftype)
             elif fid == 2:
                 if ftype == TType.LIST:
                     self.endpoints = []
-                    (_etype55, _size52) = iprot.readListBegin()
-                    for _i56 in range(_size52):
-                        _elem57 = EndpointInfo()
-                        _elem57.read(iprot)
-                        self.endpoints.append(_elem57)
+                    (_etype64, _size61) = iprot.readListBegin()
+                    for _i65 in range(_size61):
+                        _elem66 = EndpointInfo()
+                        _elem66.read(iprot)
+                        self.endpoints.append(_elem66)
                     iprot.readListEnd()
                 else:
                     iprot.skip(ftype)
@@ -2501,15 +2534,15 @@ class EndpointCatalog(object):
         if self.activeEnvironments is not None:
             oprot.writeFieldBegin('activeEnvironments', TType.LIST, 1)
             oprot.writeListBegin(TType.STRING, len(self.activeEnvironments))
-            for iter58 in self.activeEnvironments:
-                oprot.writeString(iter58.encode('utf-8') if sys.version_info[0] == 2 else iter58)
+            for iter67 in self.activeEnvironments:
+                oprot.writeString(iter67.encode('utf-8') if sys.version_info[0] == 2 else iter67)
             oprot.writeListEnd()
             oprot.writeFieldEnd()
         if self.endpoints is not None:
             oprot.writeFieldBegin('endpoints', TType.LIST, 2)
             oprot.writeListBegin(TType.STRUCT, len(self.endpoints))
-            for iter59 in self.endpoints:
-                iter59.write(oprot)
+            for iter68 in self.endpoints:
+                iter68.write(oprot)
             oprot.writeListEnd()
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
@@ -2643,16 +2676,16 @@ EntityInfo.thrift_spec = (
     None,  # 0
     (1, TType.STRING, 'uuid', 'UTF8', None, ),  # 1
     (2, TType.I32, 'entityId', None, None, ),  # 2
-    (3, TType.STRING, 'type', 'UTF8', None, ),  # 3
-    (4, TType.STRING, 'displayName', 'UTF8', None, ),  # 4
+    (3, TType.STRING, 'key', 'UTF8', None, ),  # 3
+    (4, TType.STRING, 'name', 'UTF8', None, ),  # 4
     (5, TType.STRUCT, 'position', [Vec3d, None], None, ),  # 5
     (6, TType.DOUBLE, 'yaw', None, None, ),  # 6
     (7, TType.DOUBLE, 'pitch', None, None, ),  # 7
     (8, TType.STRING, 'dimensionId', 'UTF8', None, ),  # 8
-    (9, TType.BOOL, 'alive', None, None, ),  # 9
-    (10, TType.BOOL, 'onGround', None, None, ),  # 10
-    (11, TType.DOUBLE, 'health', None, None, ),  # 11
-    (12, TType.DOUBLE, 'maxHealth', None, None, ),  # 12
+    (9, TType.BOOL, 'isAlive', None, None, ),  # 9
+    (10, TType.BOOL, 'isGrounded', None, None, ),  # 10
+    (11, TType.MAP, 'properties', (TType.STRING, 'UTF8', TType.STRING, 'UTF8', False), None, ),  # 11
+    (12, TType.BOOL, 'isFlying', None, None, ),  # 12
 )
 all_structs.append(PlayerInfo)
 PlayerInfo.thrift_spec = (
@@ -2664,7 +2697,9 @@ PlayerInfo.thrift_spec = (
     (5, TType.DOUBLE, 'saturation', None, None, ),  # 5
     (6, TType.I32, 'experienceLevel', None, None, ),  # 6
     (7, TType.I32, 'selectedSlot', None, None, ),  # 7
-    (8, TType.BOOL, 'flying', None, None, ),  # 8
+    (8, TType.BOOL, 'isFlying', None, None, ),  # 8
+    (9, TType.DOUBLE, 'health', None, None, ),  # 9
+    (10, TType.DOUBLE, 'maxHealth', None, None, ),  # 10
 )
 all_structs.append(InvalidWorldRequest)
 InvalidWorldRequest.thrift_spec = (

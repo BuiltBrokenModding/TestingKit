@@ -232,12 +232,12 @@ class HarnessPlayerTest
 	private static class FakeProbe implements EnvironmentProbe
 	{
 		private final EntityInfo entityReply = new EntityInfo().setUuid("069a79f4-44e9-4726-a5be-fca90e38aaf5")
-				.setEntityId(7).setType("minecraft:player").setDisplayName(PLAYER_NAME).setPosition(TARGET).setYaw(90)
-				.setPitch(-10).setDimensionId("minecraft:overworld").setAlive(true).setOnGround(true).setHealth(20)
-				.setMaxHealth(20);
+				.setEntityId(7).setKey("minecraft:player").setName(PLAYER_NAME).setPosition(TARGET).setYaw(90)
+				.setPitch(-10).setDimensionId("minecraft:overworld").setIsAlive(true).setIsGrounded(true)
+				.setIsFlying(true).setProperties(Collections.singletonMap("health", "20.0"));
 		private final PlayerInfo playerReply = new PlayerInfo().setEntity(entityReply).setName(PLAYER_NAME)
 				.setGameMode("creative").setFoodLevel(20).setSaturation(5).setExperienceLevel(3).setSelectedSlot(2)
-				.setFlying(true);
+				.setIsFlying(true).setHealth(20).setMaxHealth(20);
 		private Set<HarnessEnvironment> environments;
 		private String requested;
 		private Vec3d teleportedTo;

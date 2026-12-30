@@ -8258,14 +8258,14 @@ public class HarnessService {
             case 0: // SUCCESS
               if (schemeField.type == org.apache.thrift.protocol.TType.LIST) {
                 {
-                  org.apache.thrift.protocol.TList _list68 = iprot.readListBegin();
-                  struct.success = new java.util.ArrayList<WorldReference>(_list68.size);
-                  @org.apache.thrift.annotation.Nullable WorldReference _elem69;
-                  for (int _i70 = 0; _i70 < _list68.size; ++_i70)
+                  org.apache.thrift.protocol.TList _list78 = iprot.readListBegin();
+                  struct.success = new java.util.ArrayList<WorldReference>(_list78.size);
+                  @org.apache.thrift.annotation.Nullable WorldReference _elem79;
+                  for (int _i80 = 0; _i80 < _list78.size; ++_i80)
                   {
-                    _elem69 = new WorldReference();
-                    _elem69.read(iprot);
-                    struct.success.add(_elem69);
+                    _elem79 = new WorldReference();
+                    _elem79.read(iprot);
+                    struct.success.add(_elem79);
                   }
                   iprot.readListEnd();
                 }
@@ -8303,9 +8303,9 @@ public class HarnessService {
           oprot.writeFieldBegin(SUCCESS_FIELD_DESC);
           {
             oprot.writeListBegin(new org.apache.thrift.protocol.TList(org.apache.thrift.protocol.TType.STRUCT, struct.success.size()));
-            for (WorldReference _iter71 : struct.success)
+            for (WorldReference _iter81 : struct.success)
             {
-              _iter71.write(oprot);
+              _iter81.write(oprot);
             }
             oprot.writeListEnd();
           }
@@ -8345,9 +8345,9 @@ public class HarnessService {
         if (struct.isSetSuccess()) {
           {
             oprot.writeI32(struct.success.size());
-            for (WorldReference _iter72 : struct.success)
+            for (WorldReference _iter82 : struct.success)
             {
-              _iter72.write(oprot);
+              _iter82.write(oprot);
             }
           }
         }
@@ -8362,14 +8362,14 @@ public class HarnessService {
         java.util.BitSet incoming = iprot.readBitSet(2);
         if (incoming.get(0)) {
           {
-            org.apache.thrift.protocol.TList _list73 = iprot.readListBegin(org.apache.thrift.protocol.TType.STRUCT);
-            struct.success = new java.util.ArrayList<WorldReference>(_list73.size);
-            @org.apache.thrift.annotation.Nullable WorldReference _elem74;
-            for (int _i75 = 0; _i75 < _list73.size; ++_i75)
+            org.apache.thrift.protocol.TList _list83 = iprot.readListBegin(org.apache.thrift.protocol.TType.STRUCT);
+            struct.success = new java.util.ArrayList<WorldReference>(_list83.size);
+            @org.apache.thrift.annotation.Nullable WorldReference _elem84;
+            for (int _i85 = 0; _i85 < _list83.size; ++_i85)
             {
-              _elem74 = new WorldReference();
-              _elem74.read(iprot);
-              struct.success.add(_elem74);
+              _elem84 = new WorldReference();
+              _elem84.read(iprot);
+              struct.success.add(_elem84);
             }
           }
           struct.setSuccessIsSet(true);

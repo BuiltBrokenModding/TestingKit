@@ -85,8 +85,9 @@ class WorldFlow:
 		harness, report = self.harness, self.report
 		local = harness.getPlayer("")
 		report.check("getPlayer reads the local player", local.gameMode == "creative"
-				and local.entity.type == "minecraft:player" and local.entity.dimensionId == "minecraft:overworld",
+				and local.entity.key == "minecraft:player" and local.entity.dimensionId == "minecraft:overworld",
 				repr(local))
+		report.check("getPlayer reports health directly", 0 < local.health <= local.maxHealth, repr(local))
 		for identifier in (local.name, local.entity.uuid, local.entity.uuid.replace("-", "")):
 			named = harness.getPlayer(identifier)
 			report.check("getPlayer finds the server player by " + identifier, named.name == local.name
@@ -112,8 +113,8 @@ class WorldFlow:
 		self.steps.run_chat_command("/summon minecraft:pig ~3 ~ ~ {UUIDMost:1L,UUIDLeast:2L,NoAI:1b}")
 		time.sleep(1.0)
 		pig = harness.getEntity(PIG_UUID)
-		report.check("getEntity reads a non-player entity", pig.type == "minecraft:pig" and pig.health > 0,
-				repr(pig))
+		report.check("getEntity reads a non-player entity", pig.key == "minecraft:pig"
+				and float(pig.properties["health"]) > 0, repr(pig))
 		report.check("getPlayer rejects a non-player entity", self.is_rejected(harness.getPlayer, PIG_UUID))
 		report.check("teleportPlayer rejects an unknown player",
 				self.is_rejected(harness.teleportPlayer, target, "NoSuchPlayer"))

@@ -212,15 +212,15 @@ struct Vec3d {
     3: double z
 }
 
-/** Basic state of one entity. */
+/** State every entity has, plus a map for values that depend on the kind of entity. */
 struct EntityInfo {
     1: string uuid,
     /** Network id of the entity; only stable while the entity is loaded. */
     2: i32 entityId,
     /** Registry name of the entity type, for example minecraft:player. */
-    3: string type,
+    3: string key,
     /** Name shown in game; the custom name when the entity has one. */
-    4: string displayName,
+    4: string name,
     /** Position of the entity's feet. */
     5: Vec3d position,
     /** Horizontal look angle in Minecraft degrees, not normalised. */
@@ -229,12 +229,15 @@ struct EntityInfo {
     7: double pitch,
     /** Registry name of the dimension the entity is in. */
     8: string dimensionId,
-    9: bool alive,
-    10: bool onGround,
-    /** Only set for living entities. */
-    11: optional double health,
-    /** Only set for living entities. */
-    12: optional double maxHealth
+    9: bool isAlive,
+    10: bool isGrounded,
+    /**
+     * Values that only some entities have, as strings. Always present; a value that does not apply has no key.
+     * Keys are lowercase snake case. Living entities have health and max_health.
+     */
+    11: map<string, string> properties,
+    /** True in creative flight, while gliding with an elytra, and for flying mobs that are off the ground. */
+    12: bool isFlying
 }
 
 /** A player: the basic entity state plus what only players have. */
@@ -249,7 +252,10 @@ struct PlayerInfo {
     6: i32 experienceLevel,
     /** Selected hotbar slot, 0 to 8. */
     7: i32 selectedSlot,
-    8: bool flying
+    /** Same value as entity.isFlying. */
+    8: bool isFlying,
+    9: double health,
+    10: double maxHealth
 }
 
 /**

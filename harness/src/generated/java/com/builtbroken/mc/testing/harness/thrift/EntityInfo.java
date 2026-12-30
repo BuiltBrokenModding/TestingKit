@@ -7,7 +7,7 @@
 package com.builtbroken.mc.testing.harness.thrift;
 
 /**
- * Basic state of one entity.
+ * State every entity has, plus a map for values that depend on the kind of entity.
  */
 @SuppressWarnings({"cast", "rawtypes", "serial", "unchecked", "unused"})
 public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInfo._Fields>, java.io.Serializable, Cloneable, Comparable<EntityInfo> {
@@ -15,16 +15,16 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
 
   private static final org.apache.thrift.protocol.TField UUID_FIELD_DESC = new org.apache.thrift.protocol.TField("uuid", org.apache.thrift.protocol.TType.STRING, (short)1);
   private static final org.apache.thrift.protocol.TField ENTITY_ID_FIELD_DESC = new org.apache.thrift.protocol.TField("entityId", org.apache.thrift.protocol.TType.I32, (short)2);
-  private static final org.apache.thrift.protocol.TField TYPE_FIELD_DESC = new org.apache.thrift.protocol.TField("type", org.apache.thrift.protocol.TType.STRING, (short)3);
-  private static final org.apache.thrift.protocol.TField DISPLAY_NAME_FIELD_DESC = new org.apache.thrift.protocol.TField("displayName", org.apache.thrift.protocol.TType.STRING, (short)4);
+  private static final org.apache.thrift.protocol.TField KEY_FIELD_DESC = new org.apache.thrift.protocol.TField("key", org.apache.thrift.protocol.TType.STRING, (short)3);
+  private static final org.apache.thrift.protocol.TField NAME_FIELD_DESC = new org.apache.thrift.protocol.TField("name", org.apache.thrift.protocol.TType.STRING, (short)4);
   private static final org.apache.thrift.protocol.TField POSITION_FIELD_DESC = new org.apache.thrift.protocol.TField("position", org.apache.thrift.protocol.TType.STRUCT, (short)5);
   private static final org.apache.thrift.protocol.TField YAW_FIELD_DESC = new org.apache.thrift.protocol.TField("yaw", org.apache.thrift.protocol.TType.DOUBLE, (short)6);
   private static final org.apache.thrift.protocol.TField PITCH_FIELD_DESC = new org.apache.thrift.protocol.TField("pitch", org.apache.thrift.protocol.TType.DOUBLE, (short)7);
   private static final org.apache.thrift.protocol.TField DIMENSION_ID_FIELD_DESC = new org.apache.thrift.protocol.TField("dimensionId", org.apache.thrift.protocol.TType.STRING, (short)8);
-  private static final org.apache.thrift.protocol.TField ALIVE_FIELD_DESC = new org.apache.thrift.protocol.TField("alive", org.apache.thrift.protocol.TType.BOOL, (short)9);
-  private static final org.apache.thrift.protocol.TField ON_GROUND_FIELD_DESC = new org.apache.thrift.protocol.TField("onGround", org.apache.thrift.protocol.TType.BOOL, (short)10);
-  private static final org.apache.thrift.protocol.TField HEALTH_FIELD_DESC = new org.apache.thrift.protocol.TField("health", org.apache.thrift.protocol.TType.DOUBLE, (short)11);
-  private static final org.apache.thrift.protocol.TField MAX_HEALTH_FIELD_DESC = new org.apache.thrift.protocol.TField("maxHealth", org.apache.thrift.protocol.TType.DOUBLE, (short)12);
+  private static final org.apache.thrift.protocol.TField IS_ALIVE_FIELD_DESC = new org.apache.thrift.protocol.TField("isAlive", org.apache.thrift.protocol.TType.BOOL, (short)9);
+  private static final org.apache.thrift.protocol.TField IS_GROUNDED_FIELD_DESC = new org.apache.thrift.protocol.TField("isGrounded", org.apache.thrift.protocol.TType.BOOL, (short)10);
+  private static final org.apache.thrift.protocol.TField PROPERTIES_FIELD_DESC = new org.apache.thrift.protocol.TField("properties", org.apache.thrift.protocol.TType.MAP, (short)11);
+  private static final org.apache.thrift.protocol.TField IS_FLYING_FIELD_DESC = new org.apache.thrift.protocol.TField("isFlying", org.apache.thrift.protocol.TType.BOOL, (short)12);
 
   private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new EntityInfoStandardSchemeFactory();
   private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new EntityInfoTupleSchemeFactory();
@@ -37,11 +37,11 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
   /**
    * Registry name of the entity type, for example minecraft:player.
    */
-  public @org.apache.thrift.annotation.Nullable java.lang.String type; // required
+  public @org.apache.thrift.annotation.Nullable java.lang.String key; // required
   /**
    * Name shown in game; the custom name when the entity has one.
    */
-  public @org.apache.thrift.annotation.Nullable java.lang.String displayName; // required
+  public @org.apache.thrift.annotation.Nullable java.lang.String name; // required
   /**
    * Position of the entity's feet.
    */
@@ -58,16 +58,17 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
    * Registry name of the dimension the entity is in.
    */
   public @org.apache.thrift.annotation.Nullable java.lang.String dimensionId; // required
-  public boolean alive; // required
-  public boolean onGround; // required
+  public boolean isAlive; // required
+  public boolean isGrounded; // required
   /**
-   * Only set for living entities.
+   * Values that only some entities have, as strings. Always present; a value that does not apply has no key.
+   * Keys are lowercase snake case. Living entities have health and max_health.
    */
-  public double health; // optional
+  public @org.apache.thrift.annotation.Nullable java.util.Map<java.lang.String,java.lang.String> properties; // required
   /**
-   * Only set for living entities.
+   * True in creative flight, while gliding with an elytra, and for flying mobs that are off the ground.
    */
-  public double maxHealth; // optional
+  public boolean isFlying; // required
 
   /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
   public enum _Fields implements org.apache.thrift.TFieldIdEnum {
@@ -79,11 +80,11 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
     /**
      * Registry name of the entity type, for example minecraft:player.
      */
-    TYPE((short)3, "type"),
+    KEY((short)3, "key"),
     /**
      * Name shown in game; the custom name when the entity has one.
      */
-    DISPLAY_NAME((short)4, "displayName"),
+    NAME((short)4, "name"),
     /**
      * Position of the entity's feet.
      */
@@ -100,16 +101,17 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
      * Registry name of the dimension the entity is in.
      */
     DIMENSION_ID((short)8, "dimensionId"),
-    ALIVE((short)9, "alive"),
-    ON_GROUND((short)10, "onGround"),
+    IS_ALIVE((short)9, "isAlive"),
+    IS_GROUNDED((short)10, "isGrounded"),
     /**
-     * Only set for living entities.
+     * Values that only some entities have, as strings. Always present; a value that does not apply has no key.
+     * Keys are lowercase snake case. Living entities have health and max_health.
      */
-    HEALTH((short)11, "health"),
+    PROPERTIES((short)11, "properties"),
     /**
-     * Only set for living entities.
+     * True in creative flight, while gliding with an elytra, and for flying mobs that are off the ground.
      */
-    MAX_HEALTH((short)12, "maxHealth");
+    IS_FLYING((short)12, "isFlying");
 
     private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
 
@@ -129,10 +131,10 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
           return UUID;
         case 2: // ENTITY_ID
           return ENTITY_ID;
-        case 3: // TYPE
-          return TYPE;
-        case 4: // DISPLAY_NAME
-          return DISPLAY_NAME;
+        case 3: // KEY
+          return KEY;
+        case 4: // NAME
+          return NAME;
         case 5: // POSITION
           return POSITION;
         case 6: // YAW
@@ -141,14 +143,14 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
           return PITCH;
         case 8: // DIMENSION_ID
           return DIMENSION_ID;
-        case 9: // ALIVE
-          return ALIVE;
-        case 10: // ON_GROUND
-          return ON_GROUND;
-        case 11: // HEALTH
-          return HEALTH;
-        case 12: // MAX_HEALTH
-          return MAX_HEALTH;
+        case 9: // IS_ALIVE
+          return IS_ALIVE;
+        case 10: // IS_GROUNDED
+          return IS_GROUNDED;
+        case 11: // PROPERTIES
+          return PROPERTIES;
+        case 12: // IS_FLYING
+          return IS_FLYING;
         default:
           return null;
       }
@@ -195,12 +197,10 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
   private static final int __ENTITYID_ISSET_ID = 0;
   private static final int __YAW_ISSET_ID = 1;
   private static final int __PITCH_ISSET_ID = 2;
-  private static final int __ALIVE_ISSET_ID = 3;
-  private static final int __ONGROUND_ISSET_ID = 4;
-  private static final int __HEALTH_ISSET_ID = 5;
-  private static final int __MAXHEALTH_ISSET_ID = 6;
+  private static final int __ISALIVE_ISSET_ID = 3;
+  private static final int __ISGROUNDED_ISSET_ID = 4;
+  private static final int __ISFLYING_ISSET_ID = 5;
   private byte __isset_bitfield = 0;
-  private static final _Fields optionals[] = {_Fields.HEALTH,_Fields.MAX_HEALTH};
   public static final java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> metaDataMap;
   static {
     java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
@@ -208,9 +208,9 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
         new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.STRING)));
     tmpMap.put(_Fields.ENTITY_ID, new org.apache.thrift.meta_data.FieldMetaData("entityId", org.apache.thrift.TFieldRequirementType.DEFAULT, 
         new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.I32)));
-    tmpMap.put(_Fields.TYPE, new org.apache.thrift.meta_data.FieldMetaData("type", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+    tmpMap.put(_Fields.KEY, new org.apache.thrift.meta_data.FieldMetaData("key", org.apache.thrift.TFieldRequirementType.DEFAULT, 
         new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.STRING)));
-    tmpMap.put(_Fields.DISPLAY_NAME, new org.apache.thrift.meta_data.FieldMetaData("displayName", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+    tmpMap.put(_Fields.NAME, new org.apache.thrift.meta_data.FieldMetaData("name", org.apache.thrift.TFieldRequirementType.DEFAULT, 
         new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.STRING)));
     tmpMap.put(_Fields.POSITION, new org.apache.thrift.meta_data.FieldMetaData("position", org.apache.thrift.TFieldRequirementType.DEFAULT, 
         new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, Vec3d.class)));
@@ -220,14 +220,16 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
         new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.DOUBLE)));
     tmpMap.put(_Fields.DIMENSION_ID, new org.apache.thrift.meta_data.FieldMetaData("dimensionId", org.apache.thrift.TFieldRequirementType.DEFAULT, 
         new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.STRING)));
-    tmpMap.put(_Fields.ALIVE, new org.apache.thrift.meta_data.FieldMetaData("alive", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+    tmpMap.put(_Fields.IS_ALIVE, new org.apache.thrift.meta_data.FieldMetaData("isAlive", org.apache.thrift.TFieldRequirementType.DEFAULT, 
         new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.BOOL)));
-    tmpMap.put(_Fields.ON_GROUND, new org.apache.thrift.meta_data.FieldMetaData("onGround", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+    tmpMap.put(_Fields.IS_GROUNDED, new org.apache.thrift.meta_data.FieldMetaData("isGrounded", org.apache.thrift.TFieldRequirementType.DEFAULT, 
         new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.BOOL)));
-    tmpMap.put(_Fields.HEALTH, new org.apache.thrift.meta_data.FieldMetaData("health", org.apache.thrift.TFieldRequirementType.OPTIONAL, 
-        new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.DOUBLE)));
-    tmpMap.put(_Fields.MAX_HEALTH, new org.apache.thrift.meta_data.FieldMetaData("maxHealth", org.apache.thrift.TFieldRequirementType.OPTIONAL, 
-        new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.DOUBLE)));
+    tmpMap.put(_Fields.PROPERTIES, new org.apache.thrift.meta_data.FieldMetaData("properties", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+        new org.apache.thrift.meta_data.MapMetaData(org.apache.thrift.protocol.TType.MAP, 
+            new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.STRING), 
+            new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.STRING))));
+    tmpMap.put(_Fields.IS_FLYING, new org.apache.thrift.meta_data.FieldMetaData("isFlying", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+        new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.BOOL)));
     metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
     org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(EntityInfo.class, metaDataMap);
   }
@@ -238,31 +240,36 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
   public EntityInfo(
     java.lang.String uuid,
     int entityId,
-    java.lang.String type,
-    java.lang.String displayName,
+    java.lang.String key,
+    java.lang.String name,
     Vec3d position,
     double yaw,
     double pitch,
     java.lang.String dimensionId,
-    boolean alive,
-    boolean onGround)
+    boolean isAlive,
+    boolean isGrounded,
+    java.util.Map<java.lang.String,java.lang.String> properties,
+    boolean isFlying)
   {
     this();
     this.uuid = uuid;
     this.entityId = entityId;
     setEntityIdIsSet(true);
-    this.type = type;
-    this.displayName = displayName;
+    this.key = key;
+    this.name = name;
     this.position = position;
     this.yaw = yaw;
     setYawIsSet(true);
     this.pitch = pitch;
     setPitchIsSet(true);
     this.dimensionId = dimensionId;
-    this.alive = alive;
-    setAliveIsSet(true);
-    this.onGround = onGround;
-    setOnGroundIsSet(true);
+    this.isAlive = isAlive;
+    setIsAliveIsSet(true);
+    this.isGrounded = isGrounded;
+    setIsGroundedIsSet(true);
+    this.properties = properties;
+    this.isFlying = isFlying;
+    setIsFlyingIsSet(true);
   }
 
   /**
@@ -274,11 +281,11 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
       this.uuid = other.uuid;
     }
     this.entityId = other.entityId;
-    if (other.isSetType()) {
-      this.type = other.type;
+    if (other.isSetKey()) {
+      this.key = other.key;
     }
-    if (other.isSetDisplayName()) {
-      this.displayName = other.displayName;
+    if (other.isSetName()) {
+      this.name = other.name;
     }
     if (other.isSetPosition()) {
       this.position = new Vec3d(other.position);
@@ -288,10 +295,13 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
     if (other.isSetDimensionId()) {
       this.dimensionId = other.dimensionId;
     }
-    this.alive = other.alive;
-    this.onGround = other.onGround;
-    this.health = other.health;
-    this.maxHealth = other.maxHealth;
+    this.isAlive = other.isAlive;
+    this.isGrounded = other.isGrounded;
+    if (other.isSetProperties()) {
+      java.util.Map<java.lang.String,java.lang.String> __this__properties = new java.util.HashMap<java.lang.String,java.lang.String>(other.properties);
+      this.properties = __this__properties;
+    }
+    this.isFlying = other.isFlying;
   }
 
   @Override
@@ -304,22 +314,21 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
     this.uuid = null;
     setEntityIdIsSet(false);
     this.entityId = 0;
-    this.type = null;
-    this.displayName = null;
+    this.key = null;
+    this.name = null;
     this.position = null;
     setYawIsSet(false);
     this.yaw = 0.0;
     setPitchIsSet(false);
     this.pitch = 0.0;
     this.dimensionId = null;
-    setAliveIsSet(false);
-    this.alive = false;
-    setOnGroundIsSet(false);
-    this.onGround = false;
-    setHealthIsSet(false);
-    this.health = 0.0;
-    setMaxHealthIsSet(false);
-    this.maxHealth = 0.0;
+    setIsAliveIsSet(false);
+    this.isAlive = false;
+    setIsGroundedIsSet(false);
+    this.isGrounded = false;
+    this.properties = null;
+    setIsFlyingIsSet(false);
+    this.isFlying = false;
   }
 
   @org.apache.thrift.annotation.Nullable
@@ -380,30 +389,30 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
    * Registry name of the entity type, for example minecraft:player.
    */
   @org.apache.thrift.annotation.Nullable
-  public java.lang.String getType() {
-    return this.type;
+  public java.lang.String getKey() {
+    return this.key;
   }
 
   /**
    * Registry name of the entity type, for example minecraft:player.
    */
-  public EntityInfo setType(@org.apache.thrift.annotation.Nullable java.lang.String type) {
-    this.type = type;
+  public EntityInfo setKey(@org.apache.thrift.annotation.Nullable java.lang.String key) {
+    this.key = key;
     return this;
   }
 
-  public void unsetType() {
-    this.type = null;
+  public void unsetKey() {
+    this.key = null;
   }
 
-  /** Returns true if field type is set (has been assigned a value) and false otherwise */
-  public boolean isSetType() {
-    return this.type != null;
+  /** Returns true if field key is set (has been assigned a value) and false otherwise */
+  public boolean isSetKey() {
+    return this.key != null;
   }
 
-  public void setTypeIsSet(boolean value) {
+  public void setKeyIsSet(boolean value) {
     if (!value) {
-      this.type = null;
+      this.key = null;
     }
   }
 
@@ -411,30 +420,30 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
    * Name shown in game; the custom name when the entity has one.
    */
   @org.apache.thrift.annotation.Nullable
-  public java.lang.String getDisplayName() {
-    return this.displayName;
+  public java.lang.String getName() {
+    return this.name;
   }
 
   /**
    * Name shown in game; the custom name when the entity has one.
    */
-  public EntityInfo setDisplayName(@org.apache.thrift.annotation.Nullable java.lang.String displayName) {
-    this.displayName = displayName;
+  public EntityInfo setName(@org.apache.thrift.annotation.Nullable java.lang.String name) {
+    this.name = name;
     return this;
   }
 
-  public void unsetDisplayName() {
-    this.displayName = null;
+  public void unsetName() {
+    this.name = null;
   }
 
-  /** Returns true if field displayName is set (has been assigned a value) and false otherwise */
-  public boolean isSetDisplayName() {
-    return this.displayName != null;
+  /** Returns true if field name is set (has been assigned a value) and false otherwise */
+  public boolean isSetName() {
+    return this.name != null;
   }
 
-  public void setDisplayNameIsSet(boolean value) {
+  public void setNameIsSet(boolean value) {
     if (!value) {
-      this.displayName = null;
+      this.name = null;
     }
   }
 
@@ -558,108 +567,123 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
     }
   }
 
-  public boolean isAlive() {
-    return this.alive;
+  public boolean isIsAlive() {
+    return this.isAlive;
   }
 
-  public EntityInfo setAlive(boolean alive) {
-    this.alive = alive;
-    setAliveIsSet(true);
+  public EntityInfo setIsAlive(boolean isAlive) {
+    this.isAlive = isAlive;
+    setIsAliveIsSet(true);
     return this;
   }
 
-  public void unsetAlive() {
-    __isset_bitfield = org.apache.thrift.EncodingUtils.clearBit(__isset_bitfield, __ALIVE_ISSET_ID);
+  public void unsetIsAlive() {
+    __isset_bitfield = org.apache.thrift.EncodingUtils.clearBit(__isset_bitfield, __ISALIVE_ISSET_ID);
   }
 
-  /** Returns true if field alive is set (has been assigned a value) and false otherwise */
-  public boolean isSetAlive() {
-    return org.apache.thrift.EncodingUtils.testBit(__isset_bitfield, __ALIVE_ISSET_ID);
+  /** Returns true if field isAlive is set (has been assigned a value) and false otherwise */
+  public boolean isSetIsAlive() {
+    return org.apache.thrift.EncodingUtils.testBit(__isset_bitfield, __ISALIVE_ISSET_ID);
   }
 
-  public void setAliveIsSet(boolean value) {
-    __isset_bitfield = org.apache.thrift.EncodingUtils.setBit(__isset_bitfield, __ALIVE_ISSET_ID, value);
+  public void setIsAliveIsSet(boolean value) {
+    __isset_bitfield = org.apache.thrift.EncodingUtils.setBit(__isset_bitfield, __ISALIVE_ISSET_ID, value);
   }
 
-  public boolean isOnGround() {
-    return this.onGround;
+  public boolean isIsGrounded() {
+    return this.isGrounded;
   }
 
-  public EntityInfo setOnGround(boolean onGround) {
-    this.onGround = onGround;
-    setOnGroundIsSet(true);
+  public EntityInfo setIsGrounded(boolean isGrounded) {
+    this.isGrounded = isGrounded;
+    setIsGroundedIsSet(true);
     return this;
   }
 
-  public void unsetOnGround() {
-    __isset_bitfield = org.apache.thrift.EncodingUtils.clearBit(__isset_bitfield, __ONGROUND_ISSET_ID);
+  public void unsetIsGrounded() {
+    __isset_bitfield = org.apache.thrift.EncodingUtils.clearBit(__isset_bitfield, __ISGROUNDED_ISSET_ID);
   }
 
-  /** Returns true if field onGround is set (has been assigned a value) and false otherwise */
-  public boolean isSetOnGround() {
-    return org.apache.thrift.EncodingUtils.testBit(__isset_bitfield, __ONGROUND_ISSET_ID);
+  /** Returns true if field isGrounded is set (has been assigned a value) and false otherwise */
+  public boolean isSetIsGrounded() {
+    return org.apache.thrift.EncodingUtils.testBit(__isset_bitfield, __ISGROUNDED_ISSET_ID);
   }
 
-  public void setOnGroundIsSet(boolean value) {
-    __isset_bitfield = org.apache.thrift.EncodingUtils.setBit(__isset_bitfield, __ONGROUND_ISSET_ID, value);
+  public void setIsGroundedIsSet(boolean value) {
+    __isset_bitfield = org.apache.thrift.EncodingUtils.setBit(__isset_bitfield, __ISGROUNDED_ISSET_ID, value);
+  }
+
+  public int getPropertiesSize() {
+    return (this.properties == null) ? 0 : this.properties.size();
+  }
+
+  public void putToProperties(java.lang.String key, java.lang.String val) {
+    if (this.properties == null) {
+      this.properties = new java.util.HashMap<java.lang.String,java.lang.String>();
+    }
+    this.properties.put(key, val);
   }
 
   /**
-   * Only set for living entities.
+   * Values that only some entities have, as strings. Always present; a value that does not apply has no key.
+   * Keys are lowercase snake case. Living entities have health and max_health.
    */
-  public double getHealth() {
-    return this.health;
+  @org.apache.thrift.annotation.Nullable
+  public java.util.Map<java.lang.String,java.lang.String> getProperties() {
+    return this.properties;
   }
 
   /**
-   * Only set for living entities.
+   * Values that only some entities have, as strings. Always present; a value that does not apply has no key.
+   * Keys are lowercase snake case. Living entities have health and max_health.
    */
-  public EntityInfo setHealth(double health) {
-    this.health = health;
-    setHealthIsSet(true);
+  public EntityInfo setProperties(@org.apache.thrift.annotation.Nullable java.util.Map<java.lang.String,java.lang.String> properties) {
+    this.properties = properties;
     return this;
   }
 
-  public void unsetHealth() {
-    __isset_bitfield = org.apache.thrift.EncodingUtils.clearBit(__isset_bitfield, __HEALTH_ISSET_ID);
+  public void unsetProperties() {
+    this.properties = null;
   }
 
-  /** Returns true if field health is set (has been assigned a value) and false otherwise */
-  public boolean isSetHealth() {
-    return org.apache.thrift.EncodingUtils.testBit(__isset_bitfield, __HEALTH_ISSET_ID);
+  /** Returns true if field properties is set (has been assigned a value) and false otherwise */
+  public boolean isSetProperties() {
+    return this.properties != null;
   }
 
-  public void setHealthIsSet(boolean value) {
-    __isset_bitfield = org.apache.thrift.EncodingUtils.setBit(__isset_bitfield, __HEALTH_ISSET_ID, value);
-  }
-
-  /**
-   * Only set for living entities.
-   */
-  public double getMaxHealth() {
-    return this.maxHealth;
+  public void setPropertiesIsSet(boolean value) {
+    if (!value) {
+      this.properties = null;
+    }
   }
 
   /**
-   * Only set for living entities.
+   * True in creative flight, while gliding with an elytra, and for flying mobs that are off the ground.
    */
-  public EntityInfo setMaxHealth(double maxHealth) {
-    this.maxHealth = maxHealth;
-    setMaxHealthIsSet(true);
+  public boolean isIsFlying() {
+    return this.isFlying;
+  }
+
+  /**
+   * True in creative flight, while gliding with an elytra, and for flying mobs that are off the ground.
+   */
+  public EntityInfo setIsFlying(boolean isFlying) {
+    this.isFlying = isFlying;
+    setIsFlyingIsSet(true);
     return this;
   }
 
-  public void unsetMaxHealth() {
-    __isset_bitfield = org.apache.thrift.EncodingUtils.clearBit(__isset_bitfield, __MAXHEALTH_ISSET_ID);
+  public void unsetIsFlying() {
+    __isset_bitfield = org.apache.thrift.EncodingUtils.clearBit(__isset_bitfield, __ISFLYING_ISSET_ID);
   }
 
-  /** Returns true if field maxHealth is set (has been assigned a value) and false otherwise */
-  public boolean isSetMaxHealth() {
-    return org.apache.thrift.EncodingUtils.testBit(__isset_bitfield, __MAXHEALTH_ISSET_ID);
+  /** Returns true if field isFlying is set (has been assigned a value) and false otherwise */
+  public boolean isSetIsFlying() {
+    return org.apache.thrift.EncodingUtils.testBit(__isset_bitfield, __ISFLYING_ISSET_ID);
   }
 
-  public void setMaxHealthIsSet(boolean value) {
-    __isset_bitfield = org.apache.thrift.EncodingUtils.setBit(__isset_bitfield, __MAXHEALTH_ISSET_ID, value);
+  public void setIsFlyingIsSet(boolean value) {
+    __isset_bitfield = org.apache.thrift.EncodingUtils.setBit(__isset_bitfield, __ISFLYING_ISSET_ID, value);
   }
 
   @Override
@@ -681,19 +705,19 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
       }
       break;
 
-    case TYPE:
+    case KEY:
       if (value == null) {
-        unsetType();
+        unsetKey();
       } else {
-        setType((java.lang.String)value);
+        setKey((java.lang.String)value);
       }
       break;
 
-    case DISPLAY_NAME:
+    case NAME:
       if (value == null) {
-        unsetDisplayName();
+        unsetName();
       } else {
-        setDisplayName((java.lang.String)value);
+        setName((java.lang.String)value);
       }
       break;
 
@@ -729,35 +753,35 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
       }
       break;
 
-    case ALIVE:
+    case IS_ALIVE:
       if (value == null) {
-        unsetAlive();
+        unsetIsAlive();
       } else {
-        setAlive((java.lang.Boolean)value);
+        setIsAlive((java.lang.Boolean)value);
       }
       break;
 
-    case ON_GROUND:
+    case IS_GROUNDED:
       if (value == null) {
-        unsetOnGround();
+        unsetIsGrounded();
       } else {
-        setOnGround((java.lang.Boolean)value);
+        setIsGrounded((java.lang.Boolean)value);
       }
       break;
 
-    case HEALTH:
+    case PROPERTIES:
       if (value == null) {
-        unsetHealth();
+        unsetProperties();
       } else {
-        setHealth((java.lang.Double)value);
+        setProperties((java.util.Map<java.lang.String,java.lang.String>)value);
       }
       break;
 
-    case MAX_HEALTH:
+    case IS_FLYING:
       if (value == null) {
-        unsetMaxHealth();
+        unsetIsFlying();
       } else {
-        setMaxHealth((java.lang.Double)value);
+        setIsFlying((java.lang.Boolean)value);
       }
       break;
 
@@ -774,11 +798,11 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
     case ENTITY_ID:
       return getEntityId();
 
-    case TYPE:
-      return getType();
+    case KEY:
+      return getKey();
 
-    case DISPLAY_NAME:
-      return getDisplayName();
+    case NAME:
+      return getName();
 
     case POSITION:
       return getPosition();
@@ -792,17 +816,17 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
     case DIMENSION_ID:
       return getDimensionId();
 
-    case ALIVE:
-      return isAlive();
+    case IS_ALIVE:
+      return isIsAlive();
 
-    case ON_GROUND:
-      return isOnGround();
+    case IS_GROUNDED:
+      return isIsGrounded();
 
-    case HEALTH:
-      return getHealth();
+    case PROPERTIES:
+      return getProperties();
 
-    case MAX_HEALTH:
-      return getMaxHealth();
+    case IS_FLYING:
+      return isIsFlying();
 
     }
     throw new java.lang.IllegalStateException();
@@ -820,10 +844,10 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
       return isSetUuid();
     case ENTITY_ID:
       return isSetEntityId();
-    case TYPE:
-      return isSetType();
-    case DISPLAY_NAME:
-      return isSetDisplayName();
+    case KEY:
+      return isSetKey();
+    case NAME:
+      return isSetName();
     case POSITION:
       return isSetPosition();
     case YAW:
@@ -832,14 +856,14 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
       return isSetPitch();
     case DIMENSION_ID:
       return isSetDimensionId();
-    case ALIVE:
-      return isSetAlive();
-    case ON_GROUND:
-      return isSetOnGround();
-    case HEALTH:
-      return isSetHealth();
-    case MAX_HEALTH:
-      return isSetMaxHealth();
+    case IS_ALIVE:
+      return isSetIsAlive();
+    case IS_GROUNDED:
+      return isSetIsGrounded();
+    case PROPERTIES:
+      return isSetProperties();
+    case IS_FLYING:
+      return isSetIsFlying();
     }
     throw new java.lang.IllegalStateException();
   }
@@ -875,21 +899,21 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
         return false;
     }
 
-    boolean this_present_type = true && this.isSetType();
-    boolean that_present_type = true && that.isSetType();
-    if (this_present_type || that_present_type) {
-      if (!(this_present_type && that_present_type))
+    boolean this_present_key = true && this.isSetKey();
+    boolean that_present_key = true && that.isSetKey();
+    if (this_present_key || that_present_key) {
+      if (!(this_present_key && that_present_key))
         return false;
-      if (!this.type.equals(that.type))
+      if (!this.key.equals(that.key))
         return false;
     }
 
-    boolean this_present_displayName = true && this.isSetDisplayName();
-    boolean that_present_displayName = true && that.isSetDisplayName();
-    if (this_present_displayName || that_present_displayName) {
-      if (!(this_present_displayName && that_present_displayName))
+    boolean this_present_name = true && this.isSetName();
+    boolean that_present_name = true && that.isSetName();
+    if (this_present_name || that_present_name) {
+      if (!(this_present_name && that_present_name))
         return false;
-      if (!this.displayName.equals(that.displayName))
+      if (!this.name.equals(that.name))
         return false;
     }
 
@@ -929,39 +953,39 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
         return false;
     }
 
-    boolean this_present_alive = true;
-    boolean that_present_alive = true;
-    if (this_present_alive || that_present_alive) {
-      if (!(this_present_alive && that_present_alive))
+    boolean this_present_isAlive = true;
+    boolean that_present_isAlive = true;
+    if (this_present_isAlive || that_present_isAlive) {
+      if (!(this_present_isAlive && that_present_isAlive))
         return false;
-      if (this.alive != that.alive)
-        return false;
-    }
-
-    boolean this_present_onGround = true;
-    boolean that_present_onGround = true;
-    if (this_present_onGround || that_present_onGround) {
-      if (!(this_present_onGround && that_present_onGround))
-        return false;
-      if (this.onGround != that.onGround)
+      if (this.isAlive != that.isAlive)
         return false;
     }
 
-    boolean this_present_health = true && this.isSetHealth();
-    boolean that_present_health = true && that.isSetHealth();
-    if (this_present_health || that_present_health) {
-      if (!(this_present_health && that_present_health))
+    boolean this_present_isGrounded = true;
+    boolean that_present_isGrounded = true;
+    if (this_present_isGrounded || that_present_isGrounded) {
+      if (!(this_present_isGrounded && that_present_isGrounded))
         return false;
-      if (this.health != that.health)
+      if (this.isGrounded != that.isGrounded)
         return false;
     }
 
-    boolean this_present_maxHealth = true && this.isSetMaxHealth();
-    boolean that_present_maxHealth = true && that.isSetMaxHealth();
-    if (this_present_maxHealth || that_present_maxHealth) {
-      if (!(this_present_maxHealth && that_present_maxHealth))
+    boolean this_present_properties = true && this.isSetProperties();
+    boolean that_present_properties = true && that.isSetProperties();
+    if (this_present_properties || that_present_properties) {
+      if (!(this_present_properties && that_present_properties))
         return false;
-      if (this.maxHealth != that.maxHealth)
+      if (!this.properties.equals(that.properties))
+        return false;
+    }
+
+    boolean this_present_isFlying = true;
+    boolean that_present_isFlying = true;
+    if (this_present_isFlying || that_present_isFlying) {
+      if (!(this_present_isFlying && that_present_isFlying))
+        return false;
+      if (this.isFlying != that.isFlying)
         return false;
     }
 
@@ -978,13 +1002,13 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
 
     hashCode = hashCode * 8191 + entityId;
 
-    hashCode = hashCode * 8191 + ((isSetType()) ? 131071 : 524287);
-    if (isSetType())
-      hashCode = hashCode * 8191 + type.hashCode();
+    hashCode = hashCode * 8191 + ((isSetKey()) ? 131071 : 524287);
+    if (isSetKey())
+      hashCode = hashCode * 8191 + key.hashCode();
 
-    hashCode = hashCode * 8191 + ((isSetDisplayName()) ? 131071 : 524287);
-    if (isSetDisplayName())
-      hashCode = hashCode * 8191 + displayName.hashCode();
+    hashCode = hashCode * 8191 + ((isSetName()) ? 131071 : 524287);
+    if (isSetName())
+      hashCode = hashCode * 8191 + name.hashCode();
 
     hashCode = hashCode * 8191 + ((isSetPosition()) ? 131071 : 524287);
     if (isSetPosition())
@@ -998,17 +1022,15 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
     if (isSetDimensionId())
       hashCode = hashCode * 8191 + dimensionId.hashCode();
 
-    hashCode = hashCode * 8191 + ((alive) ? 131071 : 524287);
+    hashCode = hashCode * 8191 + ((isAlive) ? 131071 : 524287);
 
-    hashCode = hashCode * 8191 + ((onGround) ? 131071 : 524287);
+    hashCode = hashCode * 8191 + ((isGrounded) ? 131071 : 524287);
 
-    hashCode = hashCode * 8191 + ((isSetHealth()) ? 131071 : 524287);
-    if (isSetHealth())
-      hashCode = hashCode * 8191 + org.apache.thrift.TBaseHelper.hashCode(health);
+    hashCode = hashCode * 8191 + ((isSetProperties()) ? 131071 : 524287);
+    if (isSetProperties())
+      hashCode = hashCode * 8191 + properties.hashCode();
 
-    hashCode = hashCode * 8191 + ((isSetMaxHealth()) ? 131071 : 524287);
-    if (isSetMaxHealth())
-      hashCode = hashCode * 8191 + org.apache.thrift.TBaseHelper.hashCode(maxHealth);
+    hashCode = hashCode * 8191 + ((isFlying) ? 131071 : 524287);
 
     return hashCode;
   }
@@ -1041,22 +1063,22 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
         return lastComparison;
       }
     }
-    lastComparison = java.lang.Boolean.compare(isSetType(), other.isSetType());
+    lastComparison = java.lang.Boolean.compare(isSetKey(), other.isSetKey());
     if (lastComparison != 0) {
       return lastComparison;
     }
-    if (isSetType()) {
-      lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.type, other.type);
+    if (isSetKey()) {
+      lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.key, other.key);
       if (lastComparison != 0) {
         return lastComparison;
       }
     }
-    lastComparison = java.lang.Boolean.compare(isSetDisplayName(), other.isSetDisplayName());
+    lastComparison = java.lang.Boolean.compare(isSetName(), other.isSetName());
     if (lastComparison != 0) {
       return lastComparison;
     }
-    if (isSetDisplayName()) {
-      lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.displayName, other.displayName);
+    if (isSetName()) {
+      lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.name, other.name);
       if (lastComparison != 0) {
         return lastComparison;
       }
@@ -1101,42 +1123,42 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
         return lastComparison;
       }
     }
-    lastComparison = java.lang.Boolean.compare(isSetAlive(), other.isSetAlive());
+    lastComparison = java.lang.Boolean.compare(isSetIsAlive(), other.isSetIsAlive());
     if (lastComparison != 0) {
       return lastComparison;
     }
-    if (isSetAlive()) {
-      lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.alive, other.alive);
+    if (isSetIsAlive()) {
+      lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.isAlive, other.isAlive);
       if (lastComparison != 0) {
         return lastComparison;
       }
     }
-    lastComparison = java.lang.Boolean.compare(isSetOnGround(), other.isSetOnGround());
+    lastComparison = java.lang.Boolean.compare(isSetIsGrounded(), other.isSetIsGrounded());
     if (lastComparison != 0) {
       return lastComparison;
     }
-    if (isSetOnGround()) {
-      lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.onGround, other.onGround);
+    if (isSetIsGrounded()) {
+      lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.isGrounded, other.isGrounded);
       if (lastComparison != 0) {
         return lastComparison;
       }
     }
-    lastComparison = java.lang.Boolean.compare(isSetHealth(), other.isSetHealth());
+    lastComparison = java.lang.Boolean.compare(isSetProperties(), other.isSetProperties());
     if (lastComparison != 0) {
       return lastComparison;
     }
-    if (isSetHealth()) {
-      lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.health, other.health);
+    if (isSetProperties()) {
+      lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.properties, other.properties);
       if (lastComparison != 0) {
         return lastComparison;
       }
     }
-    lastComparison = java.lang.Boolean.compare(isSetMaxHealth(), other.isSetMaxHealth());
+    lastComparison = java.lang.Boolean.compare(isSetIsFlying(), other.isSetIsFlying());
     if (lastComparison != 0) {
       return lastComparison;
     }
-    if (isSetMaxHealth()) {
-      lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.maxHealth, other.maxHealth);
+    if (isSetIsFlying()) {
+      lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.isFlying, other.isFlying);
       if (lastComparison != 0) {
         return lastComparison;
       }
@@ -1177,19 +1199,19 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
     sb.append(this.entityId);
     first = false;
     if (!first) sb.append(", ");
-    sb.append("type:");
-    if (this.type == null) {
+    sb.append("key:");
+    if (this.key == null) {
       sb.append("null");
     } else {
-      sb.append(this.type);
+      sb.append(this.key);
     }
     first = false;
     if (!first) sb.append(", ");
-    sb.append("displayName:");
-    if (this.displayName == null) {
+    sb.append("name:");
+    if (this.name == null) {
       sb.append("null");
     } else {
-      sb.append(this.displayName);
+      sb.append(this.name);
     }
     first = false;
     if (!first) sb.append(", ");
@@ -1217,25 +1239,25 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
     }
     first = false;
     if (!first) sb.append(", ");
-    sb.append("alive:");
-    sb.append(this.alive);
+    sb.append("isAlive:");
+    sb.append(this.isAlive);
     first = false;
     if (!first) sb.append(", ");
-    sb.append("onGround:");
-    sb.append(this.onGround);
+    sb.append("isGrounded:");
+    sb.append(this.isGrounded);
     first = false;
-    if (isSetHealth()) {
-      if (!first) sb.append(", ");
-      sb.append("health:");
-      sb.append(this.health);
-      first = false;
+    if (!first) sb.append(", ");
+    sb.append("properties:");
+    if (this.properties == null) {
+      sb.append("null");
+    } else {
+      sb.append(this.properties);
     }
-    if (isSetMaxHealth()) {
-      if (!first) sb.append(", ");
-      sb.append("maxHealth:");
-      sb.append(this.maxHealth);
-      first = false;
-    }
+    first = false;
+    if (!first) sb.append(", ");
+    sb.append("isFlying:");
+    sb.append(this.isFlying);
+    first = false;
     sb.append(")");
     return sb.toString();
   }
@@ -1302,18 +1324,18 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
               org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
             }
             break;
-          case 3: // TYPE
+          case 3: // KEY
             if (schemeField.type == org.apache.thrift.protocol.TType.STRING) {
-              struct.type = iprot.readString();
-              struct.setTypeIsSet(true);
+              struct.key = iprot.readString();
+              struct.setKeyIsSet(true);
             } else { 
               org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
             }
             break;
-          case 4: // DISPLAY_NAME
+          case 4: // NAME
             if (schemeField.type == org.apache.thrift.protocol.TType.STRING) {
-              struct.displayName = iprot.readString();
-              struct.setDisplayNameIsSet(true);
+              struct.name = iprot.readString();
+              struct.setNameIsSet(true);
             } else { 
               org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
             }
@@ -1351,34 +1373,46 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
               org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
             }
             break;
-          case 9: // ALIVE
+          case 9: // IS_ALIVE
             if (schemeField.type == org.apache.thrift.protocol.TType.BOOL) {
-              struct.alive = iprot.readBool();
-              struct.setAliveIsSet(true);
+              struct.isAlive = iprot.readBool();
+              struct.setIsAliveIsSet(true);
             } else { 
               org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
             }
             break;
-          case 10: // ON_GROUND
+          case 10: // IS_GROUNDED
             if (schemeField.type == org.apache.thrift.protocol.TType.BOOL) {
-              struct.onGround = iprot.readBool();
-              struct.setOnGroundIsSet(true);
+              struct.isGrounded = iprot.readBool();
+              struct.setIsGroundedIsSet(true);
             } else { 
               org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
             }
             break;
-          case 11: // HEALTH
-            if (schemeField.type == org.apache.thrift.protocol.TType.DOUBLE) {
-              struct.health = iprot.readDouble();
-              struct.setHealthIsSet(true);
+          case 11: // PROPERTIES
+            if (schemeField.type == org.apache.thrift.protocol.TType.MAP) {
+              {
+                org.apache.thrift.protocol.TMap _map44 = iprot.readMapBegin();
+                struct.properties = new java.util.HashMap<java.lang.String,java.lang.String>(2*_map44.size);
+                @org.apache.thrift.annotation.Nullable java.lang.String _key45;
+                @org.apache.thrift.annotation.Nullable java.lang.String _val46;
+                for (int _i47 = 0; _i47 < _map44.size; ++_i47)
+                {
+                  _key45 = iprot.readString();
+                  _val46 = iprot.readString();
+                  struct.properties.put(_key45, _val46);
+                }
+                iprot.readMapEnd();
+              }
+              struct.setPropertiesIsSet(true);
             } else { 
               org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
             }
             break;
-          case 12: // MAX_HEALTH
-            if (schemeField.type == org.apache.thrift.protocol.TType.DOUBLE) {
-              struct.maxHealth = iprot.readDouble();
-              struct.setMaxHealthIsSet(true);
+          case 12: // IS_FLYING
+            if (schemeField.type == org.apache.thrift.protocol.TType.BOOL) {
+              struct.isFlying = iprot.readBool();
+              struct.setIsFlyingIsSet(true);
             } else { 
               org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
             }
@@ -1407,14 +1441,14 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
       oprot.writeFieldBegin(ENTITY_ID_FIELD_DESC);
       oprot.writeI32(struct.entityId);
       oprot.writeFieldEnd();
-      if (struct.type != null) {
-        oprot.writeFieldBegin(TYPE_FIELD_DESC);
-        oprot.writeString(struct.type);
+      if (struct.key != null) {
+        oprot.writeFieldBegin(KEY_FIELD_DESC);
+        oprot.writeString(struct.key);
         oprot.writeFieldEnd();
       }
-      if (struct.displayName != null) {
-        oprot.writeFieldBegin(DISPLAY_NAME_FIELD_DESC);
-        oprot.writeString(struct.displayName);
+      if (struct.name != null) {
+        oprot.writeFieldBegin(NAME_FIELD_DESC);
+        oprot.writeString(struct.name);
         oprot.writeFieldEnd();
       }
       if (struct.position != null) {
@@ -1433,22 +1467,28 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
         oprot.writeString(struct.dimensionId);
         oprot.writeFieldEnd();
       }
-      oprot.writeFieldBegin(ALIVE_FIELD_DESC);
-      oprot.writeBool(struct.alive);
+      oprot.writeFieldBegin(IS_ALIVE_FIELD_DESC);
+      oprot.writeBool(struct.isAlive);
       oprot.writeFieldEnd();
-      oprot.writeFieldBegin(ON_GROUND_FIELD_DESC);
-      oprot.writeBool(struct.onGround);
+      oprot.writeFieldBegin(IS_GROUNDED_FIELD_DESC);
+      oprot.writeBool(struct.isGrounded);
       oprot.writeFieldEnd();
-      if (struct.isSetHealth()) {
-        oprot.writeFieldBegin(HEALTH_FIELD_DESC);
-        oprot.writeDouble(struct.health);
+      if (struct.properties != null) {
+        oprot.writeFieldBegin(PROPERTIES_FIELD_DESC);
+        {
+          oprot.writeMapBegin(new org.apache.thrift.protocol.TMap(org.apache.thrift.protocol.TType.STRING, org.apache.thrift.protocol.TType.STRING, struct.properties.size()));
+          for (java.util.Map.Entry<java.lang.String, java.lang.String> _iter48 : struct.properties.entrySet())
+          {
+            oprot.writeString(_iter48.getKey());
+            oprot.writeString(_iter48.getValue());
+          }
+          oprot.writeMapEnd();
+        }
         oprot.writeFieldEnd();
       }
-      if (struct.isSetMaxHealth()) {
-        oprot.writeFieldBegin(MAX_HEALTH_FIELD_DESC);
-        oprot.writeDouble(struct.maxHealth);
-        oprot.writeFieldEnd();
-      }
+      oprot.writeFieldBegin(IS_FLYING_FIELD_DESC);
+      oprot.writeBool(struct.isFlying);
+      oprot.writeFieldEnd();
       oprot.writeFieldStop();
       oprot.writeStructEnd();
     }
@@ -1474,10 +1514,10 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
       if (struct.isSetEntityId()) {
         optionals.set(1);
       }
-      if (struct.isSetType()) {
+      if (struct.isSetKey()) {
         optionals.set(2);
       }
-      if (struct.isSetDisplayName()) {
+      if (struct.isSetName()) {
         optionals.set(3);
       }
       if (struct.isSetPosition()) {
@@ -1492,16 +1532,16 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
       if (struct.isSetDimensionId()) {
         optionals.set(7);
       }
-      if (struct.isSetAlive()) {
+      if (struct.isSetIsAlive()) {
         optionals.set(8);
       }
-      if (struct.isSetOnGround()) {
+      if (struct.isSetIsGrounded()) {
         optionals.set(9);
       }
-      if (struct.isSetHealth()) {
+      if (struct.isSetProperties()) {
         optionals.set(10);
       }
-      if (struct.isSetMaxHealth()) {
+      if (struct.isSetIsFlying()) {
         optionals.set(11);
       }
       oprot.writeBitSet(optionals, 12);
@@ -1511,11 +1551,11 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
       if (struct.isSetEntityId()) {
         oprot.writeI32(struct.entityId);
       }
-      if (struct.isSetType()) {
-        oprot.writeString(struct.type);
+      if (struct.isSetKey()) {
+        oprot.writeString(struct.key);
       }
-      if (struct.isSetDisplayName()) {
-        oprot.writeString(struct.displayName);
+      if (struct.isSetName()) {
+        oprot.writeString(struct.name);
       }
       if (struct.isSetPosition()) {
         struct.position.write(oprot);
@@ -1529,17 +1569,24 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
       if (struct.isSetDimensionId()) {
         oprot.writeString(struct.dimensionId);
       }
-      if (struct.isSetAlive()) {
-        oprot.writeBool(struct.alive);
+      if (struct.isSetIsAlive()) {
+        oprot.writeBool(struct.isAlive);
       }
-      if (struct.isSetOnGround()) {
-        oprot.writeBool(struct.onGround);
+      if (struct.isSetIsGrounded()) {
+        oprot.writeBool(struct.isGrounded);
       }
-      if (struct.isSetHealth()) {
-        oprot.writeDouble(struct.health);
+      if (struct.isSetProperties()) {
+        {
+          oprot.writeI32(struct.properties.size());
+          for (java.util.Map.Entry<java.lang.String, java.lang.String> _iter49 : struct.properties.entrySet())
+          {
+            oprot.writeString(_iter49.getKey());
+            oprot.writeString(_iter49.getValue());
+          }
+        }
       }
-      if (struct.isSetMaxHealth()) {
-        oprot.writeDouble(struct.maxHealth);
+      if (struct.isSetIsFlying()) {
+        oprot.writeBool(struct.isFlying);
       }
     }
 
@@ -1556,12 +1603,12 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
         struct.setEntityIdIsSet(true);
       }
       if (incoming.get(2)) {
-        struct.type = iprot.readString();
-        struct.setTypeIsSet(true);
+        struct.key = iprot.readString();
+        struct.setKeyIsSet(true);
       }
       if (incoming.get(3)) {
-        struct.displayName = iprot.readString();
-        struct.setDisplayNameIsSet(true);
+        struct.name = iprot.readString();
+        struct.setNameIsSet(true);
       }
       if (incoming.get(4)) {
         struct.position = new Vec3d();
@@ -1581,20 +1628,31 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
         struct.setDimensionIdIsSet(true);
       }
       if (incoming.get(8)) {
-        struct.alive = iprot.readBool();
-        struct.setAliveIsSet(true);
+        struct.isAlive = iprot.readBool();
+        struct.setIsAliveIsSet(true);
       }
       if (incoming.get(9)) {
-        struct.onGround = iprot.readBool();
-        struct.setOnGroundIsSet(true);
+        struct.isGrounded = iprot.readBool();
+        struct.setIsGroundedIsSet(true);
       }
       if (incoming.get(10)) {
-        struct.health = iprot.readDouble();
-        struct.setHealthIsSet(true);
+        {
+          org.apache.thrift.protocol.TMap _map50 = iprot.readMapBegin(org.apache.thrift.protocol.TType.STRING, org.apache.thrift.protocol.TType.STRING); 
+          struct.properties = new java.util.HashMap<java.lang.String,java.lang.String>(2*_map50.size);
+          @org.apache.thrift.annotation.Nullable java.lang.String _key51;
+          @org.apache.thrift.annotation.Nullable java.lang.String _val52;
+          for (int _i53 = 0; _i53 < _map50.size; ++_i53)
+          {
+            _key51 = iprot.readString();
+            _val52 = iprot.readString();
+            struct.properties.put(_key51, _val52);
+          }
+        }
+        struct.setPropertiesIsSet(true);
       }
       if (incoming.get(11)) {
-        struct.maxHealth = iprot.readDouble();
-        struct.setMaxHealthIsSet(true);
+        struct.isFlying = iprot.readBool();
+        struct.setIsFlyingIsSet(true);
       }
     }
   }

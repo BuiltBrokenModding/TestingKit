@@ -20,7 +20,9 @@ public class PlayerInfo implements org.apache.thrift.TBase<PlayerInfo, PlayerInf
   private static final org.apache.thrift.protocol.TField SATURATION_FIELD_DESC = new org.apache.thrift.protocol.TField("saturation", org.apache.thrift.protocol.TType.DOUBLE, (short)5);
   private static final org.apache.thrift.protocol.TField EXPERIENCE_LEVEL_FIELD_DESC = new org.apache.thrift.protocol.TField("experienceLevel", org.apache.thrift.protocol.TType.I32, (short)6);
   private static final org.apache.thrift.protocol.TField SELECTED_SLOT_FIELD_DESC = new org.apache.thrift.protocol.TField("selectedSlot", org.apache.thrift.protocol.TType.I32, (short)7);
-  private static final org.apache.thrift.protocol.TField FLYING_FIELD_DESC = new org.apache.thrift.protocol.TField("flying", org.apache.thrift.protocol.TType.BOOL, (short)8);
+  private static final org.apache.thrift.protocol.TField IS_FLYING_FIELD_DESC = new org.apache.thrift.protocol.TField("isFlying", org.apache.thrift.protocol.TType.BOOL, (short)8);
+  private static final org.apache.thrift.protocol.TField HEALTH_FIELD_DESC = new org.apache.thrift.protocol.TField("health", org.apache.thrift.protocol.TType.DOUBLE, (short)9);
+  private static final org.apache.thrift.protocol.TField MAX_HEALTH_FIELD_DESC = new org.apache.thrift.protocol.TField("maxHealth", org.apache.thrift.protocol.TType.DOUBLE, (short)10);
 
   private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new PlayerInfoStandardSchemeFactory();
   private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new PlayerInfoTupleSchemeFactory();
@@ -41,7 +43,12 @@ public class PlayerInfo implements org.apache.thrift.TBase<PlayerInfo, PlayerInf
    * Selected hotbar slot, 0 to 8.
    */
   public int selectedSlot; // required
-  public boolean flying; // required
+  /**
+   * Same value as entity.isFlying.
+   */
+  public boolean isFlying; // required
+  public double health; // required
+  public double maxHealth; // required
 
   /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
   public enum _Fields implements org.apache.thrift.TFieldIdEnum {
@@ -61,7 +68,12 @@ public class PlayerInfo implements org.apache.thrift.TBase<PlayerInfo, PlayerInf
      * Selected hotbar slot, 0 to 8.
      */
     SELECTED_SLOT((short)7, "selectedSlot"),
-    FLYING((short)8, "flying");
+    /**
+     * Same value as entity.isFlying.
+     */
+    IS_FLYING((short)8, "isFlying"),
+    HEALTH((short)9, "health"),
+    MAX_HEALTH((short)10, "maxHealth");
 
     private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
 
@@ -91,8 +103,12 @@ public class PlayerInfo implements org.apache.thrift.TBase<PlayerInfo, PlayerInf
           return EXPERIENCE_LEVEL;
         case 7: // SELECTED_SLOT
           return SELECTED_SLOT;
-        case 8: // FLYING
-          return FLYING;
+        case 8: // IS_FLYING
+          return IS_FLYING;
+        case 9: // HEALTH
+          return HEALTH;
+        case 10: // MAX_HEALTH
+          return MAX_HEALTH;
         default:
           return null;
       }
@@ -140,7 +156,9 @@ public class PlayerInfo implements org.apache.thrift.TBase<PlayerInfo, PlayerInf
   private static final int __SATURATION_ISSET_ID = 1;
   private static final int __EXPERIENCELEVEL_ISSET_ID = 2;
   private static final int __SELECTEDSLOT_ISSET_ID = 3;
-  private static final int __FLYING_ISSET_ID = 4;
+  private static final int __ISFLYING_ISSET_ID = 4;
+  private static final int __HEALTH_ISSET_ID = 5;
+  private static final int __MAXHEALTH_ISSET_ID = 6;
   private byte __isset_bitfield = 0;
   public static final java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> metaDataMap;
   static {
@@ -159,8 +177,12 @@ public class PlayerInfo implements org.apache.thrift.TBase<PlayerInfo, PlayerInf
         new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.I32)));
     tmpMap.put(_Fields.SELECTED_SLOT, new org.apache.thrift.meta_data.FieldMetaData("selectedSlot", org.apache.thrift.TFieldRequirementType.DEFAULT, 
         new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.I32)));
-    tmpMap.put(_Fields.FLYING, new org.apache.thrift.meta_data.FieldMetaData("flying", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+    tmpMap.put(_Fields.IS_FLYING, new org.apache.thrift.meta_data.FieldMetaData("isFlying", org.apache.thrift.TFieldRequirementType.DEFAULT, 
         new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.BOOL)));
+    tmpMap.put(_Fields.HEALTH, new org.apache.thrift.meta_data.FieldMetaData("health", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+        new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.DOUBLE)));
+    tmpMap.put(_Fields.MAX_HEALTH, new org.apache.thrift.meta_data.FieldMetaData("maxHealth", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+        new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.DOUBLE)));
     metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
     org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(PlayerInfo.class, metaDataMap);
   }
@@ -176,7 +198,9 @@ public class PlayerInfo implements org.apache.thrift.TBase<PlayerInfo, PlayerInf
     double saturation,
     int experienceLevel,
     int selectedSlot,
-    boolean flying)
+    boolean isFlying,
+    double health,
+    double maxHealth)
   {
     this();
     this.entity = entity;
@@ -190,8 +214,12 @@ public class PlayerInfo implements org.apache.thrift.TBase<PlayerInfo, PlayerInf
     setExperienceLevelIsSet(true);
     this.selectedSlot = selectedSlot;
     setSelectedSlotIsSet(true);
-    this.flying = flying;
-    setFlyingIsSet(true);
+    this.isFlying = isFlying;
+    setIsFlyingIsSet(true);
+    this.health = health;
+    setHealthIsSet(true);
+    this.maxHealth = maxHealth;
+    setMaxHealthIsSet(true);
   }
 
   /**
@@ -212,7 +240,9 @@ public class PlayerInfo implements org.apache.thrift.TBase<PlayerInfo, PlayerInf
     this.saturation = other.saturation;
     this.experienceLevel = other.experienceLevel;
     this.selectedSlot = other.selectedSlot;
-    this.flying = other.flying;
+    this.isFlying = other.isFlying;
+    this.health = other.health;
+    this.maxHealth = other.maxHealth;
   }
 
   @Override
@@ -233,8 +263,12 @@ public class PlayerInfo implements org.apache.thrift.TBase<PlayerInfo, PlayerInf
     this.experienceLevel = 0;
     setSelectedSlotIsSet(false);
     this.selectedSlot = 0;
-    setFlyingIsSet(false);
-    this.flying = false;
+    setIsFlyingIsSet(false);
+    this.isFlying = false;
+    setHealthIsSet(false);
+    this.health = 0.0;
+    setMaxHealthIsSet(false);
+    this.maxHealth = 0.0;
   }
 
   @org.apache.thrift.annotation.Nullable
@@ -422,27 +456,79 @@ public class PlayerInfo implements org.apache.thrift.TBase<PlayerInfo, PlayerInf
     __isset_bitfield = org.apache.thrift.EncodingUtils.setBit(__isset_bitfield, __SELECTEDSLOT_ISSET_ID, value);
   }
 
-  public boolean isFlying() {
-    return this.flying;
+  /**
+   * Same value as entity.isFlying.
+   */
+  public boolean isIsFlying() {
+    return this.isFlying;
   }
 
-  public PlayerInfo setFlying(boolean flying) {
-    this.flying = flying;
-    setFlyingIsSet(true);
+  /**
+   * Same value as entity.isFlying.
+   */
+  public PlayerInfo setIsFlying(boolean isFlying) {
+    this.isFlying = isFlying;
+    setIsFlyingIsSet(true);
     return this;
   }
 
-  public void unsetFlying() {
-    __isset_bitfield = org.apache.thrift.EncodingUtils.clearBit(__isset_bitfield, __FLYING_ISSET_ID);
+  public void unsetIsFlying() {
+    __isset_bitfield = org.apache.thrift.EncodingUtils.clearBit(__isset_bitfield, __ISFLYING_ISSET_ID);
   }
 
-  /** Returns true if field flying is set (has been assigned a value) and false otherwise */
-  public boolean isSetFlying() {
-    return org.apache.thrift.EncodingUtils.testBit(__isset_bitfield, __FLYING_ISSET_ID);
+  /** Returns true if field isFlying is set (has been assigned a value) and false otherwise */
+  public boolean isSetIsFlying() {
+    return org.apache.thrift.EncodingUtils.testBit(__isset_bitfield, __ISFLYING_ISSET_ID);
   }
 
-  public void setFlyingIsSet(boolean value) {
-    __isset_bitfield = org.apache.thrift.EncodingUtils.setBit(__isset_bitfield, __FLYING_ISSET_ID, value);
+  public void setIsFlyingIsSet(boolean value) {
+    __isset_bitfield = org.apache.thrift.EncodingUtils.setBit(__isset_bitfield, __ISFLYING_ISSET_ID, value);
+  }
+
+  public double getHealth() {
+    return this.health;
+  }
+
+  public PlayerInfo setHealth(double health) {
+    this.health = health;
+    setHealthIsSet(true);
+    return this;
+  }
+
+  public void unsetHealth() {
+    __isset_bitfield = org.apache.thrift.EncodingUtils.clearBit(__isset_bitfield, __HEALTH_ISSET_ID);
+  }
+
+  /** Returns true if field health is set (has been assigned a value) and false otherwise */
+  public boolean isSetHealth() {
+    return org.apache.thrift.EncodingUtils.testBit(__isset_bitfield, __HEALTH_ISSET_ID);
+  }
+
+  public void setHealthIsSet(boolean value) {
+    __isset_bitfield = org.apache.thrift.EncodingUtils.setBit(__isset_bitfield, __HEALTH_ISSET_ID, value);
+  }
+
+  public double getMaxHealth() {
+    return this.maxHealth;
+  }
+
+  public PlayerInfo setMaxHealth(double maxHealth) {
+    this.maxHealth = maxHealth;
+    setMaxHealthIsSet(true);
+    return this;
+  }
+
+  public void unsetMaxHealth() {
+    __isset_bitfield = org.apache.thrift.EncodingUtils.clearBit(__isset_bitfield, __MAXHEALTH_ISSET_ID);
+  }
+
+  /** Returns true if field maxHealth is set (has been assigned a value) and false otherwise */
+  public boolean isSetMaxHealth() {
+    return org.apache.thrift.EncodingUtils.testBit(__isset_bitfield, __MAXHEALTH_ISSET_ID);
+  }
+
+  public void setMaxHealthIsSet(boolean value) {
+    __isset_bitfield = org.apache.thrift.EncodingUtils.setBit(__isset_bitfield, __MAXHEALTH_ISSET_ID, value);
   }
 
   @Override
@@ -504,11 +590,27 @@ public class PlayerInfo implements org.apache.thrift.TBase<PlayerInfo, PlayerInf
       }
       break;
 
-    case FLYING:
+    case IS_FLYING:
       if (value == null) {
-        unsetFlying();
+        unsetIsFlying();
       } else {
-        setFlying((java.lang.Boolean)value);
+        setIsFlying((java.lang.Boolean)value);
+      }
+      break;
+
+    case HEALTH:
+      if (value == null) {
+        unsetHealth();
+      } else {
+        setHealth((java.lang.Double)value);
+      }
+      break;
+
+    case MAX_HEALTH:
+      if (value == null) {
+        unsetMaxHealth();
+      } else {
+        setMaxHealth((java.lang.Double)value);
       }
       break;
 
@@ -540,8 +642,14 @@ public class PlayerInfo implements org.apache.thrift.TBase<PlayerInfo, PlayerInf
     case SELECTED_SLOT:
       return getSelectedSlot();
 
-    case FLYING:
-      return isFlying();
+    case IS_FLYING:
+      return isIsFlying();
+
+    case HEALTH:
+      return getHealth();
+
+    case MAX_HEALTH:
+      return getMaxHealth();
 
     }
     throw new java.lang.IllegalStateException();
@@ -569,8 +677,12 @@ public class PlayerInfo implements org.apache.thrift.TBase<PlayerInfo, PlayerInf
       return isSetExperienceLevel();
     case SELECTED_SLOT:
       return isSetSelectedSlot();
-    case FLYING:
-      return isSetFlying();
+    case IS_FLYING:
+      return isSetIsFlying();
+    case HEALTH:
+      return isSetHealth();
+    case MAX_HEALTH:
+      return isSetMaxHealth();
     }
     throw new java.lang.IllegalStateException();
   }
@@ -651,12 +763,30 @@ public class PlayerInfo implements org.apache.thrift.TBase<PlayerInfo, PlayerInf
         return false;
     }
 
-    boolean this_present_flying = true;
-    boolean that_present_flying = true;
-    if (this_present_flying || that_present_flying) {
-      if (!(this_present_flying && that_present_flying))
+    boolean this_present_isFlying = true;
+    boolean that_present_isFlying = true;
+    if (this_present_isFlying || that_present_isFlying) {
+      if (!(this_present_isFlying && that_present_isFlying))
         return false;
-      if (this.flying != that.flying)
+      if (this.isFlying != that.isFlying)
+        return false;
+    }
+
+    boolean this_present_health = true;
+    boolean that_present_health = true;
+    if (this_present_health || that_present_health) {
+      if (!(this_present_health && that_present_health))
+        return false;
+      if (this.health != that.health)
+        return false;
+    }
+
+    boolean this_present_maxHealth = true;
+    boolean that_present_maxHealth = true;
+    if (this_present_maxHealth || that_present_maxHealth) {
+      if (!(this_present_maxHealth && that_present_maxHealth))
+        return false;
+      if (this.maxHealth != that.maxHealth)
         return false;
     }
 
@@ -687,7 +817,11 @@ public class PlayerInfo implements org.apache.thrift.TBase<PlayerInfo, PlayerInf
 
     hashCode = hashCode * 8191 + selectedSlot;
 
-    hashCode = hashCode * 8191 + ((flying) ? 131071 : 524287);
+    hashCode = hashCode * 8191 + ((isFlying) ? 131071 : 524287);
+
+    hashCode = hashCode * 8191 + org.apache.thrift.TBaseHelper.hashCode(health);
+
+    hashCode = hashCode * 8191 + org.apache.thrift.TBaseHelper.hashCode(maxHealth);
 
     return hashCode;
   }
@@ -770,12 +904,32 @@ public class PlayerInfo implements org.apache.thrift.TBase<PlayerInfo, PlayerInf
         return lastComparison;
       }
     }
-    lastComparison = java.lang.Boolean.compare(isSetFlying(), other.isSetFlying());
+    lastComparison = java.lang.Boolean.compare(isSetIsFlying(), other.isSetIsFlying());
     if (lastComparison != 0) {
       return lastComparison;
     }
-    if (isSetFlying()) {
-      lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.flying, other.flying);
+    if (isSetIsFlying()) {
+      lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.isFlying, other.isFlying);
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+    }
+    lastComparison = java.lang.Boolean.compare(isSetHealth(), other.isSetHealth());
+    if (lastComparison != 0) {
+      return lastComparison;
+    }
+    if (isSetHealth()) {
+      lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.health, other.health);
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+    }
+    lastComparison = java.lang.Boolean.compare(isSetMaxHealth(), other.isSetMaxHealth());
+    if (lastComparison != 0) {
+      return lastComparison;
+    }
+    if (isSetMaxHealth()) {
+      lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.maxHealth, other.maxHealth);
       if (lastComparison != 0) {
         return lastComparison;
       }
@@ -844,8 +998,16 @@ public class PlayerInfo implements org.apache.thrift.TBase<PlayerInfo, PlayerInf
     sb.append(this.selectedSlot);
     first = false;
     if (!first) sb.append(", ");
-    sb.append("flying:");
-    sb.append(this.flying);
+    sb.append("isFlying:");
+    sb.append(this.isFlying);
+    first = false;
+    if (!first) sb.append(", ");
+    sb.append("health:");
+    sb.append(this.health);
+    first = false;
+    if (!first) sb.append(", ");
+    sb.append("maxHealth:");
+    sb.append(this.maxHealth);
     first = false;
     sb.append(")");
     return sb.toString();
@@ -954,10 +1116,26 @@ public class PlayerInfo implements org.apache.thrift.TBase<PlayerInfo, PlayerInf
               org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
             }
             break;
-          case 8: // FLYING
+          case 8: // IS_FLYING
             if (schemeField.type == org.apache.thrift.protocol.TType.BOOL) {
-              struct.flying = iprot.readBool();
-              struct.setFlyingIsSet(true);
+              struct.isFlying = iprot.readBool();
+              struct.setIsFlyingIsSet(true);
+            } else { 
+              org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+            }
+            break;
+          case 9: // HEALTH
+            if (schemeField.type == org.apache.thrift.protocol.TType.DOUBLE) {
+              struct.health = iprot.readDouble();
+              struct.setHealthIsSet(true);
+            } else { 
+              org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+            }
+            break;
+          case 10: // MAX_HEALTH
+            if (schemeField.type == org.apache.thrift.protocol.TType.DOUBLE) {
+              struct.maxHealth = iprot.readDouble();
+              struct.setMaxHealthIsSet(true);
             } else { 
               org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
             }
@@ -1005,8 +1183,14 @@ public class PlayerInfo implements org.apache.thrift.TBase<PlayerInfo, PlayerInf
       oprot.writeFieldBegin(SELECTED_SLOT_FIELD_DESC);
       oprot.writeI32(struct.selectedSlot);
       oprot.writeFieldEnd();
-      oprot.writeFieldBegin(FLYING_FIELD_DESC);
-      oprot.writeBool(struct.flying);
+      oprot.writeFieldBegin(IS_FLYING_FIELD_DESC);
+      oprot.writeBool(struct.isFlying);
+      oprot.writeFieldEnd();
+      oprot.writeFieldBegin(HEALTH_FIELD_DESC);
+      oprot.writeDouble(struct.health);
+      oprot.writeFieldEnd();
+      oprot.writeFieldBegin(MAX_HEALTH_FIELD_DESC);
+      oprot.writeDouble(struct.maxHealth);
       oprot.writeFieldEnd();
       oprot.writeFieldStop();
       oprot.writeStructEnd();
@@ -1048,10 +1232,16 @@ public class PlayerInfo implements org.apache.thrift.TBase<PlayerInfo, PlayerInf
       if (struct.isSetSelectedSlot()) {
         optionals.set(6);
       }
-      if (struct.isSetFlying()) {
+      if (struct.isSetIsFlying()) {
         optionals.set(7);
       }
-      oprot.writeBitSet(optionals, 8);
+      if (struct.isSetHealth()) {
+        optionals.set(8);
+      }
+      if (struct.isSetMaxHealth()) {
+        optionals.set(9);
+      }
+      oprot.writeBitSet(optionals, 10);
       if (struct.isSetEntity()) {
         struct.entity.write(oprot);
       }
@@ -1073,15 +1263,21 @@ public class PlayerInfo implements org.apache.thrift.TBase<PlayerInfo, PlayerInf
       if (struct.isSetSelectedSlot()) {
         oprot.writeI32(struct.selectedSlot);
       }
-      if (struct.isSetFlying()) {
-        oprot.writeBool(struct.flying);
+      if (struct.isSetIsFlying()) {
+        oprot.writeBool(struct.isFlying);
+      }
+      if (struct.isSetHealth()) {
+        oprot.writeDouble(struct.health);
+      }
+      if (struct.isSetMaxHealth()) {
+        oprot.writeDouble(struct.maxHealth);
       }
     }
 
     @Override
     public void read(org.apache.thrift.protocol.TProtocol prot, PlayerInfo struct) throws org.apache.thrift.TException {
       org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
-      java.util.BitSet incoming = iprot.readBitSet(8);
+      java.util.BitSet incoming = iprot.readBitSet(10);
       if (incoming.get(0)) {
         struct.entity = new EntityInfo();
         struct.entity.read(iprot);
@@ -1112,8 +1308,16 @@ public class PlayerInfo implements org.apache.thrift.TBase<PlayerInfo, PlayerInf
         struct.setSelectedSlotIsSet(true);
       }
       if (incoming.get(7)) {
-        struct.flying = iprot.readBool();
-        struct.setFlyingIsSet(true);
+        struct.isFlying = iprot.readBool();
+        struct.setIsFlyingIsSet(true);
+      }
+      if (incoming.get(8)) {
+        struct.health = iprot.readDouble();
+        struct.setHealthIsSet(true);
+      }
+      if (incoming.get(9)) {
+        struct.maxHealth = iprot.readDouble();
+        struct.setMaxHealthIsSet(true);
       }
     }
   }
