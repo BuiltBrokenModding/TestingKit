@@ -291,6 +291,44 @@ struct AimAtRequest {
     3: optional i32 durationTicks
 }
 
+/** Position of a block in the block grid. */
+struct BlockPosition {
+    1: i32 x,
+    2: i32 y,
+    3: i32 z
+}
+
+/** One block in a world. Only position, loaded, properties and tags are set for a position that is not loaded. */
+struct BlockInfo {
+    1: BlockPosition position,
+    /** False when the chunk is not loaded; nothing is loaded to answer the call. */
+    2: bool loaded,
+    /** Registry name of the block, for example minecraft:stone. */
+    3: optional string key,
+    /** Translated block name; a dedicated server only has English. */
+    4: optional string name,
+    /** Block state properties as strings, for example facing=north; empty for blocks without any. */
+    5: map<string, string> properties,
+    /** Block tags, sorted. */
+    6: list<string> tags,
+    7: optional bool isAir,
+    /** Whether placing a block here would replace this one, as with air, water or tall grass. */
+    8: optional bool isReplaceable,
+    9: optional bool hasTileEntity,
+    10: optional double hardness,
+    /** A point inside the block's outline shape to aim at; unset for blocks without a shape, such as air. */
+    11: optional Vec3d aimPoint
+}
+
+/** Which block to read. At most one of player and dimensionId may be set; neither reads the local client's world. */
+struct BlockQuery {
+    1: BlockPosition position,
+    /** Player name or UUID; reads the server world the player is in. */
+    2: optional string player,
+    /** Registry name of a loaded server dimension. */
+    3: optional string dimensionId
+}
+
 /**
  * Thrown when an entity, player or world request cannot be carried out, for example when the player is not online,
  * the entity is not loaded, or coordinates are not valid. Nothing was changed.
@@ -455,6 +493,10 @@ service HarnessService {
      * Turns a player to look from their eyes at a point; otherwise behaves like setPlayerAim.
      */
     PlayerAim aimAt(1: AimAtRequest request)
+        throws (1: EndpointUnavailable unavailable, 2: InvalidWorldRequest invalidRequest)
+
+    /** Reads one block from the local client's world or from a server world. */
+    BlockInfo getBlock(1: BlockQuery query)
         throws (1: EndpointUnavailable unavailable, 2: InvalidWorldRequest invalidRequest)
 
     /**

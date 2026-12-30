@@ -1940,6 +1940,88 @@ class AimRequest(object):
         return not (self == other)
 
 
+class AimAtRequest(object):
+    """
+    A turn of a player's view towards a point in the player's dimension.
+
+    Attributes:
+     - target: Point to look at, in world coordinates.
+     - player: Player name or UUID; unset or empty for the local client player.
+     - durationTicks: Game ticks to turn over, 0 to 200; unset or 0 snaps to the new view.
+
+    """
+
+
+    def __init__(self, target=None, player=None, durationTicks=None,):
+        self.target = target
+        self.player = player
+        self.durationTicks = durationTicks
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 1:
+                if ftype == TType.STRUCT:
+                    self.target = Vec3d()
+                    self.target.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 2:
+                if ftype == TType.STRING:
+                    self.player = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 3:
+                if ftype == TType.I32:
+                    self.durationTicks = iprot.readI32()
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('AimAtRequest')
+        if self.target is not None:
+            oprot.writeFieldBegin('target', TType.STRUCT, 1)
+            self.target.write(oprot)
+            oprot.writeFieldEnd()
+        if self.player is not None:
+            oprot.writeFieldBegin('player', TType.STRING, 2)
+            oprot.writeString(self.player.encode('utf-8') if sys.version_info[0] == 2 else self.player)
+            oprot.writeFieldEnd()
+        if self.durationTicks is not None:
+            oprot.writeFieldBegin('durationTicks', TType.I32, 3)
+            oprot.writeI32(self.durationTicks)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+
+
 class InvalidWorldRequest(TException):
     """
     Thrown when an entity, player or world request cannot be carried out, for example when the player is not online,
@@ -2901,6 +2983,13 @@ AimRequest.thrift_spec = (
     (2, TType.DOUBLE, 'pitch', None, None, ),  # 2
     (3, TType.STRING, 'player', 'UTF8', None, ),  # 3
     (4, TType.I32, 'durationTicks', None, None, ),  # 4
+)
+all_structs.append(AimAtRequest)
+AimAtRequest.thrift_spec = (
+    None,  # 0
+    (1, TType.STRUCT, 'target', [Vec3d, None], None, ),  # 1
+    (2, TType.STRING, 'player', 'UTF8', None, ),  # 2
+    (3, TType.I32, 'durationTicks', None, None, ),  # 3
 )
 all_structs.append(InvalidWorldRequest)
 InvalidWorldRequest.thrift_spec = (

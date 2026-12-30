@@ -1,5 +1,6 @@
 package com.builtbroken.mc.testing.harness;
 
+import com.builtbroken.mc.testing.harness.thrift.AimAtRequest;
 import com.builtbroken.mc.testing.harness.thrift.AimRequest;
 import com.builtbroken.mc.testing.harness.thrift.EndpointCatalog;
 import com.builtbroken.mc.testing.harness.thrift.EndpointUnavailable;
@@ -159,6 +160,21 @@ public class HarnessServiceHandler implements HarnessService.Iface
 		}
 		final AimAngles angles = new AimAngles(request.getYaw(), request.getPitch());
 		return probe.turnPlayer(eye -> angles, requireTurnTicks(request.getDurationTicks()), player);
+	}
+
+	@Override
+	@SuppressWarnings("PMD.DataflowAnomalyAnalysis")
+	public PlayerAim aimAt(AimAtRequest request) throws EndpointUnavailable, InvalidWorldRequest
+	{
+		final String player = requireTarget(EndpointRegistry.AIM_AT, request == null ? null : request.getPlayer());
+		if (request == null || request.getTarget() == null || !isInWorld(request.getTarget()))
+		{
+			throw new InvalidWorldRequest("The target must be finite and within " + MAX_HORIZONTAL_COORDINATE
+					+ " blocks of the origin horizontally");
+		}
+		final Vec3d target = request.getTarget();
+		return probe.turnPlayer(eye -> AimAngles.towards(eye, target), requireTurnTicks(request.getDurationTicks()),
+				player);
 	}
 
 	private static int requireTurnTicks(int durationTicks) throws InvalidWorldRequest

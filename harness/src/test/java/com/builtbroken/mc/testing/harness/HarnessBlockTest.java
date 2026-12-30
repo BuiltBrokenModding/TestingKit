@@ -1,0 +1,148 @@
+package com.builtbroken.mc.testing.harness;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+import com.builtbroken.mc.testing.harness.thrift.BlockInfo;
+import com.builtbroken.mc.testing.harness.thrift.BlockPosition;
+import com.builtbroken.mc.testing.harness.thrift.BlockQuery;
+import com.builtbroken.mc.testing.harness.thrift.EndpointUnavailable;
+import com.builtbroken.mc.testing.harness.thrift.InvalidWorldRequest;
+import com.builtbroken.mc.testing.harness.thrift.StartupMessage;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Set;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+@DisplayName("Harness block calls")
+class HarnessBlockTest
+{
+	private static final String PLAYER_NAME = "Dev";
+	private static final String OVERWORLD = "minecraft:overworld";
+	private static final BlockPosition POSITION = new BlockPosition(1, 2, 3);
+
+	private final FakeProbe probe = new FakeProbe();
+	private final HarnessServiceHandler handler = new HarnessServiceHandler(new GameLoadState(), new GamePhaseTracker(),
+			probe);
+
+	@Test
+	@DisplayName("a query without a target reads the local client's world")
+	void noTargetReadsTheLocalWorld() throws Exception
+	{
+		// Arrange
+		probe.environments = EnumSet.of(HarnessEnvironment.CLIENT);
+
+		// Act
+		final BlockInfo block = handler.getBlock(new BlockQuery(POSITION));
+
+		// Assert
+		assertEquals(Arrays.asList(probe.reply, new WorldTarget(null, null)), Arrays.asList(block, probe.target),
+				"The local world must be read");
+	}
+
+	@Test
+	@DisplayName("a dimension is read from the server")
+	void dimensionReadsTheServerWorld() throws Exception
+	{
+		// Arrange
+		probe.environments = EnumSet.of(HarnessEnvironment.DEDICATED_SERVER);
+
+		// Act
+		handler.getBlock(new BlockQuery(POSITION).setDimensionId(OVERWORLD));
+
+		// Assert
+		assertEquals(new WorldTarget(null, OVERWORLD), probe.target, "The dimension must reach the probe");
+	}
+
+	@Test
+	@DisplayName("a player and a dimension cannot both be given")
+	void rejectsTwoTargets()
+	{
+		// Arrange
+		probe.environments = EnumSet.of(HarnessEnvironment.DEDICATED_SERVER);
+		final BlockQuery query = new BlockQuery(POSITION).setPlayer(PLAYER_NAME).setDimensionId(OVERWORLD);
+
+		// Act and assert
+		assertThrows(InvalidWorldRequest.class, () -> handler.getBlock(query), "Only one target is allowed");
+	}
+
+	@Test
+	@DisplayName("a dimension needs a server")
+	void dimensionNeedsAServer()
+	{
+		// Arrange
+		probe.environments = EnumSet.of(HarnessEnvironment.CLIENT);
+
+		// Act and assert
+		assertThrows(EndpointUnavailable.class,
+				() -> handler.getBlock(new BlockQuery(POSITION).setDimensionId(OVERWORLD)),
+				"Dimensions are read from a server");
+	}
+
+	@Test
+	@DisplayName("a position outside the world is rejected")
+	void rejectsPositionsOutsideTheWorld()
+	{
+		// Arrange
+		probe.environments = EnumSet.of(HarnessEnvironment.CLIENT);
+
+		// Act and assert
+		assertThrows(InvalidWorldRequest.class,
+				() -> handler.getBlock(new BlockQuery(new BlockPosition(30_000_001, 0, 0))),
+				"The position must be rejected");
+	}
+
+	private static class FakeProbe implements EnvironmentProbe
+	{
+		private final BlockInfo reply = new BlockInfo(POSITION, true, Collections.emptyMap(), Collections.emptyList())
+				.setKey("minecraft:stone");
+		private Set<HarnessEnvironment> environments;
+		private WorldTarget target;
+
+		@Override
+		public Set<HarnessEnvironment> activeEnvironments()
+		{
+			return environments;
+		}
+
+		@Override
+		public BlockInfo block(BlockPosition position, WorldTarget worldTarget)
+		{
+			target = worldTarget;
+			return reply;
+		}
+
+		@Override
+		public String side()
+		{
+			return "CLIENT";
+		}
+
+		@Override
+		public String currentScreen()
+		{
+			return "";
+		}
+
+		@Override
+		public boolean loadingFailed()
+		{
+			return false;
+		}
+
+		@Override
+		public int loadingWarnings()
+		{
+			return 0;
+		}
+
+		@Override
+		public List<StartupMessage> startupMessages()
+		{
+			return Collections.emptyList();
+		}
+	}
+}

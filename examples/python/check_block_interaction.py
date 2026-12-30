@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "python" / "tools")
 import checkout_paths  # noqa: F401
 from container_suite import suite_main
 from harness_steps import HarnessSteps, WorldSettings
-from testkit_harness.ttypes import AimRequest, InvalidWorldRequest, MouseTargetType
+from testkit_harness.ttypes import AimAtRequest, AimRequest, InvalidWorldRequest, MouseTargetType, Vec3d
 
 WORLD_NAME = "block interaction"
 WORLD_COMMANDS = ("/gamemode creative", "/difficulty peaceful", "/time set day", "/gamerule doDaylightCycle false",
@@ -79,10 +79,34 @@ class BlockFlow:
 		report.check("setPlayerAim rejects a pitch past straight down",
 				self.is_rejected(harness.setPlayerAim, AimRequest(yaw=0, pitch=91)))
 
-	def crosshair_is_on_a_block(self):
+	def stage_aim_at(self):
+		harness, report = self.harness, self.report
+		harness.aimAt(AimAtRequest(target=Vec3d(2.5, 4.0, 0.5)))
+		player = harness.getPlayer("")
+		report.check("aimAt looks down towards a ground block east of the player",
+				self.same_angle(player.entity.yaw, -90) and abs(player.entity.pitch - 39.0) < 1, repr(player.entity))
+		target = self.crosshair_target()
+		report.check("the crosshair is on the block that was aimed at", self.is_block_at(target, 2, 3, 0),
+				repr(target))
+
+		harness.aimAt(AimAtRequest(target=Vec3d(0.5, 4.0, 3.5), player=player.name, durationTicks=10))
+		time.sleep(0.5)
+		target = self.crosshair_target()
+		report.check("a smooth server aimAt moves the client crosshair to its block",
+				self.is_block_at(target, 0, 3, 3), repr(target))
+
+	def crosshair_target(self):
 		# A right click with an empty hand does nothing to plain ground, and reports the crosshair target
-		result = self.harness.clickMouseButton(1, None)
-		return result.target is not None and result.target.type == MouseTargetType.BLOCK
+		return self.harness.clickMouseButton(1, None).target
+
+	def crosshair_is_on_a_block(self):
+		target = self.crosshair_target()
+		return target is not None and target.type == MouseTargetType.BLOCK
+
+	@staticmethod
+	def is_block_at(target, x, y, z):
+		return (target is not None and target.type == MouseTargetType.BLOCK
+				and (target.blockX, target.blockY, target.blockZ) == (x, y, z))
 
 	@staticmethod
 	def same_angle(first, second):
@@ -100,6 +124,7 @@ class BlockFlow:
 		self.enter_world()
 		self.stage_get_player_aim()
 		self.stage_set_player_aim()
+		self.stage_aim_at()
 
 
 def check_blocks(container, harness, driver, report):
