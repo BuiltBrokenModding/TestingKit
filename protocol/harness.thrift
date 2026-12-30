@@ -360,6 +360,52 @@ struct BlockScanResult {
     4: bool truncated
 }
 
+enum HitType {
+    MISS = 1,
+    BLOCK = 2,
+    ENTITY = 3
+}
+
+enum BlockFace {
+    DOWN = 1,
+    UP = 2,
+    NORTH = 3,
+    SOUTH = 4,
+    WEST = 5,
+    EAST = 6
+}
+
+/** A line of sight to follow from a player's eyes. Every field is optional. */
+struct RaytraceRequest {
+    /** Defaults to the player's current yaw. */
+    1: optional double yaw,
+    /** -90 (up) to 90 (down); defaults to the player's current pitch. */
+    2: optional double pitch,
+    /** Blocks to look, above 0 and at most 128; defaults to the player's reach. */
+    3: optional double distance,
+    /** Player name or UUID; unset or empty for the local client player. */
+    4: optional string player,
+    /** Whether water and lava are hit; false when unset. */
+    5: optional bool includeFluids,
+    /** Whether entities are hit; true when unset. */
+    6: optional bool includeEntities
+}
+
+/** The first thing a line of sight meets. */
+struct RaytraceResult {
+    1: HitType type,
+    /** Point that was hit, or where a miss ended. */
+    2: Vec3d hit,
+    /** From the eyes to hit, in blocks. */
+    3: double distance,
+    /** Set for BLOCK. */
+    4: optional BlockInfo block,
+    /** Side of the block that was hit; set for BLOCK. */
+    5: optional BlockFace face,
+    /** Set for ENTITY. */
+    6: optional EntityInfo entity
+}
+
 /**
  * Thrown when an entity, player or world request cannot be carried out, for example when the player is not online,
  * the entity is not loaded, or coordinates are not valid. Nothing was changed.
@@ -532,6 +578,12 @@ service HarnessService {
 
     /** Finds blocks in an area of the local client's world or of a server world. */
     BlockScanResult scanBlocks(1: BlockScanRequest request)
+        throws (1: EndpointUnavailable unavailable, 2: InvalidWorldRequest invalidRequest)
+
+    /**
+     * What a player's line of sight meets, without moving their view. The line stops at chunks that are not loaded.
+     */
+    RaytraceResult raytrace(1: RaytraceRequest request)
         throws (1: EndpointUnavailable unavailable, 2: InvalidWorldRequest invalidRequest)
 
     /**

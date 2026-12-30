@@ -13,8 +13,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "python" / "tools")
 import checkout_paths  # noqa: F401
 from container_suite import suite_main
 from harness_steps import HarnessSteps, WorldSettings
-from testkit_harness.ttypes import (AimAtRequest, AimRequest, BlockPosition, BlockQuery, BlockScanRequest,
-		InvalidWorldRequest, MouseTargetType, Vec3d)
+from testkit_harness.ttypes import (AimAtRequest, AimRequest, BlockFace, BlockPosition, BlockQuery, BlockScanRequest,
+		HitType, InvalidWorldRequest, MouseTargetType, RaytraceRequest, Vec3d)
 
 WORLD_NAME = "block interaction"
 WORLD_COMMANDS = ("/gamemode creative", "/difficulty peaceful", "/time set day", "/gamerule doDaylightCycle false",
@@ -143,6 +143,40 @@ class BlockFlow:
 		report.check("scanBlocks rejects an oversized area", self.is_rejected(harness.scanBlocks,
 				BlockScanRequest(start=BlockPosition(0, 0, 0), end=BlockPosition(100, 100, 100))))
 
+	def stage_raytrace(self):
+		harness, report = self.harness, self.report
+		self.steps.run_chat_commands(("/setblock 3 3 0 minecraft:water",
+				"/summon minecraft:pig 0.5 4 -2.5 {NoAI:1b}"))
+		time.sleep(1.0)
+		name = harness.getPlayer("").name
+		before = harness.getPlayerAim("")
+
+		for arguments in ({}, {"player": name}):
+			down = harness.raytrace(RaytraceRequest(pitch=90, **arguments))
+			report.check("raytrace straight down hits the top of the ground {}".format(sorted(arguments)),
+					down.type == HitType.BLOCK and down.block.key == "minecraft:grass_block"
+					and down.face == BlockFace.UP and abs(down.distance - 1.62) < 0.01, repr(down))
+			pig = harness.raytrace(RaytraceRequest(yaw=180, pitch=21.3, **arguments))
+			report.check("raytrace hits an entity {}".format(sorted(arguments)),
+					pig.type == HitType.ENTITY and pig.entity.key == "minecraft:pig", repr(pig))
+		through = harness.raytrace(RaytraceRequest(yaw=180, pitch=21.3, includeEntities=False))
+		report.check("raytrace can ignore entities", through.type != HitType.ENTITY, repr(through))
+		sky = harness.raytrace(RaytraceRequest(pitch=-90, distance=20))
+		report.check("raytrace into the sky misses", sky.type == HitType.MISS and abs(sky.distance - 20) < 0.01
+				and sky.block is None, repr(sky))
+		water = harness.raytrace(RaytraceRequest(yaw=-90, pitch=29.8, includeFluids=True))
+		dry = harness.raytrace(RaytraceRequest(yaw=-90, pitch=29.8))
+		report.check("raytrace hits fluids only when asked", water.block.key == "minecraft:water"
+				and dry.block.key == "minecraft:grass_block", "{} / {}".format(water, dry))
+		report.check("raytrace leaves the view alone", harness.getPlayerAim("") == before)
+
+		harness.aimAt(AimAtRequest(target=Vec3d(2.5, 4.25, 2.5)))
+		aimed = harness.raytrace(RaytraceRequest())
+		report.check("raytrace follows the current view after aimAt", aimed.type == HitType.BLOCK
+				and aimed.block.position == BlockPosition(2, 4, 2), repr(aimed))
+		report.check("raytrace rejects a distance over the limit",
+				self.is_rejected(harness.raytrace, RaytraceRequest(distance=500)))
+
 	def scan(self, start, end, **options):
 		return self.harness.scanBlocks(BlockScanRequest(start=BlockPosition(*start), end=BlockPosition(*end),
 				**options))
@@ -182,6 +216,7 @@ class BlockFlow:
 		self.stage_aim_at()
 		self.stage_get_block()
 		self.stage_scan_blocks()
+		self.stage_raytrace()
 
 
 def check_blocks(container, harness, driver, report):

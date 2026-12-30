@@ -13,6 +13,8 @@ import com.builtbroken.mc.testing.harness.thrift.MousePosition;
 import com.builtbroken.mc.testing.harness.thrift.MousePositionMismatch;
 import com.builtbroken.mc.testing.harness.thrift.PlayerAim;
 import com.builtbroken.mc.testing.harness.thrift.PlayerInfo;
+import com.builtbroken.mc.testing.harness.thrift.RaytraceRequest;
+import com.builtbroken.mc.testing.harness.thrift.RaytraceResult;
 import com.builtbroken.mc.testing.harness.thrift.ScreenElement;
 import com.builtbroken.mc.testing.harness.thrift.StartupMessage;
 import com.builtbroken.mc.testing.harness.thrift.Vec3d;
@@ -233,6 +235,21 @@ public interface EnvironmentProbe
 	default BlockScanResult scanBlocks(BlockScanRequest request, WorldTarget target) throws InvalidWorldRequest
 	{
 		throw new InvalidWorldRequest("No live game to scan blocks in");
+	}
+
+	/**
+	 * @param request
+	 *            a request with valid angles and distance
+	 * @param player
+	 *            UUID or name of a player on the server, or null for the local
+	 *            client player
+	 * @return what the player's line of sight meets
+	 * @throws InvalidWorldRequest
+	 *             if there is no such player
+	 */
+	default RaytraceResult raytrace(RaytraceRequest request, String player) throws InvalidWorldRequest
+	{
+		throw new InvalidWorldRequest("No live game to trace in");
 	}
 
 	/**

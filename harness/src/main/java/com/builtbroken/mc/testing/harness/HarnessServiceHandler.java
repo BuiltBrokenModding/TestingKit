@@ -24,6 +24,8 @@ import com.builtbroken.mc.testing.harness.thrift.MousePosition;
 import com.builtbroken.mc.testing.harness.thrift.MousePositionMismatch;
 import com.builtbroken.mc.testing.harness.thrift.PlayerAim;
 import com.builtbroken.mc.testing.harness.thrift.PlayerInfo;
+import com.builtbroken.mc.testing.harness.thrift.RaytraceRequest;
+import com.builtbroken.mc.testing.harness.thrift.RaytraceResult;
 import com.builtbroken.mc.testing.harness.thrift.ScreenInfo;
 import com.builtbroken.mc.testing.harness.thrift.Vec3d;
 import com.builtbroken.mc.testing.harness.thrift.WindowFocusState;
@@ -48,6 +50,7 @@ public class HarnessServiceHandler implements HarnessService.Iface
 	private static final int MAX_TURN_TICKS = 200;
 	private static final double MAX_PITCH = 90;
 	private static final int MAX_SCAN_BLOCKS = 32_768;
+	private static final double MAX_TRACE_DISTANCE = 128;
 
 	private final GameLoadState loadState;
 	private final GamePhaseTracker phaseTracker;
@@ -210,6 +213,26 @@ public class HarnessServiceHandler implements HarnessService.Iface
 			throw new InvalidWorldRequest("maxResults must be between 1 and " + MAX_SCAN_BLOCKS);
 		}
 		return probe.scanBlocks(request, target);
+	}
+
+	@Override
+	public RaytraceResult raytrace(RaytraceRequest request) throws EndpointUnavailable, InvalidWorldRequest
+	{
+		final String player = requireTarget(EndpointRegistry.RAYTRACE, request == null ? null : request.getPlayer());
+		if (request == null)
+		{
+			throw new InvalidWorldRequest("A request is required");
+		}
+		if (request.isSetYaw() && !Double.isFinite(request.getYaw())
+				|| request.isSetPitch() && !(Math.abs(request.getPitch()) <= MAX_PITCH))
+		{
+			throw new InvalidWorldRequest("Yaw must be finite and pitch between -90 and 90");
+		}
+		if (request.isSetDistance() && !(request.getDistance() > 0 && request.getDistance() <= MAX_TRACE_DISTANCE))
+		{
+			throw new InvalidWorldRequest("distance must be above 0 and at most " + MAX_TRACE_DISTANCE);
+		}
+		return probe.raytrace(request, player);
 	}
 
 	private static void requireScanSize(BlockPosition start, BlockPosition end) throws InvalidWorldRequest

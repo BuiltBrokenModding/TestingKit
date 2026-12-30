@@ -7,6 +7,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import com.builtbroken.mc.testing.harness.thrift.AimAtRequest;
 import com.builtbroken.mc.testing.harness.thrift.AimRequest;
 import com.builtbroken.mc.testing.harness.thrift.EndpointUnavailable;
+import com.builtbroken.mc.testing.harness.thrift.HitType;
+import com.builtbroken.mc.testing.harness.thrift.RaytraceRequest;
+import com.builtbroken.mc.testing.harness.thrift.RaytraceResult;
 import com.builtbroken.mc.testing.harness.thrift.InvalidWorldRequest;
 import com.builtbroken.mc.testing.harness.thrift.PlayerAim;
 import com.builtbroken.mc.testing.harness.thrift.StartupMessage;
@@ -127,8 +130,40 @@ class HarnessAimTest
 				"The target must be rejected");
 	}
 
+	@Test
+	@DisplayName("raytrace passes the request and player to the probe")
+	void raytracePassesTheRequest() throws Exception
+	{
+		// Arrange
+		probe.environments = EnumSet.of(HarnessEnvironment.DEDICATED_SERVER);
+		final RaytraceRequest request = new RaytraceRequest().setPlayer(PLAYER_NAME).setPitch(30);
+
+		// Act
+		handler.raytrace(request);
+
+		// Assert
+		assertEquals(Arrays.asList(request, PLAYER_NAME), Arrays.asList(probe.traced, probe.requested),
+				"The request must reach the probe");
+	}
+
+	@ParameterizedTest(name = "yaw {0}, pitch {1}, distance {2}")
+	@CsvSource(
+	{"NaN, 0, 5", "0, 91, 5", "0, NaN, 5", "0, 0, 0", "0, 0, 128.5", "0, 0, NaN"})
+	@DisplayName("raytrace rejects invalid angles and distances")
+	@SuppressWarnings("PMD.DataflowAnomalyAnalysis")
+	void raytraceRejectsInvalidRequests(double yaw, double pitch, double distance)
+	{
+		// Arrange
+		probe.environments = EnumSet.of(HarnessEnvironment.CLIENT);
+		final RaytraceRequest request = new RaytraceRequest().setYaw(yaw).setPitch(pitch).setDistance(distance);
+
+		// Act and assert
+		assertThrows(InvalidWorldRequest.class, () -> handler.raytrace(request), "The request must be rejected");
+	}
+
 	private static class FakeProbe implements EnvironmentProbe
 	{
+		private RaytraceRequest traced;
 		private AimAngles angles;
 		private int durationTicks;
 		private final PlayerAim aimReply = new PlayerAim().setYaw(90).setPitch(15)
@@ -156,6 +191,14 @@ class HarnessAimTest
 			durationTicks = ticks;
 			requested = player;
 			return aimReply;
+		}
+
+		@Override
+		public RaytraceResult raytrace(RaytraceRequest request, String player)
+		{
+			traced = request;
+			requested = player;
+			return new RaytraceResult(HitType.MISS, new Vec3d(0, 0, 0), 0);
 		}
 
 		@Override

@@ -95,6 +95,51 @@ class MouseTargetType(object):
     }
 
 
+class HitType(object):
+    MISS = 1
+    BLOCK = 2
+    ENTITY = 3
+
+    _VALUES_TO_NAMES = {
+        1: "MISS",
+        2: "BLOCK",
+        3: "ENTITY",
+    }
+
+    _NAMES_TO_VALUES = {
+        "MISS": 1,
+        "BLOCK": 2,
+        "ENTITY": 3,
+    }
+
+
+class BlockFace(object):
+    DOWN = 1
+    UP = 2
+    NORTH = 3
+    SOUTH = 4
+    WEST = 5
+    EAST = 6
+
+    _VALUES_TO_NAMES = {
+        1: "DOWN",
+        2: "UP",
+        3: "NORTH",
+        4: "SOUTH",
+        5: "WEST",
+        6: "EAST",
+    }
+
+    _NAMES_TO_VALUES = {
+        "DOWN": 1,
+        "UP": 2,
+        "NORTH": 3,
+        "SOUTH": 4,
+        "WEST": 5,
+        "EAST": 6,
+    }
+
+
 class PhaseTransition(object):
     """
     One change of the game's lifecycle phase as seen by the harness mod.
@@ -2632,6 +2677,237 @@ class BlockScanResult(object):
         return not (self == other)
 
 
+class RaytraceRequest(object):
+    """
+    A line of sight to follow from a player's eyes. Every field is optional.
+
+    Attributes:
+     - yaw: Defaults to the player's current yaw.
+     - pitch: -90 (up) to 90 (down); defaults to the player's current pitch.
+     - distance: Blocks to look, above 0 and at most 128; defaults to the player's reach.
+     - player: Player name or UUID; unset or empty for the local client player.
+     - includeFluids: Whether water and lava are hit; false when unset.
+     - includeEntities: Whether entities are hit; true when unset.
+
+    """
+
+
+    def __init__(self, yaw=None, pitch=None, distance=None, player=None, includeFluids=None, includeEntities=None,):
+        self.yaw = yaw
+        self.pitch = pitch
+        self.distance = distance
+        self.player = player
+        self.includeFluids = includeFluids
+        self.includeEntities = includeEntities
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 1:
+                if ftype == TType.DOUBLE:
+                    self.yaw = iprot.readDouble()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 2:
+                if ftype == TType.DOUBLE:
+                    self.pitch = iprot.readDouble()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 3:
+                if ftype == TType.DOUBLE:
+                    self.distance = iprot.readDouble()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 4:
+                if ftype == TType.STRING:
+                    self.player = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 5:
+                if ftype == TType.BOOL:
+                    self.includeFluids = iprot.readBool()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 6:
+                if ftype == TType.BOOL:
+                    self.includeEntities = iprot.readBool()
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('RaytraceRequest')
+        if self.yaw is not None:
+            oprot.writeFieldBegin('yaw', TType.DOUBLE, 1)
+            oprot.writeDouble(self.yaw)
+            oprot.writeFieldEnd()
+        if self.pitch is not None:
+            oprot.writeFieldBegin('pitch', TType.DOUBLE, 2)
+            oprot.writeDouble(self.pitch)
+            oprot.writeFieldEnd()
+        if self.distance is not None:
+            oprot.writeFieldBegin('distance', TType.DOUBLE, 3)
+            oprot.writeDouble(self.distance)
+            oprot.writeFieldEnd()
+        if self.player is not None:
+            oprot.writeFieldBegin('player', TType.STRING, 4)
+            oprot.writeString(self.player.encode('utf-8') if sys.version_info[0] == 2 else self.player)
+            oprot.writeFieldEnd()
+        if self.includeFluids is not None:
+            oprot.writeFieldBegin('includeFluids', TType.BOOL, 5)
+            oprot.writeBool(self.includeFluids)
+            oprot.writeFieldEnd()
+        if self.includeEntities is not None:
+            oprot.writeFieldBegin('includeEntities', TType.BOOL, 6)
+            oprot.writeBool(self.includeEntities)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+
+
+class RaytraceResult(object):
+    """
+    The first thing a line of sight meets.
+
+    Attributes:
+     - type
+     - hit: Point that was hit, or where a miss ended.
+     - distance: From the eyes to hit, in blocks.
+     - block: Set for BLOCK.
+     - face: Side of the block that was hit; set for BLOCK.
+     - entity: Set for ENTITY.
+
+    """
+
+
+    def __init__(self, type=None, hit=None, distance=None, block=None, face=None, entity=None,):
+        self.type = type
+        self.hit = hit
+        self.distance = distance
+        self.block = block
+        self.face = face
+        self.entity = entity
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 1:
+                if ftype == TType.I32:
+                    self.type = iprot.readI32()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 2:
+                if ftype == TType.STRUCT:
+                    self.hit = Vec3d()
+                    self.hit.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 3:
+                if ftype == TType.DOUBLE:
+                    self.distance = iprot.readDouble()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 4:
+                if ftype == TType.STRUCT:
+                    self.block = BlockInfo()
+                    self.block.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 5:
+                if ftype == TType.I32:
+                    self.face = iprot.readI32()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 6:
+                if ftype == TType.STRUCT:
+                    self.entity = EntityInfo()
+                    self.entity.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('RaytraceResult')
+        if self.type is not None:
+            oprot.writeFieldBegin('type', TType.I32, 1)
+            oprot.writeI32(self.type)
+            oprot.writeFieldEnd()
+        if self.hit is not None:
+            oprot.writeFieldBegin('hit', TType.STRUCT, 2)
+            self.hit.write(oprot)
+            oprot.writeFieldEnd()
+        if self.distance is not None:
+            oprot.writeFieldBegin('distance', TType.DOUBLE, 3)
+            oprot.writeDouble(self.distance)
+            oprot.writeFieldEnd()
+        if self.block is not None:
+            oprot.writeFieldBegin('block', TType.STRUCT, 4)
+            self.block.write(oprot)
+            oprot.writeFieldEnd()
+        if self.face is not None:
+            oprot.writeFieldBegin('face', TType.I32, 5)
+            oprot.writeI32(self.face)
+            oprot.writeFieldEnd()
+        if self.entity is not None:
+            oprot.writeFieldBegin('entity', TType.STRUCT, 6)
+            self.entity.write(oprot)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+
+
 class InvalidWorldRequest(TException):
     """
     Thrown when an entity, player or world request cannot be carried out, for example when the player is not online,
@@ -3649,6 +3925,26 @@ BlockScanResult.thrift_spec = (
     (2, TType.I32, 'scanned', None, None, ),  # 2
     (3, TType.I32, 'unloaded', None, None, ),  # 3
     (4, TType.BOOL, 'truncated', None, None, ),  # 4
+)
+all_structs.append(RaytraceRequest)
+RaytraceRequest.thrift_spec = (
+    None,  # 0
+    (1, TType.DOUBLE, 'yaw', None, None, ),  # 1
+    (2, TType.DOUBLE, 'pitch', None, None, ),  # 2
+    (3, TType.DOUBLE, 'distance', None, None, ),  # 3
+    (4, TType.STRING, 'player', 'UTF8', None, ),  # 4
+    (5, TType.BOOL, 'includeFluids', None, None, ),  # 5
+    (6, TType.BOOL, 'includeEntities', None, None, ),  # 6
+)
+all_structs.append(RaytraceResult)
+RaytraceResult.thrift_spec = (
+    None,  # 0
+    (1, TType.I32, 'type', None, None, ),  # 1
+    (2, TType.STRUCT, 'hit', [Vec3d, None], None, ),  # 2
+    (3, TType.DOUBLE, 'distance', None, None, ),  # 3
+    (4, TType.STRUCT, 'block', [BlockInfo, None], None, ),  # 4
+    (5, TType.I32, 'face', None, None, ),  # 5
+    (6, TType.STRUCT, 'entity', [EntityInfo, None], None, ),  # 6
 )
 all_structs.append(InvalidWorldRequest)
 InvalidWorldRequest.thrift_spec = (

@@ -3,6 +3,8 @@ package com.builtbroken.mc.testing.harness;
 import com.builtbroken.mc.testing.harness.thrift.EntityInfo;
 import com.builtbroken.mc.testing.harness.thrift.PlayerAim;
 import com.builtbroken.mc.testing.harness.thrift.PlayerInfo;
+import com.builtbroken.mc.testing.harness.thrift.RaytraceRequest;
+import com.builtbroken.mc.testing.harness.thrift.RaytraceResult;
 import com.builtbroken.mc.testing.harness.thrift.Vec3d;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
@@ -57,6 +59,18 @@ final class ClientEntityAccess
 					? null
 					: EntityInfoFactory.aim(minecraft.player,
 							minecraft.playerController.getCurrentGameType().isCreative());
+		});
+	}
+
+	static RaytraceResult raytrace(RaytraceRequest request)
+	{
+		return ClientMouseCheck.callOnClientThread(() ->
+		{
+			final Minecraft minecraft = Minecraft.getInstance();
+			return minecraft.player == null || minecraft.playerController == null
+					? null
+					: RayTracer.trace(minecraft.player, minecraft.playerController.getCurrentGameType().isCreative(),
+							request);
 		});
 	}
 

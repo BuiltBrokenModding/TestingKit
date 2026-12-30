@@ -3,6 +3,8 @@ package com.builtbroken.mc.testing.harness;
 import com.builtbroken.mc.testing.harness.thrift.EntityInfo;
 import com.builtbroken.mc.testing.harness.thrift.PlayerAim;
 import com.builtbroken.mc.testing.harness.thrift.PlayerInfo;
+import com.builtbroken.mc.testing.harness.thrift.RaytraceRequest;
+import com.builtbroken.mc.testing.harness.thrift.RaytraceResult;
 import com.builtbroken.mc.testing.harness.thrift.Vec3d;
 import java.util.Optional;
 import java.util.UUID;
@@ -39,6 +41,12 @@ final class ServerEntityAccess
 	{
 		final ServerPlayerEntity player = findPlayer(server, identifier);
 		return player == null ? null : EntityInfoFactory.aim(player, player.isCreative());
+	}
+
+	static RaytraceResult raytrace(MinecraftServer server, String identifier, RaytraceRequest request)
+	{
+		final ServerPlayerEntity player = findPlayer(server, identifier);
+		return player == null ? null : RayTracer.trace(player, player.isCreative(), request);
 	}
 
 	/** @return what was read, or null when the target has no loaded world */

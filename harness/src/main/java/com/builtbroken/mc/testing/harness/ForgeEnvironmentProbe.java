@@ -13,6 +13,8 @@ import com.builtbroken.mc.testing.harness.thrift.MousePosition;
 import com.builtbroken.mc.testing.harness.thrift.MousePositionMismatch;
 import com.builtbroken.mc.testing.harness.thrift.PlayerAim;
 import com.builtbroken.mc.testing.harness.thrift.PlayerInfo;
+import com.builtbroken.mc.testing.harness.thrift.RaytraceRequest;
+import com.builtbroken.mc.testing.harness.thrift.RaytraceResult;
 import com.builtbroken.mc.testing.harness.thrift.ScreenElement;
 import com.builtbroken.mc.testing.harness.thrift.StartupMessage;
 import com.builtbroken.mc.testing.harness.thrift.Vec3d;
@@ -244,6 +246,18 @@ public class ForgeEnvironmentProbe implements EnvironmentProbe
 	public BlockScanResult scanBlocks(BlockScanRequest request, WorldTarget target) throws InvalidWorldRequest
 	{
 		return readWorld(target, world -> BlockScanner.scan(world, request));
+	}
+
+	@Override
+	public RaytraceResult raytrace(RaytraceRequest request, String player) throws InvalidWorldRequest
+	{
+		if (player == null)
+		{
+			return requireLocalPlayer(
+					DistExecutor.runForDist(() -> () -> ClientEntityAccess.raytrace(request), () -> () -> null));
+		}
+		return requireFound(onServer(server -> ServerEntityAccess.raytrace(server, player, request)),
+				NO_ONLINE_PLAYER + player);
 	}
 
 	private static BlockPos toBlockPos(BlockPosition position)
