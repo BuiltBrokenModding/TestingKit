@@ -49,7 +49,7 @@ jobs:
       run: |
         ./gradlew pythonHelpersZip
         python3 scripts/smoke_python_package.py --wheel-dir build/distributions
-    - name: Sign Maven publication
+    - name: Sign and stage Maven publications
       if: startsWith(github.ref, 'refs/tags/release/')
       shell: bash
       env:
@@ -59,6 +59,7 @@ jobs:
       run: |
         set -euo pipefail
         keyring="$RUNNER_TEMP/signing-secring.gpg"
+        repository="$RUNNER_TEMP/central-repository"
         umask 077
         trap 'rm -f "$keyring"' EXIT
         printf '%s' "$SIGNING_SECRET_KEY_RING_BASE64" | base64 --decode > "$keyring"
@@ -67,7 +68,11 @@ jobs:
           exit 1
         fi
         chmod 600 "$keyring"
-        SIGNING_SECRET_KEY_RING_FILE="$keyring" ./gradlew signMavenJavaPublication
+        mkdir -p "$repository"
+        SIGNING_SECRET_KEY_RING_FILE="$keyring" ./gradlew \
+          :junit:publishMavenJavaPublicationToConfiguredRepository \
+          :harness:publishMavenJavaPublicationToConfiguredRepository \
+          "-PmavenUrl=file://$repository"
     - name: Assemble Central deployment bundle
       if: startsWith(github.ref, 'refs/tags/release/')
       shell: bash
@@ -75,29 +80,31 @@ jobs:
         VERSION: ${{ steps.release_version.outputs.version }}
       run: |
         set -euo pipefail
+        repository="$RUNNER_TEMP/central-repository"
+        group_id="$(awk -F= '$1 == "groupid" {print $2; exit}' gradle.properties)"
+        group_path="$(printf '%s' "$group_id" | tr '.' '/')"
 
-        # Adds one module's signed jars and POM, with their checksums, to the deployment bundle.
-        add_module() {
-          local module="$1" artifact="$2" jar_base="$3-$VERSION"
-          local version_directory="$repository/$group_path/$artifact/$VERSION"
-          local publication_base="$version_directory/$artifact-$VERSION"
-          mkdir -p "$version_directory"
-
-          for suffix in .jar -sources.jar -javadoc.jar; do
-            cp "$module/build/libs/$jar_base$suffix" "$publication_base$suffix"
-            cp "$module/build/libs/$jar_base$suffix.asc" "$publication_base$suffix.asc"
-          done
-          cp "$module/build/publications/mavenJava/pom-default.xml" "$publication_base.pom"
-          cp "$module/build/publications/mavenJava/pom-default.xml.asc" "$publication_base.pom.asc"
-
-          for suffix in .jar -sources.jar -javadoc.jar .pom; do
-            md5sum "$publication_base$suffix" | awk '{print $1}' > "$publication_base$suffix.md5"
-            sha1sum "$publication_base$suffix" | awk '{print $1}' > "$publication_base$suffix.sha1"
-          done
+        require_file() {
+          if [[ ! -s "$1" ]]; then
+            echo "Missing Central publication file: $1" >&2
+            exit 1
+          fi
         }
 
-        add_module junit testkit-forge BuiltBroken-MC-Mod-TestKit-1.14.4
-        add_module harness testkit-harness-forge BuiltBroken-MC-Mod-TestKit-Harness-1.14.4
+        for artifact in testkit-forge testkit-harness-forge; do
+          publication_base="$repository/$group_path/$artifact/$VERSION/$artifact-$VERSION"
+          for suffix in .jar -sources.jar -javadoc.jar .pom; do
+            for file in "$publication_base$suffix" "$publication_base$suffix.asc" \
+                "$publication_base$suffix.md5" "$publication_base$suffix.sha1"; do
+              require_file "$file"
+            done
+          done
+        done
+
+        python_zip="$repository/$group_path/testkit-harness-forge/$VERSION/testkit-harness-forge-$VERSION-python.zip"
+        for suffix in '' .asc .md5 .sha1; do
+          require_file "$python_zip$suffix"
+        done
 
         cd "$repository"
         zip -qr "$RUNNER_TEMP/central-deployment.zip" "$group_path"

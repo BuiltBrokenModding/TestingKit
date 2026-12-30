@@ -1,6 +1,6 @@
 # Developer guide: setting up Maven publication signing
 
-This guide documents the local OpenPGP signing setup for this project’s Maven publication. The build uses Gradle’s built-in Signing plugin with the keyring-file configuration supported by the project’s Gradle 4.10.3 wrapper. Signing produces detached `.asc` files for the publication POM and its main, sources, and Javadoc JARs.
+This guide documents the local OpenPGP signing setup for this project’s Maven publications. The build uses Gradle’s built-in Signing plugin with the keyring-file configuration supported by the project’s Gradle 4.10.3 wrapper. Signing produces detached `.asc` files for each module’s POM and published artifacts: the JUnit and harness JARs, sources and Javadoc JARs, and the harness Python helpers ZIP.
 
 ## 1. Install GnuPG
 
@@ -68,7 +68,7 @@ Do **not** point Gradle at GnuPG’s `trustdb.gpg`. That is a trust database, no
 
 ## 5. Configure Gradle’s signing inputs
 
-The project’s `build.gradle` already applies the Signing plugin to the `mavenJava` publication. It reads these environment variables:
+The project’s `build.gradle` applies the Signing plugin to the `mavenJava` publication in both the `junit` and `harness` modules. It reads these environment variables:
 
 | Environment variable | Value |
 | --- | --- |
@@ -80,7 +80,7 @@ Supply the passphrase through a local protected environment or an approved secre
 
 The build requires signing when a non-snapshot publication is being published or when `signMavenJavaPublication` is run. Ordinary builds and snapshot versions do not require signing credentials.
 
-## 6. Sign the publication
+## 6. Sign the publications
 
 Use the repository wrapper and its supported Java 8 runtime. From the project root, run:
 
@@ -88,7 +88,7 @@ Use the repository wrapper and its supported Java 8 runtime. From the project ro
 .\gradlew.bat signMavenJavaPublication
 ```
 
-Alternatively, run the IntelliJ **Sign Maven Publication** Gradle configuration after providing the passphrase securely to the IDE process. The task signs the `mavenJava` publication: the main JAR, sources JAR, Javadoc JAR, and generated POM. It creates detached `.asc` files alongside the publication files; it does not upload anything to Maven Central.
+Alternatively, run the IntelliJ **Sign Maven Publication** Gradle configuration after providing the passphrase securely to the IDE process. The task signs both `mavenJava` publications. It creates detached `.asc` files alongside each module’s published artifacts and generated POM, including the harness Python helpers ZIP; it does not upload anything to Maven Central.
 
 ## 7. Verify every signature
 
@@ -101,12 +101,18 @@ $props = Get-Content gradle.properties | Where-Object { $_ -match '^\w+=' } |
 $version = ($props | Where-Object { $_.version }).version
 $minecraft = ($props | Where-Object { $_.minecraftVersion }).minecraftVersion
 $archive = ($props | Where-Object { $_.archivebase }).archivebase
-$base = "build\libs\$archive-$minecraft-$version"
+$junitBase = "junit\build\libs\$archive-$minecraft-$version"
+$harnessBase = "harness\build\libs\$archive-Harness-$minecraft-$version"
 $files = @(
-    'build\publications\mavenJava\pom-default.xml',
-    "$base.jar",
-    "$base-sources.jar",
-    "$base-javadoc.jar"
+    'junit\build\publications\mavenJava\pom-default.xml',
+    "$junitBase.jar",
+    "$junitBase-sources.jar",
+    "$junitBase-javadoc.jar",
+    'harness\build\publications\mavenJava\pom-default.xml',
+    "$harnessBase.jar",
+    "$harnessBase-sources.jar",
+    "$harnessBase-javadoc.jar",
+    "build\distributions\$archive-$minecraft-$version-python.zip"
 )
 
 foreach ($file in $files) {
@@ -117,7 +123,7 @@ foreach ($file in $files) {
 }
 ```
 
-Each verification should report a **Good signature** from the expected key. Confirm the full fingerprint is the project key’s fingerprint above; a matching name alone is not sufficient. In the initial local verification, GnuPG reported good signatures for the POM and all three JARs.
+Each verification should report a **Good signature** from the expected key. Confirm the full fingerprint is the project key’s fingerprint above; a matching name alone is not sufficient. Verify every listed POM and artifact, including the harness Python helpers ZIP.
 
 ## Troubleshooting
 
@@ -135,4 +141,4 @@ Confirm that the `signMavenJavaPublication` task completed successfully, that th
 
 ## Scope and next steps
 
-This guide covers local signing and verification. It does not configure Central Portal credentials or automated CI publication. Keep the signing private key and passphrase in appropriately protected secrets if CI signing is added later; do not commit them to this repository.
+This guide covers local signing and verification. The `.github/workflows/publish.yml` workflow uses protected signing and Central Portal secrets to sign and stage both module publications before uploading the deployment bundle. Keep the signing private key and passphrase in appropriately protected secrets; do not commit them to this repository.
