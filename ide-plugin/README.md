@@ -42,7 +42,7 @@ Open a Forge mod project, then open the **Minecraft** tool window.
 |----------------|---------------------------------------------------------------------------------------------|
 | Run            | The IntelliJ run configuration that starts the client. It is remembered per project.        |
 | Launch         | Runs that configuration, shows its output, and embeds the game window.                      |
-| Stop           | Ends the launched process.                                                                  |
+| Stop           | Asks the game to close, as described in [Stopping the game](#stopping-the-game).            |
 | Open in        | Shows the view in the tool window or in an editor tab in the centre. Remembered per project. |
 | ⋮ (More)       | A menu with the two actions below.                                                          |
 | Attach running | Embeds a game that was started elsewhere.                                                   |
@@ -59,6 +59,12 @@ With **Open in** set to **Editor tab**, the **Minecraft** tool window has button
 
 The game window is recognised by its GLFW window class and a title starting with `Minecraft`.
 
+### Stopping the game
+
+**Stop** sends the game window the same close request as its close button, so the game saves and exits by itself and a Gradle run finishes without an error. Press **Stop** again to kill the process, for example when the game hangs. It is also killed straight away if the game has no window yet.
+
+The IDE's own stop button, in the **Run** tool window, does not ask the game to close first. It ends the process, and Gradle can then report the run task as failed with `finished with non-zero exit value 1`.
+
 ## How it works
 
 The game window is made a child of an AWT canvas with the Win32 `SetParent` function, called through Java's foreign function API. Hiding the view moves the game out and hides it, because destroying the canvas would otherwise destroy the game window too.
@@ -72,7 +78,8 @@ Checked by hand in the IDE tool window: the game draws, menu buttons work, a wor
 Not yet checked, and needing someone at the screen:
 
 - Keyboard input and mouse-look, especially the cursor capture used for looking around. GLFW decides whether to capture the cursor from the active top-level window, which is the IDE while the game is embedded, so capture may need a click away and back, or a fix.
-- Launching from a run configuration, its console output and **Stop**, especially for Gradle run configurations.
+- Launching from a run configuration and its console output, especially for Gradle run configurations.
+- That **Stop** saves the world and the run finishes without an error, and that a second press kills a hung game.
 - The editor tab: moving between it and the tool window, switching tabs, and closing it.
 - **Pop out** and **Dock back**, and that the game area turns black before launch and after **Stop**.
 - Whether resizing is smoother now that the game follows each resize event.

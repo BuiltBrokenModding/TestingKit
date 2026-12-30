@@ -292,11 +292,17 @@ class GameViewPanel extends JPanel implements Disposable
 		}
 	}
 
+	// Killing the process skips the game's shutdown, so the world is not saved and
+	// Gradle reports the run as failed. That is left for a second press, or for
+	// when there is no window yet.
 	private void stop()
 	{
 		launching = false;
 		ignoredWindows = null;
-		if (process != null)
+		if (embedder.requestClose())
+		{
+			print("Asked the game to close. Press Stop again to force it.\n");
+		} else if (process != null)
 		{
 			process.destroyProcess();
 		}

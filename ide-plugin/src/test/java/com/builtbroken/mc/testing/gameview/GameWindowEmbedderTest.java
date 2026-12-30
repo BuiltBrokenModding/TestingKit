@@ -122,6 +122,37 @@ class GameWindowEmbedderTest
 	}
 
 	@Test
+	@DisplayName("asks an embedded game to close only once")
+	void requestCloseAsksOnce()
+	{
+		// Arrange - an embedded game
+		embedder.attach(GAME, HOST);
+
+		// Act and assert - a repeated request is refused, so the caller can force it
+		assertAll(() -> assertTrue(embedder.requestClose()), () -> assertFalse(embedder.requestClose()),
+				() -> assertEquals(1, game.closeRequests));
+	}
+
+	@Test
+	@DisplayName("asks a popped out game to close")
+	void requestCloseReachesPoppedOutGame()
+	{
+		// Arrange - a game that was popped out
+		embedder.attach(GAME, HOST);
+		embedder.popOut();
+
+		// Act and assert
+		assertAll(() -> assertTrue(embedder.requestClose()), () -> assertEquals(1, game.closeRequests));
+	}
+
+	@Test
+	@DisplayName("can not ask a game to close when there is no game window")
+	void requestCloseWithoutGame()
+	{
+		assertFalse(embedder.requestClose());
+	}
+
+	@Test
 	@DisplayName("forgets a game window that was closed")
 	void updateForgetsClosedWindow()
 	{

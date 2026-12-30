@@ -26,6 +26,7 @@ class GameWindowEmbedder
 	private long host;
 	private long originalStyle;
 	private long poppedOut;
+	private long closeRequested;
 
 	GameWindowEmbedder(WindowSystem windows)
 	{
@@ -112,6 +113,22 @@ class GameWindowEmbedder
 		{
 			attach(poppedOut, hostWindow);
 		}
+	}
+
+	/**
+	 * Asks the game to shut itself down, docked or popped out. False if there is no
+	 * game window to ask, or it was asked already.
+	 */
+	boolean requestClose()
+	{
+		final long game = window != 0 ? window : poppedOut;
+		if (game == 0 || game == closeRequested || !windows.exists(game))
+		{
+			return false;
+		}
+		closeRequested = game;
+		windows.requestClose(game);
+		return true;
 	}
 
 	void fit()

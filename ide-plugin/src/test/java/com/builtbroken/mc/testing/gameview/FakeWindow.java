@@ -11,6 +11,7 @@ class FakeWindow
 	int width;
 	int height;
 	boolean shown = true;
+	int closeRequests;
 
 	FakeWindow(long handle, String className, String title)
 	{

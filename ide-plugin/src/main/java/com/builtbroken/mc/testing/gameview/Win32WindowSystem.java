@@ -28,6 +28,7 @@ class Win32WindowSystem implements WindowSystem
 	private static final int GA_ROOT = 2;
 	private static final int SW_HIDE = 0;
 	private static final int SW_SHOW = 5;
+	private static final int WM_CLOSE = 0x0010;
 	private static final int SWP_NOZORDER = 0x0004;
 	private static final int SWP_NOACTIVATE = 0x0010;
 	private static final int SWP_FRAMECHANGED = 0x0020;
@@ -59,6 +60,8 @@ class Win32WindowSystem implements WindowSystem
 	private final MethodHandle setWindowPos = function("SetWindowPos", JAVA_INT, JAVA_LONG, JAVA_LONG, JAVA_INT,
 			JAVA_INT, JAVA_INT, JAVA_INT, JAVA_INT);
 	private final MethodHandle showWindowAsync = function("ShowWindowAsync", JAVA_INT, JAVA_LONG, JAVA_INT);
+	private final MethodHandle postMessage = function("PostMessageW", JAVA_INT, JAVA_LONG, JAVA_INT, JAVA_LONG,
+			JAVA_LONG);
 	private final MethodHandle getClientRect = function("GetClientRect", JAVA_INT, JAVA_LONG, ADDRESS);
 	private final MethodHandle getAsyncKeyState = function("GetAsyncKeyState", JAVA_SHORT, JAVA_INT);
 	private final MethodHandle getCursorPos = function("GetCursorPos", JAVA_INT, ADDRESS);
@@ -157,6 +160,12 @@ class Win32WindowSystem implements WindowSystem
 	public void setShown(long window, boolean shown)
 	{
 		call(showWindowAsync, window, shown ? SW_SHOW : SW_HIDE);
+	}
+
+	@Override
+	public void requestClose(long window)
+	{
+		call(postMessage, window, WM_CLOSE, 0L, 0L);
 	}
 
 	@Override

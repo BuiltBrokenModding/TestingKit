@@ -34,6 +34,9 @@ interface WindowSystem
 
 	void setShown(long window, boolean shown);
 
+	/** Asks the window to close, as its close button does, without waiting. */
+	void requestClose(long window);
+
 	/** True if a mouse button is down, or was pressed since the previous call. */
 	boolean mouseButtonPressed();
 

@@ -82,6 +82,12 @@ class FakeWindowSystem implements WindowSystem
 	}
 
 	@Override
+	public void requestClose(long window)
+	{
+		all.get(window).closeRequests++;
+	}
+
+	@Override
 	public boolean mouseButtonPressed()
 	{
 		return pressed;
