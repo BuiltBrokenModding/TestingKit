@@ -12,6 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "python" / "tools")
 
 import checkout_paths  # noqa: F401
 from container_suite import suite_main
+from harness_blocks import BlockError, HarnessBlocks
 from harness_steps import HarnessSteps, WorldSettings
 from testkit_harness.ttypes import (AimAtRequest, AimRequest, BlockFace, BlockPosition, BlockQuery, BlockScanRequest,
 		HitType, InvalidWorldRequest, MouseTargetType, RaytraceRequest, Vec3d)
@@ -177,6 +178,62 @@ class BlockFlow:
 		report.check("raytrace rejects a distance over the limit",
 				self.is_rejected(harness.raytrace, RaytraceRequest(distance=500)))
 
+	def stage_block_helpers(self):
+		harness, report = self.harness, self.report
+		blocks = HarnessBlocks(harness)
+		self.steps.run_chat_commands(("/replaceitem entity @s weapon.mainhand minecraft:stone 64",
+				"/setblock -1 4 1 minecraft:torch"))
+		time.sleep(1.0)
+		name = harness.getPlayer("").name
+
+		ground = BlockPosition(2, 4, -2)
+		placed = blocks.place_block(ground)
+		report.check("place_block places the held block on the ground", placed.key == "minecraft:stone", repr(placed))
+		report.check("the server has the placed block", self.block(2, 4, -2, player=name).key == "minecraft:stone")
+		found = blocks.find_block(["stone"])
+		report.check("find_block finds the placed block", found is not None and found.position == ground, repr(found))
+		broken = blocks.break_block(ground)
+		report.check("break_block removes it in creative", broken.isAir
+				and self.block(2, 4, -2, player=name).isAir, repr(broken))
+
+		torch = blocks.break_block(BlockPosition(-1, 4, 1))
+		report.check("break_block removes a torch", torch.isAir, repr(torch))
+
+		on_slab = blocks.place_block(BlockPosition(2, 5, 2))
+		report.check("place_block builds on a slab", on_slab.key == "minecraft:stone", repr(on_slab))
+
+		start = harness.getPlayer("").entity.position
+		harness.teleportPlayer(Vec3d(-1.5, 4, 0.5), "")
+		time.sleep(0.5)
+		on_chest = blocks.place_block(BlockPosition(-2, 5, 2))
+		report.check("place_block builds on a chest without opening it", on_chest.key == "minecraft:stone"
+				and not harness.getScreen().screen, repr(on_chest))
+		harness.teleportPlayer(start, "")
+		time.sleep(0.5)
+
+		report.check("look_at reports a block out of reach",
+				self.failure(blocks.look_at, BlockPosition(0, 3, 20)) == "out_of_reach")
+		report.check("place_block reports a missing support",
+				self.failure(blocks.place_block, BlockPosition(0, 7, 2)) == "no_support")
+
+		blocks.place_block(ground)
+		self.steps.run_chat_command("/gamemode survival")
+		time.sleep(1.0)
+		began = time.monotonic()
+		broken = blocks.break_block(ground)
+		elapsed = time.monotonic() - began
+		report.check("break_block holds the button until stone breaks in survival", broken.isAir and elapsed > 5
+				and self.block(2, 4, -2, player=name).isAir, "{:.1f}s {}".format(elapsed, broken))
+		self.steps.run_chat_command("/gamemode creative")
+
+	@staticmethod
+	def failure(call, *arguments):
+		try:
+			call(*arguments)
+		except BlockError as error:
+			return error.reason
+		return None
+
 	def scan(self, start, end, **options):
 		return self.harness.scanBlocks(BlockScanRequest(start=BlockPosition(*start), end=BlockPosition(*end),
 				**options))
@@ -217,6 +274,7 @@ class BlockFlow:
 		self.stage_get_block()
 		self.stage_scan_blocks()
 		self.stage_raytrace()
+		self.stage_block_helpers()
 
 
 def check_blocks(container, harness, driver, report):

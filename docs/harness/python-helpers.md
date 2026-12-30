@@ -74,6 +74,7 @@ The wheel version is read from `gradle.properties`; the runtime dependency is re
 | `harness_driver.py` | `HarnessDriver` (wait for a screen, click, type, screenshot), screen-element helpers, GUI-scale arithmetic, PNG checks, `CheckReport` |
 | `harness_steps.py` | `HarnessSteps`: the reusable player-level steps listed below |
 | `harness_worlds.py` | File-level helpers: `world_exists`, `list_worlds`, `temporary_options` |
+| `harness_blocks.py` | `HarnessBlocks`: find, place and break blocks, see [Blocks](#blocks) |
 | `examples/check_client_world.py` | A complete check to copy |
 | `requirements.txt` | The Thrift runtime to install |
 
@@ -138,6 +139,34 @@ if __name__ == "__main__":
 The game-rule helpers require `LAN_SERVER` to be active (for example, a single-player client hosting an integrated server), and need the dimension ID explicitly. They return `false` if the dimension is not loaded or the rule update is rejected. Disabling a cycle does not clear active weather or change the current time; see [setGameRule](endpoints/set-game-rule.md).
 
 Steps raise `TimeoutError` when a screen never arrives, which the runner turns into a failed report with an `after_error` screenshot. Pass no `report` to use the steps without recording.
+
+## Blocks
+
+`HarnessBlocks(harness)` finds, places and breaks blocks as the local player without screenshots. It reads the world with [getBlock](endpoints/get-block.md) and [scanBlocks](endpoints/scan-blocks.md), turns with [aimAt](endpoints/aim-at.md), confirms the target with [raytrace](endpoints/raytrace.md), then sends real mouse input, so the game's own rules apply.
+
+```python
+from builtbroken_testkit.client.testkit_harness.ttypes import BlockPosition
+from builtbroken_testkit.helpers.harness_blocks import HarnessBlocks
+
+blocks = HarnessBlocks(harness)
+position = BlockPosition(2, 4, -2)
+blocks.place_block(position)  # places whatever is held
+print(blocks.find_block(["stone"]))
+blocks.break_block(position)
+```
+
+| Method | What it does |
+| --- | --- |
+| `block(position)` | The `BlockInfo` at a position |
+| `find_blocks(keys, radius=8, properties=None)` | Matching blocks in a cube around the eyes, nearest first; `radius` is at most 15 |
+| `find_block(...)` | The nearest of those, or `None` |
+| `look_at(position)` | Turns to the block and confirms the crosshair is on it |
+| `place_block(position)` | Sneaks, clicks a neighbor's face and waits for the block to appear and stay |
+| `break_block(position, timeout=30)` | Holds the attack button until the block is gone |
+
+The player must be within reach, no screen may be open, and for placing they must hold the block. The helpers do not walk; move the player with [teleportPlayer](endpoints/teleport-player.md). A step that cannot be done raises `BlockError`; its `reason` is `no_block`, `not_replaceable`, `no_support`, `out_of_reach`, `obstructed`, `screen_open`, `not_loaded` or `timed_out`.
+
+`place_block` and `break_block` fake window focus while they act and restore it afterwards. They were checked live in a container client with [`check_block_interaction.py`](../../examples/python/check_block_interaction.py), not against a dedicated server.
 
 ## Checking for existing worlds
 
