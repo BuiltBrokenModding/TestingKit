@@ -14,4 +14,192 @@
         <Method name="openJar"/>
         <Bug pattern="PATH_TRAVERSAL_IN"/>
     </Match>
+    <!-- These helpers intentionally use reflection to access Minecraft/Forge internals; restricted SecurityManager
+         support is not part of their contract. -->
+    <Match>
+        <Class name="com.builtbroken.mc.testing.junit.capability.CapabilityUtils"/>
+        <Bug pattern="DP_DO_INSIDE_DO_PRIVILEGED"/>
+    </Match>
+    <Match>
+        <Class name="com.builtbroken.mc.testing.junit.helpers.ReflectionHelpers"/>
+        <Bug pattern="DP_DO_INSIDE_DO_PRIVILEGED"/>
+    </Match>
+    <Match>
+        <Class name="com.builtbroken.mc.testing.harness.ClientLoadCheck"/>
+        <Bug pattern="DP_DO_INSIDE_DO_PRIVILEGED"/>
+    </Match>
+    <!-- Minecraft/Forge APIs are annotated non-null, but these helpers deliberately fail fast if an implementation
+         returns null (including a broken recipe result). -->
+    <Match>
+        <Class name="com.builtbroken.mc.testing.junit.helpers.CraftingHelper"/>
+        <Bug pattern="RCN_REDUNDANT_NULLCHECK_OF_NONNULL_VALUE"/>
+    </Match>
+    <Match>
+        <Class name="com.builtbroken.mc.testing.junit.helpers.DispenserHelper"/>
+        <Bug pattern="RCN_REDUNDANT_NULLCHECK_OF_NONNULL_VALUE"/>
+    </Match>
+    <Match>
+        <Class name="com.builtbroken.mc.testing.junit.helpers.PotionHelper"/>
+        <Bug pattern="RCN_REDUNDANT_NULLCHECK_OF_NONNULL_VALUE"/>
+    </Match>
+    <Match>
+        <Class name="com.builtbroken.mc.testing.junit.helpers.SingleInputRecipeHelper"/>
+        <Bug pattern="RCN_REDUNDANT_NULLCHECK_OF_NONNULL_VALUE"/>
+    </Match>
+    <!-- This private predicate is only used after Files.isRegularFile has filtered out roots and directories. -->
+    <Match>
+        <Class name="com.builtbroken.mc.testing.junit.helpers.RecipeLoadingHelper"/>
+        <Method name="isRecipeFile"/>
+        <Bug pattern="NP_NULL_ON_SOME_PATH_FROM_RETURN_VALUE"/>
+    </Match>
+    <!-- Debug logs in fake worlds contain test/game objects, not raw request or network input. -->
+    <Match>
+        <Class name="com.builtbroken.mc.testing.junit.world.AbstractFakeWorld"/>
+        <Method name="debug"/>
+        <Bug pattern="CRLF_INJECTION_LOGS"/>
+    </Match>
+    <Match>
+        <Class name="com.builtbroken.mc.testing.junit.world.FakeChunk"/>
+        <Method name="debug"/>
+        <Bug pattern="CRLF_INJECTION_LOGS"/>
+    </Match>
+    <!-- These calls in the fake server deliberately exercise superclass compatibility methods whose return values
+         are irrelevant to the test harness. -->
+    <Match>
+        <Class name="com.builtbroken.mc.testing.junit.server.FakeDedicatedServer"/>
+        <Method name="&lt;init&gt;"/>
+        <Bug pattern="RV_RETURN_VALUE_IGNORED_NO_SIDE_EFFECT"/>
+    </Match>
+    <Match>
+        <Class name="com.builtbroken.mc.testing.junit.server.FakeDedicatedServer"/>
+        <Method name="init"/>
+        <Bug pattern="RV_RETURN_VALUE_IGNORED_NO_SIDE_EFFECT"/>
+    </Match>
+    <!-- These static fields are deliberate configuration hooks used by the fake server/world API. -->
+    <Match>
+        <Class name="com.builtbroken.mc.testing.junit.server.FakeDedicatedServer"/>
+        <Field name="exceptionHandler"/>
+        <Bug pattern="MS_CANNOT_BE_FINAL"/>
+    </Match>
+    <Match>
+        <Class name="com.builtbroken.mc.testing.junit.world.FakeWorldServer"/>
+        <Field name="baseFolder"/>
+        <Bug pattern="MS_SHOULD_BE_FINAL"/>
+    </Match>
+    <!-- These public queues are part of the test-helper API, and LinkedList.offer always succeeds for the unbounded
+         queue used by TestPlayer. -->
+    <Match>
+        <Class name="com.builtbroken.mc.testing.junit.testers.DummyCommandSender"/>
+        <Field name="messages"/>
+        <Bug pattern="URF_UNREAD_PUBLIC_OR_PROTECTED_FIELD"/>
+    </Match>
+    <Match>
+        <Class name="com.builtbroken.mc.testing.junit.testers.TestPlayer"/>
+        <Field name="messages"/>
+        <Bug pattern="URF_UNREAD_PUBLIC_OR_PROTECTED_FIELD"/>
+    </Match>
+    <Match>
+        <Class name="com.builtbroken.mc.testing.junit.testers.TestPlayer"/>
+        <Method name="addStat"/>
+        <Bug pattern="RV_RETURN_VALUE_IGNORED_BAD_PRACTICE"/>
+    </Match>
+    <!-- JUnit 5 initializes these fields in per-test lifecycle methods; SpotBugs does not infer that lifecycle. -->
+    <Match>
+        <Class name="com.builtbroken.mc.testing.junit.helpers.TestWorldTestHelper"/>
+        <Field name="world"/>
+        <Bug pattern="UWF_FIELD_NOT_INITIALIZED_IN_CONSTRUCTOR"/>
+    </Match>
+    <Match>
+        <Class name="com.builtbroken.tests.example.TestDispenserHelper"/>
+        <Field name="world"/>
+        <Bug pattern="UWF_FIELD_NOT_INITIALIZED_IN_CONSTRUCTOR"/>
+    </Match>
+    <Match>
+        <Class name="com.builtbroken.tests.example.TestFurnaceUi"/>
+        <Field name="container"/>
+        <Bug pattern="UWF_FIELD_NOT_INITIALIZED_IN_CONSTRUCTOR"/>
+    </Match>
+    <Match>
+        <Class name="com.builtbroken.mc.testing.harness.HarnessScreenTest"/>
+        <Field name="handler"/>
+        <Bug pattern="UWF_FIELD_NOT_INITIALIZED_IN_CONSTRUCTOR"/>
+    </Match>
+    <!-- These test-only null calls exercise explicit validation or no-op behavior in fakes. -->
+    <Match>
+        <Class name="com.builtbroken.mc.testing.junit.helpers.TestCraftingContainerCoverage"/>
+        <Method name="testContainerInteractionAndEmptyTransfer"/>
+        <Bug pattern="NP_NONNULL_PARAM_VIOLATION"/>
+    </Match>
+    <Match>
+        <Class name="com.builtbroken.mc.testing.junit.server.TestFakeDedicatedServerFullCoverage"/>
+        <Method name="testDefaultExceptionHandlerAndServerNoOpMethods"/>
+        <Bug pattern="NP_NONNULL_PARAM_VIOLATION"/>
+    </Match>
+    <Match>
+        <Class name="com.builtbroken.tests.world.TestFakeWorld"/>
+        <Bug pattern="NP_NONNULL_PARAM_VIOLATION"/>
+    </Match>
+    <Match>
+        <Class name="com.builtbroken.tests.world.TestFakeWorldSupport"/>
+        <Method name="testFakeWorldNoOpMethodsAndEmptyTickLists"/>
+        <Bug pattern="NP_NONNULL_PARAM_VIOLATION"/>
+    </Match>
+    <Match>
+        <Class name="com.builtbroken.tests.world.TestFakeWorldSupport"/>
+        <Method name="testFakeChunksAndChunkLoaders"/>
+        <Bug pattern="NP_NONNULL_PARAM_VIOLATION"/>
+    </Match>
+    <Match>
+        <Class name="com.builtbroken.tests.example.TestCrafting$NullResultShapedRecipe"/>
+        <Method name="getCraftingResult"/>
+        <Bug pattern="NP_NONNULL_RETURN_VIOLATION"/>
+    </Match>
+    <!-- The test helper writes only nested paths under its temporary root; getParent is non-null at all call sites. -->
+    <Match>
+        <Class name="com.builtbroken.tests.helpers.TestRecipeLoadingHelperCoverage"/>
+        <Method name="writeRecipe"/>
+        <Bug pattern="NP_NULL_ON_SOME_PATH_FROM_RETURN_VALUE"/>
+    </Match>
+    <!-- The CLI caller intentionally selects a local screenshot output path; this is not a service-side path input. -->
+    <Match>
+        <Class name="com.builtbroken.mc.testing.harness.HarnessScreenshotClient"/>
+        <Method name="main"/>
+        <Bug pattern="PATH_TRAVERSAL_IN"/>
+    </Match>
+    <!-- This nested test fixture receives only fixed test names, unlike production world/server naming APIs. -->
+    <Match>
+        <Class name="com.builtbroken.mc.testing.junit.server.TestFakeDedicatedServerFullCoverage$ConfiguredFakeServer"/>
+        <Bug pattern="PATH_TRAVERSAL_IN"/>
+    </Match>
+    <!-- These anonymous classes are local class-loader fixtures in tests, not production allocations. -->
+    <Match>
+        <Class name="com.builtbroken.mc.testing.junit.world.TestFakeWorldServerCoverage"/>
+        <Bug pattern="SIC_INNER_SHOULD_BE_STATIC_ANON"/>
+    </Match>
+    <Match>
+        <Class name="com.builtbroken.tests.helpers.TestRecipeLoadingHelperCoverage"/>
+        <Bug pattern="SIC_INNER_SHOULD_BE_STATIC_ANON"/>
+    </Match>
+    <!-- The game registry's Blocks.TNT singleton is a TNTBlock despite its declared Block type. -->
+    <Match>
+        <Class name="com.builtbroken.tests.example.TestTntWorld"/>
+        <Method name="activateTntBlock"/>
+        <Bug pattern="BC_UNCONFIRMED_CAST"/>
+    </Match>
+    <!-- Tests restore the shared handler; do not enable parallel execution without replacing this global hook. -->
+    <Match>
+        <Class name="com.builtbroken.mc.testing.junit.server.TestFakeDedicatedServerFullCoverage"/>
+        <Method name="testDefaultExceptionHandlerAndServerNoOpMethods"/>
+        <Bug pattern="ST_WRITE_TO_STATIC_FROM_INSTANCE_METHOD"/>
+    </Match>
+    <Match>
+        <Class name="com.builtbroken.tests.server.TestFakeDedicatedServerFailure"/>
+        <Bug pattern="ST_WRITE_TO_STATIC_FROM_INSTANCE_METHOD"/>
+    </Match>
+    <!-- The test registers this process-wide Forge condition once and reuses it across JUnit test instances. -->
+    <Match>
+        <Class name="com.builtbroken.tests.helpers.TestRecipeLoadingHelperCoverage"/>
+        <Method name="setUp"/>
+        <Bug pattern="ST_WRITE_TO_STATIC_FROM_INSTANCE_METHOD"/>
+    </Match>
 </FindBugsFilter>

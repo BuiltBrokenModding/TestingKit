@@ -87,7 +87,7 @@ Minecraft 1.14.4's `GameSettings` startup logic applies `overrideWidth` and `ove
 - Run `.\gradlew.bat spotlessApply` before committing Java changes, and `.\gradlew.bat spotlessCheck` to check the whole tree.
 - Run `.\gradlew.bat pmdMain pmdTest` (or `check`) when changing Java code. The `pmd` block in `gradle/forge-library.gradle` applies the `errorprone` and `bestpractices` rulesets plus the custom Lombok rules in `config/pmd/lombok-rules.xml`. Follow the shared static-analysis rules in `development/java/static-analysis.md`.
 - Run `spotbugsMain` and `spotbugsTest` to analyze compiled Java with SpotBugs and Find Security Bugs; both tasks are included in `check` and write reports under each module's `build/reports/spotbugs` directory. The compatible versions are pinned in root `build.gradle` and `gradle/forge-library.gradle`.
-- `harness/build.gradle` applies `config/spotbugs-exclude.xml` so generated Thrift classes are excluded from bytecode analysis. Findings are strict and are not baselined, so the SpotBugs tasks (and therefore `check` or `build`) can fail until existing findings are reviewed.
+- Both Java modules apply `config/spotbugs-exclude.xml` for generated code and narrowly reviewed false positives, with rationale comments beside each rule. The filter does not suppress production filesystem traversal findings or possible SSRF findings; SpotBugs remains strict, so `check` or `build` can still fail on those and other actionable findings.
 - The pre-commit hook in `.githooks/pre-commit` checks only staged Java files. Enable it once per clone:
 
   ```powershell

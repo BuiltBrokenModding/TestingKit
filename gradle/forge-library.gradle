@@ -16,6 +16,7 @@ spotbugs {
     effort = 'max'
     reportLevel = 'low'
     ignoreFailures = false
+    excludeFilter = rootProject.file('config/spotbugs-exclude.xml')
 }
 
 spotless {

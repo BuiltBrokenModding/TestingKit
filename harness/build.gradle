@@ -17,10 +17,6 @@ tasks.withType(Pmd) {
     exclude 'com/builtbroken/mc/testing/harness/thrift/**'
 }
 
-spotbugs {
-    excludeFilter = rootProject.file('config/spotbugs-exclude.xml')
-}
-
 spotless {
     java {
         targetExclude 'src/generated/**'
