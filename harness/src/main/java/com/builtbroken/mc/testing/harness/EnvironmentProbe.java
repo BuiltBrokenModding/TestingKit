@@ -1,5 +1,7 @@
 package com.builtbroken.mc.testing.harness;
 
+import com.builtbroken.mc.testing.harness.thrift.BlockInfo;
+import com.builtbroken.mc.testing.harness.thrift.BlockPosition;
 import com.builtbroken.mc.testing.harness.thrift.EntityInfo;
 import com.builtbroken.mc.testing.harness.thrift.InvalidWorldRequest;
 import com.builtbroken.mc.testing.harness.thrift.KeyAction;
@@ -207,6 +209,16 @@ public interface EnvironmentProbe
 			throws InvalidWorldRequest
 	{
 		throw new InvalidWorldRequest("No live game to turn a player in");
+	}
+
+	/**
+	 * @return the block at the position in the target world
+	 * @throws InvalidWorldRequest
+	 *             if the target has no loaded world
+	 */
+	default BlockInfo block(BlockPosition position, WorldTarget target) throws InvalidWorldRequest
+	{
+		throw new InvalidWorldRequest("No live game to read blocks from");
 	}
 
 	/**

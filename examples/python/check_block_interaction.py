@@ -13,7 +13,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "python" / "tools")
 import checkout_paths  # noqa: F401
 from container_suite import suite_main
 from harness_steps import HarnessSteps, WorldSettings
-from testkit_harness.ttypes import AimAtRequest, AimRequest, InvalidWorldRequest, MouseTargetType, Vec3d
+from testkit_harness.ttypes import (AimAtRequest, AimRequest, BlockPosition, BlockQuery,
+		InvalidWorldRequest, MouseTargetType, Vec3d)
 
 WORLD_NAME = "block interaction"
 WORLD_COMMANDS = ("/gamemode creative", "/difficulty peaceful", "/time set day", "/gamerule doDaylightCycle false",
@@ -95,6 +96,38 @@ class BlockFlow:
 		report.check("a smooth server aimAt moves the client crosshair to its block",
 				self.is_block_at(target, 0, 3, 3), repr(target))
 
+	def stage_get_block(self):
+		harness, report = self.harness, self.report
+		self.steps.run_chat_commands(("/setblock 2 4 2 minecraft:oak_slab",
+				"/setblock -2 4 2 minecraft:chest[facing=east]"))
+		time.sleep(1.0)
+		name = harness.getPlayer("").name
+
+		slab = self.block(2, 4, 2)
+		report.check("getBlock reads a slab from the client world", slab.loaded and slab.key == "minecraft:oak_slab"
+				and slab.name == "Oak Slab" and slab.properties.get("type") == "bottom"
+				and "minecraft:slabs" in slab.tags and not slab.isAir and not slab.hasTileEntity, repr(slab))
+		report.check("the aim point of a slab is inside its lower half", slab.aimPoint == Vec3d(2.5, 4.25, 2.5),
+				repr(slab.aimPoint))
+		harness.aimAt(AimAtRequest(target=slab.aimPoint))
+		target = self.crosshair_target()
+		report.check("aiming at the aim point targets the slab", self.is_block_at(target, 2, 4, 2), repr(target))
+
+		chest = self.block(-2, 4, 2, player=name)
+		report.check("getBlock reads a chest from the player's server world", chest.key == "minecraft:chest"
+				and chest.properties.get("facing") == "east" and chest.hasTileEntity, repr(chest))
+		air = self.block(0, 10, 0, dimensionId="minecraft:overworld")
+		report.check("getBlock reads air by dimension", air.isAir and air.isReplaceable and air.aimPoint is None,
+				repr(air))
+		for arguments in ({}, {"dimensionId": "minecraft:overworld"}):
+			far = self.block(100000, 4, 100000, **arguments)
+			report.check("getBlock does not load a distant chunk", not far.loaded and far.key is None, repr(far))
+		report.check("getBlock rejects an unknown dimension", self.is_rejected(harness.getBlock,
+				BlockQuery(position=BlockPosition(0, 4, 0), dimensionId="testkit:missing")))
+
+	def block(self, x, y, z, **target):
+		return self.harness.getBlock(BlockQuery(position=BlockPosition(x, y, z), **target))
+
 	def crosshair_target(self):
 		# A right click with an empty hand does nothing to plain ground, and reports the crosshair target
 		return self.harness.clickMouseButton(1, None).target
@@ -125,6 +158,7 @@ class BlockFlow:
 		self.stage_get_player_aim()
 		self.stage_set_player_aim()
 		self.stage_aim_at()
+		self.stage_get_block()
 
 
 def check_blocks(container, harness, driver, report):

@@ -2,6 +2,7 @@ package com.builtbroken.mc.testing.harness;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import com.builtbroken.mc.testing.harness.thrift.BlockInfo;
 import com.builtbroken.mc.testing.harness.thrift.BlockPosition;
@@ -10,19 +11,33 @@ import java.util.Arrays;
 import java.util.Collections;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.registry.Bootstrap;
 import net.minecraft.world.World;
+import net.minecraft.world.chunk.AbstractChunkProvider;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 @DisplayName("Block inspector")
 class BlockInspectorTest
 {
+	@BeforeAll
+	static void registerMinecraft()
+	{
+		// ChunkStatus needs the vanilla registries
+		Bootstrap.register();
+	}
+
 	@Test
 	@DisplayName("an unloaded position is reported without block details")
+	@SuppressWarnings("PMD.CloseResource") // A mock world holds nothing to close
 	void unloadedPositionHasNoDetails()
 	{
-		// Arrange: a mock world has no loaded chunks
+		// Arrange: like a client world, claims to be loaded but has no chunk
 		final World world = mock(World.class);
+		final AbstractChunkProvider chunks = mock(AbstractChunkProvider.class);
+		when(world.getChunkProvider()).thenReturn(chunks);
+		when(world.isBlockLoaded(new BlockPos(1, 2, 3))).thenReturn(true);
 
 		// Act
 		final BlockInfo block = BlockInspector.describe(world, new BlockPos(1, 2, 3));

@@ -59,6 +59,7 @@ class HarnessBlockTest
 
 	@Test
 	@DisplayName("a player and a dimension cannot both be given")
+	@SuppressWarnings("PMD.DataflowAnomalyAnalysis")
 	void rejectsTwoTargets()
 	{
 		// Arrange

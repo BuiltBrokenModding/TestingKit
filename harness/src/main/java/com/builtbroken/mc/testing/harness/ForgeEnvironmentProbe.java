@@ -1,5 +1,7 @@
 package com.builtbroken.mc.testing.harness;
 
+import com.builtbroken.mc.testing.harness.thrift.BlockInfo;
+import com.builtbroken.mc.testing.harness.thrift.BlockPosition;
 import com.builtbroken.mc.testing.harness.thrift.EntityInfo;
 import com.builtbroken.mc.testing.harness.thrift.InvalidWorldRequest;
 import com.builtbroken.mc.testing.harness.thrift.KeyAction;
@@ -31,6 +33,8 @@ import java.util.concurrent.TimeoutException;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
 import net.minecraft.world.dimension.DimensionType;
 import net.minecraft.world.server.ServerWorld;
 import net.minecraftforge.api.distmarker.Dist;
@@ -226,6 +230,30 @@ public class ForgeEnvironmentProbe implements EnvironmentProbe
 					NO_ONLINE_PLAYER + player);
 		}
 		return AimController.await(turn, durationTicks);
+	}
+
+	@Override
+	public BlockInfo block(BlockPosition position, WorldTarget target) throws InvalidWorldRequest
+	{
+		return readWorld(target, world -> BlockInspector.describe(world, toBlockPos(position)));
+	}
+
+	private static BlockPos toBlockPos(BlockPosition position)
+	{
+		return new BlockPos(position.getX(), position.getY(), position.getZ());
+	}
+
+	private static <T> T readWorld(WorldTarget target, Function<World, T> read) throws InvalidWorldRequest
+	{
+		if (target.getPlayer() == null && target.getDimensionId() == null)
+		{
+			return requireLocalPlayer(
+					DistExecutor.runForDist(() -> () -> ClientEntityAccess.readWorld(read), () -> () -> null));
+		}
+		return requireFound(onServer(server -> ServerEntityAccess.readWorld(server, target, read)),
+				target.getPlayer() == null
+						? "No loaded dimension matches " + target.getDimensionId()
+						: NO_ONLINE_PLAYER + target.getPlayer());
 	}
 
 	private static PlayerInfo localPlayer() throws InvalidWorldRequest

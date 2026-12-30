@@ -36,6 +36,7 @@ if len(sys.argv) <= 1 or sys.argv[1] == '--help':
     print('  PlayerAim getPlayerAim(string player)')
     print('  PlayerAim setPlayerAim(AimRequest request)')
     print('  PlayerAim aimAt(AimAtRequest request)')
+    print('  BlockInfo getBlock(BlockQuery query)')
     print('  ScreenInfo getScreen()')
     print('  MousePosition getMousePosition()')
     print('  void setMousePosition(double x, double y)')
@@ -201,6 +202,12 @@ elif cmd == 'aimAt':
         print('aimAt requires 1 args')
         sys.exit(1)
     pp.pprint(client.aimAt(eval(args[0]),))
+
+elif cmd == 'getBlock':
+    if len(args) != 1:
+        print('getBlock requires 1 args')
+        sys.exit(1)
+    pp.pprint(client.getBlock(eval(args[0]),))
 
 elif cmd == 'getScreen':
     if len(args) != 0:

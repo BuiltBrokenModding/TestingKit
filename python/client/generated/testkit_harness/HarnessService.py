@@ -146,6 +146,16 @@ class Iface(object):
         """
         pass
 
+    def getBlock(self, query):
+        """
+        Reads one block from the local client's world or from a server world.
+
+        Parameters:
+         - query
+
+        """
+        pass
+
     def getScreen(self):
         """
         Reports the active client screen and its inspectable child UI items. Only works in a physical client.
@@ -773,6 +783,44 @@ class Client(Iface):
             raise result.invalidRequest
         raise TApplicationException(TApplicationException.MISSING_RESULT, "aimAt failed: unknown result")
 
+    def getBlock(self, query):
+        """
+        Reads one block from the local client's world or from a server world.
+
+        Parameters:
+         - query
+
+        """
+        self.send_getBlock(query)
+        return self.recv_getBlock()
+
+    def send_getBlock(self, query):
+        self._oprot.writeMessageBegin('getBlock', TMessageType.CALL, self._seqid)
+        args = getBlock_args()
+        args.query = query
+        args.write(self._oprot)
+        self._oprot.writeMessageEnd()
+        self._oprot.trans.flush()
+
+    def recv_getBlock(self):
+        iprot = self._iprot
+        (fname, mtype, rseqid) = iprot.readMessageBegin()
+        if mtype == TMessageType.EXCEPTION:
+            x = TApplicationException()
+            x.read(iprot)
+            iprot.readMessageEnd()
+            raise x
+        result = getBlock_result()
+        result.read(iprot)
+        iprot.readMessageEnd()
+        if result.success is not None:
+            return result.success
+        if result.unavailable is not None:
+            raise result.unavailable
+        if result.invalidRequest is not None:
+            raise result.invalidRequest
+        raise TApplicationException(TApplicationException.MISSING_RESULT, "getBlock failed: unknown result")
+
     def getScreen(self):
         """
         Reports the active client screen and its inspectable child UI items. Only works in a physical client.
@@ -1360,6 +1408,7 @@ class Processor(Iface, TProcessor):
         self._processMap["getPlayerAim"] = Processor.process_getPlayerAim
         self._processMap["setPlayerAim"] = Processor.process_setPlayerAim
         self._processMap["aimAt"] = Processor.process_aimAt
+        self._processMap["getBlock"] = Processor.process_getBlock
         self._processMap["getScreen"] = Processor.process_getScreen
         self._processMap["getMousePosition"] = Processor.process_getMousePosition
         self._processMap["setMousePosition"] = Processor.process_setMousePosition
@@ -1723,6 +1772,35 @@ class Processor(Iface, TProcessor):
             msg_type = TMessageType.EXCEPTION
             result = TApplicationException(TApplicationException.INTERNAL_ERROR, 'Internal error')
         oprot.writeMessageBegin("aimAt", msg_type, seqid)
+        result.write(oprot)
+        oprot.writeMessageEnd()
+        oprot.trans.flush()
+
+    def process_getBlock(self, seqid, iprot, oprot):
+        args = getBlock_args()
+        args.read(iprot)
+        iprot.readMessageEnd()
+        result = getBlock_result()
+        try:
+            result.success = self._handler.getBlock(args.query)
+            msg_type = TMessageType.REPLY
+        except TTransport.TTransportException:
+            raise
+        except EndpointUnavailable as unavailable:
+            msg_type = TMessageType.REPLY
+            result.unavailable = unavailable
+        except InvalidWorldRequest as invalidRequest:
+            msg_type = TMessageType.REPLY
+            result.invalidRequest = invalidRequest
+        except TApplicationException as ex:
+            logging.exception('TApplication exception in handler')
+            msg_type = TMessageType.EXCEPTION
+            result = ex
+        except Exception:
+            logging.exception('Unexpected exception in handler')
+            msg_type = TMessageType.EXCEPTION
+            result = TApplicationException(TApplicationException.INTERNAL_ERROR, 'Internal error')
+        oprot.writeMessageBegin("getBlock", msg_type, seqid)
         result.write(oprot)
         oprot.writeMessageEnd()
         oprot.trans.flush()
@@ -2698,11 +2776,11 @@ class getWorlds_result(object):
             if fid == 0:
                 if ftype == TType.LIST:
                     self.success = []
-                    (_etype72, _size69) = iprot.readListBegin()
-                    for _i73 in range(_size69):
-                        _elem74 = WorldReference()
-                        _elem74.read(iprot)
-                        self.success.append(_elem74)
+                    (_etype88, _size85) = iprot.readListBegin()
+                    for _i89 in range(_size85):
+                        _elem90 = WorldReference()
+                        _elem90.read(iprot)
+                        self.success.append(_elem90)
                     iprot.readListEnd()
                 else:
                     iprot.skip(ftype)
@@ -2724,8 +2802,8 @@ class getWorlds_result(object):
         if self.success is not None:
             oprot.writeFieldBegin('success', TType.LIST, 0)
             oprot.writeListBegin(TType.STRUCT, len(self.success))
-            for iter75 in self.success:
-                iter75.write(oprot)
+            for iter91 in self.success:
+                iter91.write(oprot)
             oprot.writeListEnd()
             oprot.writeFieldEnd()
         if self.unavailable is not None:
@@ -3812,6 +3890,155 @@ class aimAt_result(object):
 all_structs.append(aimAt_result)
 aimAt_result.thrift_spec = (
     (0, TType.STRUCT, 'success', [PlayerAim, None], None, ),  # 0
+    (1, TType.STRUCT, 'unavailable', [EndpointUnavailable, None], None, ),  # 1
+    (2, TType.STRUCT, 'invalidRequest', [InvalidWorldRequest, None], None, ),  # 2
+)
+
+
+class getBlock_args(object):
+    """
+    Attributes:
+     - query
+
+    """
+
+
+    def __init__(self, query=None,):
+        self.query = query
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 1:
+                if ftype == TType.STRUCT:
+                    self.query = BlockQuery()
+                    self.query.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('getBlock_args')
+        if self.query is not None:
+            oprot.writeFieldBegin('query', TType.STRUCT, 1)
+            self.query.write(oprot)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+all_structs.append(getBlock_args)
+getBlock_args.thrift_spec = (
+    None,  # 0
+    (1, TType.STRUCT, 'query', [BlockQuery, None], None, ),  # 1
+)
+
+
+class getBlock_result(object):
+    """
+    Attributes:
+     - success
+     - unavailable
+     - invalidRequest
+
+    """
+
+
+    def __init__(self, success=None, unavailable=None, invalidRequest=None,):
+        self.success = success
+        self.unavailable = unavailable
+        self.invalidRequest = invalidRequest
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 0:
+                if ftype == TType.STRUCT:
+                    self.success = BlockInfo()
+                    self.success.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 1:
+                if ftype == TType.STRUCT:
+                    self.unavailable = EndpointUnavailable.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 2:
+                if ftype == TType.STRUCT:
+                    self.invalidRequest = InvalidWorldRequest.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('getBlock_result')
+        if self.success is not None:
+            oprot.writeFieldBegin('success', TType.STRUCT, 0)
+            self.success.write(oprot)
+            oprot.writeFieldEnd()
+        if self.unavailable is not None:
+            oprot.writeFieldBegin('unavailable', TType.STRUCT, 1)
+            self.unavailable.write(oprot)
+            oprot.writeFieldEnd()
+        if self.invalidRequest is not None:
+            oprot.writeFieldBegin('invalidRequest', TType.STRUCT, 2)
+            self.invalidRequest.write(oprot)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+all_structs.append(getBlock_result)
+getBlock_result.thrift_spec = (
+    (0, TType.STRUCT, 'success', [BlockInfo, None], None, ),  # 0
     (1, TType.STRUCT, 'unavailable', [EndpointUnavailable, None], None, ),  # 1
     (2, TType.STRUCT, 'invalidRequest', [InvalidWorldRequest, None], None, ),  # 2
 )

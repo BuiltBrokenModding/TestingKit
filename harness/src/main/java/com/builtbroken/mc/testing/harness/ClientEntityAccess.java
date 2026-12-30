@@ -5,10 +5,12 @@ import com.builtbroken.mc.testing.harness.thrift.PlayerAim;
 import com.builtbroken.mc.testing.harness.thrift.PlayerInfo;
 import com.builtbroken.mc.testing.harness.thrift.Vec3d;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Function;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.player.ClientPlayerEntity;
+import net.minecraft.world.World;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -55,6 +57,16 @@ final class ClientEntityAccess
 					? null
 					: EntityInfoFactory.aim(minecraft.player,
 							minecraft.playerController.getCurrentGameType().isCreative());
+		});
+	}
+
+	/** @return what was read from the client's world, or null without one */
+	static <T> T readWorld(Function<World, T> read)
+	{
+		return ClientMouseCheck.callOnClientThread(() ->
+		{
+			final World world = Minecraft.getInstance().world;
+			return world == null ? null : read.apply(world);
 		});
 	}
 

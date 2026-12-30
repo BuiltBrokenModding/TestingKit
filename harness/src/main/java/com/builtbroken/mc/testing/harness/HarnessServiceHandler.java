@@ -2,6 +2,9 @@ package com.builtbroken.mc.testing.harness;
 
 import com.builtbroken.mc.testing.harness.thrift.AimAtRequest;
 import com.builtbroken.mc.testing.harness.thrift.AimRequest;
+import com.builtbroken.mc.testing.harness.thrift.BlockInfo;
+import com.builtbroken.mc.testing.harness.thrift.BlockPosition;
+import com.builtbroken.mc.testing.harness.thrift.BlockQuery;
 import com.builtbroken.mc.testing.harness.thrift.EndpointCatalog;
 import com.builtbroken.mc.testing.harness.thrift.EndpointUnavailable;
 import com.builtbroken.mc.testing.harness.thrift.EntityInfo;
@@ -33,6 +36,7 @@ import java.util.Set;
  * against the {@link EndpointRegistry} first, so a call that cannot work in the
  * current environment is refused with {@link EndpointUnavailable}.
  */
+@SuppressWarnings("PMD.DataflowAnomalyAnalysis") // Reports the final locals used to validate requests
 public class HarnessServiceHandler implements HarnessService.Iface
 {
 	/** Phase reported before the harness has recorded any. */
@@ -130,7 +134,6 @@ public class HarnessServiceHandler implements HarnessService.Iface
 	}
 
 	@Override
-	@SuppressWarnings("PMD.DataflowAnomalyAnalysis")
 	public PlayerInfo teleportPlayer(Vec3d position, String player) throws EndpointUnavailable, InvalidWorldRequest
 	{
 		final String target = requireTarget(EndpointRegistry.TELEPORT_PLAYER, player);
@@ -149,7 +152,6 @@ public class HarnessServiceHandler implements HarnessService.Iface
 	}
 
 	@Override
-	@SuppressWarnings("PMD.DataflowAnomalyAnalysis")
 	public PlayerAim setPlayerAim(AimRequest request) throws EndpointUnavailable, InvalidWorldRequest
 	{
 		final String player = requireTarget(EndpointRegistry.SET_PLAYER_AIM,
@@ -163,7 +165,6 @@ public class HarnessServiceHandler implements HarnessService.Iface
 	}
 
 	@Override
-	@SuppressWarnings("PMD.DataflowAnomalyAnalysis")
 	public PlayerAim aimAt(AimAtRequest request) throws EndpointUnavailable, InvalidWorldRequest
 	{
 		final String player = requireTarget(EndpointRegistry.AIM_AT, request == null ? null : request.getPlayer());
@@ -175,6 +176,42 @@ public class HarnessServiceHandler implements HarnessService.Iface
 		final Vec3d target = request.getTarget();
 		return probe.turnPlayer(eye -> AimAngles.towards(eye, target), requireTurnTicks(request.getDurationTicks()),
 				player);
+	}
+
+	@Override
+	public BlockInfo getBlock(BlockQuery query) throws EndpointUnavailable, InvalidWorldRequest
+	{
+		if (query == null)
+		{
+			throw new InvalidWorldRequest("A query is required");
+		}
+		final WorldTarget target = requireWorld(EndpointRegistry.GET_BLOCK, query.getPlayer(), query.getDimensionId());
+		requireBlockPosition(query.getPosition());
+		return probe.block(query.getPosition(), target);
+	}
+
+	private WorldTarget requireWorld(String endpoint, String player, String dimensionId)
+			throws EndpointUnavailable, InvalidWorldRequest
+	{
+		if (isBlank(dimensionId))
+		{
+			return new WorldTarget(requireTarget(endpoint, player), null);
+		}
+		if (!isBlank(player))
+		{
+			throw new InvalidWorldRequest("Give a player or a dimensionId, not both");
+		}
+		return new WorldTarget(null, requireTarget(endpoint, dimensionId));
+	}
+
+	private static void requireBlockPosition(BlockPosition position) throws InvalidWorldRequest
+	{
+		if (position == null || Math.abs((double) position.getX()) > MAX_HORIZONTAL_COORDINATE
+				|| Math.abs((double) position.getZ()) > MAX_HORIZONTAL_COORDINATE)
+		{
+			throw new InvalidWorldRequest("A block position within " + MAX_HORIZONTAL_COORDINATE
+					+ " blocks of the origin horizontally is required");
+		}
 	}
 
 	private static int requireTurnTicks(int durationTicks) throws InvalidWorldRequest
@@ -202,7 +239,7 @@ public class HarnessServiceHandler implements HarnessService.Iface
 	{
 		final Set<HarnessEnvironment> active = probe.activeEnvironments();
 		registry.require(endpoint, active);
-		if (target == null || target.trim().isEmpty())
+		if (isBlank(target))
 		{
 			if (!active.contains(HarnessEnvironment.CLIENT))
 			{
@@ -214,9 +251,14 @@ public class HarnessServiceHandler implements HarnessService.Iface
 		if (!active.contains(HarnessEnvironment.LAN_SERVER) && !active.contains(HarnessEnvironment.DEDICATED_SERVER))
 		{
 			throw new EndpointUnavailable(endpoint,
-					"A named player or entity is read from the server, which needs a LAN_SERVER or DEDICATED_SERVER");
+					"A named player, entity or dimension is read from the server, which needs a LAN_SERVER or DEDICATED_SERVER");
 		}
 		return target.trim();
+	}
+
+	private static boolean isBlank(String value)
+	{
+		return value == null || value.trim().isEmpty();
 	}
 
 	@Override

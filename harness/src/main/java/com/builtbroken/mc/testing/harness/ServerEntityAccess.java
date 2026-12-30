@@ -6,11 +6,13 @@ import com.builtbroken.mc.testing.harness.thrift.PlayerInfo;
 import com.builtbroken.mc.testing.harness.thrift.Vec3d;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.ServerPlayerEntity;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.World;
 import net.minecraft.world.server.ServerWorld;
 
 /**
@@ -37,6 +39,24 @@ final class ServerEntityAccess
 	{
 		final ServerPlayerEntity player = findPlayer(server, identifier);
 		return player == null ? null : EntityInfoFactory.aim(player, player.isCreative());
+	}
+
+	/** @return what was read, or null when the target has no loaded world */
+	static <T> T readWorld(MinecraftServer server, WorldTarget target, Function<World, T> read)
+	{
+		if (target.getPlayer() != null)
+		{
+			final ServerPlayerEntity player = findPlayer(server, target.getPlayer());
+			return player == null ? null : read.apply(player.world);
+		}
+		for (ServerWorld world : server.getWorlds())
+		{
+			if (target.getDimensionId().equals(WorldSnapshotFactory.dimensionId(world)))
+			{
+				return read.apply(world);
+			}
+		}
+		return null;
 	}
 
 	static PlayerInfo teleport(MinecraftServer server, Vec3d position, String identifier)
