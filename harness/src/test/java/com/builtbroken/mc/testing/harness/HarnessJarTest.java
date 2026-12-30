@@ -60,16 +60,19 @@ class HarnessJarTest
 	}
 
 	@Test
-	@DisplayName("packages the harness access transformer for Forge")
+	@DisplayName("packages the harness access transformers for Forge")
 	void packagesAccessTransformer() throws IOException
 	{
 		try (JarFile jar = openJar())
 		{
 			final JarEntry entry = jar.getJarEntry("META-INF/accesstransformer.cfg");
+			final String transformer = entry == null ? "" : read(jar, entry);
 			assertTrue(
-					entry != null && read(jar, entry)
-							.contains("public net.minecraft.client.KeyboardListener func_197963_a(JII)V"),
-					"The harness jar must contain the Forge access transformer for the keyboard character callback");
+					entry != null
+							&& transformer.contains("public net.minecraft.client.KeyboardListener func_197963_a(JII)V")
+							&& transformer.contains("public net.minecraft.client.MouseHelper func_198023_a(JIII)V")
+							&& transformer.contains("public net.minecraft.client.MouseHelper func_198022_b(JDD)V"),
+					"The harness jar must contain the Forge access transformers for the keyboard and mouse callbacks");
 		}
 	}
 

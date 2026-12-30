@@ -8,8 +8,6 @@ import com.builtbroken.mc.testing.harness.thrift.MousePositionMismatch;
 import com.builtbroken.mc.testing.harness.thrift.MouseTargetType;
 import com.builtbroken.mc.testing.harness.thrift.ScreenBounds;
 import com.builtbroken.mc.testing.harness.thrift.ScreenElement;
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.FutureTask;
@@ -27,7 +25,6 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.BlockRayTraceResult;
 import net.minecraft.util.math.EntityRayTraceResult;
 import net.minecraft.util.math.RayTraceResult;
-import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import org.lwjgl.glfw.GLFW;
 
 /**
@@ -46,14 +43,6 @@ final class ClientMouseCheck
 	 * Largest GUI-scaled distance, per axis, between expected and actual cursor.
 	 */
 	static final double POSITION_TOLERANCE = 1.0;
-
-	/** SRG name of {@code MouseHelper.mouseButtonCallback(long, int, int, int)}. */
-	private static final String BUTTON_CALLBACK = "func_198023_a";
-	/** SRG name of {@code MouseHelper.cursorPosCallback(long, double, double)}. */
-	private static final String CURSOR_CALLBACK = "func_198022_b";
-
-	private static Method cachedButtonCallback;
-	private static Method cachedCursorCallback;
 
 	static MousePosition currentPosition()
 	{
@@ -79,7 +68,7 @@ final class ClientMouseCheck
 		callOnClientThread(() ->
 		{
 			final MainWindow window = mainWindow();
-			invoke(cursorCallback(), window.getHandle(),
+			Minecraft.getInstance().mouseHelper.cursorPosCallback(window.getHandle(),
 					toWindowCoordinate(x, window.getWidth(), window.getScaledWidth()),
 					toWindowCoordinate(y, window.getHeight(), window.getScaledHeight()));
 			return null;
@@ -382,46 +371,8 @@ final class ClientMouseCheck
 
 	private static void dispatch(int button, boolean pressed)
 	{
-		invoke(buttonCallback(), mainWindow().getHandle(), button, pressed ? GLFW.GLFW_PRESS : GLFW.GLFW_RELEASE, 0);
-	}
-
-	private static Method buttonCallback()
-	{
-		if (cachedButtonCallback == null)
-		{
-			cachedButtonCallback = ObfuscationReflectionHelper.findMethod(MouseHelper.class, BUTTON_CALLBACK,
-					long.class, int.class, int.class, int.class);
-		}
-		return cachedButtonCallback;
-	}
-
-	private static Method cursorCallback()
-	{
-		if (cachedCursorCallback == null)
-		{
-			cachedCursorCallback = ObfuscationReflectionHelper.findMethod(MouseHelper.class, CURSOR_CALLBACK,
-					long.class, double.class, double.class);
-		}
-		return cachedCursorCallback;
-	}
-
-	private static void invoke(Method callback, Object... arguments)
-	{
-		try
-		{
-			callback.invoke(Minecraft.getInstance().mouseHelper, arguments);
-		} catch (IllegalAccessException e)
-		{
-			throw new IllegalStateException("Unable to reach the Minecraft mouse handler", e);
-		} catch (InvocationTargetException e)
-		{
-			final Throwable cause = e.getCause();
-			if (cause instanceof RuntimeException)
-			{
-				throw (RuntimeException) cause;
-			}
-			throw new IllegalStateException("The Minecraft mouse handler failed", e);
-		}
+		Minecraft.getInstance().mouseHelper.mouseButtonCallback(mainWindow().getHandle(), button,
+				pressed ? GLFW.GLFW_PRESS : GLFW.GLFW_RELEASE, 0);
 	}
 
 	static MousePosition toGuiPosition(double x, double y, int windowWidth, int windowHeight, int guiWidth,

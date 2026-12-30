@@ -3,4 +3,15 @@
     <Match>
         <Class name="~com\.builtbroken\.mc\.testing\.harness\.thrift\..*"/>
     </Match>
+    <!-- MismatchSignal is an in-process client-thread signal and is never serialized. -->
+    <Match>
+        <Class name="com.builtbroken.mc.testing.harness.ClientMouseCheck$MismatchSignal"/>
+        <Bug pattern="SE_TRANSIENT_FIELD_NOT_RESTORED"/>
+    </Match>
+    <!-- Gradle supplies the local harness archive path to this test. -->
+    <Match>
+        <Class name="com.builtbroken.mc.testing.harness.HarnessJarTest"/>
+        <Method name="openJar"/>
+        <Bug pattern="PATH_TRAVERSAL_IN"/>
+    </Match>
 </FindBugsFilter>
