@@ -4,7 +4,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import com.builtbroken.mc.testing.harness.thrift.AimAtRequest;
+import com.builtbroken.mc.testing.harness.thrift.AimRequest;
 import com.builtbroken.mc.testing.harness.thrift.EndpointUnavailable;
+import com.builtbroken.mc.testing.harness.thrift.InvalidWorldRequest;
 import com.builtbroken.mc.testing.harness.thrift.PlayerAim;
 import com.builtbroken.mc.testing.harness.thrift.StartupMessage;
 import com.builtbroken.mc.testing.harness.thrift.Vec3d;
@@ -13,8 +16,11 @@ import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Function;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 @DisplayName("Harness aim calls")
 class HarnessAimTest
@@ -63,8 +69,68 @@ class HarnessAimTest
 		assertThrows(EndpointUnavailable.class, () -> handler.getPlayerAim(""), "The local player needs a client");
 	}
 
+	@Test
+	@DisplayName("setPlayerAim passes the angles, duration and player to the probe")
+	void setPlayerAimPassesTheRequest() throws Exception
+	{
+		// Arrange
+		probe.environments = EnumSet.of(HarnessEnvironment.DEDICATED_SERVER);
+
+		// Act
+		handler.setPlayerAim(new AimRequest(45, -30).setPlayer(PLAYER_NAME).setDurationTicks(10));
+
+		// Assert
+		assertEquals(Arrays.asList(new AimAngles(45, -30), 10, PLAYER_NAME),
+				Arrays.asList(probe.angles, probe.durationTicks, probe.requested), "The request must reach the probe");
+	}
+
+	@ParameterizedTest(name = "yaw {0}, pitch {1}, {2} ticks")
+	@CsvSource(
+	{"NaN, 0, 0", "Infinity, 0, 0", "0, NaN, 0", "0, 90.5, 0", "0, -91, 0", "0, 0, -1", "0, 0, 201"})
+	@DisplayName("setPlayerAim rejects invalid angles and durations")
+	void setPlayerAimRejectsInvalidRequests(double yaw, double pitch, int durationTicks)
+	{
+		// Arrange
+		probe.environments = EnumSet.of(HarnessEnvironment.CLIENT);
+
+		// Act and assert
+		assertThrows(InvalidWorldRequest.class,
+				() -> handler.setPlayerAim(new AimRequest(yaw, pitch).setDurationTicks(durationTicks)),
+				"The request must be rejected");
+	}
+
+	@Test
+	@DisplayName("aimAt turns the player from their eyes towards the target")
+	void aimAtTurnsTowardsTheTarget() throws Exception
+	{
+		// Arrange
+		probe.environments = EnumSet.of(HarnessEnvironment.DEDICATED_SERVER);
+		final Vec3d eye = probe.aimReply.getEyePosition();
+
+		// Act
+		handler.aimAt(new AimAtRequest(new Vec3d(eye.getX(), eye.getY(), eye.getZ() + 3)).setPlayer(PLAYER_NAME));
+
+		// Assert
+		assertEquals(Arrays.asList(new AimAngles(0, 0), PLAYER_NAME), Arrays.asList(probe.angles, probe.requested),
+				"The player must look south at eye height");
+	}
+
+	@Test
+	@DisplayName("aimAt rejects a target that is not finite")
+	void aimAtRejectsInvalidTargets()
+	{
+		// Arrange
+		probe.environments = EnumSet.of(HarnessEnvironment.CLIENT);
+
+		// Act and assert
+		assertThrows(InvalidWorldRequest.class, () -> handler.aimAt(new AimAtRequest(new Vec3d(Double.NaN, 0, 0))),
+				"The target must be rejected");
+	}
+
 	private static class FakeProbe implements EnvironmentProbe
 	{
+		private AimAngles angles;
+		private int durationTicks;
 		private final PlayerAim aimReply = new PlayerAim().setYaw(90).setPitch(15)
 				.setEyePosition(new Vec3d(0.5, 65.62, 0.5)).setReach(5);
 		private Set<HarnessEnvironment> environments;
@@ -79,6 +145,15 @@ class HarnessAimTest
 		@Override
 		public PlayerAim playerAim(String player)
 		{
+			requested = player;
+			return aimReply;
+		}
+
+		@Override
+		public PlayerAim turnPlayer(Function<Vec3d, AimAngles> target, int ticks, String player)
+		{
+			angles = target.apply(aimReply.getEyePosition());
+			durationTicks = ticks;
 			requested = player;
 			return aimReply;
 		}

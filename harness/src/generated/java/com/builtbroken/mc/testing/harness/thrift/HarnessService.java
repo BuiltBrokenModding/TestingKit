@@ -92,6 +92,14 @@ public class HarnessService {
     public PlayerAim getPlayerAim(java.lang.String player) throws EndpointUnavailable, InvalidWorldRequest, org.apache.thrift.TException;
 
     /**
+     * Turns a player's view, taking the shortest way round, and returns once the game has applied it. A newer
+     * request for the same player cancels an unfinished one, which gets InvalidWorldRequest.
+     * 
+     * @param request
+     */
+    public PlayerAim setPlayerAim(AimRequest request) throws EndpointUnavailable, InvalidWorldRequest, org.apache.thrift.TException;
+
+    /**
      * Reports the active client screen and its inspectable child UI items. Only works in a physical client.
      */
     public ScreenInfo getScreen() throws EndpointUnavailable, org.apache.thrift.TException;
@@ -244,6 +252,8 @@ public class HarnessService {
     public void teleportPlayer(Vec3d position, java.lang.String player, org.apache.thrift.async.AsyncMethodCallback<PlayerInfo> resultHandler) throws org.apache.thrift.TException;
 
     public void getPlayerAim(java.lang.String player, org.apache.thrift.async.AsyncMethodCallback<PlayerAim> resultHandler) throws org.apache.thrift.TException;
+
+    public void setPlayerAim(AimRequest request, org.apache.thrift.async.AsyncMethodCallback<PlayerAim> resultHandler) throws org.apache.thrift.TException;
 
     public void getScreen(org.apache.thrift.async.AsyncMethodCallback<ScreenInfo> resultHandler) throws org.apache.thrift.TException;
 
@@ -578,6 +588,36 @@ public class HarnessService {
         throw result.invalidRequest;
       }
       throw new org.apache.thrift.TApplicationException(org.apache.thrift.TApplicationException.MISSING_RESULT, "getPlayerAim failed: unknown result");
+    }
+
+    @Override
+    public PlayerAim setPlayerAim(AimRequest request) throws EndpointUnavailable, InvalidWorldRequest, org.apache.thrift.TException
+    {
+      send_setPlayerAim(request);
+      return recv_setPlayerAim();
+    }
+
+    public void send_setPlayerAim(AimRequest request) throws org.apache.thrift.TException
+    {
+      setPlayerAim_args args = new setPlayerAim_args();
+      args.setRequest(request);
+      sendBase("setPlayerAim", args);
+    }
+
+    public PlayerAim recv_setPlayerAim() throws EndpointUnavailable, InvalidWorldRequest, org.apache.thrift.TException
+    {
+      setPlayerAim_result result = new setPlayerAim_result();
+      receiveBase(result, "setPlayerAim");
+      if (result.isSetSuccess()) {
+        return result.success;
+      }
+      if (result.unavailable != null) {
+        throw result.unavailable;
+      }
+      if (result.invalidRequest != null) {
+        throw result.invalidRequest;
+      }
+      throw new org.apache.thrift.TApplicationException(org.apache.thrift.TApplicationException.MISSING_RESULT, "setPlayerAim failed: unknown result");
     }
 
     @Override
@@ -1366,6 +1406,41 @@ public class HarnessService {
     }
 
     @Override
+    public void setPlayerAim(AimRequest request, org.apache.thrift.async.AsyncMethodCallback<PlayerAim> resultHandler) throws org.apache.thrift.TException {
+      checkReady();
+      setPlayerAim_call method_call = new setPlayerAim_call(request, resultHandler, this, ___protocolFactory, ___transport);
+      this.___currentMethod = method_call;
+      ___manager.call(method_call);
+    }
+
+    public static class setPlayerAim_call extends org.apache.thrift.async.TAsyncMethodCall<PlayerAim> {
+      private AimRequest request;
+      public setPlayerAim_call(AimRequest request, org.apache.thrift.async.AsyncMethodCallback<PlayerAim> resultHandler, org.apache.thrift.async.TAsyncClient client, org.apache.thrift.protocol.TProtocolFactory protocolFactory, org.apache.thrift.transport.TNonblockingTransport transport) throws org.apache.thrift.TException {
+        super(client, protocolFactory, transport, resultHandler, false);
+        this.request = request;
+      }
+
+      @Override
+      public void write_args(org.apache.thrift.protocol.TProtocol prot) throws org.apache.thrift.TException {
+        prot.writeMessageBegin(new org.apache.thrift.protocol.TMessage("setPlayerAim", org.apache.thrift.protocol.TMessageType.CALL, 0));
+        setPlayerAim_args args = new setPlayerAim_args();
+        args.setRequest(request);
+        args.write(prot);
+        prot.writeMessageEnd();
+      }
+
+      @Override
+      public PlayerAim getResult() throws EndpointUnavailable, InvalidWorldRequest, org.apache.thrift.TException {
+        if (getState() != org.apache.thrift.async.TAsyncMethodCall.State.RESPONSE_READ) {
+          throw new java.lang.IllegalStateException("Method call not finished!");
+        }
+        org.apache.thrift.transport.TMemoryInputTransport memoryTransport = new org.apache.thrift.transport.TMemoryInputTransport(getFrameBuffer().array());
+        org.apache.thrift.protocol.TProtocol prot = client.getProtocolFactory().getProtocol(memoryTransport);
+        return (new Client(prot)).recv_setPlayerAim();
+      }
+    }
+
+    @Override
     public void getScreen(org.apache.thrift.async.AsyncMethodCallback<ScreenInfo> resultHandler) throws org.apache.thrift.TException {
       checkReady();
       getScreen_call method_call = new getScreen_call(resultHandler, this, ___protocolFactory, ___transport);
@@ -1933,6 +2008,7 @@ public class HarnessService {
       processMap.put("getPlayer", new getPlayer());
       processMap.put("teleportPlayer", new teleportPlayer());
       processMap.put("getPlayerAim", new getPlayerAim());
+      processMap.put("setPlayerAim", new setPlayerAim());
       processMap.put("getScreen", new getScreen());
       processMap.put("getMousePosition", new getMousePosition());
       processMap.put("setMousePosition", new setMousePosition());
@@ -2272,6 +2348,40 @@ public class HarnessService {
         getPlayerAim_result result = new getPlayerAim_result();
         try {
           result.success = iface.getPlayerAim(args.player);
+        } catch (EndpointUnavailable unavailable) {
+          result.unavailable = unavailable;
+        } catch (InvalidWorldRequest invalidRequest) {
+          result.invalidRequest = invalidRequest;
+        }
+        return result;
+      }
+    }
+
+    public static class setPlayerAim<I extends Iface> extends org.apache.thrift.ProcessFunction<I, setPlayerAim_args> {
+      public setPlayerAim() {
+        super("setPlayerAim");
+      }
+
+      @Override
+      public setPlayerAim_args getEmptyArgsInstance() {
+        return new setPlayerAim_args();
+      }
+
+      @Override
+      protected boolean isOneway() {
+        return false;
+      }
+
+      @Override
+      protected boolean rethrowUnhandledExceptions() {
+        return false;
+      }
+
+      @Override
+      public setPlayerAim_result getResult(I iface, setPlayerAim_args args) throws org.apache.thrift.TException {
+        setPlayerAim_result result = new setPlayerAim_result();
+        try {
+          result.success = iface.setPlayerAim(args.request);
         } catch (EndpointUnavailable unavailable) {
           result.unavailable = unavailable;
         } catch (InvalidWorldRequest invalidRequest) {
@@ -2798,6 +2908,7 @@ public class HarnessService {
       processMap.put("getPlayer", new getPlayer());
       processMap.put("teleportPlayer", new teleportPlayer());
       processMap.put("getPlayerAim", new getPlayerAim());
+      processMap.put("setPlayerAim", new setPlayerAim());
       processMap.put("getScreen", new getScreen());
       processMap.put("getMousePosition", new getMousePosition());
       processMap.put("setMousePosition", new setMousePosition());
@@ -3541,6 +3652,81 @@ public class HarnessService {
       @Override
       public void start(I iface, getPlayerAim_args args, org.apache.thrift.async.AsyncMethodCallback<PlayerAim> resultHandler) throws org.apache.thrift.TException {
         iface.getPlayerAim(args.player,resultHandler);
+      }
+    }
+
+    public static class setPlayerAim<I extends AsyncIface> extends org.apache.thrift.AsyncProcessFunction<I, setPlayerAim_args, PlayerAim> {
+      public setPlayerAim() {
+        super("setPlayerAim");
+      }
+
+      @Override
+      public setPlayerAim_args getEmptyArgsInstance() {
+        return new setPlayerAim_args();
+      }
+
+      @Override
+      public org.apache.thrift.async.AsyncMethodCallback<PlayerAim> getResultHandler(final org.apache.thrift.server.AbstractNonblockingServer.AsyncFrameBuffer fb, final int seqid) {
+        final org.apache.thrift.AsyncProcessFunction fcall = this;
+        return new org.apache.thrift.async.AsyncMethodCallback<PlayerAim>() { 
+          @Override
+          public void onComplete(PlayerAim o) {
+            setPlayerAim_result result = new setPlayerAim_result();
+            result.success = o;
+            try {
+              fcall.sendResponse(fb, result, org.apache.thrift.protocol.TMessageType.REPLY,seqid);
+            } catch (org.apache.thrift.transport.TTransportException e) {
+              _LOGGER.error("TTransportException writing to internal frame buffer", e);
+              fb.close();
+            } catch (java.lang.Exception e) {
+              _LOGGER.error("Exception writing to internal frame buffer", e);
+              onError(e);
+            }
+          }
+          @Override
+          public void onError(java.lang.Exception e) {
+            byte msgType = org.apache.thrift.protocol.TMessageType.REPLY;
+            org.apache.thrift.TSerializable msg;
+            setPlayerAim_result result = new setPlayerAim_result();
+            if (e instanceof EndpointUnavailable) {
+              result.unavailable = (EndpointUnavailable) e;
+              result.setUnavailableIsSet(true);
+              msg = result;
+            } else if (e instanceof InvalidWorldRequest) {
+              result.invalidRequest = (InvalidWorldRequest) e;
+              result.setInvalidRequestIsSet(true);
+              msg = result;
+            } else if (e instanceof org.apache.thrift.transport.TTransportException) {
+              _LOGGER.error("TTransportException inside handler", e);
+              fb.close();
+              return;
+            } else if (e instanceof org.apache.thrift.TApplicationException) {
+              _LOGGER.error("TApplicationException inside handler", e);
+              msgType = org.apache.thrift.protocol.TMessageType.EXCEPTION;
+              msg = (org.apache.thrift.TApplicationException)e;
+            } else {
+              _LOGGER.error("Exception inside handler", e);
+              msgType = org.apache.thrift.protocol.TMessageType.EXCEPTION;
+              msg = new org.apache.thrift.TApplicationException(org.apache.thrift.TApplicationException.INTERNAL_ERROR, e.getMessage());
+            }
+            try {
+              fcall.sendResponse(fb,msg,msgType,seqid);
+            } catch (java.lang.Exception ex) {
+              _LOGGER.error("Exception writing to internal frame buffer", ex);
+              fb.close();
+            }
+          }
+        };
+      }
+
+      @Override
+      protected boolean isOneway() {
+        return false;
+      }
+
+      @Override
+      public void start(I iface, setPlayerAim_args args, org.apache.thrift.async.AsyncMethodCallback<PlayerAim> resultHandler) throws org.apache.thrift.TException {
+        iface.setPlayerAim(args.request,resultHandler);
       }
     }
 
@@ -13633,6 +13819,987 @@ public class HarnessService {
 
       @Override
       public void read(org.apache.thrift.protocol.TProtocol prot, getPlayerAim_result struct) throws org.apache.thrift.TException {
+        org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
+        java.util.BitSet incoming = iprot.readBitSet(3);
+        if (incoming.get(0)) {
+          struct.success = new PlayerAim();
+          struct.success.read(iprot);
+          struct.setSuccessIsSet(true);
+        }
+        if (incoming.get(1)) {
+          struct.unavailable = new EndpointUnavailable();
+          struct.unavailable.read(iprot);
+          struct.setUnavailableIsSet(true);
+        }
+        if (incoming.get(2)) {
+          struct.invalidRequest = new InvalidWorldRequest();
+          struct.invalidRequest.read(iprot);
+          struct.setInvalidRequestIsSet(true);
+        }
+      }
+    }
+
+    private static <S extends org.apache.thrift.scheme.IScheme> S scheme(org.apache.thrift.protocol.TProtocol proto) {
+      return (org.apache.thrift.scheme.StandardScheme.class.equals(proto.getScheme()) ? STANDARD_SCHEME_FACTORY : TUPLE_SCHEME_FACTORY).getScheme();
+    }
+  }
+
+  @SuppressWarnings({"cast", "rawtypes", "serial", "unchecked", "unused"})
+  public static class setPlayerAim_args implements org.apache.thrift.TBase<setPlayerAim_args, setPlayerAim_args._Fields>, java.io.Serializable, Cloneable, Comparable<setPlayerAim_args>   {
+    private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("setPlayerAim_args");
+
+    private static final org.apache.thrift.protocol.TField REQUEST_FIELD_DESC = new org.apache.thrift.protocol.TField("request", org.apache.thrift.protocol.TType.STRUCT, (short)1);
+
+    private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new setPlayerAim_argsStandardSchemeFactory();
+    private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new setPlayerAim_argsTupleSchemeFactory();
+
+    public @org.apache.thrift.annotation.Nullable AimRequest request; // required
+
+    /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
+    public enum _Fields implements org.apache.thrift.TFieldIdEnum {
+      REQUEST((short)1, "request");
+
+      private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
+
+      static {
+        for (_Fields field : java.util.EnumSet.allOf(_Fields.class)) {
+          byName.put(field.getFieldName(), field);
+        }
+      }
+
+      /**
+       * Find the _Fields constant that matches fieldId, or null if its not found.
+       */
+      @org.apache.thrift.annotation.Nullable
+      public static _Fields findByThriftId(int fieldId) {
+        switch(fieldId) {
+          case 1: // REQUEST
+            return REQUEST;
+          default:
+            return null;
+        }
+      }
+
+      /**
+       * Find the _Fields constant that matches fieldId, throwing an exception
+       * if it is not found.
+       */
+      public static _Fields findByThriftIdOrThrow(int fieldId) {
+        _Fields fields = findByThriftId(fieldId);
+        if (fields == null) throw new java.lang.IllegalArgumentException("Field " + fieldId + " doesn't exist!");
+        return fields;
+      }
+
+      /**
+       * Find the _Fields constant that matches name, or null if its not found.
+       */
+      @org.apache.thrift.annotation.Nullable
+      public static _Fields findByName(java.lang.String name) {
+        return byName.get(name);
+      }
+
+      private final short _thriftId;
+      private final java.lang.String _fieldName;
+
+      _Fields(short thriftId, java.lang.String fieldName) {
+        _thriftId = thriftId;
+        _fieldName = fieldName;
+      }
+
+      @Override
+      public short getThriftFieldId() {
+        return _thriftId;
+      }
+
+      @Override
+      public java.lang.String getFieldName() {
+        return _fieldName;
+      }
+    }
+
+    // isset id assignments
+    public static final java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> metaDataMap;
+    static {
+      java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
+      tmpMap.put(_Fields.REQUEST, new org.apache.thrift.meta_data.FieldMetaData("request", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, AimRequest.class)));
+      metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
+      org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(setPlayerAim_args.class, metaDataMap);
+    }
+
+    public setPlayerAim_args() {
+    }
+
+    public setPlayerAim_args(
+      AimRequest request)
+    {
+      this();
+      this.request = request;
+    }
+
+    /**
+     * Performs a deep copy on <i>other</i>.
+     */
+    public setPlayerAim_args(setPlayerAim_args other) {
+      if (other.isSetRequest()) {
+        this.request = new AimRequest(other.request);
+      }
+    }
+
+    @Override
+    public setPlayerAim_args deepCopy() {
+      return new setPlayerAim_args(this);
+    }
+
+    @Override
+    public void clear() {
+      this.request = null;
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    public AimRequest getRequest() {
+      return this.request;
+    }
+
+    public setPlayerAim_args setRequest(@org.apache.thrift.annotation.Nullable AimRequest request) {
+      this.request = request;
+      return this;
+    }
+
+    public void unsetRequest() {
+      this.request = null;
+    }
+
+    /** Returns true if field request is set (has been assigned a value) and false otherwise */
+    public boolean isSetRequest() {
+      return this.request != null;
+    }
+
+    public void setRequestIsSet(boolean value) {
+      if (!value) {
+        this.request = null;
+      }
+    }
+
+    @Override
+    public void setFieldValue(_Fields field, @org.apache.thrift.annotation.Nullable java.lang.Object value) {
+      switch (field) {
+      case REQUEST:
+        if (value == null) {
+          unsetRequest();
+        } else {
+          setRequest((AimRequest)value);
+        }
+        break;
+
+      }
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    @Override
+    public java.lang.Object getFieldValue(_Fields field) {
+      switch (field) {
+      case REQUEST:
+        return getRequest();
+
+      }
+      throw new java.lang.IllegalStateException();
+    }
+
+    /** Returns true if field corresponding to fieldID is set (has been assigned a value) and false otherwise */
+    @Override
+    public boolean isSet(_Fields field) {
+      if (field == null) {
+        throw new java.lang.IllegalArgumentException();
+      }
+
+      switch (field) {
+      case REQUEST:
+        return isSetRequest();
+      }
+      throw new java.lang.IllegalStateException();
+    }
+
+    @Override
+    public boolean equals(java.lang.Object that) {
+      if (that instanceof setPlayerAim_args)
+        return this.equals((setPlayerAim_args)that);
+      return false;
+    }
+
+    public boolean equals(setPlayerAim_args that) {
+      if (that == null)
+        return false;
+      if (this == that)
+        return true;
+
+      boolean this_present_request = true && this.isSetRequest();
+      boolean that_present_request = true && that.isSetRequest();
+      if (this_present_request || that_present_request) {
+        if (!(this_present_request && that_present_request))
+          return false;
+        if (!this.request.equals(that.request))
+          return false;
+      }
+
+      return true;
+    }
+
+    @Override
+    public int hashCode() {
+      int hashCode = 1;
+
+      hashCode = hashCode * 8191 + ((isSetRequest()) ? 131071 : 524287);
+      if (isSetRequest())
+        hashCode = hashCode * 8191 + request.hashCode();
+
+      return hashCode;
+    }
+
+    @Override
+    public int compareTo(setPlayerAim_args other) {
+      if (!getClass().equals(other.getClass())) {
+        return getClass().getName().compareTo(other.getClass().getName());
+      }
+
+      int lastComparison = 0;
+
+      lastComparison = java.lang.Boolean.compare(isSetRequest(), other.isSetRequest());
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+      if (isSetRequest()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.request, other.request);
+        if (lastComparison != 0) {
+          return lastComparison;
+        }
+      }
+      return 0;
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    @Override
+    public _Fields fieldForId(int fieldId) {
+      return _Fields.findByThriftId(fieldId);
+    }
+
+    @Override
+    public void read(org.apache.thrift.protocol.TProtocol iprot) throws org.apache.thrift.TException {
+      scheme(iprot).read(iprot, this);
+    }
+
+    @Override
+    public void write(org.apache.thrift.protocol.TProtocol oprot) throws org.apache.thrift.TException {
+      scheme(oprot).write(oprot, this);
+    }
+
+    @Override
+    public java.lang.String toString() {
+      java.lang.StringBuilder sb = new java.lang.StringBuilder("setPlayerAim_args(");
+      boolean first = true;
+
+      sb.append("request:");
+      if (this.request == null) {
+        sb.append("null");
+      } else {
+        sb.append(this.request);
+      }
+      first = false;
+      sb.append(")");
+      return sb.toString();
+    }
+
+    public void validate() throws org.apache.thrift.TException {
+      // check for required fields
+      // check for sub-struct validity
+      if (request != null) {
+        request.validate();
+      }
+    }
+
+    private void writeObject(java.io.ObjectOutputStream out) throws java.io.IOException {
+      try {
+        write(new org.apache.thrift.protocol.TCompactProtocol(new org.apache.thrift.transport.TIOStreamTransport(out)));
+      } catch (org.apache.thrift.TException te) {
+        throw new java.io.IOException(te);
+      }
+    }
+
+    private void readObject(java.io.ObjectInputStream in) throws java.io.IOException, java.lang.ClassNotFoundException {
+      try {
+        read(new org.apache.thrift.protocol.TCompactProtocol(new org.apache.thrift.transport.TIOStreamTransport(in)));
+      } catch (org.apache.thrift.TException te) {
+        throw new java.io.IOException(te);
+      }
+    }
+
+    private static class setPlayerAim_argsStandardSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+      @Override
+      public setPlayerAim_argsStandardScheme getScheme() {
+        return new setPlayerAim_argsStandardScheme();
+      }
+    }
+
+    private static class setPlayerAim_argsStandardScheme extends org.apache.thrift.scheme.StandardScheme<setPlayerAim_args> {
+
+      @Override
+      public void read(org.apache.thrift.protocol.TProtocol iprot, setPlayerAim_args struct) throws org.apache.thrift.TException {
+        org.apache.thrift.protocol.TField schemeField;
+        iprot.readStructBegin();
+        while (true)
+        {
+          schemeField = iprot.readFieldBegin();
+          if (schemeField.type == org.apache.thrift.protocol.TType.STOP) { 
+            break;
+          }
+          switch (schemeField.id) {
+            case 1: // REQUEST
+              if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
+                struct.request = new AimRequest();
+                struct.request.read(iprot);
+                struct.setRequestIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
+            default:
+              org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+          }
+          iprot.readFieldEnd();
+        }
+        iprot.readStructEnd();
+
+        // check for required fields of primitive type, which can't be checked in the validate method
+        struct.validate();
+      }
+
+      @Override
+      public void write(org.apache.thrift.protocol.TProtocol oprot, setPlayerAim_args struct) throws org.apache.thrift.TException {
+        struct.validate();
+
+        oprot.writeStructBegin(STRUCT_DESC);
+        if (struct.request != null) {
+          oprot.writeFieldBegin(REQUEST_FIELD_DESC);
+          struct.request.write(oprot);
+          oprot.writeFieldEnd();
+        }
+        oprot.writeFieldStop();
+        oprot.writeStructEnd();
+      }
+
+    }
+
+    private static class setPlayerAim_argsTupleSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+      @Override
+      public setPlayerAim_argsTupleScheme getScheme() {
+        return new setPlayerAim_argsTupleScheme();
+      }
+    }
+
+    private static class setPlayerAim_argsTupleScheme extends org.apache.thrift.scheme.TupleScheme<setPlayerAim_args> {
+
+      @Override
+      public void write(org.apache.thrift.protocol.TProtocol prot, setPlayerAim_args struct) throws org.apache.thrift.TException {
+        org.apache.thrift.protocol.TTupleProtocol oprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
+        java.util.BitSet optionals = new java.util.BitSet();
+        if (struct.isSetRequest()) {
+          optionals.set(0);
+        }
+        oprot.writeBitSet(optionals, 1);
+        if (struct.isSetRequest()) {
+          struct.request.write(oprot);
+        }
+      }
+
+      @Override
+      public void read(org.apache.thrift.protocol.TProtocol prot, setPlayerAim_args struct) throws org.apache.thrift.TException {
+        org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
+        java.util.BitSet incoming = iprot.readBitSet(1);
+        if (incoming.get(0)) {
+          struct.request = new AimRequest();
+          struct.request.read(iprot);
+          struct.setRequestIsSet(true);
+        }
+      }
+    }
+
+    private static <S extends org.apache.thrift.scheme.IScheme> S scheme(org.apache.thrift.protocol.TProtocol proto) {
+      return (org.apache.thrift.scheme.StandardScheme.class.equals(proto.getScheme()) ? STANDARD_SCHEME_FACTORY : TUPLE_SCHEME_FACTORY).getScheme();
+    }
+  }
+
+  @SuppressWarnings({"cast", "rawtypes", "serial", "unchecked", "unused"})
+  public static class setPlayerAim_result implements org.apache.thrift.TBase<setPlayerAim_result, setPlayerAim_result._Fields>, java.io.Serializable, Cloneable, Comparable<setPlayerAim_result>   {
+    private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("setPlayerAim_result");
+
+    private static final org.apache.thrift.protocol.TField SUCCESS_FIELD_DESC = new org.apache.thrift.protocol.TField("success", org.apache.thrift.protocol.TType.STRUCT, (short)0);
+    private static final org.apache.thrift.protocol.TField UNAVAILABLE_FIELD_DESC = new org.apache.thrift.protocol.TField("unavailable", org.apache.thrift.protocol.TType.STRUCT, (short)1);
+    private static final org.apache.thrift.protocol.TField INVALID_REQUEST_FIELD_DESC = new org.apache.thrift.protocol.TField("invalidRequest", org.apache.thrift.protocol.TType.STRUCT, (short)2);
+
+    private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new setPlayerAim_resultStandardSchemeFactory();
+    private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new setPlayerAim_resultTupleSchemeFactory();
+
+    public @org.apache.thrift.annotation.Nullable PlayerAim success; // required
+    public @org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable; // required
+    public @org.apache.thrift.annotation.Nullable InvalidWorldRequest invalidRequest; // required
+
+    /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
+    public enum _Fields implements org.apache.thrift.TFieldIdEnum {
+      SUCCESS((short)0, "success"),
+      UNAVAILABLE((short)1, "unavailable"),
+      INVALID_REQUEST((short)2, "invalidRequest");
+
+      private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
+
+      static {
+        for (_Fields field : java.util.EnumSet.allOf(_Fields.class)) {
+          byName.put(field.getFieldName(), field);
+        }
+      }
+
+      /**
+       * Find the _Fields constant that matches fieldId, or null if its not found.
+       */
+      @org.apache.thrift.annotation.Nullable
+      public static _Fields findByThriftId(int fieldId) {
+        switch(fieldId) {
+          case 0: // SUCCESS
+            return SUCCESS;
+          case 1: // UNAVAILABLE
+            return UNAVAILABLE;
+          case 2: // INVALID_REQUEST
+            return INVALID_REQUEST;
+          default:
+            return null;
+        }
+      }
+
+      /**
+       * Find the _Fields constant that matches fieldId, throwing an exception
+       * if it is not found.
+       */
+      public static _Fields findByThriftIdOrThrow(int fieldId) {
+        _Fields fields = findByThriftId(fieldId);
+        if (fields == null) throw new java.lang.IllegalArgumentException("Field " + fieldId + " doesn't exist!");
+        return fields;
+      }
+
+      /**
+       * Find the _Fields constant that matches name, or null if its not found.
+       */
+      @org.apache.thrift.annotation.Nullable
+      public static _Fields findByName(java.lang.String name) {
+        return byName.get(name);
+      }
+
+      private final short _thriftId;
+      private final java.lang.String _fieldName;
+
+      _Fields(short thriftId, java.lang.String fieldName) {
+        _thriftId = thriftId;
+        _fieldName = fieldName;
+      }
+
+      @Override
+      public short getThriftFieldId() {
+        return _thriftId;
+      }
+
+      @Override
+      public java.lang.String getFieldName() {
+        return _fieldName;
+      }
+    }
+
+    // isset id assignments
+    public static final java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> metaDataMap;
+    static {
+      java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
+      tmpMap.put(_Fields.SUCCESS, new org.apache.thrift.meta_data.FieldMetaData("success", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, PlayerAim.class)));
+      tmpMap.put(_Fields.UNAVAILABLE, new org.apache.thrift.meta_data.FieldMetaData("unavailable", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, EndpointUnavailable.class)));
+      tmpMap.put(_Fields.INVALID_REQUEST, new org.apache.thrift.meta_data.FieldMetaData("invalidRequest", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, InvalidWorldRequest.class)));
+      metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
+      org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(setPlayerAim_result.class, metaDataMap);
+    }
+
+    public setPlayerAim_result() {
+    }
+
+    public setPlayerAim_result(
+      PlayerAim success,
+      EndpointUnavailable unavailable,
+      InvalidWorldRequest invalidRequest)
+    {
+      this();
+      this.success = success;
+      this.unavailable = unavailable;
+      this.invalidRequest = invalidRequest;
+    }
+
+    /**
+     * Performs a deep copy on <i>other</i>.
+     */
+    public setPlayerAim_result(setPlayerAim_result other) {
+      if (other.isSetSuccess()) {
+        this.success = new PlayerAim(other.success);
+      }
+      if (other.isSetUnavailable()) {
+        this.unavailable = new EndpointUnavailable(other.unavailable);
+      }
+      if (other.isSetInvalidRequest()) {
+        this.invalidRequest = new InvalidWorldRequest(other.invalidRequest);
+      }
+    }
+
+    @Override
+    public setPlayerAim_result deepCopy() {
+      return new setPlayerAim_result(this);
+    }
+
+    @Override
+    public void clear() {
+      this.success = null;
+      this.unavailable = null;
+      this.invalidRequest = null;
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    public PlayerAim getSuccess() {
+      return this.success;
+    }
+
+    public setPlayerAim_result setSuccess(@org.apache.thrift.annotation.Nullable PlayerAim success) {
+      this.success = success;
+      return this;
+    }
+
+    public void unsetSuccess() {
+      this.success = null;
+    }
+
+    /** Returns true if field success is set (has been assigned a value) and false otherwise */
+    public boolean isSetSuccess() {
+      return this.success != null;
+    }
+
+    public void setSuccessIsSet(boolean value) {
+      if (!value) {
+        this.success = null;
+      }
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    public EndpointUnavailable getUnavailable() {
+      return this.unavailable;
+    }
+
+    public setPlayerAim_result setUnavailable(@org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable) {
+      this.unavailable = unavailable;
+      return this;
+    }
+
+    public void unsetUnavailable() {
+      this.unavailable = null;
+    }
+
+    /** Returns true if field unavailable is set (has been assigned a value) and false otherwise */
+    public boolean isSetUnavailable() {
+      return this.unavailable != null;
+    }
+
+    public void setUnavailableIsSet(boolean value) {
+      if (!value) {
+        this.unavailable = null;
+      }
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    public InvalidWorldRequest getInvalidRequest() {
+      return this.invalidRequest;
+    }
+
+    public setPlayerAim_result setInvalidRequest(@org.apache.thrift.annotation.Nullable InvalidWorldRequest invalidRequest) {
+      this.invalidRequest = invalidRequest;
+      return this;
+    }
+
+    public void unsetInvalidRequest() {
+      this.invalidRequest = null;
+    }
+
+    /** Returns true if field invalidRequest is set (has been assigned a value) and false otherwise */
+    public boolean isSetInvalidRequest() {
+      return this.invalidRequest != null;
+    }
+
+    public void setInvalidRequestIsSet(boolean value) {
+      if (!value) {
+        this.invalidRequest = null;
+      }
+    }
+
+    @Override
+    public void setFieldValue(_Fields field, @org.apache.thrift.annotation.Nullable java.lang.Object value) {
+      switch (field) {
+      case SUCCESS:
+        if (value == null) {
+          unsetSuccess();
+        } else {
+          setSuccess((PlayerAim)value);
+        }
+        break;
+
+      case UNAVAILABLE:
+        if (value == null) {
+          unsetUnavailable();
+        } else {
+          setUnavailable((EndpointUnavailable)value);
+        }
+        break;
+
+      case INVALID_REQUEST:
+        if (value == null) {
+          unsetInvalidRequest();
+        } else {
+          setInvalidRequest((InvalidWorldRequest)value);
+        }
+        break;
+
+      }
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    @Override
+    public java.lang.Object getFieldValue(_Fields field) {
+      switch (field) {
+      case SUCCESS:
+        return getSuccess();
+
+      case UNAVAILABLE:
+        return getUnavailable();
+
+      case INVALID_REQUEST:
+        return getInvalidRequest();
+
+      }
+      throw new java.lang.IllegalStateException();
+    }
+
+    /** Returns true if field corresponding to fieldID is set (has been assigned a value) and false otherwise */
+    @Override
+    public boolean isSet(_Fields field) {
+      if (field == null) {
+        throw new java.lang.IllegalArgumentException();
+      }
+
+      switch (field) {
+      case SUCCESS:
+        return isSetSuccess();
+      case UNAVAILABLE:
+        return isSetUnavailable();
+      case INVALID_REQUEST:
+        return isSetInvalidRequest();
+      }
+      throw new java.lang.IllegalStateException();
+    }
+
+    @Override
+    public boolean equals(java.lang.Object that) {
+      if (that instanceof setPlayerAim_result)
+        return this.equals((setPlayerAim_result)that);
+      return false;
+    }
+
+    public boolean equals(setPlayerAim_result that) {
+      if (that == null)
+        return false;
+      if (this == that)
+        return true;
+
+      boolean this_present_success = true && this.isSetSuccess();
+      boolean that_present_success = true && that.isSetSuccess();
+      if (this_present_success || that_present_success) {
+        if (!(this_present_success && that_present_success))
+          return false;
+        if (!this.success.equals(that.success))
+          return false;
+      }
+
+      boolean this_present_unavailable = true && this.isSetUnavailable();
+      boolean that_present_unavailable = true && that.isSetUnavailable();
+      if (this_present_unavailable || that_present_unavailable) {
+        if (!(this_present_unavailable && that_present_unavailable))
+          return false;
+        if (!this.unavailable.equals(that.unavailable))
+          return false;
+      }
+
+      boolean this_present_invalidRequest = true && this.isSetInvalidRequest();
+      boolean that_present_invalidRequest = true && that.isSetInvalidRequest();
+      if (this_present_invalidRequest || that_present_invalidRequest) {
+        if (!(this_present_invalidRequest && that_present_invalidRequest))
+          return false;
+        if (!this.invalidRequest.equals(that.invalidRequest))
+          return false;
+      }
+
+      return true;
+    }
+
+    @Override
+    public int hashCode() {
+      int hashCode = 1;
+
+      hashCode = hashCode * 8191 + ((isSetSuccess()) ? 131071 : 524287);
+      if (isSetSuccess())
+        hashCode = hashCode * 8191 + success.hashCode();
+
+      hashCode = hashCode * 8191 + ((isSetUnavailable()) ? 131071 : 524287);
+      if (isSetUnavailable())
+        hashCode = hashCode * 8191 + unavailable.hashCode();
+
+      hashCode = hashCode * 8191 + ((isSetInvalidRequest()) ? 131071 : 524287);
+      if (isSetInvalidRequest())
+        hashCode = hashCode * 8191 + invalidRequest.hashCode();
+
+      return hashCode;
+    }
+
+    @Override
+    public int compareTo(setPlayerAim_result other) {
+      if (!getClass().equals(other.getClass())) {
+        return getClass().getName().compareTo(other.getClass().getName());
+      }
+
+      int lastComparison = 0;
+
+      lastComparison = java.lang.Boolean.compare(isSetSuccess(), other.isSetSuccess());
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+      if (isSetSuccess()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.success, other.success);
+        if (lastComparison != 0) {
+          return lastComparison;
+        }
+      }
+      lastComparison = java.lang.Boolean.compare(isSetUnavailable(), other.isSetUnavailable());
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+      if (isSetUnavailable()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.unavailable, other.unavailable);
+        if (lastComparison != 0) {
+          return lastComparison;
+        }
+      }
+      lastComparison = java.lang.Boolean.compare(isSetInvalidRequest(), other.isSetInvalidRequest());
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+      if (isSetInvalidRequest()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.invalidRequest, other.invalidRequest);
+        if (lastComparison != 0) {
+          return lastComparison;
+        }
+      }
+      return 0;
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    @Override
+    public _Fields fieldForId(int fieldId) {
+      return _Fields.findByThriftId(fieldId);
+    }
+
+    @Override
+    public void read(org.apache.thrift.protocol.TProtocol iprot) throws org.apache.thrift.TException {
+      scheme(iprot).read(iprot, this);
+    }
+
+    public void write(org.apache.thrift.protocol.TProtocol oprot) throws org.apache.thrift.TException {
+      scheme(oprot).write(oprot, this);
+      }
+
+    @Override
+    public java.lang.String toString() {
+      java.lang.StringBuilder sb = new java.lang.StringBuilder("setPlayerAim_result(");
+      boolean first = true;
+
+      sb.append("success:");
+      if (this.success == null) {
+        sb.append("null");
+      } else {
+        sb.append(this.success);
+      }
+      first = false;
+      if (!first) sb.append(", ");
+      sb.append("unavailable:");
+      if (this.unavailable == null) {
+        sb.append("null");
+      } else {
+        sb.append(this.unavailable);
+      }
+      first = false;
+      if (!first) sb.append(", ");
+      sb.append("invalidRequest:");
+      if (this.invalidRequest == null) {
+        sb.append("null");
+      } else {
+        sb.append(this.invalidRequest);
+      }
+      first = false;
+      sb.append(")");
+      return sb.toString();
+    }
+
+    public void validate() throws org.apache.thrift.TException {
+      // check for required fields
+      // check for sub-struct validity
+      if (success != null) {
+        success.validate();
+      }
+    }
+
+    private void writeObject(java.io.ObjectOutputStream out) throws java.io.IOException {
+      try {
+        write(new org.apache.thrift.protocol.TCompactProtocol(new org.apache.thrift.transport.TIOStreamTransport(out)));
+      } catch (org.apache.thrift.TException te) {
+        throw new java.io.IOException(te);
+      }
+    }
+
+    private void readObject(java.io.ObjectInputStream in) throws java.io.IOException, java.lang.ClassNotFoundException {
+      try {
+        read(new org.apache.thrift.protocol.TCompactProtocol(new org.apache.thrift.transport.TIOStreamTransport(in)));
+      } catch (org.apache.thrift.TException te) {
+        throw new java.io.IOException(te);
+      }
+    }
+
+    private static class setPlayerAim_resultStandardSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+      @Override
+      public setPlayerAim_resultStandardScheme getScheme() {
+        return new setPlayerAim_resultStandardScheme();
+      }
+    }
+
+    private static class setPlayerAim_resultStandardScheme extends org.apache.thrift.scheme.StandardScheme<setPlayerAim_result> {
+
+      @Override
+      public void read(org.apache.thrift.protocol.TProtocol iprot, setPlayerAim_result struct) throws org.apache.thrift.TException {
+        org.apache.thrift.protocol.TField schemeField;
+        iprot.readStructBegin();
+        while (true)
+        {
+          schemeField = iprot.readFieldBegin();
+          if (schemeField.type == org.apache.thrift.protocol.TType.STOP) { 
+            break;
+          }
+          switch (schemeField.id) {
+            case 0: // SUCCESS
+              if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
+                struct.success = new PlayerAim();
+                struct.success.read(iprot);
+                struct.setSuccessIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
+            case 1: // UNAVAILABLE
+              if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
+                struct.unavailable = new EndpointUnavailable();
+                struct.unavailable.read(iprot);
+                struct.setUnavailableIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
+            case 2: // INVALID_REQUEST
+              if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
+                struct.invalidRequest = new InvalidWorldRequest();
+                struct.invalidRequest.read(iprot);
+                struct.setInvalidRequestIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
+            default:
+              org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+          }
+          iprot.readFieldEnd();
+        }
+        iprot.readStructEnd();
+
+        // check for required fields of primitive type, which can't be checked in the validate method
+        struct.validate();
+      }
+
+      @Override
+      public void write(org.apache.thrift.protocol.TProtocol oprot, setPlayerAim_result struct) throws org.apache.thrift.TException {
+        struct.validate();
+
+        oprot.writeStructBegin(STRUCT_DESC);
+        if (struct.success != null) {
+          oprot.writeFieldBegin(SUCCESS_FIELD_DESC);
+          struct.success.write(oprot);
+          oprot.writeFieldEnd();
+        }
+        if (struct.unavailable != null) {
+          oprot.writeFieldBegin(UNAVAILABLE_FIELD_DESC);
+          struct.unavailable.write(oprot);
+          oprot.writeFieldEnd();
+        }
+        if (struct.invalidRequest != null) {
+          oprot.writeFieldBegin(INVALID_REQUEST_FIELD_DESC);
+          struct.invalidRequest.write(oprot);
+          oprot.writeFieldEnd();
+        }
+        oprot.writeFieldStop();
+        oprot.writeStructEnd();
+      }
+
+    }
+
+    private static class setPlayerAim_resultTupleSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+      @Override
+      public setPlayerAim_resultTupleScheme getScheme() {
+        return new setPlayerAim_resultTupleScheme();
+      }
+    }
+
+    private static class setPlayerAim_resultTupleScheme extends org.apache.thrift.scheme.TupleScheme<setPlayerAim_result> {
+
+      @Override
+      public void write(org.apache.thrift.protocol.TProtocol prot, setPlayerAim_result struct) throws org.apache.thrift.TException {
+        org.apache.thrift.protocol.TTupleProtocol oprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
+        java.util.BitSet optionals = new java.util.BitSet();
+        if (struct.isSetSuccess()) {
+          optionals.set(0);
+        }
+        if (struct.isSetUnavailable()) {
+          optionals.set(1);
+        }
+        if (struct.isSetInvalidRequest()) {
+          optionals.set(2);
+        }
+        oprot.writeBitSet(optionals, 3);
+        if (struct.isSetSuccess()) {
+          struct.success.write(oprot);
+        }
+        if (struct.isSetUnavailable()) {
+          struct.unavailable.write(oprot);
+        }
+        if (struct.isSetInvalidRequest()) {
+          struct.invalidRequest.write(oprot);
+        }
+      }
+
+      @Override
+      public void read(org.apache.thrift.protocol.TProtocol prot, setPlayerAim_result struct) throws org.apache.thrift.TException {
         org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
         java.util.BitSet incoming = iprot.readBitSet(3);
         if (incoming.get(0)) {

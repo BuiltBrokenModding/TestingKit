@@ -13,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "python" / "tools")
 import checkout_paths  # noqa: F401
 from container_suite import suite_main
 from harness_steps import HarnessSteps, WorldSettings
+from testkit_harness.ttypes import AimRequest, InvalidWorldRequest, MouseTargetType
 
 WORLD_NAME = "block interaction"
 WORLD_COMMANDS = ("/gamemode creative", "/difficulty peaceful", "/time set day", "/gamerule doDaylightCycle false",
@@ -49,9 +50,56 @@ class BlockFlow:
 		named = harness.getPlayerAim(player.name)
 		report.check("getPlayerAim reads the server player", named == local, "{} != {}".format(named, local))
 
+	def stage_set_player_aim(self):
+		harness, report = self.harness, self.report
+		start = harness.getPlayer("").entity.position
+		aim = harness.setPlayerAim(AimRequest(yaw=90, pitch=30))
+		report.check("setPlayerAim snaps the local view", abs(aim.yaw - 90) < 0.01 and abs(aim.pitch - 30) < 0.01,
+				repr(aim))
+		time.sleep(0.5)
+		server = harness.getPlayerAim(harness.getPlayer("").name)
+		report.check("the server sees the local snap", abs(server.yaw - 90) < 1 and abs(server.pitch - 30) < 1,
+				repr(server))
+		report.check("the crosshair targets the ground after the turn", self.crosshair_is_on_a_block())
+
+		began = time.monotonic()
+		aim = harness.setPlayerAim(AimRequest(yaw=-90, pitch=-20, durationTicks=40))
+		elapsed = time.monotonic() - began
+		report.check("a smooth turn takes its duration", 1.5 < elapsed < 5, elapsed)
+		report.check("a smooth turn ends on the requested view",
+				self.same_angle(aim.yaw, -90) and abs(aim.pitch + 20) < 0.01, repr(aim))
+
+		name = harness.getPlayer("").name
+		harness.setPlayerAim(AimRequest(yaw=180, pitch=45, player=name))
+		time.sleep(0.5)
+		client = harness.getPlayerAim("")
+		report.check("a server turn reaches the client",
+				self.same_angle(client.yaw, 180) and abs(client.pitch - 45) < 1, repr(client))
+		report.check("a server turn keeps the position", harness.getPlayer("").entity.position == start)
+		report.check("setPlayerAim rejects a pitch past straight down",
+				self.is_rejected(harness.setPlayerAim, AimRequest(yaw=0, pitch=91)))
+
+	def crosshair_is_on_a_block(self):
+		# A right click with an empty hand does nothing to plain ground, and reports the crosshair target
+		result = self.harness.clickMouseButton(1, None)
+		return result.target is not None and result.target.type == MouseTargetType.BLOCK
+
+	@staticmethod
+	def same_angle(first, second):
+		return abs((first - second + 180) % 360 - 180) < 1
+
+	@staticmethod
+	def is_rejected(call, *arguments):
+		try:
+			call(*arguments)
+		except InvalidWorldRequest:
+			return True
+		return False
+
 	def run(self):
 		self.enter_world()
 		self.stage_get_player_aim()
+		self.stage_set_player_aim()
 
 
 def check_blocks(container, harness, driver, report):

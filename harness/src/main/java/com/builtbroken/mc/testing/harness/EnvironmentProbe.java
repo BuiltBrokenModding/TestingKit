@@ -19,6 +19,7 @@ import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Function;
 
 /**
  * Reads the parts of the game state that come from Forge and Minecraft, so
@@ -186,6 +187,26 @@ public interface EnvironmentProbe
 	default PlayerAim playerAim(String player) throws InvalidWorldRequest
 	{
 		throw new InvalidWorldRequest("No live game to read a player's aim from");
+	}
+
+	/**
+	 * Turns a player's view and waits until the game has applied it.
+	 *
+	 * @param target
+	 *            gives the angles to end on from the player's eye position
+	 * @param durationTicks
+	 *            ticks to turn over, or 0 to snap
+	 * @param player
+	 *            UUID or name of a player on the server, or null for the local
+	 *            client player
+	 * @return the player's aim after the turn
+	 * @throws InvalidWorldRequest
+	 *             if there is no such player or the turn was cancelled
+	 */
+	default PlayerAim turnPlayer(Function<Vec3d, AimAngles> target, int durationTicks, String player)
+			throws InvalidWorldRequest
+	{
+		throw new InvalidWorldRequest("No live game to turn a player in");
 	}
 
 	/**

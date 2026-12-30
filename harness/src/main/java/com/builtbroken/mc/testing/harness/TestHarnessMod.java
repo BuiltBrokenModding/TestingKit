@@ -74,6 +74,8 @@ public class TestHarnessMod
 
 		DistExecutor.runWhenOn(Dist.CLIENT, () -> () -> ClientPhaseHooks.register(phaseTracker, modEventBus));
 		DistExecutor.runWhenOn(Dist.DEDICATED_SERVER, () -> () -> ServerPhaseHooks.register(phaseTracker, modEventBus));
+		DistExecutor.runWhenOn(Dist.CLIENT, () -> () -> ClientAimAccess.register());
+		ServerAimAccess.register();
 
 		MinecraftForge.EVENT_BUS
 				.addListener((FMLServerStartingEvent event) -> phaseTracker.record(GamePhase.SERVER_STARTING));

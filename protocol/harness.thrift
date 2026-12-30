@@ -269,6 +269,28 @@ struct PlayerAim {
     4: double reach
 }
 
+/** A change of a player's view. */
+struct AimRequest {
+    /** Horizontal look angle in Minecraft degrees; any finite value. */
+    1: double yaw,
+    /** Vertical look angle in Minecraft degrees, -90 (up) to 90 (down). */
+    2: double pitch,
+    /** Player name or UUID; unset or empty for the local client player. */
+    3: optional string player,
+    /** Game ticks to turn over, 0 to 200; unset or 0 snaps to the new view. */
+    4: optional i32 durationTicks
+}
+
+/** A turn of a player's view towards a point in the player's dimension. */
+struct AimAtRequest {
+    /** Point to look at, in world coordinates. */
+    1: Vec3d target,
+    /** Player name or UUID; unset or empty for the local client player. */
+    2: optional string player,
+    /** Game ticks to turn over, 0 to 200; unset or 0 snaps to the new view. */
+    3: optional i32 durationTicks
+}
+
 /**
  * Thrown when an entity, player or world request cannot be carried out, for example when the player is not online,
  * the entity is not loaded, or coordinates are not valid. Nothing was changed.
@@ -420,6 +442,19 @@ service HarnessService {
      * is read from the server.
      */
     PlayerAim getPlayerAim(1: string player)
+        throws (1: EndpointUnavailable unavailable, 2: InvalidWorldRequest invalidRequest)
+
+    /**
+     * Turns a player's view, taking the shortest way round, and returns once the game has applied it. A newer
+     * request for the same player cancels an unfinished one, which gets InvalidWorldRequest.
+     */
+    PlayerAim setPlayerAim(1: AimRequest request)
+        throws (1: EndpointUnavailable unavailable, 2: InvalidWorldRequest invalidRequest)
+
+    /**
+     * Turns a player to look from their eyes at a point; otherwise behaves like setPlayerAim.
+     */
+    PlayerAim aimAt(1: AimAtRequest request)
         throws (1: EndpointUnavailable unavailable, 2: InvalidWorldRequest invalidRequest)
 
     /**

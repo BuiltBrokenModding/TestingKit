@@ -65,7 +65,7 @@ final class ServerEntityAccess
 		return EntityInfoFactory.fromPlayer(player, player.interactionManager.getGameType());
 	}
 
-	private static ServerPlayerEntity findPlayer(MinecraftServer server, String identifier)
+	static ServerPlayerEntity findPlayer(MinecraftServer server, String identifier)
 	{
 		final Optional<UUID> uuid = EntityIdentifier.uuid(identifier);
 		return uuid.isPresent()

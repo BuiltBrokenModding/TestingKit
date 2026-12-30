@@ -1,5 +1,6 @@
 package com.builtbroken.mc.testing.harness;
 
+import com.builtbroken.mc.testing.harness.thrift.AimRequest;
 import com.builtbroken.mc.testing.harness.thrift.EndpointCatalog;
 import com.builtbroken.mc.testing.harness.thrift.EndpointUnavailable;
 import com.builtbroken.mc.testing.harness.thrift.EntityInfo;
@@ -37,6 +38,8 @@ public class HarnessServiceHandler implements HarnessService.Iface
 	static final String UNKNOWN_PHASE = "UNKNOWN";
 	/** Largest horizontal coordinate Minecraft allows for an entity. */
 	private static final double MAX_HORIZONTAL_COORDINATE = 30_000_000;
+	private static final int MAX_TURN_TICKS = 200;
+	private static final double MAX_PITCH = 90;
 
 	private final GameLoadState loadState;
 	private final GamePhaseTracker phaseTracker;
@@ -142,6 +145,29 @@ public class HarnessServiceHandler implements HarnessService.Iface
 	public PlayerAim getPlayerAim(String player) throws EndpointUnavailable, InvalidWorldRequest
 	{
 		return probe.playerAim(requireTarget(EndpointRegistry.GET_PLAYER_AIM, player));
+	}
+
+	@Override
+	@SuppressWarnings("PMD.DataflowAnomalyAnalysis")
+	public PlayerAim setPlayerAim(AimRequest request) throws EndpointUnavailable, InvalidWorldRequest
+	{
+		final String player = requireTarget(EndpointRegistry.SET_PLAYER_AIM,
+				request == null ? null : request.getPlayer());
+		if (request == null || !Double.isFinite(request.getYaw()) || !(Math.abs(request.getPitch()) <= MAX_PITCH))
+		{
+			throw new InvalidWorldRequest("Yaw must be finite and pitch between -90 and 90");
+		}
+		final AimAngles angles = new AimAngles(request.getYaw(), request.getPitch());
+		return probe.turnPlayer(eye -> angles, requireTurnTicks(request.getDurationTicks()), player);
+	}
+
+	private static int requireTurnTicks(int durationTicks) throws InvalidWorldRequest
+	{
+		if (durationTicks < 0 || durationTicks > MAX_TURN_TICKS)
+		{
+			throw new InvalidWorldRequest("durationTicks must be between 0 and " + MAX_TURN_TICKS);
+		}
+		return durationTicks;
 	}
 
 	private static boolean isInWorld(Vec3d position)

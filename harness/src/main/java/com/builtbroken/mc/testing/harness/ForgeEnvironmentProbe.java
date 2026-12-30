@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
@@ -48,6 +49,7 @@ import org.apache.commons.lang3.tuple.Pair;
 public class ForgeEnvironmentProbe implements EnvironmentProbe
 {
 	private static final int SERVER_THREAD_TIMEOUT_SECONDS = 10;
+	private static final String NO_ONLINE_PLAYER = "No online player matches ";
 	/**
 	 * A dedicated server is only {@code DEDICATED_SERVER}. A client is always
 	 * {@code CLIENT}, and also {@code LAN_SERVER} while it hosts an integrated
@@ -182,8 +184,7 @@ public class ForgeEnvironmentProbe implements EnvironmentProbe
 		{
 			return localPlayer();
 		}
-		return requireFound(onServer(server -> ServerEntityAccess.player(server, player)),
-				"No online player matches " + player);
+		return requireFound(onServer(server -> ServerEntityAccess.player(server, player)), NO_ONLINE_PLAYER + player);
 	}
 
 	@Override
@@ -191,7 +192,7 @@ public class ForgeEnvironmentProbe implements EnvironmentProbe
 	{
 		final String target = player == null ? localPlayer().getEntity().getUuid() : player;
 		final PlayerInfo moved = requireFound(onServer(server -> ServerEntityAccess.teleport(server, position, target)),
-				"No online player matches " + target);
+				NO_ONLINE_PLAYER + target);
 		if (player == null && FMLEnvironment.dist == Dist.CLIENT)
 		{
 			ClientEntityAccess.awaitArrival(position);
@@ -207,8 +208,24 @@ public class ForgeEnvironmentProbe implements EnvironmentProbe
 			return requireLocalPlayer(
 					DistExecutor.runForDist(() -> () -> ClientEntityAccess.localAim(), () -> () -> null));
 		}
-		return requireFound(onServer(server -> ServerEntityAccess.aim(server, player)),
-				"No online player matches " + player);
+		return requireFound(onServer(server -> ServerEntityAccess.aim(server, player)), NO_ONLINE_PLAYER + player);
+	}
+
+	@Override
+	public PlayerAim turnPlayer(Function<Vec3d, AimAngles> target, int durationTicks, String player)
+			throws InvalidWorldRequest
+	{
+		final CompletableFuture<PlayerAim> turn;
+		if (player == null)
+		{
+			turn = requireLocalPlayer(
+					DistExecutor.runForDist(() -> () -> ClientAimAccess.turn(target, durationTicks), () -> () -> null));
+		} else
+		{
+			turn = requireFound(onServer(server -> ServerAimAccess.turn(server, player, target, durationTicks)),
+					NO_ONLINE_PLAYER + player);
+		}
+		return AimController.await(turn, durationTicks);
 	}
 
 	private static PlayerInfo localPlayer() throws InvalidWorldRequest

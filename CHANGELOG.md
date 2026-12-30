@@ -23,6 +23,7 @@ Breaking change for harness users: the harness moved to its own artifact, and th
 * Added: Server-only `setGameRule(dimensionId, ruleName, value)` for validated updates to a registered rule in a selected loaded dimension, plus Python `HarnessSteps.turn_off_weather()` and `turn_off_day_cycle()` helpers
 * Added: Harness `getEntity` and `getPlayer` calls that read position and state for the local player, or by UUID or player name from the server, and `teleportPlayer` to move a player within their dimension, with a typed `InvalidWorldRequest` exception for unknown targets and invalid positions
 * Added: Harness `getPlayerAim` call returning a player's look angles, eye position and block reach
+* Added: Harness `setPlayerAim` call that snaps or smoothly turns a player's view and returns once the game has applied it
 * Added: Client-only harness `getScreen` call returning the current screen and its unified, typed UI items with component class/state/bounds and extensible properties
 * Added: Client-only `getMousePosition` and `setMousePosition` Thrift calls for reading and moving the cursor in GUI-scaled coordinates
 * Added: Client-only `sendMouseButtonEvent` (`PRESS`/`RELEASE`) and `clickMouseButton` Thrift calls that press, release or click a mouse button in the game without sending operating system input

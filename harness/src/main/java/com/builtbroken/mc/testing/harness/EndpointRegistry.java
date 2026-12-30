@@ -29,6 +29,7 @@ public final class EndpointRegistry
 	public static final String GET_PLAYER = "getPlayer";
 	public static final String TELEPORT_PLAYER = "teleportPlayer";
 	public static final String GET_PLAYER_AIM = "getPlayerAim";
+	public static final String SET_PLAYER_AIM = "setPlayerAim";
 	public static final String GET_SCREEN = "getScreen";
 	public static final String GET_MOUSE_POSITION = "getMousePosition";
 	public static final String SET_MOUSE_POSITION = "setMousePosition";
@@ -75,6 +76,7 @@ public final class EndpointRegistry
 				new EndpointDefinition(GET_PLAYER, "Reports the state of a player", everywhere),
 				new EndpointDefinition(TELEPORT_PLAYER, "Moves a player within their dimension", serverWorld),
 				new EndpointDefinition(GET_PLAYER_AIM, "Reports where a player is looking", everywhere),
+				new EndpointDefinition(SET_PLAYER_AIM, "Turns a player's view", everywhere),
 				new EndpointDefinition(GET_SCREEN, "Reports the active client screen and its UI items", client),
 				new EndpointDefinition(GET_MOUSE_POSITION, "Reports the client mouse cursor position", client),
 				new EndpointDefinition(SET_MOUSE_POSITION, "Moves the client mouse cursor", client),
