@@ -57,12 +57,14 @@ class TestMyRecipes
 }
 ```
 
-See the [getting-started guide](docs/getting-started.md) for dependency setup and the [documentation guide map](docs/index.md) for everything else.
+See the [getting-started guide](docs/getting-started.md) for dependency setup, [Harness Gradle setup](docs/harness/gradle-setup.md) and [Python setup](docs/harness/python-helpers.md#add-to-a-mod-project) to drive a running game, and the [documentation guide map](docs/index.md) for everything else.
 
 ## Documentation
 
 - [Documentation guide map](docs/index.md)
 - [Getting started, publishing, and consuming](docs/getting-started.md)
+- [Live-game harness Gradle setup](docs/harness/gradle-setup.md)
+- [Python client and helpers](docs/harness/python-helpers.md)
 - [Test environment: `TestManager`, worlds, and players](docs/features/test-environment.md)
 - [Recipe testing](docs/features/crafting/recipes.md)
 - [Container interactions](docs/features/container-interactions.md)

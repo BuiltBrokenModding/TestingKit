@@ -1,6 +1,14 @@
 # Getting started
 
-Built Broken Modding TestKit is a Java test utility library for Minecraft Forge 1.14.4 mod workspaces. Its Maven coordinates are `com.builtbroken.modding.mc:testkit-forge:<version>`. The current release version is the `version` value in [`gradle.properties`](../gradle.properties); see the [change log](../CHANGELOG.md) for what each version added.
+Built Broken Modding TestKit is a Java test utility library for Minecraft Forge 1.14.4 mod workspaces. The project version is the `version` value in [`gradle.properties`](../gradle.properties); see the [change log](../CHANGELOG.md) for what each version added.
+
+| Part | What it is for | How a mod workspace gets it | Setup |
+| --- | --- | --- | --- |
+| `testkit-forge` | JUnit helpers | Gradle dependency | This page |
+| `testkit-harness-forge` | Mod that lets scripts drive a running game | Gradle dependency | [Harness Gradle setup](harness/gradle-setup.md) |
+| Python client and helpers | Scripts that talk to the harness | Gradle-unpacked zip or `pip` | [Python setup](harness/python-helpers.md#add-to-a-mod-project) |
+
+The Maven group is `com.builtbroken.modding.mc`.
 
 The published POM intentionally omits ForgeGradle's workspace-mapped Forge dependency; consuming projects must provide a compatible Forge 1.14.4 development environment.
 
@@ -13,13 +21,28 @@ The published POM intentionally omits ForgeGradle's workspace-mapped Forge depen
 
 You do not need your own access transformer for the library. The jar declares its access transformer (`MJU_at.cfg`) in its manifest through the `FMLAT` attribute, and Forge applies it when the jar is on the classpath.
 
-## Adding the library
+## Getting the artifacts
+
+As of 2026-12-30, Maven Central has no `testkit-forge` or `testkit-harness-forge` artifacts. Until a release is published there, build them from a checkout of this repository with a Java 8 JDK:
+
+```powershell
+git clone https://github.com/BuiltBrokenModding/TestingKit.git
+cd TestingKit
+.\gradlew.bat publishToMavenLocal
+```
+
+This puts both Java artifacts and the Python zip in your local Maven cache, which your mod reads through `mavenLocal()`. See [Publish locally](#publish-locally) for snapshot builds.
+
+## Adding the JUnit library
+
+Add this to the `build.gradle` of your mod:
 
 ```groovy
 repositories {
     // Keep your existing repositories here.
 
-    mavenCentral() // Add mavenLocal() before this when testing a local publication.
+    mavenLocal() // For a locally published build
+    mavenCentral()
 }
 
 dependencies {
@@ -32,12 +55,14 @@ dependencies {
 
 test {
     useJUnitPlatform()
+    workingDir = project.file('.tests/junit') // The fake server writes files here
+    doFirst { workingDir.mkdirs() }
 }
 ```
 
-Replace `<version>` with the release you want, for example the version shown in `gradle.properties`.
+Replace `<version>` with the version you published, for example the one shown in `gradle.properties`.
 
-The [live-game harness](harness/README.md) is a separate artifact, `com.builtbroken.modding.mc:testkit-harness-forge`, with the same version. It is not needed for JUnit tests.
+The [live-game harness](harness/README.md) is a separate artifact and is not needed for JUnit tests. See [Harness Gradle setup](harness/gradle-setup.md).
 
 ## Your first test
 
@@ -80,7 +105,7 @@ The [test environment guide](features/test-environment.md) explains the lifecycl
 
 ## Running tests
 
-Gradle's `test` task runs the JUnit Platform. The fake server and worlds write files relative to the test working directory; this project runs tests in `.tests/junit`, which is configured in its `build.gradle`. Configure `test { workingDir = ... }` in your own project if you want those files out of your project root.
+Gradle's `test` task runs the JUnit Platform. The fake server and worlds write files relative to the test working directory, which the `test` block above sets to `.tests/junit`. Add `.tests/` to your `.gitignore`.
 
 Run the tests with the Java 8 JDK:
 

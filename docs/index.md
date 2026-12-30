@@ -5,6 +5,8 @@ This documentation is organized around common tasks when writing tests for Minec
 ## Getting started
 
 - [Set up a consumer, publish locally, or publish to a Maven repository](getting-started.md)
+- [Add the live-game harness to a mod with Gradle](harness/gradle-setup.md)
+- [Add the Python client and helpers to a mod](harness/python-helpers.md#add-to-a-mod-project)
 - [Verify signed release artifacts](developer-signing.md)
 - [Change log](../CHANGELOG.md)
 
@@ -35,7 +37,7 @@ The [live-game harness](harness/README.md) is a Forge mod that exposes an Apache
 | `getStatus()` | [getStatus](harness/endpoints/get-status.md) |
 | `getEndpoints()` | [getEndpoints](harness/endpoints/get-endpoints.md) |
 
-To script a client run from Python (launch the client, navigate the main menu, create or enter worlds, run commands, save a report), see [Python helpers for client checks](harness/python-helpers.md); they ship as a zip next to the library jar.
+To script a client run from Python (launch the client, navigate the main menu, create or enter worlds, run commands, save a report), see [Python helpers for client checks](harness/python-helpers.md); they ship as a zip next to the harness jar and as a `pip` package.
 
 ## Developing this project
 

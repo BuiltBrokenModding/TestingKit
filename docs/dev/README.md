@@ -68,6 +68,8 @@ The wrapper requires a Java 8 JDK to run Gradle. [AGENTS.md](../../AGENTS.md#com
 
 Import the project as a Gradle project and use the Gradle wrapper. Set IntelliJ's Gradle JVM and Project SDK to Java 8, and delegate build, run, and test actions to Gradle; this preserves the configured Forge tasks and test working directories. ForgeGradle controls the compiled output directories (`inheritOutputDirs` is enabled). The `idea` block in `gradle/forge-library.gradle` supplies the Java version name to generated IDEA metadata, but does not select the JVM that runs Gradle. These IDE selections are per-user; do not commit a machine-specific JDK path.
 
+Gradle import creates a module for each of `junit` and `harness`, with `main` and `test` modules below them. The Python code has no module of its own: the `idea` block in the root [`build.gradle`](../../build.gradle) marks its folders as source and test roots of the root module, so add new Python folders there and reload the Gradle project. Gradle only marks the folders. Python highlighting and import resolution also need the IntelliJ Python plugin and a Python interpreter.
+
 ## Adjusting the client window size
 
 Pass the desired dimensions as Gradle project properties when starting the client:

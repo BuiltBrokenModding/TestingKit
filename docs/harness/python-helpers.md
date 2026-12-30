@@ -1,18 +1,69 @@
 # Python helpers for client checks
 
-Python modules for writing checks that drive a real Minecraft 1.14.4 client through the [harness](README.md): start the client, wait for the main menu, open menus, check for and create worlds, run chat commands, use the creative inventory, and save a pass/fail report. A namespaced wheel is attached to GitHub Releases, and the existing flat-module zip remains available for compatibility.
+Python modules for writing checks that drive a real Minecraft 1.14.4 client through the [harness](README.md): start the client, wait for the main menu, open menus, check for and create worlds, run chat commands, use the creative inventory, and save a pass/fail report.
 
-## Install the wheel
+## Add to a mod project
 
-Download `builtbroken_mc_testkit-<version>-py3-none-any.whl` from the matching GitHub Release and install it with `python -m pip install path/to/builtbroken_mc_testkit-<version>-py3-none-any.whl`. The wheel supports Python 3.8 or newer and installs its pinned Thrift runtime dependency. It provides the `builtbroken_testkit` import namespace, with `client` and `helpers` subpackages, and includes the generated Thrift bindings.
+First add the harness to your mod's client run, see [Harness Gradle setup](gradle-setup.md). Then pick one way to get the Python code. Both need Python 3.8 or newer.
 
-For example, connect to an already-running harness with `from builtbroken_testkit.client.harness_client import HarnessClient`. The installed `start_client()` and `suite_main()` launcher need an explicit consumer workspace: pass `repository_root=` or use `--repository-root` to point to a folder containing `gradlew` or `gradlew.bat` and a compatible `runClient` task. The package does not infer a workspace from its installation location.
+| Way | Imports | Version comes from |
+| --- | --- | --- |
+| [Gradle](#pull-in-with-gradle) | Flat: `from client_suite import suite_main` | The same version variable as the harness jar |
+| [`pip`](#install-with-pip) | Namespaced: `from builtbroken_testkit.helpers.client_suite import suite_main` | The wheel or Git ref you install |
+
+As of 2026-12-30, the package is not on PyPI.
+
+### Pull in with Gradle
+
+The zip is published next to the harness jar with the `python` classifier. Add this to your mod's `build.gradle`, with the same repositories as the harness:
+
+```groovy
+configurations {
+    testkitPython
+}
+
+dependencies {
+    testkitPython 'com.builtbroken.modding.mc:testkit-harness-forge:<version>:python@zip'
+}
+
+task testkitPythonUnpack(type: Sync) {
+    from { zipTree(configurations.testkitPython.singleFile) }
+    into "$buildDir/testkit"
+}
+```
+
+Then, from your mod's root folder:
+
+```powershell
+.\gradlew.bat testkitPythonUnpack
+python -m pip install -r build\testkit\testkit-python\requirements.txt
+$env:PYTHONPATH = "$PWD\build\testkit\testkit-python"
+python path\to\check_my_mod.py --repository-root .
+```
+
+Keep your own check scripts outside `build/`: the task replaces the content of `build/testkit`.
+
+### Install with pip
+
+Use one of these:
+
+* From GitHub, without a checkout (needs `git`): `python -m pip install "git+https://github.com/BuiltBrokenModding/TestingKit.git@<commit-or-tag>"`. The `1.14` branch also works as the ref, but moves.
+* A wheel built from a checkout: `python -m pip wheel . --no-deps -w dist`, then `python -m pip install dist\builtbroken_mc_testkit-<version>-py3-none-any.whl`.
+* A wheel from a GitHub Release: the [publish workflow](https://github.com/BuiltBrokenModding/TestingKit/blob/1.14/.github/workflows/publish.yml) attaches it to releases made from `release/*` tags. No such tag existed on 2026-12-30.
+
+To record the dependency in your mod, put the install line's argument in a `requirements.txt`, for example `builtbroken-mc-testkit @ git+https://github.com/BuiltBrokenModding/TestingKit.git@<commit-or-tag>`.
+
+The package has the `builtbroken_testkit` import namespace, with `client` and `helpers` subpackages, includes the generated Thrift bindings and installs the pinned Thrift runtime. It does not infer your workspace from where it is installed: pass `--repository-root` (or `repository_root=`) to point at the folder holding `gradlew` or `gradlew.bat`.
+
+```powershell
+python path\to\check_my_mod.py --repository-root .
+```
 
 The wheel version is read from `gradle.properties`; the runtime dependency is read from `python/requirements.txt`.
 
-## Compatibility zip
+## Zip contents
 
-`.\gradlew.bat pythonHelpersZip` writes `build/distributions/<artifact>-<version>-python.zip`, which is also published with the library. It unpacks to a `testkit-python` folder:
+`.\gradlew.bat pythonHelpersZip` writes `build/distributions/<artifact>-<version>-python.zip`, which is also published with the harness. It unpacks to a `testkit-python` folder:
 
 | Path | Purpose |
 | --- | --- |
@@ -28,14 +79,9 @@ The wheel version is read from `gradle.properties`; the runtime dependency is re
 
 In this repository the files are in `python/client` and `python/helpers`, and the example is `examples/python/check_client_world.py`.
 
-The compatibility zip keeps the original flat imports (for example, `from client_suite import suite_main`). The check example below uses the wheel's `builtbroken_testkit` namespace; change those imports to flat module names (for example, `client_suite`) when using the zip.
+The zip keeps the flat imports. The check example below uses the wheel's `builtbroken_testkit` namespace; change those imports to flat module names (for example, `client_suite`) when using the zip.
 
-## Set up from the compatibility zip
-
-1. Install the Thrift runtime: `python -m pip install -r requirements.txt`.
-2. Put the `testkit-python` folder on `PYTHONPATH`, for example `$env:PYTHONPATH = 'C:\path\to\testkit-python'`. The Thrift bindings are inside that folder, so one entry is enough.
-3. Make the harness start with your client: add the TestKit harness jar (`testkit-harness-forge`) to the game's classpath and the `testkit.harness.thrift.port` property to the run configuration. See [Starting the harness](README.md#starting-the-harness).
-4. `start_client()` runs `gradlew runClient` in a repository root. Pass `repository_root=` (and `game_directory=` when the run folder is not `.tests/client`) to point it at your workspace; the `runClient` task there must accept `-PtestkitHarnessPort` and `-PtestkitBlockOsInput`, as this repository's does.
+The zip can also be unpacked by hand: install `requirements.txt` with `pip` and put the `testkit-python` folder on `PYTHONPATH`. The Thrift bindings are inside that folder, so one entry is enough.
 
 ## Write a check
 

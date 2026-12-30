@@ -91,7 +91,7 @@ When a client check is finished, quit Minecraft and stop its `runClient` Gradle 
 
 Both run tasks bind to loopback by default. Pass `-PtestkitHarnessBind=<address>` to override the bind address, for example `-PtestkitHarnessBind=0.0.0.0` in a local container whose port is published only on host loopback. The token is sent in cleartext over plain TCP; it authenticates local clients but does not encrypt traffic. Do not expose the server on an untrusted network.
 
-To use the harness from another mod workspace, put the TestKit harness jar (`testkit-harness-forge`) on the game's classpath, add the port property to that workspace's run configuration (for example `property 'testkit.harness.thrift.port', '9090'`), and pass `TESTKIT_HARNESS_TOKEN` in the environment of the game process. Optionally set `property 'testkit.harness.thrift.bind', '127.0.0.1'` to control which interface it listens on.
+To use the harness from another mod workspace, follow [Harness Gradle setup](gradle-setup.md) and pass `TESTKIT_HARNESS_TOKEN` in the environment of the game process. Optionally set `property 'testkit.harness.thrift.bind', '127.0.0.1'` to control which interface it listens on.
 
 ### When the server is available
 
@@ -139,7 +139,7 @@ The classes are in `com.builtbroken.mc.testing.harness.thrift`; the `TSocket` ar
 
 ### From Python
 
-The installable `builtbroken-mc-testkit` wheel is attached to each GitHub Release. Install it with `python -m pip install path/to/builtbroken_mc_testkit-<version>-py3-none-any.whl`; it provides namespaced imports such as `builtbroken_testkit.client.harness_client` and installs the pinned Thrift runtime. The `pythonHelpersZip` archive remains available for scripts using the original flat imports. See [Python helpers for client checks](python-helpers.md) for wheel setup, launcher configuration, and the compatibility zip.
+To use the client from a mod project, pull in the `python` zip with Gradle or install the `builtbroken-mc-testkit` package with `pip`; see [Add to a mod project](python-helpers.md#add-to-a-mod-project).
 
 The reusable Python client is in `python/client`, and its generated `HarnessService` bindings are in `python/client/generated`. Install the pinned Apache Thrift runtime from the repository root with `python -m pip install -r python/requirements.txt`. The 0.19.0 Thrift compiler generates the bindings; PyPI does not publish a 0.19.0 Python runtime, so the client currently pins the published 0.20.0 runtime, which is covered by the Python client tests. `.\gradlew.bat pythonHelpersZip` bundles the client, the generated bindings and the check helpers into one zip; see [Python helpers for client checks](python-helpers.md). When using the source checkout, put the source directories on `PYTHONPATH` (for example, `$env:PYTHONPATH = 'python/client;python/client/generated;python/helpers'` in PowerShell); the scripts in this repository and `scripts/run_python_tests.py` set this up themselves.
 
