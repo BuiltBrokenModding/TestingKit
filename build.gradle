@@ -36,6 +36,13 @@ idea {
     project {
         jdkName = JavaVersion.VERSION_1_8.toString()
     }
+    module {
+        // The Python folders that python/tools/checkout_paths.py and the examples import from.
+        sourceDirs += files('python/client', 'python/client/generated', 'python/helpers', 'python/tools',
+                'examples/python')
+        testSourceDirs += files('python/client/tests', 'python/helpers/tests', 'python/tools/tests',
+                'examples/python/tests')
+    }
 }
 
 subprojects {
