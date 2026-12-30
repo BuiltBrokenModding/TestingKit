@@ -2,6 +2,8 @@ package com.builtbroken.mc.testing.harness;
 
 import com.builtbroken.mc.testing.harness.thrift.BlockInfo;
 import com.builtbroken.mc.testing.harness.thrift.BlockPosition;
+import com.builtbroken.mc.testing.harness.thrift.BlockScanRequest;
+import com.builtbroken.mc.testing.harness.thrift.BlockScanResult;
 import com.builtbroken.mc.testing.harness.thrift.EntityInfo;
 import com.builtbroken.mc.testing.harness.thrift.InvalidWorldRequest;
 import com.builtbroken.mc.testing.harness.thrift.KeyAction;
@@ -236,6 +238,12 @@ public class ForgeEnvironmentProbe implements EnvironmentProbe
 	public BlockInfo block(BlockPosition position, WorldTarget target) throws InvalidWorldRequest
 	{
 		return readWorld(target, world -> BlockInspector.describe(world, toBlockPos(position)));
+	}
+
+	@Override
+	public BlockScanResult scanBlocks(BlockScanRequest request, WorldTarget target) throws InvalidWorldRequest
+	{
+		return readWorld(target, world -> BlockScanner.scan(world, request));
 	}
 
 	private static BlockPos toBlockPos(BlockPosition position)

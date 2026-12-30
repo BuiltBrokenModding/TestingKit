@@ -330,6 +330,37 @@ struct BlockQuery {
 }
 
 /**
+ * An area to search. The two corners are inclusive, in any order, and may hold at most 32768 positions. At most one
+ * of player and dimensionId may be set; neither reads the local client's world.
+ */
+struct BlockScanRequest {
+    1: BlockPosition start,
+    2: BlockPosition end,
+    /** Only these registry names; the minecraft: namespace may be left out. Unset or empty matches every block. */
+    3: optional list<string> keys,
+    /** Only blocks whose state has all of these property values. */
+    4: optional map<string, string> properties,
+    /** Air is skipped unless this is true or keys asks for it. */
+    5: optional bool includeAir,
+    /** Most blocks to return, 1 to 32768; unset means 1024. */
+    6: optional i32 maxResults,
+    7: optional string player,
+    8: optional string dimensionId
+}
+
+/** Result of an area search. */
+struct BlockScanResult {
+    /** Matching blocks, ordered by y, then z, then x. */
+    1: list<BlockInfo> blocks,
+    /** Loaded positions that were looked at. */
+    2: i32 scanned,
+    /** Positions skipped because their chunk is not loaded. */
+    3: i32 unloaded,
+    /** True when more blocks matched than maxResults allows. */
+    4: bool truncated
+}
+
+/**
  * Thrown when an entity, player or world request cannot be carried out, for example when the player is not online,
  * the entity is not loaded, or coordinates are not valid. Nothing was changed.
  */
@@ -497,6 +528,10 @@ service HarnessService {
 
     /** Reads one block from the local client's world or from a server world. */
     BlockInfo getBlock(1: BlockQuery query)
+        throws (1: EndpointUnavailable unavailable, 2: InvalidWorldRequest invalidRequest)
+
+    /** Finds blocks in an area of the local client's world or of a server world. */
+    BlockScanResult scanBlocks(1: BlockScanRequest request)
         throws (1: EndpointUnavailable unavailable, 2: InvalidWorldRequest invalidRequest)
 
     /**

@@ -5,6 +5,8 @@ import com.builtbroken.mc.testing.harness.thrift.AimRequest;
 import com.builtbroken.mc.testing.harness.thrift.BlockInfo;
 import com.builtbroken.mc.testing.harness.thrift.BlockPosition;
 import com.builtbroken.mc.testing.harness.thrift.BlockQuery;
+import com.builtbroken.mc.testing.harness.thrift.BlockScanRequest;
+import com.builtbroken.mc.testing.harness.thrift.BlockScanResult;
 import com.builtbroken.mc.testing.harness.thrift.EndpointCatalog;
 import com.builtbroken.mc.testing.harness.thrift.EndpointUnavailable;
 import com.builtbroken.mc.testing.harness.thrift.EntityInfo;
@@ -45,6 +47,7 @@ public class HarnessServiceHandler implements HarnessService.Iface
 	private static final double MAX_HORIZONTAL_COORDINATE = 30_000_000;
 	private static final int MAX_TURN_TICKS = 200;
 	private static final double MAX_PITCH = 90;
+	private static final int MAX_SCAN_BLOCKS = 32_768;
 
 	private final GameLoadState loadState;
 	private final GamePhaseTracker phaseTracker;
@@ -188,6 +191,38 @@ public class HarnessServiceHandler implements HarnessService.Iface
 		final WorldTarget target = requireWorld(EndpointRegistry.GET_BLOCK, query.getPlayer(), query.getDimensionId());
 		requireBlockPosition(query.getPosition());
 		return probe.block(query.getPosition(), target);
+	}
+
+	@Override
+	public BlockScanResult scanBlocks(BlockScanRequest request) throws EndpointUnavailable, InvalidWorldRequest
+	{
+		if (request == null)
+		{
+			throw new InvalidWorldRequest("A request is required");
+		}
+		final WorldTarget target = requireWorld(EndpointRegistry.SCAN_BLOCKS, request.getPlayer(),
+				request.getDimensionId());
+		requireBlockPosition(request.getStart());
+		requireBlockPosition(request.getEnd());
+		requireScanSize(request.getStart(), request.getEnd());
+		if (request.isSetMaxResults() && (request.getMaxResults() < 1 || request.getMaxResults() > MAX_SCAN_BLOCKS))
+		{
+			throw new InvalidWorldRequest("maxResults must be between 1 and " + MAX_SCAN_BLOCKS);
+		}
+		return probe.scanBlocks(request, target);
+	}
+
+	private static void requireScanSize(BlockPosition start, BlockPosition end) throws InvalidWorldRequest
+	{
+		// Each side is checked first, so that the product cannot overflow
+		final long width = Math.abs((long) start.getX() - end.getX()) + 1;
+		final long height = Math.abs((long) start.getY() - end.getY()) + 1;
+		final long depth = Math.abs((long) start.getZ() - end.getZ()) + 1;
+		if (width > MAX_SCAN_BLOCKS || height > MAX_SCAN_BLOCKS || depth > MAX_SCAN_BLOCKS
+				|| width * height > MAX_SCAN_BLOCKS || width * height * depth > MAX_SCAN_BLOCKS)
+		{
+			throw new InvalidWorldRequest("A scan can cover at most " + MAX_SCAN_BLOCKS + " positions");
+		}
 	}
 
 	private WorldTarget requireWorld(String endpoint, String player, String dimensionId)

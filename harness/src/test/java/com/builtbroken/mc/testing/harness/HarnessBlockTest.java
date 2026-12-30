@@ -6,6 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import com.builtbroken.mc.testing.harness.thrift.BlockInfo;
 import com.builtbroken.mc.testing.harness.thrift.BlockPosition;
 import com.builtbroken.mc.testing.harness.thrift.BlockQuery;
+import com.builtbroken.mc.testing.harness.thrift.BlockScanRequest;
+import com.builtbroken.mc.testing.harness.thrift.BlockScanResult;
 import com.builtbroken.mc.testing.harness.thrift.EndpointUnavailable;
 import com.builtbroken.mc.testing.harness.thrift.InvalidWorldRequest;
 import com.builtbroken.mc.testing.harness.thrift.StartupMessage;
@@ -16,6 +18,8 @@ import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 @DisplayName("Harness block calls")
 class HarnessBlockTest
@@ -96,8 +100,41 @@ class HarnessBlockTest
 				"The position must be rejected");
 	}
 
+	@Test
+	@DisplayName("scanBlocks passes the request and target to the probe")
+	void scanPassesTheRequest() throws Exception
+	{
+		// Arrange
+		probe.environments = EnumSet.of(HarnessEnvironment.DEDICATED_SERVER);
+		final BlockScanRequest request = new BlockScanRequest(POSITION, POSITION).setDimensionId(OVERWORLD);
+
+		// Act
+		handler.scanBlocks(request);
+
+		// Assert
+		assertEquals(Arrays.asList(request, new WorldTarget(null, OVERWORLD)),
+				Arrays.asList(probe.scanned, probe.target), "The request must reach the probe");
+	}
+
+	@ParameterizedTest(name = "end x {0}, maxResults {1}")
+	@CsvSource(
+	{"32769, 1", "2147483647, 1", "1, 0", "1, 32769"})
+	@DisplayName("scanBlocks rejects oversized areas and result limits")
+	@SuppressWarnings("PMD.DataflowAnomalyAnalysis")
+	void scanRejectsOversizedRequests(int endX, int maxResults)
+	{
+		// Arrange
+		probe.environments = EnumSet.of(HarnessEnvironment.CLIENT);
+		final BlockScanRequest request = new BlockScanRequest(POSITION,
+				new BlockPosition(endX, POSITION.getY(), POSITION.getZ())).setMaxResults(maxResults);
+
+		// Act and assert
+		assertThrows(InvalidWorldRequest.class, () -> handler.scanBlocks(request), "The request must be rejected");
+	}
+
 	private static class FakeProbe implements EnvironmentProbe
 	{
+		private BlockScanRequest scanned;
 		private final BlockInfo reply = new BlockInfo(POSITION, true, Collections.emptyMap(), Collections.emptyList())
 				.setKey("minecraft:stone");
 		private Set<HarnessEnvironment> environments;
@@ -114,6 +151,14 @@ class HarnessBlockTest
 		{
 			target = worldTarget;
 			return reply;
+		}
+
+		@Override
+		public BlockScanResult scanBlocks(BlockScanRequest request, WorldTarget worldTarget)
+		{
+			scanned = request;
+			target = worldTarget;
+			return new BlockScanResult(Collections.emptyList(), 1, 0, false);
 		}
 
 		@Override

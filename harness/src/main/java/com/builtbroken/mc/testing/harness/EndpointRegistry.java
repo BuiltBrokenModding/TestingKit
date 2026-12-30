@@ -32,6 +32,7 @@ public final class EndpointRegistry
 	public static final String SET_PLAYER_AIM = "setPlayerAim";
 	public static final String AIM_AT = "aimAt";
 	public static final String GET_BLOCK = "getBlock";
+	public static final String SCAN_BLOCKS = "scanBlocks";
 	public static final String GET_SCREEN = "getScreen";
 	public static final String GET_MOUSE_POSITION = "getMousePosition";
 	public static final String SET_MOUSE_POSITION = "setMousePosition";
@@ -81,6 +82,7 @@ public final class EndpointRegistry
 				new EndpointDefinition(SET_PLAYER_AIM, "Turns a player's view", everywhere),
 				new EndpointDefinition(AIM_AT, "Turns a player to look at a point", everywhere),
 				new EndpointDefinition(GET_BLOCK, "Reports one block in a world", everywhere),
+				new EndpointDefinition(SCAN_BLOCKS, "Finds blocks in an area of a world", everywhere),
 				new EndpointDefinition(GET_SCREEN, "Reports the active client screen and its UI items", client),
 				new EndpointDefinition(GET_MOUSE_POSITION, "Reports the client mouse cursor position", client),
 				new EndpointDefinition(SET_MOUSE_POSITION, "Moves the client mouse cursor", client),

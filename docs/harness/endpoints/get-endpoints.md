@@ -49,7 +49,7 @@ A client is always `CLIENT`, and is also `LAN_SERVER` while a world is loaded. A
 
 `isReady`, `getStatus`, and `getEndpoints` are supported in all three environments. `getCurrentPlayerWorld` is supported in `CLIENT` (including a client that also has `LAN_SERVER` active). `getWorldInfo` and `getWorlds` are supported in `LAN_SERVER` and `DEDICATED_SERVER`. `getScreen`, `getMousePosition`, `setMousePosition`, `sendMouseButtonEvent`, `clickMouseButton`, `sendKeyEvent`, `clickKey`, `typeText`, `getWindowFocus`, `setWindowFocus`, `clearWindowFocus`, `takeScreenshot`, and `takeScreenshotRegion` are supported only in `CLIENT` and are unavailable on a dedicated server.
 
-`teleportPlayer` is supported in `LAN_SERVER` and `DEDICATED_SERVER`. `getEntity`, `getPlayer`, `getPlayerAim`, `setPlayerAim`, `aimAt` and `getBlock` are listed for all three, and also refuse a call whose [argument needs another environment](get-entity.md#choosing-the-entity).
+`teleportPlayer` is supported in `LAN_SERVER` and `DEDICATED_SERVER`. `getEntity`, `getPlayer`, `getPlayerAim`, `setPlayerAim`, `aimAt`, `getBlock` and `scanBlocks` are listed for all three, and also refuse a call whose [argument needs another environment](get-entity.md#choosing-the-entity).
 
 ## Example
 

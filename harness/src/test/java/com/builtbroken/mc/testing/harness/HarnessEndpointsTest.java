@@ -347,7 +347,7 @@ class HarnessEndpointsTest
 		// Assert
 		assertEquals(Arrays.asList("isReady", "getStatus", "getCurrentPlayerWorld", "getWorldInfo", "getWorlds",
 				"setGameRule", "getEntity", "getPlayer", "teleportPlayer", "getPlayerAim", "setPlayerAim", "aimAt",
-				"getBlock", "getScreen", "getMousePosition", "setMousePosition", "sendMouseButtonEvent",
+				"getBlock", "scanBlocks", "getScreen", "getMousePosition", "setMousePosition", "sendMouseButtonEvent",
 				"clickMouseButton", "scrollMouseWheel", "sendKeyEvent", "clickKey", "typeText", "getWindowFocus",
 				"setWindowFocus", "clearWindowFocus", "takeScreenshot", "takeScreenshotRegion", "getEndpoints"),
 				endpointNames(catalog), "The catalog must list each call of the service");

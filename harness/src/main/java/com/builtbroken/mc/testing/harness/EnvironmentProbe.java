@@ -2,6 +2,8 @@ package com.builtbroken.mc.testing.harness;
 
 import com.builtbroken.mc.testing.harness.thrift.BlockInfo;
 import com.builtbroken.mc.testing.harness.thrift.BlockPosition;
+import com.builtbroken.mc.testing.harness.thrift.BlockScanRequest;
+import com.builtbroken.mc.testing.harness.thrift.BlockScanResult;
 import com.builtbroken.mc.testing.harness.thrift.EntityInfo;
 import com.builtbroken.mc.testing.harness.thrift.InvalidWorldRequest;
 import com.builtbroken.mc.testing.harness.thrift.KeyAction;
@@ -219,6 +221,18 @@ public interface EnvironmentProbe
 	default BlockInfo block(BlockPosition position, WorldTarget target) throws InvalidWorldRequest
 	{
 		throw new InvalidWorldRequest("No live game to read blocks from");
+	}
+
+	/**
+	 * @param request
+	 *            an area within the size limits
+	 * @return the matching blocks in the target world
+	 * @throws InvalidWorldRequest
+	 *             if the target has no loaded world
+	 */
+	default BlockScanResult scanBlocks(BlockScanRequest request, WorldTarget target) throws InvalidWorldRequest
+	{
+		throw new InvalidWorldRequest("No live game to scan blocks in");
 	}
 
 	/**

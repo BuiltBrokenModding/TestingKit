@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "python" / "tools")
 import checkout_paths  # noqa: F401
 from container_suite import suite_main
 from harness_steps import HarnessSteps, WorldSettings
-from testkit_harness.ttypes import (AimAtRequest, AimRequest, BlockPosition, BlockQuery,
+from testkit_harness.ttypes import (AimAtRequest, AimRequest, BlockPosition, BlockQuery, BlockScanRequest,
 		InvalidWorldRequest, MouseTargetType, Vec3d)
 
 WORLD_NAME = "block interaction"
@@ -125,6 +125,28 @@ class BlockFlow:
 		report.check("getBlock rejects an unknown dimension", self.is_rejected(harness.getBlock,
 				BlockQuery(position=BlockPosition(0, 4, 0), dimensionId="testkit:missing")))
 
+	def stage_scan_blocks(self):
+		harness, report = self.harness, self.report
+		name = harness.getPlayer("").name
+		for arguments in ({}, {"player": name}, {"dimensionId": "minecraft:overworld"}):
+			result = self.scan((-5, 4, -5), (5, 8, 5), **arguments)
+			report.check("scanBlocks finds the placed blocks in order {}".format(sorted(arguments)),
+					[block.key for block in result.blocks] == ["minecraft:chest", "minecraft:oak_slab"]
+					and result.scanned == 605 and result.unloaded == 0 and not result.truncated, repr(result))
+		chests = self.scan((5, 8, 5), (-5, 4, -5), keys=["chest"], properties={"facing": "east"})
+		report.check("scanBlocks filters by name and state", [block.position for block in chests.blocks]
+				== [BlockPosition(-2, 4, 2)], repr(chests))
+		ground = self.scan((-5, 3, -5), (5, 3, 5), maxResults=5)
+		report.check("scanBlocks reports truncation", len(ground.blocks) == 5 and ground.truncated, repr(ground))
+		far = self.scan((100000, 4, 100000), (100001, 4, 100001))
+		report.check("scanBlocks counts unloaded positions", far.unloaded == 4 and far.scanned == 0, repr(far))
+		report.check("scanBlocks rejects an oversized area", self.is_rejected(harness.scanBlocks,
+				BlockScanRequest(start=BlockPosition(0, 0, 0), end=BlockPosition(100, 100, 100))))
+
+	def scan(self, start, end, **options):
+		return self.harness.scanBlocks(BlockScanRequest(start=BlockPosition(*start), end=BlockPosition(*end),
+				**options))
+
 	def block(self, x, y, z, **target):
 		return self.harness.getBlock(BlockQuery(position=BlockPosition(x, y, z), **target))
 
@@ -159,6 +181,7 @@ class BlockFlow:
 		self.stage_set_player_aim()
 		self.stage_aim_at()
 		self.stage_get_block()
+		self.stage_scan_blocks()
 
 
 def check_blocks(container, harness, driver, report):

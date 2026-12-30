@@ -2374,6 +2374,264 @@ class BlockQuery(object):
         return not (self == other)
 
 
+class BlockScanRequest(object):
+    """
+    An area to search. The two corners are inclusive, in any order, and may hold at most 32768 positions. At most one
+    of player and dimensionId may be set; neither reads the local client's world.
+
+    Attributes:
+     - start
+     - end
+     - keys: Only these registry names; the minecraft: namespace may be left out. Unset or empty matches every block.
+     - properties: Only blocks whose state has all of these property values.
+     - includeAir: Air is skipped unless this is true or keys asks for it.
+     - maxResults: Most blocks to return, 1 to 32768; unset means 1024.
+     - player
+     - dimensionId
+
+    """
+
+
+    def __init__(self, start=None, end=None, keys=None, properties=None, includeAir=None, maxResults=None, player=None, dimensionId=None,):
+        self.start = start
+        self.end = end
+        self.keys = keys
+        self.properties = properties
+        self.includeAir = includeAir
+        self.maxResults = maxResults
+        self.player = player
+        self.dimensionId = dimensionId
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 1:
+                if ftype == TType.STRUCT:
+                    self.start = BlockPosition()
+                    self.start.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 2:
+                if ftype == TType.STRUCT:
+                    self.end = BlockPosition()
+                    self.end.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 3:
+                if ftype == TType.LIST:
+                    self.keys = []
+                    (_etype67, _size64) = iprot.readListBegin()
+                    for _i68 in range(_size64):
+                        _elem69 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        self.keys.append(_elem69)
+                    iprot.readListEnd()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 4:
+                if ftype == TType.MAP:
+                    self.properties = {}
+                    (_ktype71, _vtype72, _size70) = iprot.readMapBegin()
+                    for _i74 in range(_size70):
+                        _key75 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        _val76 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        self.properties[_key75] = _val76
+                    iprot.readMapEnd()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 5:
+                if ftype == TType.BOOL:
+                    self.includeAir = iprot.readBool()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 6:
+                if ftype == TType.I32:
+                    self.maxResults = iprot.readI32()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 7:
+                if ftype == TType.STRING:
+                    self.player = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 8:
+                if ftype == TType.STRING:
+                    self.dimensionId = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('BlockScanRequest')
+        if self.start is not None:
+            oprot.writeFieldBegin('start', TType.STRUCT, 1)
+            self.start.write(oprot)
+            oprot.writeFieldEnd()
+        if self.end is not None:
+            oprot.writeFieldBegin('end', TType.STRUCT, 2)
+            self.end.write(oprot)
+            oprot.writeFieldEnd()
+        if self.keys is not None:
+            oprot.writeFieldBegin('keys', TType.LIST, 3)
+            oprot.writeListBegin(TType.STRING, len(self.keys))
+            for iter77 in self.keys:
+                oprot.writeString(iter77.encode('utf-8') if sys.version_info[0] == 2 else iter77)
+            oprot.writeListEnd()
+            oprot.writeFieldEnd()
+        if self.properties is not None:
+            oprot.writeFieldBegin('properties', TType.MAP, 4)
+            oprot.writeMapBegin(TType.STRING, TType.STRING, len(self.properties))
+            for kiter78, viter79 in self.properties.items():
+                oprot.writeString(kiter78.encode('utf-8') if sys.version_info[0] == 2 else kiter78)
+                oprot.writeString(viter79.encode('utf-8') if sys.version_info[0] == 2 else viter79)
+            oprot.writeMapEnd()
+            oprot.writeFieldEnd()
+        if self.includeAir is not None:
+            oprot.writeFieldBegin('includeAir', TType.BOOL, 5)
+            oprot.writeBool(self.includeAir)
+            oprot.writeFieldEnd()
+        if self.maxResults is not None:
+            oprot.writeFieldBegin('maxResults', TType.I32, 6)
+            oprot.writeI32(self.maxResults)
+            oprot.writeFieldEnd()
+        if self.player is not None:
+            oprot.writeFieldBegin('player', TType.STRING, 7)
+            oprot.writeString(self.player.encode('utf-8') if sys.version_info[0] == 2 else self.player)
+            oprot.writeFieldEnd()
+        if self.dimensionId is not None:
+            oprot.writeFieldBegin('dimensionId', TType.STRING, 8)
+            oprot.writeString(self.dimensionId.encode('utf-8') if sys.version_info[0] == 2 else self.dimensionId)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+
+
+class BlockScanResult(object):
+    """
+    Result of an area search.
+
+    Attributes:
+     - blocks: Matching blocks, ordered by y, then z, then x.
+     - scanned: Loaded positions that were looked at.
+     - unloaded: Positions skipped because their chunk is not loaded.
+     - truncated: True when more blocks matched than maxResults allows.
+
+    """
+
+
+    def __init__(self, blocks=None, scanned=None, unloaded=None, truncated=None,):
+        self.blocks = blocks
+        self.scanned = scanned
+        self.unloaded = unloaded
+        self.truncated = truncated
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 1:
+                if ftype == TType.LIST:
+                    self.blocks = []
+                    (_etype83, _size80) = iprot.readListBegin()
+                    for _i84 in range(_size80):
+                        _elem85 = BlockInfo()
+                        _elem85.read(iprot)
+                        self.blocks.append(_elem85)
+                    iprot.readListEnd()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 2:
+                if ftype == TType.I32:
+                    self.scanned = iprot.readI32()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 3:
+                if ftype == TType.I32:
+                    self.unloaded = iprot.readI32()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 4:
+                if ftype == TType.BOOL:
+                    self.truncated = iprot.readBool()
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('BlockScanResult')
+        if self.blocks is not None:
+            oprot.writeFieldBegin('blocks', TType.LIST, 1)
+            oprot.writeListBegin(TType.STRUCT, len(self.blocks))
+            for iter86 in self.blocks:
+                iter86.write(oprot)
+            oprot.writeListEnd()
+            oprot.writeFieldEnd()
+        if self.scanned is not None:
+            oprot.writeFieldBegin('scanned', TType.I32, 2)
+            oprot.writeI32(self.scanned)
+            oprot.writeFieldEnd()
+        if self.unloaded is not None:
+            oprot.writeFieldBegin('unloaded', TType.I32, 3)
+            oprot.writeI32(self.unloaded)
+            oprot.writeFieldEnd()
+        if self.truncated is not None:
+            oprot.writeFieldBegin('truncated', TType.BOOL, 4)
+            oprot.writeBool(self.truncated)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+
+
 class InvalidWorldRequest(TException):
     """
     Thrown when an entity, player or world request cannot be carried out, for example when the player is not online,
@@ -3026,10 +3284,10 @@ class EndpointInfo(object):
             elif fid == 3:
                 if ftype == TType.LIST:
                     self.supportedEnvironments = []
-                    (_etype67, _size64) = iprot.readListBegin()
-                    for _i68 in range(_size64):
-                        _elem69 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                        self.supportedEnvironments.append(_elem69)
+                    (_etype90, _size87) = iprot.readListBegin()
+                    for _i91 in range(_size87):
+                        _elem92 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        self.supportedEnvironments.append(_elem92)
                     iprot.readListEnd()
                 else:
                     iprot.skip(ftype)
@@ -3064,8 +3322,8 @@ class EndpointInfo(object):
         if self.supportedEnvironments is not None:
             oprot.writeFieldBegin('supportedEnvironments', TType.LIST, 3)
             oprot.writeListBegin(TType.STRING, len(self.supportedEnvironments))
-            for iter70 in self.supportedEnvironments:
-                oprot.writeString(iter70.encode('utf-8') if sys.version_info[0] == 2 else iter70)
+            for iter93 in self.supportedEnvironments:
+                oprot.writeString(iter93.encode('utf-8') if sys.version_info[0] == 2 else iter93)
             oprot.writeListEnd()
             oprot.writeFieldEnd()
         if self.available is not None:
@@ -3122,21 +3380,21 @@ class EndpointCatalog(object):
             if fid == 1:
                 if ftype == TType.LIST:
                     self.activeEnvironments = []
-                    (_etype74, _size71) = iprot.readListBegin()
-                    for _i75 in range(_size71):
-                        _elem76 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                        self.activeEnvironments.append(_elem76)
+                    (_etype97, _size94) = iprot.readListBegin()
+                    for _i98 in range(_size94):
+                        _elem99 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        self.activeEnvironments.append(_elem99)
                     iprot.readListEnd()
                 else:
                     iprot.skip(ftype)
             elif fid == 2:
                 if ftype == TType.LIST:
                     self.endpoints = []
-                    (_etype80, _size77) = iprot.readListBegin()
-                    for _i81 in range(_size77):
-                        _elem82 = EndpointInfo()
-                        _elem82.read(iprot)
-                        self.endpoints.append(_elem82)
+                    (_etype103, _size100) = iprot.readListBegin()
+                    for _i104 in range(_size100):
+                        _elem105 = EndpointInfo()
+                        _elem105.read(iprot)
+                        self.endpoints.append(_elem105)
                     iprot.readListEnd()
                 else:
                     iprot.skip(ftype)
@@ -3153,15 +3411,15 @@ class EndpointCatalog(object):
         if self.activeEnvironments is not None:
             oprot.writeFieldBegin('activeEnvironments', TType.LIST, 1)
             oprot.writeListBegin(TType.STRING, len(self.activeEnvironments))
-            for iter83 in self.activeEnvironments:
-                oprot.writeString(iter83.encode('utf-8') if sys.version_info[0] == 2 else iter83)
+            for iter106 in self.activeEnvironments:
+                oprot.writeString(iter106.encode('utf-8') if sys.version_info[0] == 2 else iter106)
             oprot.writeListEnd()
             oprot.writeFieldEnd()
         if self.endpoints is not None:
             oprot.writeFieldBegin('endpoints', TType.LIST, 2)
             oprot.writeListBegin(TType.STRUCT, len(self.endpoints))
-            for iter84 in self.endpoints:
-                iter84.write(oprot)
+            for iter107 in self.endpoints:
+                iter107.write(oprot)
             oprot.writeListEnd()
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
@@ -3371,6 +3629,26 @@ BlockQuery.thrift_spec = (
     (1, TType.STRUCT, 'position', [BlockPosition, None], None, ),  # 1
     (2, TType.STRING, 'player', 'UTF8', None, ),  # 2
     (3, TType.STRING, 'dimensionId', 'UTF8', None, ),  # 3
+)
+all_structs.append(BlockScanRequest)
+BlockScanRequest.thrift_spec = (
+    None,  # 0
+    (1, TType.STRUCT, 'start', [BlockPosition, None], None, ),  # 1
+    (2, TType.STRUCT, 'end', [BlockPosition, None], None, ),  # 2
+    (3, TType.LIST, 'keys', (TType.STRING, 'UTF8', False), None, ),  # 3
+    (4, TType.MAP, 'properties', (TType.STRING, 'UTF8', TType.STRING, 'UTF8', False), None, ),  # 4
+    (5, TType.BOOL, 'includeAir', None, None, ),  # 5
+    (6, TType.I32, 'maxResults', None, None, ),  # 6
+    (7, TType.STRING, 'player', 'UTF8', None, ),  # 7
+    (8, TType.STRING, 'dimensionId', 'UTF8', None, ),  # 8
+)
+all_structs.append(BlockScanResult)
+BlockScanResult.thrift_spec = (
+    None,  # 0
+    (1, TType.LIST, 'blocks', (TType.STRUCT, [BlockInfo, None], False), None, ),  # 1
+    (2, TType.I32, 'scanned', None, None, ),  # 2
+    (3, TType.I32, 'unloaded', None, None, ),  # 3
+    (4, TType.BOOL, 'truncated', None, None, ),  # 4
 )
 all_structs.append(InvalidWorldRequest)
 InvalidWorldRequest.thrift_spec = (
