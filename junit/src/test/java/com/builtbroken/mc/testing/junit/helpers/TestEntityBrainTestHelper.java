@@ -1,5 +1,7 @@
 package com.builtbroken.mc.testing.junit.helpers;
 
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
 import java.util.List;
 import net.minecraft.entity.ai.goal.Goal;
 import net.minecraft.entity.ai.goal.GoalSelector;
@@ -9,6 +11,19 @@ import org.junit.jupiter.api.Test;
 
 class TestEntityBrainTestHelper
 {
+	@Test
+	void exposesGoalSelectorGoalsFieldThroughAccessTransformer()
+	{
+		try
+		{
+			Field goals = GoalSelector.class.getDeclaredField("goals");
+			Assertions.assertTrue(Modifier.isPublic(goals.getModifiers()));
+		} catch (NoSuchFieldException e)
+		{
+			throw new AssertionError("GoalSelector goals field must be present", e);
+		}
+	}
+
 	@Test
 	void retainsGoalsMatchingPredicate()
 	{

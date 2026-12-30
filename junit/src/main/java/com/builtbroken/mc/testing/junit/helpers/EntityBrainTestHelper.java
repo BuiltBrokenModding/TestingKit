@@ -29,18 +29,12 @@ public final class EntityBrainTestHelper
 		Objects.requireNonNull(selector, "selector");
 		Objects.requireNonNull(goalFilter, "goalFilter");
 
-		Object goalsField = ReflectionHelpers.getPrivateField(GoalSelector.class, "goals", selector);
-		assert goalsField instanceof Collection<?> : "GoalSelector goals field is not a collection";
-
-		Collection<?> registeredGoals = (Collection<?>) goalsField;
-		List<?> goalSnapshot = new ArrayList<>(registeredGoals);
+		Collection<PrioritizedGoal> registeredGoals = selector.goals;
+		List<PrioritizedGoal> goalSnapshot = new ArrayList<>(registeredGoals);
 		List<Goal> retainedGoals = new ArrayList<>();
-		for (Object registeredGoal : goalSnapshot)
+		for (PrioritizedGoal registeredGoal : goalSnapshot)
 		{
-			assert registeredGoal instanceof PrioritizedGoal : "GoalSelector contains an unexpected goal entry: "
-					+ registeredGoal;
-
-			Goal goal = ((PrioritizedGoal) registeredGoal).getGoal();
+			Goal goal = registeredGoal.getGoal();
 			if (goalFilter.test(goal))
 			{
 				retainedGoals.add(goal);
