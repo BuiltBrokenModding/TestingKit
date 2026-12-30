@@ -43,6 +43,7 @@ Open a Forge mod project, then open the **Minecraft** tool window.
 | Run            | The IntelliJ run configuration that starts the client. It is remembered per project.        |
 | Launch         | Runs that configuration, shows its output, and embeds the game window.                      |
 | Stop           | Asks the game to close, as described in [Stopping the game](#stopping-the-game).            |
+| Size           | The game's resolution, described in [Screen size](#screen-size). Remembered per project.    |
 | Open in        | Shows the view in the tool window or in an editor tab in the centre. Remembered per project. |
 | ⋮ (More)       | A menu with the two actions below.                                                          |
 | Attach running | Embeds a game that was started elsewhere.                                                   |
@@ -58,6 +59,14 @@ Until you choose a run configuration, the view picks one named `runClient`, then
 With **Open in** set to **Editor tab**, the **Minecraft** tool window has buttons to show the tab or move the view back. Closing the tab, or switching to another one, hides the game without stopping it.
 
 The game window is recognised by its GLFW window class and a title starting with `Minecraft`.
+
+### Screen size
+
+**Auto**, the default, makes the game fill the view. The other choices give the game a fixed resolution in physical pixels, whatever the display scaling is: 854 × 480, 1280 × 720, 1280 × 800, 1366 × 768, 1440 × 900, 1600 × 900, 1920 × 1080, 2560 × 1440 and 3840 × 2160.
+
+A size smaller than the view is centred on black. A size larger than the view gets scrollbars. A popped out game keeps the chosen size.
+
+There is no zoom. The view holds the game's real window, and changing that window's size changes the resolution the game renders at instead of scaling its picture. Zooming out would need code inside the game that renders at one size and draws at another, and translates the mouse position to match.
 
 ### Stopping the game
 
@@ -83,6 +92,7 @@ Not yet checked, and needing someone at the screen:
 - The editor tab: moving between it and the tool window, switching tabs, and closing it.
 - **Pop out** and **Dock back**, and that the game area turns black before launch and after **Stop**.
 - Whether resizing is smoother now that the game follows each resize event.
+- Fixed screen sizes: the centring, the black margins, scrolling and clicking in a scrolled game, including with display scaling.
 - Fullscreen (F11) while embedded, and monitors with different scaling.
 
 ## Preview without an IDE

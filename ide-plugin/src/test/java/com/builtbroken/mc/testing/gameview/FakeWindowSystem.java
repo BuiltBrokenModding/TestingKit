@@ -62,8 +62,10 @@ class FakeWindowSystem implements WindowSystem
 	}
 
 	@Override
-	public void fill(long window, int width, int height)
+	public void place(long window, int x, int y, int width, int height)
 	{
+		all.get(window).x = x;
+		all.get(window).y = y;
 		all.get(window).width = width;
 		all.get(window).height = height;
 	}

@@ -45,6 +45,22 @@ class GameCanvasTest
 	}
 
 	@Test
+	@DisplayName("clears the area around a game smaller than itself")
+	void clearsAroundSmallGame()
+	{
+		// Arrange - a game far smaller than a host that matches the canvas
+		final FakeWindow host = windows.add(HOST, "SunAwtCanvas", "");
+		host.width = 2000;
+		host.height = 2000;
+		windows.add(GAME, "GLFW30", "Minecraft 1.14.4");
+		embedder.setSize(ScreenSize.SIZE_854_480);
+		embedder.attach(GAME, HOST);
+
+		// Act and assert - the pixel is outside the centred game
+		assertEquals(Color.BLACK, paintOverRed(canvas::paint));
+	}
+
+	@Test
 	@DisplayName("does not draw over an embedded game")
 	void leavesGameAlone()
 	{

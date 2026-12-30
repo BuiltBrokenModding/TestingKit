@@ -46,6 +46,7 @@ class GameViewPanel extends JPanel implements Disposable
 {
 
 	private static final String PROFILE_KEY = "testkit.gameview.runConfiguration";
+	private static final String SIZE_KEY = "testkit.gameview.screenSize";
 	private static final int UPDATE_MILLIS = 50;
 	private static final float GAME_PROPORTION = 0.75f;
 
@@ -53,9 +54,11 @@ class GameViewPanel extends JPanel implements Disposable
 	private final transient GameWindowFinder finder;
 	private final transient GameWindowEmbedder embedder;
 	private final GameCanvas canvas;
+	private final GameViewport viewport;
 	private final transient ConsoleView console;
 	private final JComboBox<RunnerAndConfigurationSettings> profiles = new JComboBox<>();
 	private final JComboBox<OpenLocation> locations = new JComboBox<>(OpenLocation.values());
+	private final JComboBox<ScreenSize> sizes = new JComboBox<>(ScreenSize.values());
 	private final Timer timer = new Timer(UPDATE_MILLIS, event -> update());
 	private transient ProcessHandler process;
 	/** True between pressing Launch and the process starting. */
@@ -73,13 +76,12 @@ class GameViewPanel extends JPanel implements Disposable
 		finder = new GameWindowFinder(windows);
 		embedder = new GameWindowEmbedder(windows);
 		canvas = new GameCanvas(embedder);
+		viewport = new GameViewport(embedder, canvas);
 		console = TextConsoleBuilderFactory.getInstance().createBuilder(project).getConsole();
 		Disposer.register(this, console);
 
 		final OnePixelSplitter splitter = new OnePixelSplitter(true, GAME_PROPORTION);
-		final JPanel gameArea = new JPanel(new BorderLayout());
-		gameArea.add(canvas, BorderLayout.CENTER);
-		splitter.setFirstComponent(gameArea);
+		splitter.setFirstComponent(viewport);
 		splitter.setSecondComponent(console.getComponent());
 		add(createControls(location, move), BorderLayout.NORTH);
 		add(splitter, BorderLayout.CENTER);
@@ -117,11 +119,17 @@ class GameViewPanel extends JPanel implements Disposable
 		locations.addActionListener(event -> ApplicationManager.getApplication()
 				.invokeLater(() -> move.accept((OpenLocation) locations.getSelectedItem())));
 
+		sizes.setSelectedItem(ScreenSize.named(PropertiesComponent.getInstance(project).getValue(SIZE_KEY)));
+		sizes.addActionListener(event -> chooseSize());
+		chooseSize();
+
 		final JPanel controls = new JPanel(new WrapLayout(FlowLayout.LEFT));
 		controls.add(new JBLabel("Run:"));
 		controls.add(profiles);
 		controls.add(button("Launch", this::launch));
 		controls.add(button("Stop", this::stop));
+		controls.add(new JBLabel("Size:"));
+		controls.add(sizes);
 		controls.add(new JBLabel("Open in:"));
 		controls.add(locations);
 		controls.add(moreButton());
@@ -163,6 +171,14 @@ class GameViewPanel extends JPanel implements Disposable
 		final JMenuItem item = new JMenuItem(text);
 		item.addActionListener(event -> action.run());
 		return item;
+	}
+
+	private void chooseSize()
+	{
+		final ScreenSize size = (ScreenSize) sizes.getSelectedItem();
+		PropertiesComponent.getInstance(project).setValue(SIZE_KEY, size.name());
+		embedder.setSize(size);
+		viewport.refresh();
 	}
 
 	private void listen()
@@ -332,7 +348,7 @@ class GameViewPanel extends JPanel implements Disposable
 			}
 		}
 		embedder.update();
-		canvas.refresh();
+		viewport.refresh();
 	}
 
 	private void print(String message)

@@ -138,9 +138,9 @@ class Win32WindowSystem implements WindowSystem
 	}
 
 	@Override
-	public void fill(long window, int width, int height)
+	public void place(long window, int x, int y, int width, int height)
 	{
-		call(setWindowPos, window, 0L, 0, 0, width, height,
+		call(setWindowPos, window, 0L, x, y, width, height,
 				SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED | SWP_ASYNCWINDOWPOS);
 	}
 

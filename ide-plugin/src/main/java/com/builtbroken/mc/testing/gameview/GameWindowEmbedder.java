@@ -27,6 +27,11 @@ class GameWindowEmbedder
 	private long originalStyle;
 	private long poppedOut;
 	private long closeRequested;
+	private ScreenSize size = ScreenSize.AUTO;
+	private int scrollX;
+	private int scrollY;
+	/** Where the game was last put within the host. */
+	private int[] bounds;
 
 	GameWindowEmbedder(WindowSystem windows)
 	{
@@ -86,7 +91,7 @@ class GameWindowEmbedder
 		{
 			detach();
 			final int[] size = windows.clientSize(window);
-			windows.fill(window, size[0], size[1]);
+			windows.place(window, 0, 0, size[0], size[1]);
 			windows.setShown(window, true);
 		}
 		window = 0;
@@ -131,17 +136,75 @@ class GameWindowEmbedder
 		return true;
 	}
 
+	ScreenSize size()
+	{
+		return size;
+	}
+
+	/** Shows the game at the given resolution. */
+	void setSize(ScreenSize screenSize)
+	{
+		size = screenSize;
+		fit();
+	}
+
+	/** Moves a game larger than the host, in pixels from its top left. */
+	void scrollTo(int x, int y)
+	{
+		scrollX = x;
+		scrollY = y;
+		fit();
+	}
+
+	/**
+	 * Position and size of an embedded game within the host, or null if it is not
+	 * embedded or simply fills the host.
+	 */
+	int[] fixedBounds()
+	{
+		return host == 0 || size == ScreenSize.AUTO || bounds == null ? null : bounds.clone();
+	}
+
 	void fit()
 	{
 		if (host == 0)
 		{
 			return;
 		}
-		final int[] size = windows.clientSize(host);
-		if (size[0] > 0 && size[1] > 0 && !Arrays.equals(size, windows.clientSize(window)))
+		final int[] area = windows.clientSize(host);
+		if (area[0] <= 0 || area[1] <= 0)
 		{
-			windows.fill(window, size[0], size[1]);
+			return;
 		}
+		final int[] target = target(area);
+		final int[] actual = windows.clientSize(window);
+		if (!Arrays.equals(target, bounds) || target[2] != actual[0] || target[3] != actual[1])
+		{
+			place(target);
+		}
+	}
+
+	// A fixed size is centred while it fits, and scrolled once it does not.
+	private int[] target(int[] area)
+	{
+		if (size == ScreenSize.AUTO)
+		{
+			return new int[]
+			{0, 0, area[0], area[1]};
+		}
+		return new int[]
+		{offset(area[0], size.width, scrollX), offset(area[1], size.height, scrollY), size.width, size.height};
+	}
+
+	private static int offset(int area, int game, int scroll)
+	{
+		return game <= area ? (area - game) / 2 : -Math.max(0, Math.min(scroll, game - area));
+	}
+
+	private void place(int[] target)
+	{
+		bounds = target;
+		windows.place(window, target[0], target[1], target[2], target[3]);
 	}
 
 	/**
@@ -174,8 +237,8 @@ class GameWindowEmbedder
 		windows.setStyle(window, originalStyle & ~DECORATIONS | WS_CHILD);
 		windows.setParent(window, host);
 		windows.setShown(window, true);
-		final int[] size = windows.clientSize(host);
-		windows.fill(window, size[0], size[1]);
+		// Always placed, because that also applies the new style.
+		place(target(windows.clientSize(host)));
 	}
 
 	private void detach()

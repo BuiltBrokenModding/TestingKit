@@ -24,10 +24,10 @@ interface WindowSystem
 	void setParent(long window, long parent);
 
 	/**
-	 * Moves the window to the top left of its parent with the given size, and
+	 * Moves and resizes the window, relative to the top left of its parent, and
 	 * applies pending style changes.
 	 */
-	void fill(long window, int width, int height);
+	void place(long window, int x, int y, int width, int height);
 
 	/** Width and height of the area inside the window, in physical pixels. */
 	int[] clientSize(long window);

@@ -8,6 +8,8 @@ class FakeWindow
 	final String title;
 	long style;
 	long parent;
+	int x;
+	int y;
 	int width;
 	int height;
 	boolean shown = true;

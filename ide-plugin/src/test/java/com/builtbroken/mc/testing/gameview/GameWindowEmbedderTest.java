@@ -153,6 +153,72 @@ class GameWindowEmbedderTest
 	}
 
 	@Test
+	@DisplayName("centres a fixed size that fits in the host")
+	void fixedSizeIsCentred()
+	{
+		// Arrange - a host larger than the chosen size
+		host.width = 1000;
+		host.height = 600;
+		embedder.attach(GAME, HOST);
+
+		// Act - choose a size
+		embedder.setSize(ScreenSize.SIZE_854_480);
+
+		// Assert - exact size, in the middle
+		assertAll(() -> assertEquals(854, game.width), () -> assertEquals(480, game.height),
+				() -> assertEquals(73, game.x), () -> assertEquals(60, game.y));
+	}
+
+	@Test
+	@DisplayName("scrolls a fixed size larger than the host, no further than its edge")
+	void largeSizeScrolls()
+	{
+		// Arrange - a size that does not fit
+		embedder.setSize(ScreenSize.SIZE_1280_720);
+		embedder.attach(GAME, HOST);
+
+		// Act - scroll past the right edge
+		embedder.scrollTo(9999, 50);
+
+		// Assert - full size, shifted up and left
+		assertAll(() -> assertEquals(1280, game.width), () -> assertEquals(720, game.height),
+				() -> assertEquals(-480, game.x), () -> assertEquals(-50, game.y));
+	}
+
+	@Test
+	@DisplayName("fills the host again when the size returns to auto")
+	void autoSizeFillsHost()
+	{
+		// Arrange - a scrolled fixed size
+		embedder.setSize(ScreenSize.SIZE_1280_720);
+		embedder.attach(GAME, HOST);
+		embedder.scrollTo(100, 50);
+
+		// Act - back to auto
+		embedder.setSize(ScreenSize.AUTO);
+
+		// Assert - host sized at the top left
+		assertAll(() -> assertEquals(800, game.width), () -> assertEquals(600, game.height),
+				() -> assertEquals(0, game.x), () -> assertEquals(0, game.y));
+	}
+
+	@Test
+	@DisplayName("keeps the fixed size, on screen, when popped out")
+	void popOutKeepsSize()
+	{
+		// Arrange - a scrolled fixed size
+		embedder.setSize(ScreenSize.SIZE_1280_720);
+		embedder.attach(GAME, HOST);
+		embedder.scrollTo(100, 50);
+
+		// Act - pop out
+		embedder.popOut();
+
+		// Assert - not left at the scrolled position
+		assertAll(() -> assertEquals(1280, game.width), () -> assertEquals(0, game.x), () -> assertEquals(0, game.y));
+	}
+
+	@Test
 	@DisplayName("forgets a game window that was closed")
 	void updateForgetsClosedWindow()
 	{
