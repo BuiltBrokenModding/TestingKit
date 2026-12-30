@@ -160,6 +160,20 @@ public interface EnvironmentProbe
 	}
 
 	/**
+	 * Scrolls the game's mouse wheel without sending operating system input. Probes
+	 * without a live client ignore the request.
+	 *
+	 * @param horizontal
+	 *            horizontal GLFW scroll offset
+	 * @param vertical
+	 *            vertical GLFW scroll offset
+	 */
+	default void scrollMouseWheel(double horizontal, double vertical)
+	{
+		// No live client is available in the default probe.
+	}
+
+	/**
 	 * Presses or releases a mouse button inside the game without sending operating
 	 * system input. Probes without a live client ignore the request and report the
 	 * current cursor position.

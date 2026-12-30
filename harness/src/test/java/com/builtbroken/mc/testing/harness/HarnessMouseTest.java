@@ -2,9 +2,11 @@ package com.builtbroken.mc.testing.harness;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.builtbroken.mc.testing.harness.thrift.HarnessService;
 import com.builtbroken.mc.testing.harness.thrift.InvalidMouseButton;
+import com.builtbroken.mc.testing.harness.thrift.InvalidMouseScroll;
 import com.builtbroken.mc.testing.harness.thrift.MouseButtonAction;
 import com.builtbroken.mc.testing.harness.thrift.MouseButtonResult;
 import com.builtbroken.mc.testing.harness.thrift.MouseButtonTarget;
@@ -33,6 +35,7 @@ class HarnessMouseTest
 {
 	private static final String INTEGRATION = "integration";
 	private static final String BUTTON_RANGE_MESSAGE = "Mouse button must be between 0 and 7";
+	private static final String SCROLL_RANGE_MESSAGE = "Mouse scroll offsets must be finite";
 	private FakeProbe probe;
 	private HarnessServiceHandler handler;
 
@@ -67,6 +70,42 @@ class HarnessMouseTest
 		// Assert
 		assertEquals(new MousePosition().setX(45.5).setY(87.25), probe.position,
 				"The endpoint must pass both requested coordinates to the probe");
+	}
+
+	@Test
+	@DisplayName("sends horizontal and vertical scroll offsets through the environment probe")
+	void scrollsMouseWheel() throws Exception
+	{
+		// Act
+		handler.scrollMouseWheel(-0.25, 1.5);
+
+		// Assert
+		assertEquals(Arrays.asList(-0.25, 1.5), probe.scrollOffsets,
+				"Both scroll offsets must reach the probe unchanged");
+	}
+
+	@Test
+	@DisplayName("rejects non-finite scroll offsets as a typed error")
+	void rejectsNonFiniteScrollOffsets()
+	{
+		// Act
+		final InvalidMouseScroll thrown = thrownBy(InvalidMouseScroll.class,
+				() -> handler.scrollMouseWheel(0, Double.POSITIVE_INFINITY));
+
+		// Assert
+		assertEquals(new InvalidMouseScroll().setHorizontal(0).setVertical(Double.POSITIVE_INFINITY).setReason(
+				SCROLL_RANGE_MESSAGE), thrown, "The typed error must include rejected offsets and the reason");
+	}
+
+	@Test
+	@DisplayName("does not delegate non-finite scroll offsets")
+	void doesNotDelegateNonFiniteScrollOffsets()
+	{
+		// Act
+		thrownBy(InvalidMouseScroll.class, () -> handler.scrollMouseWheel(Double.NaN, 0));
+
+		// Assert
+		assertTrue(probe.scrollOffsets.isEmpty(), "Invalid scroll offsets must not reach the environment probe");
 	}
 
 	@Test
@@ -324,6 +363,55 @@ class HarnessMouseTest
 				"Cursor coordinates must be preserved across the Thrift wire");
 	}
 
+	@Test
+	@Tag(INTEGRATION)
+	@DisplayName("sends scroll offsets over Thrift")
+	void scrollOffsetsSurviveAThriftRoundTrip() throws Exception
+	{
+		// Act
+		overThrift(client ->
+		{
+			client.scrollMouseWheel(-0.25, 1.5);
+			return null;
+		});
+
+		// Assert
+		assertEquals(Arrays.asList(-0.25, 1.5), probe.scrollOffsets,
+				"Both scroll offsets must survive the Thrift wire");
+	}
+
+	@Test
+	@Tag(INTEGRATION)
+	@DisplayName("returns invalid scroll offsets as a typed error over Thrift")
+	void invalidScrollOffsetsSurviveAThriftRoundTrip() throws Exception
+	{
+		// Act
+		final InvalidMouseScroll thrown = overThrift(client -> thrownBy(InvalidMouseScroll.class,
+				() -> client.scrollMouseWheel(0, Double.POSITIVE_INFINITY)));
+
+		// Assert
+		assertEquals(
+				new InvalidMouseScroll().setHorizontal(0).setVertical(Double.POSITIVE_INFINITY)
+						.setReason(SCROLL_RANGE_MESSAGE),
+				thrown, "The typed error must preserve rejected offsets and the reason across the wire");
+	}
+
+	@Test
+	@Tag(INTEGRATION)
+	@DisplayName("does not delegate invalid scroll offsets received over Thrift")
+	void invalidScrollOffsetsAreNotDelegatedOverAThriftRoundTrip() throws Exception
+	{
+		// Act
+		overThrift(client ->
+		{
+			thrownBy(InvalidMouseScroll.class, () -> client.scrollMouseWheel(0, Double.POSITIVE_INFINITY));
+			return null;
+		});
+
+		// Assert
+		assertTrue(probe.scrollOffsets.isEmpty(), "Invalid wire offsets must not reach the environment probe");
+	}
+
 	private static <T extends Exception> T thrownBy(Class<T> type, Executable call)
 	{
 		return assertThrows(type, call, "The call must fail with " + type.getSimpleName());
@@ -359,6 +447,7 @@ class HarnessMouseTest
 	private static class FakeProbe implements EnvironmentProbe
 	{
 		private MousePosition position = new MousePosition().setX(0).setY(0);
+		private final List<Double> scrollOffsets = new ArrayList<>();
 		private final List<String> buttonEvents = new ArrayList<>();
 		private MouseButtonResult result = new MouseButtonResult().setPosition(new MousePosition().setX(0).setY(0));
 		private MousePosition expectedPosition;
@@ -393,6 +482,13 @@ class HarnessMouseTest
 		public void setMousePosition(double x, double y)
 		{
 			position = new MousePosition().setX(x).setY(y);
+		}
+
+		@Override
+		public void scrollMouseWheel(double horizontal, double vertical)
+		{
+			scrollOffsets.add(horizontal);
+			scrollOffsets.add(vertical);
 		}
 
 		@Override

@@ -98,6 +98,15 @@ public class HarnessService {
     public MouseButtonResult clickMouseButton(int button, MousePosition expectedPosition) throws EndpointUnavailable, MousePositionMismatch, InvalidMouseButton, org.apache.thrift.TException;
 
     /**
+     * Scrolls the mouse wheel by the given GLFW horizontal and vertical offsets. The event is delivered to the game's
+     * own mouse handler, so no operating system input is sent. Only works in a physical client.
+     * 
+     * @param horizontal
+     * @param vertical
+     */
+    public void scrollMouseWheel(double horizontal, double vertical) throws EndpointUnavailable, InvalidMouseScroll, org.apache.thrift.TException;
+
+    /**
      * Presses or releases a keyboard key, using GLFW key codes (for example 69 for E, 256 for Escape, 340 for left
      * Shift) and a GLFW modifier bit mask (1 Shift, 2 Control, 4 Alt, 8 Super, 16 Caps Lock, 32 Num Lock; 0 for none).
      * The event is delivered to the game's own keyboard handler, so no operating system input is sent and the key
@@ -200,6 +209,8 @@ public class HarnessService {
     public void sendMouseButtonEvent(int button, MouseButtonAction action, MousePosition expectedPosition, org.apache.thrift.async.AsyncMethodCallback<MouseButtonResult> resultHandler) throws org.apache.thrift.TException;
 
     public void clickMouseButton(int button, MousePosition expectedPosition, org.apache.thrift.async.AsyncMethodCallback<MouseButtonResult> resultHandler) throws org.apache.thrift.TException;
+
+    public void scrollMouseWheel(double horizontal, double vertical, org.apache.thrift.async.AsyncMethodCallback<Void> resultHandler) throws org.apache.thrift.TException;
 
     public void sendKeyEvent(int key, KeyAction action, int modifiers, org.apache.thrift.async.AsyncMethodCallback<Void> resultHandler) throws org.apache.thrift.TException;
 
@@ -547,6 +558,34 @@ public class HarnessService {
         throw result.invalidButton;
       }
       throw new org.apache.thrift.TApplicationException(org.apache.thrift.TApplicationException.MISSING_RESULT, "clickMouseButton failed: unknown result");
+    }
+
+    @Override
+    public void scrollMouseWheel(double horizontal, double vertical) throws EndpointUnavailable, InvalidMouseScroll, org.apache.thrift.TException
+    {
+      send_scrollMouseWheel(horizontal, vertical);
+      recv_scrollMouseWheel();
+    }
+
+    public void send_scrollMouseWheel(double horizontal, double vertical) throws org.apache.thrift.TException
+    {
+      scrollMouseWheel_args args = new scrollMouseWheel_args();
+      args.setHorizontal(horizontal);
+      args.setVertical(vertical);
+      sendBase("scrollMouseWheel", args);
+    }
+
+    public void recv_scrollMouseWheel() throws EndpointUnavailable, InvalidMouseScroll, org.apache.thrift.TException
+    {
+      scrollMouseWheel_result result = new scrollMouseWheel_result();
+      receiveBase(result, "scrollMouseWheel");
+      if (result.unavailable != null) {
+        throw result.unavailable;
+      }
+      if (result.invalidScroll != null) {
+        throw result.invalidScroll;
+      }
+      return;
     }
 
     @Override
@@ -1200,6 +1239,45 @@ public class HarnessService {
     }
 
     @Override
+    public void scrollMouseWheel(double horizontal, double vertical, org.apache.thrift.async.AsyncMethodCallback<Void> resultHandler) throws org.apache.thrift.TException {
+      checkReady();
+      scrollMouseWheel_call method_call = new scrollMouseWheel_call(horizontal, vertical, resultHandler, this, ___protocolFactory, ___transport);
+      this.___currentMethod = method_call;
+      ___manager.call(method_call);
+    }
+
+    public static class scrollMouseWheel_call extends org.apache.thrift.async.TAsyncMethodCall<Void> {
+      private double horizontal;
+      private double vertical;
+      public scrollMouseWheel_call(double horizontal, double vertical, org.apache.thrift.async.AsyncMethodCallback<Void> resultHandler, org.apache.thrift.async.TAsyncClient client, org.apache.thrift.protocol.TProtocolFactory protocolFactory, org.apache.thrift.transport.TNonblockingTransport transport) throws org.apache.thrift.TException {
+        super(client, protocolFactory, transport, resultHandler, false);
+        this.horizontal = horizontal;
+        this.vertical = vertical;
+      }
+
+      @Override
+      public void write_args(org.apache.thrift.protocol.TProtocol prot) throws org.apache.thrift.TException {
+        prot.writeMessageBegin(new org.apache.thrift.protocol.TMessage("scrollMouseWheel", org.apache.thrift.protocol.TMessageType.CALL, 0));
+        scrollMouseWheel_args args = new scrollMouseWheel_args();
+        args.setHorizontal(horizontal);
+        args.setVertical(vertical);
+        args.write(prot);
+        prot.writeMessageEnd();
+      }
+
+      @Override
+      public Void getResult() throws EndpointUnavailable, InvalidMouseScroll, org.apache.thrift.TException {
+        if (getState() != org.apache.thrift.async.TAsyncMethodCall.State.RESPONSE_READ) {
+          throw new java.lang.IllegalStateException("Method call not finished!");
+        }
+        org.apache.thrift.transport.TMemoryInputTransport memoryTransport = new org.apache.thrift.transport.TMemoryInputTransport(getFrameBuffer().array());
+        org.apache.thrift.protocol.TProtocol prot = client.getProtocolFactory().getProtocol(memoryTransport);
+        (new Client(prot)).recv_scrollMouseWheel();
+        return null;
+      }
+    }
+
+    @Override
     public void sendKeyEvent(int key, KeyAction action, int modifiers, org.apache.thrift.async.AsyncMethodCallback<Void> resultHandler) throws org.apache.thrift.TException {
       checkReady();
       sendKeyEvent_call method_call = new sendKeyEvent_call(key, action, modifiers, resultHandler, this, ___protocolFactory, ___transport);
@@ -1547,6 +1625,7 @@ public class HarnessService {
       processMap.put("setMousePosition", new setMousePosition());
       processMap.put("sendMouseButtonEvent", new sendMouseButtonEvent());
       processMap.put("clickMouseButton", new clickMouseButton());
+      processMap.put("scrollMouseWheel", new scrollMouseWheel());
       processMap.put("sendKeyEvent", new sendKeyEvent());
       processMap.put("clickKey", new clickKey());
       processMap.put("typeText", new typeText());
@@ -1921,6 +2000,40 @@ public class HarnessService {
       }
     }
 
+    public static class scrollMouseWheel<I extends Iface> extends org.apache.thrift.ProcessFunction<I, scrollMouseWheel_args> {
+      public scrollMouseWheel() {
+        super("scrollMouseWheel");
+      }
+
+      @Override
+      public scrollMouseWheel_args getEmptyArgsInstance() {
+        return new scrollMouseWheel_args();
+      }
+
+      @Override
+      protected boolean isOneway() {
+        return false;
+      }
+
+      @Override
+      protected boolean rethrowUnhandledExceptions() {
+        return false;
+      }
+
+      @Override
+      public scrollMouseWheel_result getResult(I iface, scrollMouseWheel_args args) throws org.apache.thrift.TException {
+        scrollMouseWheel_result result = new scrollMouseWheel_result();
+        try {
+          iface.scrollMouseWheel(args.horizontal, args.vertical);
+        } catch (EndpointUnavailable unavailable) {
+          result.unavailable = unavailable;
+        } catch (InvalidMouseScroll invalidScroll) {
+          result.invalidScroll = invalidScroll;
+        }
+        return result;
+      }
+    }
+
     public static class sendKeyEvent<I extends Iface> extends org.apache.thrift.ProcessFunction<I, sendKeyEvent_args> {
       public sendKeyEvent() {
         super("sendKeyEvent");
@@ -2237,6 +2350,7 @@ public class HarnessService {
       processMap.put("setMousePosition", new setMousePosition());
       processMap.put("sendMouseButtonEvent", new sendMouseButtonEvent());
       processMap.put("clickMouseButton", new clickMouseButton());
+      processMap.put("scrollMouseWheel", new scrollMouseWheel());
       processMap.put("sendKeyEvent", new sendKeyEvent());
       processMap.put("clickKey", new clickKey());
       processMap.put("typeText", new typeText());
@@ -3044,6 +3158,80 @@ public class HarnessService {
       @Override
       public void start(I iface, clickMouseButton_args args, org.apache.thrift.async.AsyncMethodCallback<MouseButtonResult> resultHandler) throws org.apache.thrift.TException {
         iface.clickMouseButton(args.button, args.expectedPosition,resultHandler);
+      }
+    }
+
+    public static class scrollMouseWheel<I extends AsyncIface> extends org.apache.thrift.AsyncProcessFunction<I, scrollMouseWheel_args, Void> {
+      public scrollMouseWheel() {
+        super("scrollMouseWheel");
+      }
+
+      @Override
+      public scrollMouseWheel_args getEmptyArgsInstance() {
+        return new scrollMouseWheel_args();
+      }
+
+      @Override
+      public org.apache.thrift.async.AsyncMethodCallback<Void> getResultHandler(final org.apache.thrift.server.AbstractNonblockingServer.AsyncFrameBuffer fb, final int seqid) {
+        final org.apache.thrift.AsyncProcessFunction fcall = this;
+        return new org.apache.thrift.async.AsyncMethodCallback<Void>() { 
+          @Override
+          public void onComplete(Void o) {
+            scrollMouseWheel_result result = new scrollMouseWheel_result();
+            try {
+              fcall.sendResponse(fb, result, org.apache.thrift.protocol.TMessageType.REPLY,seqid);
+            } catch (org.apache.thrift.transport.TTransportException e) {
+              _LOGGER.error("TTransportException writing to internal frame buffer", e);
+              fb.close();
+            } catch (java.lang.Exception e) {
+              _LOGGER.error("Exception writing to internal frame buffer", e);
+              onError(e);
+            }
+          }
+          @Override
+          public void onError(java.lang.Exception e) {
+            byte msgType = org.apache.thrift.protocol.TMessageType.REPLY;
+            org.apache.thrift.TSerializable msg;
+            scrollMouseWheel_result result = new scrollMouseWheel_result();
+            if (e instanceof EndpointUnavailable) {
+              result.unavailable = (EndpointUnavailable) e;
+              result.setUnavailableIsSet(true);
+              msg = result;
+            } else if (e instanceof InvalidMouseScroll) {
+              result.invalidScroll = (InvalidMouseScroll) e;
+              result.setInvalidScrollIsSet(true);
+              msg = result;
+            } else if (e instanceof org.apache.thrift.transport.TTransportException) {
+              _LOGGER.error("TTransportException inside handler", e);
+              fb.close();
+              return;
+            } else if (e instanceof org.apache.thrift.TApplicationException) {
+              _LOGGER.error("TApplicationException inside handler", e);
+              msgType = org.apache.thrift.protocol.TMessageType.EXCEPTION;
+              msg = (org.apache.thrift.TApplicationException)e;
+            } else {
+              _LOGGER.error("Exception inside handler", e);
+              msgType = org.apache.thrift.protocol.TMessageType.EXCEPTION;
+              msg = new org.apache.thrift.TApplicationException(org.apache.thrift.TApplicationException.INTERNAL_ERROR, e.getMessage());
+            }
+            try {
+              fcall.sendResponse(fb,msg,msgType,seqid);
+            } catch (java.lang.Exception ex) {
+              _LOGGER.error("Exception writing to internal frame buffer", ex);
+              fb.close();
+            }
+          }
+        };
+      }
+
+      @Override
+      protected boolean isOneway() {
+        return false;
+      }
+
+      @Override
+      public void start(I iface, scrollMouseWheel_args args, org.apache.thrift.async.AsyncMethodCallback<Void> resultHandler) throws org.apache.thrift.TException {
+        iface.scrollMouseWheel(args.horizontal, args.vertical,resultHandler);
       }
     }
 
@@ -13553,6 +13741,963 @@ public class HarnessService {
           struct.invalidButton = new InvalidMouseButton();
           struct.invalidButton.read(iprot);
           struct.setInvalidButtonIsSet(true);
+        }
+      }
+    }
+
+    private static <S extends org.apache.thrift.scheme.IScheme> S scheme(org.apache.thrift.protocol.TProtocol proto) {
+      return (org.apache.thrift.scheme.StandardScheme.class.equals(proto.getScheme()) ? STANDARD_SCHEME_FACTORY : TUPLE_SCHEME_FACTORY).getScheme();
+    }
+  }
+
+  @SuppressWarnings({"cast", "rawtypes", "serial", "unchecked", "unused"})
+  public static class scrollMouseWheel_args implements org.apache.thrift.TBase<scrollMouseWheel_args, scrollMouseWheel_args._Fields>, java.io.Serializable, Cloneable, Comparable<scrollMouseWheel_args>   {
+    private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("scrollMouseWheel_args");
+
+    private static final org.apache.thrift.protocol.TField HORIZONTAL_FIELD_DESC = new org.apache.thrift.protocol.TField("horizontal", org.apache.thrift.protocol.TType.DOUBLE, (short)1);
+    private static final org.apache.thrift.protocol.TField VERTICAL_FIELD_DESC = new org.apache.thrift.protocol.TField("vertical", org.apache.thrift.protocol.TType.DOUBLE, (short)2);
+
+    private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new scrollMouseWheel_argsStandardSchemeFactory();
+    private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new scrollMouseWheel_argsTupleSchemeFactory();
+
+    public double horizontal; // required
+    public double vertical; // required
+
+    /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
+    public enum _Fields implements org.apache.thrift.TFieldIdEnum {
+      HORIZONTAL((short)1, "horizontal"),
+      VERTICAL((short)2, "vertical");
+
+      private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
+
+      static {
+        for (_Fields field : java.util.EnumSet.allOf(_Fields.class)) {
+          byName.put(field.getFieldName(), field);
+        }
+      }
+
+      /**
+       * Find the _Fields constant that matches fieldId, or null if its not found.
+       */
+      @org.apache.thrift.annotation.Nullable
+      public static _Fields findByThriftId(int fieldId) {
+        switch(fieldId) {
+          case 1: // HORIZONTAL
+            return HORIZONTAL;
+          case 2: // VERTICAL
+            return VERTICAL;
+          default:
+            return null;
+        }
+      }
+
+      /**
+       * Find the _Fields constant that matches fieldId, throwing an exception
+       * if it is not found.
+       */
+      public static _Fields findByThriftIdOrThrow(int fieldId) {
+        _Fields fields = findByThriftId(fieldId);
+        if (fields == null) throw new java.lang.IllegalArgumentException("Field " + fieldId + " doesn't exist!");
+        return fields;
+      }
+
+      /**
+       * Find the _Fields constant that matches name, or null if its not found.
+       */
+      @org.apache.thrift.annotation.Nullable
+      public static _Fields findByName(java.lang.String name) {
+        return byName.get(name);
+      }
+
+      private final short _thriftId;
+      private final java.lang.String _fieldName;
+
+      _Fields(short thriftId, java.lang.String fieldName) {
+        _thriftId = thriftId;
+        _fieldName = fieldName;
+      }
+
+      @Override
+      public short getThriftFieldId() {
+        return _thriftId;
+      }
+
+      @Override
+      public java.lang.String getFieldName() {
+        return _fieldName;
+      }
+    }
+
+    // isset id assignments
+    private static final int __HORIZONTAL_ISSET_ID = 0;
+    private static final int __VERTICAL_ISSET_ID = 1;
+    private byte __isset_bitfield = 0;
+    public static final java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> metaDataMap;
+    static {
+      java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
+      tmpMap.put(_Fields.HORIZONTAL, new org.apache.thrift.meta_data.FieldMetaData("horizontal", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.DOUBLE)));
+      tmpMap.put(_Fields.VERTICAL, new org.apache.thrift.meta_data.FieldMetaData("vertical", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.DOUBLE)));
+      metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
+      org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(scrollMouseWheel_args.class, metaDataMap);
+    }
+
+    public scrollMouseWheel_args() {
+    }
+
+    public scrollMouseWheel_args(
+      double horizontal,
+      double vertical)
+    {
+      this();
+      this.horizontal = horizontal;
+      setHorizontalIsSet(true);
+      this.vertical = vertical;
+      setVerticalIsSet(true);
+    }
+
+    /**
+     * Performs a deep copy on <i>other</i>.
+     */
+    public scrollMouseWheel_args(scrollMouseWheel_args other) {
+      __isset_bitfield = other.__isset_bitfield;
+      this.horizontal = other.horizontal;
+      this.vertical = other.vertical;
+    }
+
+    @Override
+    public scrollMouseWheel_args deepCopy() {
+      return new scrollMouseWheel_args(this);
+    }
+
+    @Override
+    public void clear() {
+      setHorizontalIsSet(false);
+      this.horizontal = 0.0;
+      setVerticalIsSet(false);
+      this.vertical = 0.0;
+    }
+
+    public double getHorizontal() {
+      return this.horizontal;
+    }
+
+    public scrollMouseWheel_args setHorizontal(double horizontal) {
+      this.horizontal = horizontal;
+      setHorizontalIsSet(true);
+      return this;
+    }
+
+    public void unsetHorizontal() {
+      __isset_bitfield = org.apache.thrift.EncodingUtils.clearBit(__isset_bitfield, __HORIZONTAL_ISSET_ID);
+    }
+
+    /** Returns true if field horizontal is set (has been assigned a value) and false otherwise */
+    public boolean isSetHorizontal() {
+      return org.apache.thrift.EncodingUtils.testBit(__isset_bitfield, __HORIZONTAL_ISSET_ID);
+    }
+
+    public void setHorizontalIsSet(boolean value) {
+      __isset_bitfield = org.apache.thrift.EncodingUtils.setBit(__isset_bitfield, __HORIZONTAL_ISSET_ID, value);
+    }
+
+    public double getVertical() {
+      return this.vertical;
+    }
+
+    public scrollMouseWheel_args setVertical(double vertical) {
+      this.vertical = vertical;
+      setVerticalIsSet(true);
+      return this;
+    }
+
+    public void unsetVertical() {
+      __isset_bitfield = org.apache.thrift.EncodingUtils.clearBit(__isset_bitfield, __VERTICAL_ISSET_ID);
+    }
+
+    /** Returns true if field vertical is set (has been assigned a value) and false otherwise */
+    public boolean isSetVertical() {
+      return org.apache.thrift.EncodingUtils.testBit(__isset_bitfield, __VERTICAL_ISSET_ID);
+    }
+
+    public void setVerticalIsSet(boolean value) {
+      __isset_bitfield = org.apache.thrift.EncodingUtils.setBit(__isset_bitfield, __VERTICAL_ISSET_ID, value);
+    }
+
+    @Override
+    public void setFieldValue(_Fields field, @org.apache.thrift.annotation.Nullable java.lang.Object value) {
+      switch (field) {
+      case HORIZONTAL:
+        if (value == null) {
+          unsetHorizontal();
+        } else {
+          setHorizontal((java.lang.Double)value);
+        }
+        break;
+
+      case VERTICAL:
+        if (value == null) {
+          unsetVertical();
+        } else {
+          setVertical((java.lang.Double)value);
+        }
+        break;
+
+      }
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    @Override
+    public java.lang.Object getFieldValue(_Fields field) {
+      switch (field) {
+      case HORIZONTAL:
+        return getHorizontal();
+
+      case VERTICAL:
+        return getVertical();
+
+      }
+      throw new java.lang.IllegalStateException();
+    }
+
+    /** Returns true if field corresponding to fieldID is set (has been assigned a value) and false otherwise */
+    @Override
+    public boolean isSet(_Fields field) {
+      if (field == null) {
+        throw new java.lang.IllegalArgumentException();
+      }
+
+      switch (field) {
+      case HORIZONTAL:
+        return isSetHorizontal();
+      case VERTICAL:
+        return isSetVertical();
+      }
+      throw new java.lang.IllegalStateException();
+    }
+
+    @Override
+    public boolean equals(java.lang.Object that) {
+      if (that instanceof scrollMouseWheel_args)
+        return this.equals((scrollMouseWheel_args)that);
+      return false;
+    }
+
+    public boolean equals(scrollMouseWheel_args that) {
+      if (that == null)
+        return false;
+      if (this == that)
+        return true;
+
+      boolean this_present_horizontal = true;
+      boolean that_present_horizontal = true;
+      if (this_present_horizontal || that_present_horizontal) {
+        if (!(this_present_horizontal && that_present_horizontal))
+          return false;
+        if (this.horizontal != that.horizontal)
+          return false;
+      }
+
+      boolean this_present_vertical = true;
+      boolean that_present_vertical = true;
+      if (this_present_vertical || that_present_vertical) {
+        if (!(this_present_vertical && that_present_vertical))
+          return false;
+        if (this.vertical != that.vertical)
+          return false;
+      }
+
+      return true;
+    }
+
+    @Override
+    public int hashCode() {
+      int hashCode = 1;
+
+      hashCode = hashCode * 8191 + org.apache.thrift.TBaseHelper.hashCode(horizontal);
+
+      hashCode = hashCode * 8191 + org.apache.thrift.TBaseHelper.hashCode(vertical);
+
+      return hashCode;
+    }
+
+    @Override
+    public int compareTo(scrollMouseWheel_args other) {
+      if (!getClass().equals(other.getClass())) {
+        return getClass().getName().compareTo(other.getClass().getName());
+      }
+
+      int lastComparison = 0;
+
+      lastComparison = java.lang.Boolean.compare(isSetHorizontal(), other.isSetHorizontal());
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+      if (isSetHorizontal()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.horizontal, other.horizontal);
+        if (lastComparison != 0) {
+          return lastComparison;
+        }
+      }
+      lastComparison = java.lang.Boolean.compare(isSetVertical(), other.isSetVertical());
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+      if (isSetVertical()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.vertical, other.vertical);
+        if (lastComparison != 0) {
+          return lastComparison;
+        }
+      }
+      return 0;
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    @Override
+    public _Fields fieldForId(int fieldId) {
+      return _Fields.findByThriftId(fieldId);
+    }
+
+    @Override
+    public void read(org.apache.thrift.protocol.TProtocol iprot) throws org.apache.thrift.TException {
+      scheme(iprot).read(iprot, this);
+    }
+
+    @Override
+    public void write(org.apache.thrift.protocol.TProtocol oprot) throws org.apache.thrift.TException {
+      scheme(oprot).write(oprot, this);
+    }
+
+    @Override
+    public java.lang.String toString() {
+      java.lang.StringBuilder sb = new java.lang.StringBuilder("scrollMouseWheel_args(");
+      boolean first = true;
+
+      sb.append("horizontal:");
+      sb.append(this.horizontal);
+      first = false;
+      if (!first) sb.append(", ");
+      sb.append("vertical:");
+      sb.append(this.vertical);
+      first = false;
+      sb.append(")");
+      return sb.toString();
+    }
+
+    public void validate() throws org.apache.thrift.TException {
+      // check for required fields
+      // check for sub-struct validity
+    }
+
+    private void writeObject(java.io.ObjectOutputStream out) throws java.io.IOException {
+      try {
+        write(new org.apache.thrift.protocol.TCompactProtocol(new org.apache.thrift.transport.TIOStreamTransport(out)));
+      } catch (org.apache.thrift.TException te) {
+        throw new java.io.IOException(te);
+      }
+    }
+
+    private void readObject(java.io.ObjectInputStream in) throws java.io.IOException, java.lang.ClassNotFoundException {
+      try {
+        // it doesn't seem like you should have to do this, but java serialization is wacky, and doesn't call the default constructor.
+        __isset_bitfield = 0;
+        read(new org.apache.thrift.protocol.TCompactProtocol(new org.apache.thrift.transport.TIOStreamTransport(in)));
+      } catch (org.apache.thrift.TException te) {
+        throw new java.io.IOException(te);
+      }
+    }
+
+    private static class scrollMouseWheel_argsStandardSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+      @Override
+      public scrollMouseWheel_argsStandardScheme getScheme() {
+        return new scrollMouseWheel_argsStandardScheme();
+      }
+    }
+
+    private static class scrollMouseWheel_argsStandardScheme extends org.apache.thrift.scheme.StandardScheme<scrollMouseWheel_args> {
+
+      @Override
+      public void read(org.apache.thrift.protocol.TProtocol iprot, scrollMouseWheel_args struct) throws org.apache.thrift.TException {
+        org.apache.thrift.protocol.TField schemeField;
+        iprot.readStructBegin();
+        while (true)
+        {
+          schemeField = iprot.readFieldBegin();
+          if (schemeField.type == org.apache.thrift.protocol.TType.STOP) { 
+            break;
+          }
+          switch (schemeField.id) {
+            case 1: // HORIZONTAL
+              if (schemeField.type == org.apache.thrift.protocol.TType.DOUBLE) {
+                struct.horizontal = iprot.readDouble();
+                struct.setHorizontalIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
+            case 2: // VERTICAL
+              if (schemeField.type == org.apache.thrift.protocol.TType.DOUBLE) {
+                struct.vertical = iprot.readDouble();
+                struct.setVerticalIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
+            default:
+              org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+          }
+          iprot.readFieldEnd();
+        }
+        iprot.readStructEnd();
+
+        // check for required fields of primitive type, which can't be checked in the validate method
+        struct.validate();
+      }
+
+      @Override
+      public void write(org.apache.thrift.protocol.TProtocol oprot, scrollMouseWheel_args struct) throws org.apache.thrift.TException {
+        struct.validate();
+
+        oprot.writeStructBegin(STRUCT_DESC);
+        oprot.writeFieldBegin(HORIZONTAL_FIELD_DESC);
+        oprot.writeDouble(struct.horizontal);
+        oprot.writeFieldEnd();
+        oprot.writeFieldBegin(VERTICAL_FIELD_DESC);
+        oprot.writeDouble(struct.vertical);
+        oprot.writeFieldEnd();
+        oprot.writeFieldStop();
+        oprot.writeStructEnd();
+      }
+
+    }
+
+    private static class scrollMouseWheel_argsTupleSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+      @Override
+      public scrollMouseWheel_argsTupleScheme getScheme() {
+        return new scrollMouseWheel_argsTupleScheme();
+      }
+    }
+
+    private static class scrollMouseWheel_argsTupleScheme extends org.apache.thrift.scheme.TupleScheme<scrollMouseWheel_args> {
+
+      @Override
+      public void write(org.apache.thrift.protocol.TProtocol prot, scrollMouseWheel_args struct) throws org.apache.thrift.TException {
+        org.apache.thrift.protocol.TTupleProtocol oprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
+        java.util.BitSet optionals = new java.util.BitSet();
+        if (struct.isSetHorizontal()) {
+          optionals.set(0);
+        }
+        if (struct.isSetVertical()) {
+          optionals.set(1);
+        }
+        oprot.writeBitSet(optionals, 2);
+        if (struct.isSetHorizontal()) {
+          oprot.writeDouble(struct.horizontal);
+        }
+        if (struct.isSetVertical()) {
+          oprot.writeDouble(struct.vertical);
+        }
+      }
+
+      @Override
+      public void read(org.apache.thrift.protocol.TProtocol prot, scrollMouseWheel_args struct) throws org.apache.thrift.TException {
+        org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
+        java.util.BitSet incoming = iprot.readBitSet(2);
+        if (incoming.get(0)) {
+          struct.horizontal = iprot.readDouble();
+          struct.setHorizontalIsSet(true);
+        }
+        if (incoming.get(1)) {
+          struct.vertical = iprot.readDouble();
+          struct.setVerticalIsSet(true);
+        }
+      }
+    }
+
+    private static <S extends org.apache.thrift.scheme.IScheme> S scheme(org.apache.thrift.protocol.TProtocol proto) {
+      return (org.apache.thrift.scheme.StandardScheme.class.equals(proto.getScheme()) ? STANDARD_SCHEME_FACTORY : TUPLE_SCHEME_FACTORY).getScheme();
+    }
+  }
+
+  @SuppressWarnings({"cast", "rawtypes", "serial", "unchecked", "unused"})
+  public static class scrollMouseWheel_result implements org.apache.thrift.TBase<scrollMouseWheel_result, scrollMouseWheel_result._Fields>, java.io.Serializable, Cloneable, Comparable<scrollMouseWheel_result>   {
+    private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("scrollMouseWheel_result");
+
+    private static final org.apache.thrift.protocol.TField UNAVAILABLE_FIELD_DESC = new org.apache.thrift.protocol.TField("unavailable", org.apache.thrift.protocol.TType.STRUCT, (short)1);
+    private static final org.apache.thrift.protocol.TField INVALID_SCROLL_FIELD_DESC = new org.apache.thrift.protocol.TField("invalidScroll", org.apache.thrift.protocol.TType.STRUCT, (short)2);
+
+    private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new scrollMouseWheel_resultStandardSchemeFactory();
+    private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new scrollMouseWheel_resultTupleSchemeFactory();
+
+    public @org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable; // required
+    public @org.apache.thrift.annotation.Nullable InvalidMouseScroll invalidScroll; // required
+
+    /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
+    public enum _Fields implements org.apache.thrift.TFieldIdEnum {
+      UNAVAILABLE((short)1, "unavailable"),
+      INVALID_SCROLL((short)2, "invalidScroll");
+
+      private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
+
+      static {
+        for (_Fields field : java.util.EnumSet.allOf(_Fields.class)) {
+          byName.put(field.getFieldName(), field);
+        }
+      }
+
+      /**
+       * Find the _Fields constant that matches fieldId, or null if its not found.
+       */
+      @org.apache.thrift.annotation.Nullable
+      public static _Fields findByThriftId(int fieldId) {
+        switch(fieldId) {
+          case 1: // UNAVAILABLE
+            return UNAVAILABLE;
+          case 2: // INVALID_SCROLL
+            return INVALID_SCROLL;
+          default:
+            return null;
+        }
+      }
+
+      /**
+       * Find the _Fields constant that matches fieldId, throwing an exception
+       * if it is not found.
+       */
+      public static _Fields findByThriftIdOrThrow(int fieldId) {
+        _Fields fields = findByThriftId(fieldId);
+        if (fields == null) throw new java.lang.IllegalArgumentException("Field " + fieldId + " doesn't exist!");
+        return fields;
+      }
+
+      /**
+       * Find the _Fields constant that matches name, or null if its not found.
+       */
+      @org.apache.thrift.annotation.Nullable
+      public static _Fields findByName(java.lang.String name) {
+        return byName.get(name);
+      }
+
+      private final short _thriftId;
+      private final java.lang.String _fieldName;
+
+      _Fields(short thriftId, java.lang.String fieldName) {
+        _thriftId = thriftId;
+        _fieldName = fieldName;
+      }
+
+      @Override
+      public short getThriftFieldId() {
+        return _thriftId;
+      }
+
+      @Override
+      public java.lang.String getFieldName() {
+        return _fieldName;
+      }
+    }
+
+    // isset id assignments
+    public static final java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> metaDataMap;
+    static {
+      java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
+      tmpMap.put(_Fields.UNAVAILABLE, new org.apache.thrift.meta_data.FieldMetaData("unavailable", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, EndpointUnavailable.class)));
+      tmpMap.put(_Fields.INVALID_SCROLL, new org.apache.thrift.meta_data.FieldMetaData("invalidScroll", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, InvalidMouseScroll.class)));
+      metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
+      org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(scrollMouseWheel_result.class, metaDataMap);
+    }
+
+    public scrollMouseWheel_result() {
+    }
+
+    public scrollMouseWheel_result(
+      EndpointUnavailable unavailable,
+      InvalidMouseScroll invalidScroll)
+    {
+      this();
+      this.unavailable = unavailable;
+      this.invalidScroll = invalidScroll;
+    }
+
+    /**
+     * Performs a deep copy on <i>other</i>.
+     */
+    public scrollMouseWheel_result(scrollMouseWheel_result other) {
+      if (other.isSetUnavailable()) {
+        this.unavailable = new EndpointUnavailable(other.unavailable);
+      }
+      if (other.isSetInvalidScroll()) {
+        this.invalidScroll = new InvalidMouseScroll(other.invalidScroll);
+      }
+    }
+
+    @Override
+    public scrollMouseWheel_result deepCopy() {
+      return new scrollMouseWheel_result(this);
+    }
+
+    @Override
+    public void clear() {
+      this.unavailable = null;
+      this.invalidScroll = null;
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    public EndpointUnavailable getUnavailable() {
+      return this.unavailable;
+    }
+
+    public scrollMouseWheel_result setUnavailable(@org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable) {
+      this.unavailable = unavailable;
+      return this;
+    }
+
+    public void unsetUnavailable() {
+      this.unavailable = null;
+    }
+
+    /** Returns true if field unavailable is set (has been assigned a value) and false otherwise */
+    public boolean isSetUnavailable() {
+      return this.unavailable != null;
+    }
+
+    public void setUnavailableIsSet(boolean value) {
+      if (!value) {
+        this.unavailable = null;
+      }
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    public InvalidMouseScroll getInvalidScroll() {
+      return this.invalidScroll;
+    }
+
+    public scrollMouseWheel_result setInvalidScroll(@org.apache.thrift.annotation.Nullable InvalidMouseScroll invalidScroll) {
+      this.invalidScroll = invalidScroll;
+      return this;
+    }
+
+    public void unsetInvalidScroll() {
+      this.invalidScroll = null;
+    }
+
+    /** Returns true if field invalidScroll is set (has been assigned a value) and false otherwise */
+    public boolean isSetInvalidScroll() {
+      return this.invalidScroll != null;
+    }
+
+    public void setInvalidScrollIsSet(boolean value) {
+      if (!value) {
+        this.invalidScroll = null;
+      }
+    }
+
+    @Override
+    public void setFieldValue(_Fields field, @org.apache.thrift.annotation.Nullable java.lang.Object value) {
+      switch (field) {
+      case UNAVAILABLE:
+        if (value == null) {
+          unsetUnavailable();
+        } else {
+          setUnavailable((EndpointUnavailable)value);
+        }
+        break;
+
+      case INVALID_SCROLL:
+        if (value == null) {
+          unsetInvalidScroll();
+        } else {
+          setInvalidScroll((InvalidMouseScroll)value);
+        }
+        break;
+
+      }
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    @Override
+    public java.lang.Object getFieldValue(_Fields field) {
+      switch (field) {
+      case UNAVAILABLE:
+        return getUnavailable();
+
+      case INVALID_SCROLL:
+        return getInvalidScroll();
+
+      }
+      throw new java.lang.IllegalStateException();
+    }
+
+    /** Returns true if field corresponding to fieldID is set (has been assigned a value) and false otherwise */
+    @Override
+    public boolean isSet(_Fields field) {
+      if (field == null) {
+        throw new java.lang.IllegalArgumentException();
+      }
+
+      switch (field) {
+      case UNAVAILABLE:
+        return isSetUnavailable();
+      case INVALID_SCROLL:
+        return isSetInvalidScroll();
+      }
+      throw new java.lang.IllegalStateException();
+    }
+
+    @Override
+    public boolean equals(java.lang.Object that) {
+      if (that instanceof scrollMouseWheel_result)
+        return this.equals((scrollMouseWheel_result)that);
+      return false;
+    }
+
+    public boolean equals(scrollMouseWheel_result that) {
+      if (that == null)
+        return false;
+      if (this == that)
+        return true;
+
+      boolean this_present_unavailable = true && this.isSetUnavailable();
+      boolean that_present_unavailable = true && that.isSetUnavailable();
+      if (this_present_unavailable || that_present_unavailable) {
+        if (!(this_present_unavailable && that_present_unavailable))
+          return false;
+        if (!this.unavailable.equals(that.unavailable))
+          return false;
+      }
+
+      boolean this_present_invalidScroll = true && this.isSetInvalidScroll();
+      boolean that_present_invalidScroll = true && that.isSetInvalidScroll();
+      if (this_present_invalidScroll || that_present_invalidScroll) {
+        if (!(this_present_invalidScroll && that_present_invalidScroll))
+          return false;
+        if (!this.invalidScroll.equals(that.invalidScroll))
+          return false;
+      }
+
+      return true;
+    }
+
+    @Override
+    public int hashCode() {
+      int hashCode = 1;
+
+      hashCode = hashCode * 8191 + ((isSetUnavailable()) ? 131071 : 524287);
+      if (isSetUnavailable())
+        hashCode = hashCode * 8191 + unavailable.hashCode();
+
+      hashCode = hashCode * 8191 + ((isSetInvalidScroll()) ? 131071 : 524287);
+      if (isSetInvalidScroll())
+        hashCode = hashCode * 8191 + invalidScroll.hashCode();
+
+      return hashCode;
+    }
+
+    @Override
+    public int compareTo(scrollMouseWheel_result other) {
+      if (!getClass().equals(other.getClass())) {
+        return getClass().getName().compareTo(other.getClass().getName());
+      }
+
+      int lastComparison = 0;
+
+      lastComparison = java.lang.Boolean.compare(isSetUnavailable(), other.isSetUnavailable());
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+      if (isSetUnavailable()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.unavailable, other.unavailable);
+        if (lastComparison != 0) {
+          return lastComparison;
+        }
+      }
+      lastComparison = java.lang.Boolean.compare(isSetInvalidScroll(), other.isSetInvalidScroll());
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+      if (isSetInvalidScroll()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.invalidScroll, other.invalidScroll);
+        if (lastComparison != 0) {
+          return lastComparison;
+        }
+      }
+      return 0;
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    @Override
+    public _Fields fieldForId(int fieldId) {
+      return _Fields.findByThriftId(fieldId);
+    }
+
+    @Override
+    public void read(org.apache.thrift.protocol.TProtocol iprot) throws org.apache.thrift.TException {
+      scheme(iprot).read(iprot, this);
+    }
+
+    public void write(org.apache.thrift.protocol.TProtocol oprot) throws org.apache.thrift.TException {
+      scheme(oprot).write(oprot, this);
+      }
+
+    @Override
+    public java.lang.String toString() {
+      java.lang.StringBuilder sb = new java.lang.StringBuilder("scrollMouseWheel_result(");
+      boolean first = true;
+
+      sb.append("unavailable:");
+      if (this.unavailable == null) {
+        sb.append("null");
+      } else {
+        sb.append(this.unavailable);
+      }
+      first = false;
+      if (!first) sb.append(", ");
+      sb.append("invalidScroll:");
+      if (this.invalidScroll == null) {
+        sb.append("null");
+      } else {
+        sb.append(this.invalidScroll);
+      }
+      first = false;
+      sb.append(")");
+      return sb.toString();
+    }
+
+    public void validate() throws org.apache.thrift.TException {
+      // check for required fields
+      // check for sub-struct validity
+    }
+
+    private void writeObject(java.io.ObjectOutputStream out) throws java.io.IOException {
+      try {
+        write(new org.apache.thrift.protocol.TCompactProtocol(new org.apache.thrift.transport.TIOStreamTransport(out)));
+      } catch (org.apache.thrift.TException te) {
+        throw new java.io.IOException(te);
+      }
+    }
+
+    private void readObject(java.io.ObjectInputStream in) throws java.io.IOException, java.lang.ClassNotFoundException {
+      try {
+        read(new org.apache.thrift.protocol.TCompactProtocol(new org.apache.thrift.transport.TIOStreamTransport(in)));
+      } catch (org.apache.thrift.TException te) {
+        throw new java.io.IOException(te);
+      }
+    }
+
+    private static class scrollMouseWheel_resultStandardSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+      @Override
+      public scrollMouseWheel_resultStandardScheme getScheme() {
+        return new scrollMouseWheel_resultStandardScheme();
+      }
+    }
+
+    private static class scrollMouseWheel_resultStandardScheme extends org.apache.thrift.scheme.StandardScheme<scrollMouseWheel_result> {
+
+      @Override
+      public void read(org.apache.thrift.protocol.TProtocol iprot, scrollMouseWheel_result struct) throws org.apache.thrift.TException {
+        org.apache.thrift.protocol.TField schemeField;
+        iprot.readStructBegin();
+        while (true)
+        {
+          schemeField = iprot.readFieldBegin();
+          if (schemeField.type == org.apache.thrift.protocol.TType.STOP) { 
+            break;
+          }
+          switch (schemeField.id) {
+            case 1: // UNAVAILABLE
+              if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
+                struct.unavailable = new EndpointUnavailable();
+                struct.unavailable.read(iprot);
+                struct.setUnavailableIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
+            case 2: // INVALID_SCROLL
+              if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
+                struct.invalidScroll = new InvalidMouseScroll();
+                struct.invalidScroll.read(iprot);
+                struct.setInvalidScrollIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
+            default:
+              org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+          }
+          iprot.readFieldEnd();
+        }
+        iprot.readStructEnd();
+
+        // check for required fields of primitive type, which can't be checked in the validate method
+        struct.validate();
+      }
+
+      @Override
+      public void write(org.apache.thrift.protocol.TProtocol oprot, scrollMouseWheel_result struct) throws org.apache.thrift.TException {
+        struct.validate();
+
+        oprot.writeStructBegin(STRUCT_DESC);
+        if (struct.unavailable != null) {
+          oprot.writeFieldBegin(UNAVAILABLE_FIELD_DESC);
+          struct.unavailable.write(oprot);
+          oprot.writeFieldEnd();
+        }
+        if (struct.invalidScroll != null) {
+          oprot.writeFieldBegin(INVALID_SCROLL_FIELD_DESC);
+          struct.invalidScroll.write(oprot);
+          oprot.writeFieldEnd();
+        }
+        oprot.writeFieldStop();
+        oprot.writeStructEnd();
+      }
+
+    }
+
+    private static class scrollMouseWheel_resultTupleSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+      @Override
+      public scrollMouseWheel_resultTupleScheme getScheme() {
+        return new scrollMouseWheel_resultTupleScheme();
+      }
+    }
+
+    private static class scrollMouseWheel_resultTupleScheme extends org.apache.thrift.scheme.TupleScheme<scrollMouseWheel_result> {
+
+      @Override
+      public void write(org.apache.thrift.protocol.TProtocol prot, scrollMouseWheel_result struct) throws org.apache.thrift.TException {
+        org.apache.thrift.protocol.TTupleProtocol oprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
+        java.util.BitSet optionals = new java.util.BitSet();
+        if (struct.isSetUnavailable()) {
+          optionals.set(0);
+        }
+        if (struct.isSetInvalidScroll()) {
+          optionals.set(1);
+        }
+        oprot.writeBitSet(optionals, 2);
+        if (struct.isSetUnavailable()) {
+          struct.unavailable.write(oprot);
+        }
+        if (struct.isSetInvalidScroll()) {
+          struct.invalidScroll.write(oprot);
+        }
+      }
+
+      @Override
+      public void read(org.apache.thrift.protocol.TProtocol prot, scrollMouseWheel_result struct) throws org.apache.thrift.TException {
+        org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
+        java.util.BitSet incoming = iprot.readBitSet(2);
+        if (incoming.get(0)) {
+          struct.unavailable = new EndpointUnavailable();
+          struct.unavailable.read(iprot);
+          struct.setUnavailableIsSet(true);
+        }
+        if (incoming.get(1)) {
+          struct.invalidScroll = new InvalidMouseScroll();
+          struct.invalidScroll.read(iprot);
+          struct.setInvalidScrollIsSet(true);
         }
       }
     }

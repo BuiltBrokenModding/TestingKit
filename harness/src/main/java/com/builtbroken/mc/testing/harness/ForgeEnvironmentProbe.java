@@ -227,6 +227,15 @@ public class ForgeEnvironmentProbe implements EnvironmentProbe
 	}
 
 	@Override
+	public void scrollMouseWheel(double horizontal, double vertical)
+	{
+		if (FMLEnvironment.dist == Dist.CLIENT)
+		{
+			ClientMouseCheck.scroll(horizontal, vertical);
+		}
+	}
+
+	@Override
 	public MouseButtonResult sendMouseButtonEvent(int button, MouseButtonAction action, MousePosition expected)
 			throws MousePositionMismatch
 	{

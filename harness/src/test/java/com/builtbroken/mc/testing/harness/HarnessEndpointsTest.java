@@ -41,13 +41,13 @@ class HarnessEndpointsTest
 	private static final String LAN_SERVER = "LAN_SERVER";
 	private static final String DEDICATED_SERVER = "DEDICATED_SERVER";
 	private static final List<String> ALL_NAMES = Arrays.asList(CLIENT, LAN_SERVER, DEDICATED_SERVER);
-	private static final Set<String> CLIENT_ONLY_DEFAULT_CALLS = new HashSet<>(
-			Arrays.asList(EndpointRegistry.GET_SCREEN, EndpointRegistry.GET_MOUSE_POSITION,
-					EndpointRegistry.SET_MOUSE_POSITION, EndpointRegistry.SEND_MOUSE_BUTTON_EVENT,
-					EndpointRegistry.CLICK_MOUSE_BUTTON, EndpointRegistry.SEND_KEY_EVENT, EndpointRegistry.CLICK_KEY,
-					EndpointRegistry.TYPE_TEXT, EndpointRegistry.GET_WINDOW_FOCUS, EndpointRegistry.SET_WINDOW_FOCUS,
-					EndpointRegistry.CLEAR_WINDOW_FOCUS, EndpointRegistry.TAKE_SCREENSHOT,
-					EndpointRegistry.TAKE_SCREENSHOT_REGION, EndpointRegistry.GET_CURRENT_PLAYER_WORLD));
+	private static final Set<String> CLIENT_ONLY_DEFAULT_CALLS = new HashSet<>(Arrays.asList(
+			EndpointRegistry.GET_SCREEN, EndpointRegistry.GET_MOUSE_POSITION, EndpointRegistry.SET_MOUSE_POSITION,
+			EndpointRegistry.SEND_MOUSE_BUTTON_EVENT, EndpointRegistry.CLICK_MOUSE_BUTTON,
+			EndpointRegistry.SCROLL_MOUSE_WHEEL, EndpointRegistry.SEND_KEY_EVENT, EndpointRegistry.CLICK_KEY,
+			EndpointRegistry.TYPE_TEXT, EndpointRegistry.GET_WINDOW_FOCUS, EndpointRegistry.SET_WINDOW_FOCUS,
+			EndpointRegistry.CLEAR_WINDOW_FOCUS, EndpointRegistry.TAKE_SCREENSHOT,
+			EndpointRegistry.TAKE_SCREENSHOT_REGION, EndpointRegistry.GET_CURRENT_PLAYER_WORLD));
 	private static final Set<String> SERVER_WORLD_DEFAULT_CALLS = new HashSet<>(Arrays
 			.asList(EndpointRegistry.GET_WORLD_INFO, EndpointRegistry.GET_WORLDS, EndpointRegistry.SET_GAME_RULE));
 
@@ -344,11 +344,10 @@ class HarnessEndpointsTest
 		final EndpointCatalog catalog = defaultHandler().getEndpoints();
 
 		// Assert
-		assertEquals(
-				Arrays.asList("isReady", "getStatus", "getCurrentPlayerWorld", "getWorldInfo", "getWorlds",
-						"setGameRule", "getScreen", "getMousePosition", "setMousePosition", "sendMouseButtonEvent",
-						"clickMouseButton", "sendKeyEvent", "clickKey", "typeText", "getWindowFocus", "setWindowFocus",
-						"clearWindowFocus", "takeScreenshot", "takeScreenshotRegion", "getEndpoints"),
+		assertEquals(Arrays.asList("isReady", "getStatus", "getCurrentPlayerWorld", "getWorldInfo", "getWorlds",
+				"setGameRule", "getScreen", "getMousePosition", "setMousePosition", "sendMouseButtonEvent",
+				"clickMouseButton", "scrollMouseWheel", "sendKeyEvent", "clickKey", "typeText", "getWindowFocus",
+				"setWindowFocus", "clearWindowFocus", "takeScreenshot", "takeScreenshotRegion", "getEndpoints"),
 				endpointNames(catalog), "The catalog must list each call of the service");
 	}
 
@@ -474,6 +473,44 @@ class HarnessEndpointsTest
 		// Assert
 		assertEquals(Collections.singletonList(CLIENT), info.getSupportedEnvironments(),
 				"Mouse access must only be supported by a physical client");
+	}
+
+	@Test
+	void scrollMouseWheelListsTheClientAsItsOnlySupportedEnvironment()
+	{
+		// Act
+		final EndpointInfo info = find(defaultHandler().getEndpoints(), EndpointRegistry.SCROLL_MOUSE_WHEEL);
+
+		// Assert
+		assertEquals(Collections.singletonList(CLIENT), info.getSupportedEnvironments(),
+				"Mouse wheel input must only be supported by a physical client");
+	}
+
+	@Test
+	void scrollMouseWheelIsAvailableOnAClientHostingAnIntegratedServer()
+	{
+		// Arrange
+		probe.environments = EnumSet.of(HarnessEnvironment.CLIENT, HarnessEnvironment.LAN_SERVER);
+
+		// Act
+		final EndpointInfo info = find(defaultHandler().getEndpoints(), EndpointRegistry.SCROLL_MOUSE_WHEEL);
+
+		// Assert
+		assertTrue(info.isAvailable(), "An integrated-server host is still a physical client");
+	}
+
+	@Test
+	void scrollMouseWheelIsRefusedWhenItsEnvironmentIsNotActive()
+	{
+		// Arrange
+		probe.environments = DEDICATED_ONLY;
+
+		// Act
+		final EndpointUnavailable refusal = refusalOf(() -> defaultHandler().scrollMouseWheel(0, 1));
+
+		// Assert
+		assertEquals(EndpointRegistry.SCROLL_MOUSE_WHEEL, refusal.getEndpoint(),
+				"The refusal must name scrollMouseWheel");
 	}
 
 	@Test

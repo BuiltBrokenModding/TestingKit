@@ -239,6 +239,13 @@ exception InvalidMouseButton {
     2: string reason
 }
 
+/** Thrown when mouse wheel offsets are non-finite. No scroll event was sent. */
+exception InvalidMouseScroll {
+    1: double horizontal,
+    2: double vertical,
+    3: string reason
+}
+
 /**
  * Thrown when a keyboard call was not sent because its input is not valid: a key outside the supported GLFW key range,
  * modifier bits outside the GLFW modifier mask, a missing action, or empty text. Nothing was sent.
@@ -346,6 +353,13 @@ service HarnessService {
     MouseButtonResult clickMouseButton(1: i32 button, 2: MousePosition expectedPosition)
         throws (1: EndpointUnavailable unavailable, 2: MousePositionMismatch positionMismatch,
                 3: InvalidMouseButton invalidButton)
+
+    /**
+     * Scrolls the mouse wheel by the given GLFW horizontal and vertical offsets. The event is delivered to the game's
+     * own mouse handler, so no operating system input is sent. Only works in a physical client.
+     */
+    void scrollMouseWheel(1: double horizontal, 2: double vertical)
+        throws (1: EndpointUnavailable unavailable, 2: InvalidMouseScroll invalidScroll)
 
     /**
      * Presses or releases a keyboard key, using GLFW key codes (for example 69 for E, 256 for Escape, 340 for left

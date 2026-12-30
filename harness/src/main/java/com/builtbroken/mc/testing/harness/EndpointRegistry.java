@@ -30,6 +30,7 @@ public final class EndpointRegistry
 	public static final String SET_MOUSE_POSITION = "setMousePosition";
 	public static final String SEND_MOUSE_BUTTON_EVENT = "sendMouseButtonEvent";
 	public static final String CLICK_MOUSE_BUTTON = "clickMouseButton";
+	public static final String SCROLL_MOUSE_WHEEL = "scrollMouseWheel";
 	public static final String SEND_KEY_EVENT = "sendKeyEvent";
 	public static final String CLICK_KEY = "clickKey";
 	public static final String TYPE_TEXT = "typeText";
@@ -71,6 +72,7 @@ public final class EndpointRegistry
 				new EndpointDefinition(SET_MOUSE_POSITION, "Moves the client mouse cursor", client),
 				new EndpointDefinition(SEND_MOUSE_BUTTON_EVENT, "Presses or releases a client mouse button", client),
 				new EndpointDefinition(CLICK_MOUSE_BUTTON, "Presses and releases a client mouse button", client),
+				new EndpointDefinition(SCROLL_MOUSE_WHEEL, "Scrolls the client mouse wheel", client),
 				new EndpointDefinition(SEND_KEY_EVENT, "Presses or releases a client keyboard key", client),
 				new EndpointDefinition(CLICK_KEY, "Presses and releases a client keyboard key", client),
 				new EndpointDefinition(TYPE_TEXT, "Types text into the client", client),

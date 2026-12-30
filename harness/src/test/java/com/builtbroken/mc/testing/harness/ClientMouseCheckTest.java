@@ -1,5 +1,6 @@
 package com.builtbroken.mc.testing.harness;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -84,5 +85,29 @@ class ClientMouseCheckTest
 	{
 		assertThrows(IllegalArgumentException.class, () -> ClientMouseCheck.setPosition(Double.NaN, 0),
 				"A non-finite cursor position must be rejected before accessing Minecraft");
+	}
+
+	@Test
+	@DisplayName("accepts fractional scroll offsets")
+	void acceptsFractionalScrollOffsets()
+	{
+		assertDoesNotThrow(() -> ClientMouseCheck.validateScroll(-0.25, 1.5),
+				"Finite fractional offsets must be accepted");
+	}
+
+	@Test
+	@DisplayName("rejects a non-finite horizontal scroll offset")
+	void rejectsNonFiniteHorizontalScrollOffset()
+	{
+		assertThrows(IllegalArgumentException.class, () -> ClientMouseCheck.validateScroll(Double.NaN, 0),
+				"A non-finite horizontal scroll offset must be rejected before accessing Minecraft");
+	}
+
+	@Test
+	@DisplayName("rejects a non-finite vertical scroll offset")
+	void rejectsNonFiniteVerticalScrollOffset()
+	{
+		assertThrows(IllegalArgumentException.class, () -> ClientMouseCheck.validateScroll(0, Double.POSITIVE_INFINITY),
+				"A non-finite vertical scroll offset must be rejected before accessing Minecraft");
 	}
 }

@@ -29,6 +29,15 @@ class MouseAccessTransformerTest
 				"The harness access transformer must expose Minecraft's cursor position callback");
 	}
 
+	@Test
+	@DisplayName("exposes the scroll callback for direct harness calls")
+	void exposesScrollCallback()
+	{
+		// Assert
+		assertTrue(Modifier.isPublic(scrollCallback().getModifiers()),
+				"The harness access transformer must expose Minecraft's mouse scroll callback");
+	}
+
 	private static Method buttonCallback()
 	{
 		try
@@ -49,6 +58,17 @@ class MouseAccessTransformerTest
 		} catch (NoSuchMethodException e)
 		{
 			throw new AssertionError("Minecraft's cursor position callback must be present", e);
+		}
+	}
+
+	private static Method scrollCallback()
+	{
+		try
+		{
+			return MouseHelper.class.getDeclaredMethod("scrollCallback", long.class, double.class, double.class);
+		} catch (NoSuchMethodException e)
+		{
+			throw new AssertionError("Minecraft's mouse scroll callback must be present", e);
 		}
 	}
 }

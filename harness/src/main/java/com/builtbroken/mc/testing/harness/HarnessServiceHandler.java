@@ -6,6 +6,7 @@ import com.builtbroken.mc.testing.harness.thrift.GameStatus;
 import com.builtbroken.mc.testing.harness.thrift.HarnessService;
 import com.builtbroken.mc.testing.harness.thrift.InvalidKeyboardInput;
 import com.builtbroken.mc.testing.harness.thrift.InvalidMouseButton;
+import com.builtbroken.mc.testing.harness.thrift.InvalidMouseScroll;
 import com.builtbroken.mc.testing.harness.thrift.InvalidScreenshotRegion;
 import com.builtbroken.mc.testing.harness.thrift.KeyAction;
 import com.builtbroken.mc.testing.harness.thrift.MouseButtonAction;
@@ -126,6 +127,17 @@ public class HarnessServiceHandler implements HarnessService.Iface
 	}
 
 	@Override
+	public void scrollMouseWheel(double horizontal, double vertical) throws EndpointUnavailable, InvalidMouseScroll
+	{
+		registry.require(EndpointRegistry.SCROLL_MOUSE_WHEEL, probe.activeEnvironments());
+		if (!Double.isFinite(horizontal) || !Double.isFinite(vertical))
+		{
+			throw invalidMouseScroll(horizontal, vertical);
+		}
+		probe.scrollMouseWheel(horizontal, vertical);
+	}
+
+	@Override
 	public MouseButtonResult sendMouseButtonEvent(int button, MouseButtonAction action, MousePosition expectedPosition)
 			throws EndpointUnavailable, MousePositionMismatch, InvalidMouseButton
 	{
@@ -219,6 +231,12 @@ public class HarnessServiceHandler implements HarnessService.Iface
 				.setReason(cause.getMessage());
 		invalidButton.initCause(cause);
 		return invalidButton;
+	}
+
+	private static InvalidMouseScroll invalidMouseScroll(double horizontal, double vertical)
+	{
+		return new InvalidMouseScroll().setHorizontal(horizontal).setVertical(vertical)
+				.setReason("Mouse scroll offsets must be finite");
 	}
 
 	private static InvalidKeyboardInput invalidKeyboardInput(IllegalArgumentException cause)

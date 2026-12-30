@@ -132,6 +132,18 @@ class Iface(object):
         """
         pass
 
+    def scrollMouseWheel(self, horizontal, vertical):
+        """
+        Scrolls the mouse wheel by the given GLFW horizontal and vertical offsets. The event is delivered to the game's
+        own mouse handler, so no operating system input is sent. Only works in a physical client.
+
+        Parameters:
+         - horizontal
+         - vertical
+
+        """
+        pass
+
     def sendKeyEvent(self, key, action, modifiers):
         """
         Presses or releases a keyboard key, using GLFW key codes (for example 69 for E, 256 for Escape, 340 for left
@@ -646,6 +658,45 @@ class Client(Iface):
             raise result.invalidButton
         raise TApplicationException(TApplicationException.MISSING_RESULT, "clickMouseButton failed: unknown result")
 
+    def scrollMouseWheel(self, horizontal, vertical):
+        """
+        Scrolls the mouse wheel by the given GLFW horizontal and vertical offsets. The event is delivered to the game's
+        own mouse handler, so no operating system input is sent. Only works in a physical client.
+
+        Parameters:
+         - horizontal
+         - vertical
+
+        """
+        self.send_scrollMouseWheel(horizontal, vertical)
+        self.recv_scrollMouseWheel()
+
+    def send_scrollMouseWheel(self, horizontal, vertical):
+        self._oprot.writeMessageBegin('scrollMouseWheel', TMessageType.CALL, self._seqid)
+        args = scrollMouseWheel_args()
+        args.horizontal = horizontal
+        args.vertical = vertical
+        args.write(self._oprot)
+        self._oprot.writeMessageEnd()
+        self._oprot.trans.flush()
+
+    def recv_scrollMouseWheel(self):
+        iprot = self._iprot
+        (fname, mtype, rseqid) = iprot.readMessageBegin()
+        if mtype == TMessageType.EXCEPTION:
+            x = TApplicationException()
+            x.read(iprot)
+            iprot.readMessageEnd()
+            raise x
+        result = scrollMouseWheel_result()
+        result.read(iprot)
+        iprot.readMessageEnd()
+        if result.unavailable is not None:
+            raise result.unavailable
+        if result.invalidScroll is not None:
+            raise result.invalidScroll
+        return
+
     def sendKeyEvent(self, key, action, modifiers):
         """
         Presses or releases a keyboard key, using GLFW key codes (for example 69 for E, 256 for Escape, 340 for left
@@ -999,6 +1050,7 @@ class Processor(Iface, TProcessor):
         self._processMap["setMousePosition"] = Processor.process_setMousePosition
         self._processMap["sendMouseButtonEvent"] = Processor.process_sendMouseButtonEvent
         self._processMap["clickMouseButton"] = Processor.process_clickMouseButton
+        self._processMap["scrollMouseWheel"] = Processor.process_scrollMouseWheel
         self._processMap["sendKeyEvent"] = Processor.process_sendKeyEvent
         self._processMap["clickKey"] = Processor.process_clickKey
         self._processMap["typeText"] = Processor.process_typeText
@@ -1324,6 +1376,35 @@ class Processor(Iface, TProcessor):
             msg_type = TMessageType.EXCEPTION
             result = TApplicationException(TApplicationException.INTERNAL_ERROR, 'Internal error')
         oprot.writeMessageBegin("clickMouseButton", msg_type, seqid)
+        result.write(oprot)
+        oprot.writeMessageEnd()
+        oprot.trans.flush()
+
+    def process_scrollMouseWheel(self, seqid, iprot, oprot):
+        args = scrollMouseWheel_args()
+        args.read(iprot)
+        iprot.readMessageEnd()
+        result = scrollMouseWheel_result()
+        try:
+            self._handler.scrollMouseWheel(args.horizontal, args.vertical)
+            msg_type = TMessageType.REPLY
+        except TTransport.TTransportException:
+            raise
+        except EndpointUnavailable as unavailable:
+            msg_type = TMessageType.REPLY
+            result.unavailable = unavailable
+        except InvalidMouseScroll as invalidScroll:
+            msg_type = TMessageType.REPLY
+            result.invalidScroll = invalidScroll
+        except TApplicationException as ex:
+            logging.exception('TApplication exception in handler')
+            msg_type = TMessageType.EXCEPTION
+            result = ex
+        except Exception:
+            logging.exception('Unexpected exception in handler')
+            msg_type = TMessageType.EXCEPTION
+            result = TApplicationException(TApplicationException.INTERNAL_ERROR, 'Internal error')
+        oprot.writeMessageBegin("scrollMouseWheel", msg_type, seqid)
         result.write(oprot)
         oprot.writeMessageEnd()
         oprot.trans.flush()
@@ -3069,6 +3150,154 @@ clickMouseButton_result.thrift_spec = (
     (1, TType.STRUCT, 'unavailable', [EndpointUnavailable, None], None, ),  # 1
     (2, TType.STRUCT, 'positionMismatch', [MousePositionMismatch, None], None, ),  # 2
     (3, TType.STRUCT, 'invalidButton', [InvalidMouseButton, None], None, ),  # 3
+)
+
+
+class scrollMouseWheel_args(object):
+    """
+    Attributes:
+     - horizontal
+     - vertical
+
+    """
+
+
+    def __init__(self, horizontal=None, vertical=None,):
+        self.horizontal = horizontal
+        self.vertical = vertical
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 1:
+                if ftype == TType.DOUBLE:
+                    self.horizontal = iprot.readDouble()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 2:
+                if ftype == TType.DOUBLE:
+                    self.vertical = iprot.readDouble()
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('scrollMouseWheel_args')
+        if self.horizontal is not None:
+            oprot.writeFieldBegin('horizontal', TType.DOUBLE, 1)
+            oprot.writeDouble(self.horizontal)
+            oprot.writeFieldEnd()
+        if self.vertical is not None:
+            oprot.writeFieldBegin('vertical', TType.DOUBLE, 2)
+            oprot.writeDouble(self.vertical)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+all_structs.append(scrollMouseWheel_args)
+scrollMouseWheel_args.thrift_spec = (
+    None,  # 0
+    (1, TType.DOUBLE, 'horizontal', None, None, ),  # 1
+    (2, TType.DOUBLE, 'vertical', None, None, ),  # 2
+)
+
+
+class scrollMouseWheel_result(object):
+    """
+    Attributes:
+     - unavailable
+     - invalidScroll
+
+    """
+
+
+    def __init__(self, unavailable=None, invalidScroll=None,):
+        self.unavailable = unavailable
+        self.invalidScroll = invalidScroll
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 1:
+                if ftype == TType.STRUCT:
+                    self.unavailable = EndpointUnavailable.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 2:
+                if ftype == TType.STRUCT:
+                    self.invalidScroll = InvalidMouseScroll.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('scrollMouseWheel_result')
+        if self.unavailable is not None:
+            oprot.writeFieldBegin('unavailable', TType.STRUCT, 1)
+            self.unavailable.write(oprot)
+            oprot.writeFieldEnd()
+        if self.invalidScroll is not None:
+            oprot.writeFieldBegin('invalidScroll', TType.STRUCT, 2)
+            self.invalidScroll.write(oprot)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+all_structs.append(scrollMouseWheel_result)
+scrollMouseWheel_result.thrift_spec = (
+    None,  # 0
+    (1, TType.STRUCT, 'unavailable', [EndpointUnavailable, None], None, ),  # 1
+    (2, TType.STRUCT, 'invalidScroll', [InvalidMouseScroll, None], None, ),  # 2
 )
 
 

@@ -55,7 +55,7 @@ if result.target is not None:
 
 ## Limits
 
-- Only mouse buttons are covered here; there is no scroll-wheel endpoint yet. For the keyboard see [sendKeyEvent](send-key-event.md), [clickKey](click-key.md) and [typeText](type-text.md).
+- This endpoint covers mouse buttons; use [scrollMouseWheel](scroll-mouse-wheel.md) for wheel movement. For the keyboard see [sendKeyEvent](send-key-event.md), [clickKey](click-key.md) and [typeText](type-text.md).
 - The target is a dispatch-time observation, not proof that the game consumed the click.
 - Checked live on the main menu only; see the [limits of sendMouseButtonEvent](send-mouse-button-event.md#limits).
 

@@ -75,6 +75,25 @@ final class ClientMouseCheck
 		});
 	}
 
+	static void scroll(double horizontal, double vertical)
+	{
+		validateScroll(horizontal, vertical);
+		callOnClientThread(() ->
+		{
+			final MainWindow window = mainWindow();
+			Minecraft.getInstance().mouseHelper.scrollCallback(window.getHandle(), horizontal, vertical);
+			return null;
+		});
+	}
+
+	static void validateScroll(double horizontal, double vertical)
+	{
+		if (!Double.isFinite(horizontal) || !Double.isFinite(vertical))
+		{
+			throw new IllegalArgumentException("Mouse scroll offsets must be finite");
+		}
+	}
+
 	/**
 	 * Presses or releases a mouse button at the game's current cursor position. The
 	 * position check, target snapshot and dispatch run in one client-thread task.

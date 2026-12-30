@@ -92,7 +92,7 @@ finally:
 
 ## Limits
 
-- Only mouse buttons are covered here; there is no scroll-wheel endpoint yet. For the keyboard see [sendKeyEvent](send-key-event.md), [clickKey](click-key.md) and [typeText](type-text.md).
+- This endpoint covers mouse buttons; use [scrollMouseWheel](scroll-mouse-wheel.md) for wheel movement. For the keyboard see [sendKeyEvent](send-key-event.md), [clickKey](click-key.md) and [typeText](type-text.md).
 - Unless [OS input blocking](../README.md#blocking-operating-system-input) is on, a person moving the real mouse over a focused game window still moves the game cursor between your calls. The expected position is how a test notices that.
 - With OS input blocking on, the game window is disabled and never has focus. The game then pauses on entering a world (`pauseOnLostFocus` in `options.txt`), and even with that option off it does not capture the cursor, so gameplay reports `cursorGrabbed` as `false`. A grabbed cursor, and the expected-position rejection that goes with it, happen with blocking off and the window focused, or with blocking on after [setWindowFocus](set-window-focus.md) fakes focus (checked live: the cursor was captured and a guarded click was refused with `cursorGrabbed` `true`).
 - Checked live in a running client (observations, not a promise that the game acts on every click):
