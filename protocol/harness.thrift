@@ -177,6 +177,26 @@ struct GameStatus {
     9: i32 loadingWarnings
 }
 
+/** Current server world settings and gamerule values. */
+struct WorldSnapshot {
+    /** False until the server has loaded its overworld; other world settings are then unset. */
+    1: bool loaded,
+    2: optional string worldName,
+    /** Default game mode saved for the world; per-player game mode overrides are not included. */
+    3: optional string gameMode,
+    4: optional string difficulty,
+    5: optional bool hardcore,
+    6: optional bool commandsAllowed,
+    7: optional bool generateStructures,
+    8: optional bool difficultyLocked,
+    9: optional string worldType,
+    /** Generator-specific options as their Minecraft NBT string representation. */
+    10: optional string generatorOptions,
+    11: optional i64 seed,
+    /** Every registered game rule and its current value as a string; empty if no world is loaded. */
+    12: map<string, string> gameRules
+}
+
 /**
  * Thrown when an endpoint is called in a game environment it cannot work in, for example a client-only call made
  * against a dedicated server. HarnessService.getEndpoints() lists which calls are usable before calling them.
@@ -262,6 +282,12 @@ service HarnessService {
      * changes, and Forge's own startup messages. Can be called as soon as the harness mod has been constructed.
      */
     GameStatus getStatus() throws (1: EndpointUnavailable unavailable)
+
+    /**
+     * Reports the loaded server world's settings and current game rules. Works on an integrated or dedicated server.
+     * If a dedicated server has not loaded its overworld yet, loaded is false and the world settings are unset.
+     */
+    WorldSnapshot getWorldInfo() throws (1: EndpointUnavailable unavailable)
 
     /**
      * Reports the active client screen and its inspectable child UI items. Only works in a physical client.

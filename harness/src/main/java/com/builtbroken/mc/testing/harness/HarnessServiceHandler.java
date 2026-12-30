@@ -14,6 +14,7 @@ import com.builtbroken.mc.testing.harness.thrift.MousePosition;
 import com.builtbroken.mc.testing.harness.thrift.MousePositionMismatch;
 import com.builtbroken.mc.testing.harness.thrift.ScreenInfo;
 import com.builtbroken.mc.testing.harness.thrift.WindowFocusState;
+import com.builtbroken.mc.testing.harness.thrift.WorldSnapshot;
 import java.nio.ByteBuffer;
 
 /**
@@ -71,6 +72,13 @@ public class HarnessServiceHandler implements HarnessService.Iface
 		status.setLoadingFailed(probe.loadingFailed());
 		status.setLoadingWarnings(probe.loadingWarnings());
 		return status;
+	}
+
+	@Override
+	public WorldSnapshot getWorldInfo() throws EndpointUnavailable
+	{
+		registry.require(EndpointRegistry.GET_WORLD_INFO, probe.activeEnvironments());
+		return probe.currentWorldInfo();
 	}
 
 	@Override

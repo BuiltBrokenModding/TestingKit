@@ -455,13 +455,13 @@ public class EndpointCatalog implements org.apache.thrift.TBase<EndpointCatalog,
           case 1: // ACTIVE_ENVIRONMENTS
             if (schemeField.type == org.apache.thrift.protocol.TType.LIST) {
               {
-                org.apache.thrift.protocol.TList _list42 = iprot.readListBegin();
-                struct.activeEnvironments = new java.util.ArrayList<java.lang.String>(_list42.size);
-                @org.apache.thrift.annotation.Nullable java.lang.String _elem43;
-                for (int _i44 = 0; _i44 < _list42.size; ++_i44)
+                org.apache.thrift.protocol.TList _list52 = iprot.readListBegin();
+                struct.activeEnvironments = new java.util.ArrayList<java.lang.String>(_list52.size);
+                @org.apache.thrift.annotation.Nullable java.lang.String _elem53;
+                for (int _i54 = 0; _i54 < _list52.size; ++_i54)
                 {
-                  _elem43 = iprot.readString();
-                  struct.activeEnvironments.add(_elem43);
+                  _elem53 = iprot.readString();
+                  struct.activeEnvironments.add(_elem53);
                 }
                 iprot.readListEnd();
               }
@@ -473,14 +473,14 @@ public class EndpointCatalog implements org.apache.thrift.TBase<EndpointCatalog,
           case 2: // ENDPOINTS
             if (schemeField.type == org.apache.thrift.protocol.TType.LIST) {
               {
-                org.apache.thrift.protocol.TList _list45 = iprot.readListBegin();
-                struct.endpoints = new java.util.ArrayList<EndpointInfo>(_list45.size);
-                @org.apache.thrift.annotation.Nullable EndpointInfo _elem46;
-                for (int _i47 = 0; _i47 < _list45.size; ++_i47)
+                org.apache.thrift.protocol.TList _list55 = iprot.readListBegin();
+                struct.endpoints = new java.util.ArrayList<EndpointInfo>(_list55.size);
+                @org.apache.thrift.annotation.Nullable EndpointInfo _elem56;
+                for (int _i57 = 0; _i57 < _list55.size; ++_i57)
                 {
-                  _elem46 = new EndpointInfo();
-                  _elem46.read(iprot);
-                  struct.endpoints.add(_elem46);
+                  _elem56 = new EndpointInfo();
+                  _elem56.read(iprot);
+                  struct.endpoints.add(_elem56);
                 }
                 iprot.readListEnd();
               }
@@ -509,9 +509,9 @@ public class EndpointCatalog implements org.apache.thrift.TBase<EndpointCatalog,
         oprot.writeFieldBegin(ACTIVE_ENVIRONMENTS_FIELD_DESC);
         {
           oprot.writeListBegin(new org.apache.thrift.protocol.TList(org.apache.thrift.protocol.TType.STRING, struct.activeEnvironments.size()));
-          for (java.lang.String _iter48 : struct.activeEnvironments)
+          for (java.lang.String _iter58 : struct.activeEnvironments)
           {
-            oprot.writeString(_iter48);
+            oprot.writeString(_iter58);
           }
           oprot.writeListEnd();
         }
@@ -521,9 +521,9 @@ public class EndpointCatalog implements org.apache.thrift.TBase<EndpointCatalog,
         oprot.writeFieldBegin(ENDPOINTS_FIELD_DESC);
         {
           oprot.writeListBegin(new org.apache.thrift.protocol.TList(org.apache.thrift.protocol.TType.STRUCT, struct.endpoints.size()));
-          for (EndpointInfo _iter49 : struct.endpoints)
+          for (EndpointInfo _iter59 : struct.endpoints)
           {
-            _iter49.write(oprot);
+            _iter59.write(oprot);
           }
           oprot.writeListEnd();
         }
@@ -558,18 +558,18 @@ public class EndpointCatalog implements org.apache.thrift.TBase<EndpointCatalog,
       if (struct.isSetActiveEnvironments()) {
         {
           oprot.writeI32(struct.activeEnvironments.size());
-          for (java.lang.String _iter50 : struct.activeEnvironments)
+          for (java.lang.String _iter60 : struct.activeEnvironments)
           {
-            oprot.writeString(_iter50);
+            oprot.writeString(_iter60);
           }
         }
       }
       if (struct.isSetEndpoints()) {
         {
           oprot.writeI32(struct.endpoints.size());
-          for (EndpointInfo _iter51 : struct.endpoints)
+          for (EndpointInfo _iter61 : struct.endpoints)
           {
-            _iter51.write(oprot);
+            _iter61.write(oprot);
           }
         }
       }
@@ -581,27 +581,27 @@ public class EndpointCatalog implements org.apache.thrift.TBase<EndpointCatalog,
       java.util.BitSet incoming = iprot.readBitSet(2);
       if (incoming.get(0)) {
         {
-          org.apache.thrift.protocol.TList _list52 = iprot.readListBegin(org.apache.thrift.protocol.TType.STRING);
-          struct.activeEnvironments = new java.util.ArrayList<java.lang.String>(_list52.size);
-          @org.apache.thrift.annotation.Nullable java.lang.String _elem53;
-          for (int _i54 = 0; _i54 < _list52.size; ++_i54)
+          org.apache.thrift.protocol.TList _list62 = iprot.readListBegin(org.apache.thrift.protocol.TType.STRING);
+          struct.activeEnvironments = new java.util.ArrayList<java.lang.String>(_list62.size);
+          @org.apache.thrift.annotation.Nullable java.lang.String _elem63;
+          for (int _i64 = 0; _i64 < _list62.size; ++_i64)
           {
-            _elem53 = iprot.readString();
-            struct.activeEnvironments.add(_elem53);
+            _elem63 = iprot.readString();
+            struct.activeEnvironments.add(_elem63);
           }
         }
         struct.setActiveEnvironmentsIsSet(true);
       }
       if (incoming.get(1)) {
         {
-          org.apache.thrift.protocol.TList _list55 = iprot.readListBegin(org.apache.thrift.protocol.TType.STRUCT);
-          struct.endpoints = new java.util.ArrayList<EndpointInfo>(_list55.size);
-          @org.apache.thrift.annotation.Nullable EndpointInfo _elem56;
-          for (int _i57 = 0; _i57 < _list55.size; ++_i57)
+          org.apache.thrift.protocol.TList _list65 = iprot.readListBegin(org.apache.thrift.protocol.TType.STRUCT);
+          struct.endpoints = new java.util.ArrayList<EndpointInfo>(_list65.size);
+          @org.apache.thrift.annotation.Nullable EndpointInfo _elem66;
+          for (int _i67 = 0; _i67 < _list65.size; ++_i67)
           {
-            _elem56 = new EndpointInfo();
-            _elem56.read(iprot);
-            struct.endpoints.add(_elem56);
+            _elem66 = new EndpointInfo();
+            _elem66.read(iprot);
+            struct.endpoints.add(_elem66);
           }
         }
         struct.setEndpointsIsSet(true);

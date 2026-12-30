@@ -37,6 +37,14 @@ class Iface(object):
         """
         pass
 
+    def getWorldInfo(self):
+        """
+        Reports the loaded server world's settings and current game rules. Works on an integrated or dedicated server.
+        If a dedicated server has not loaded its overworld yet, loaded is false and the world settings are unset.
+
+        """
+        pass
+
     def getScreen(self):
         """
         Reports the active client screen and its inspectable child UI items. Only works in a physical client.
@@ -269,6 +277,39 @@ class Client(Iface):
         if result.unavailable is not None:
             raise result.unavailable
         raise TApplicationException(TApplicationException.MISSING_RESULT, "getStatus failed: unknown result")
+
+    def getWorldInfo(self):
+        """
+        Reports the loaded server world's settings and current game rules. Works on an integrated or dedicated server.
+        If a dedicated server has not loaded its overworld yet, loaded is false and the world settings are unset.
+
+        """
+        self.send_getWorldInfo()
+        return self.recv_getWorldInfo()
+
+    def send_getWorldInfo(self):
+        self._oprot.writeMessageBegin('getWorldInfo', TMessageType.CALL, self._seqid)
+        args = getWorldInfo_args()
+        args.write(self._oprot)
+        self._oprot.writeMessageEnd()
+        self._oprot.trans.flush()
+
+    def recv_getWorldInfo(self):
+        iprot = self._iprot
+        (fname, mtype, rseqid) = iprot.readMessageBegin()
+        if mtype == TMessageType.EXCEPTION:
+            x = TApplicationException()
+            x.read(iprot)
+            iprot.readMessageEnd()
+            raise x
+        result = getWorldInfo_result()
+        result.read(iprot)
+        iprot.readMessageEnd()
+        if result.success is not None:
+            return result.success
+        if result.unavailable is not None:
+            raise result.unavailable
+        raise TApplicationException(TApplicationException.MISSING_RESULT, "getWorldInfo failed: unknown result")
 
     def getScreen(self):
         """
@@ -808,6 +849,7 @@ class Processor(Iface, TProcessor):
         self._processMap = {}
         self._processMap["isReady"] = Processor.process_isReady
         self._processMap["getStatus"] = Processor.process_getStatus
+        self._processMap["getWorldInfo"] = Processor.process_getWorldInfo
         self._processMap["getScreen"] = Processor.process_getScreen
         self._processMap["getMousePosition"] = Processor.process_getMousePosition
         self._processMap["setMousePosition"] = Processor.process_setMousePosition
@@ -892,6 +934,32 @@ class Processor(Iface, TProcessor):
             msg_type = TMessageType.EXCEPTION
             result = TApplicationException(TApplicationException.INTERNAL_ERROR, 'Internal error')
         oprot.writeMessageBegin("getStatus", msg_type, seqid)
+        result.write(oprot)
+        oprot.writeMessageEnd()
+        oprot.trans.flush()
+
+    def process_getWorldInfo(self, seqid, iprot, oprot):
+        args = getWorldInfo_args()
+        args.read(iprot)
+        iprot.readMessageEnd()
+        result = getWorldInfo_result()
+        try:
+            result.success = self._handler.getWorldInfo()
+            msg_type = TMessageType.REPLY
+        except TTransport.TTransportException:
+            raise
+        except EndpointUnavailable as unavailable:
+            msg_type = TMessageType.REPLY
+            result.unavailable = unavailable
+        except TApplicationException as ex:
+            logging.exception('TApplication exception in handler')
+            msg_type = TMessageType.EXCEPTION
+            result = ex
+        except Exception:
+            logging.exception('Unexpected exception in handler')
+            msg_type = TMessageType.EXCEPTION
+            result = TApplicationException(TApplicationException.INTERNAL_ERROR, 'Internal error')
+        oprot.writeMessageBegin("getWorldInfo", msg_type, seqid)
         result.write(oprot)
         oprot.writeMessageEnd()
         oprot.trans.flush()
@@ -1513,6 +1581,123 @@ class getStatus_result(object):
 all_structs.append(getStatus_result)
 getStatus_result.thrift_spec = (
     (0, TType.STRUCT, 'success', [GameStatus, None], None, ),  # 0
+    (1, TType.STRUCT, 'unavailable', [EndpointUnavailable, None], None, ),  # 1
+)
+
+
+class getWorldInfo_args(object):
+
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('getWorldInfo_args')
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+all_structs.append(getWorldInfo_args)
+getWorldInfo_args.thrift_spec = (
+)
+
+
+class getWorldInfo_result(object):
+    """
+    Attributes:
+     - success
+     - unavailable
+
+    """
+
+
+    def __init__(self, success=None, unavailable=None,):
+        self.success = success
+        self.unavailable = unavailable
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 0:
+                if ftype == TType.STRUCT:
+                    self.success = WorldSnapshot()
+                    self.success.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 1:
+                if ftype == TType.STRUCT:
+                    self.unavailable = EndpointUnavailable.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('getWorldInfo_result')
+        if self.success is not None:
+            oprot.writeFieldBegin('success', TType.STRUCT, 0)
+            self.success.write(oprot)
+            oprot.writeFieldEnd()
+        if self.unavailable is not None:
+            oprot.writeFieldBegin('unavailable', TType.STRUCT, 1)
+            self.unavailable.write(oprot)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+all_structs.append(getWorldInfo_result)
+getWorldInfo_result.thrift_spec = (
+    (0, TType.STRUCT, 'success', [WorldSnapshot, None], None, ),  # 0
     (1, TType.STRUCT, 'unavailable', [EndpointUnavailable, None], None, ),  # 1
 )
 

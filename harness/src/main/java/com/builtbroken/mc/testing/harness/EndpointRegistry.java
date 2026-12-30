@@ -21,6 +21,7 @@ public final class EndpointRegistry
 {
 	public static final String IS_READY = "isReady";
 	public static final String GET_STATUS = "getStatus";
+	public static final String GET_WORLD_INFO = "getWorldInfo";
 	public static final String GET_SCREEN = "getScreen";
 	public static final String GET_MOUSE_POSITION = "getMousePosition";
 	public static final String SET_MOUSE_POSITION = "setMousePosition";
@@ -50,9 +51,13 @@ public final class EndpointRegistry
 	{
 		final Set<HarnessEnvironment> everywhere = EnumSet.allOf(HarnessEnvironment.class);
 		final Set<HarnessEnvironment> client = EnumSet.of(HarnessEnvironment.CLIENT);
+		final Set<HarnessEnvironment> serverWorld = EnumSet.of(HarnessEnvironment.LAN_SERVER,
+				HarnessEnvironment.DEDICATED_SERVER);
 		return new EndpointRegistry(Arrays.asList(
 				new EndpointDefinition(IS_READY, "Reports whether the game has fully loaded", everywhere),
 				new EndpointDefinition(GET_STATUS, "Reports how far the game has got in starting up", everywhere),
+				new EndpointDefinition(GET_WORLD_INFO, "Reports the current server world's settings and game rules",
+						serverWorld),
 				new EndpointDefinition(GET_SCREEN, "Reports the active client screen and its UI items", client),
 				new EndpointDefinition(GET_MOUSE_POSITION, "Reports the client mouse cursor position", client),
 				new EndpointDefinition(SET_MOUSE_POSITION, "Moves the client mouse cursor", client),

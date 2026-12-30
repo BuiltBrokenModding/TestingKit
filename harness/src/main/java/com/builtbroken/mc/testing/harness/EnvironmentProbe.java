@@ -8,6 +8,7 @@ import com.builtbroken.mc.testing.harness.thrift.MousePositionMismatch;
 import com.builtbroken.mc.testing.harness.thrift.ScreenElement;
 import com.builtbroken.mc.testing.harness.thrift.StartupMessage;
 import com.builtbroken.mc.testing.harness.thrift.WindowFocusState;
+import com.builtbroken.mc.testing.harness.thrift.WorldSnapshot;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
@@ -80,6 +81,15 @@ public interface EnvironmentProbe
 	 *         string when there is none (or on a server)
 	 */
 	String currentScreen();
+
+	/**
+	 * @return the active server world's settings and game rules, or an unloaded
+	 *         snapshot when no world is available
+	 */
+	default WorldSnapshot currentWorldInfo()
+	{
+		return new WorldSnapshot().setLoaded(false).setGameRules(Collections.emptyMap());
+	}
 
 	/**
 	 * @return all inspectable UI items on the active screen, or an empty list when

@@ -14,6 +14,7 @@ import com.builtbroken.mc.testing.harness.thrift.HarnessService;
 import com.builtbroken.mc.testing.harness.thrift.KeyAction;
 import com.builtbroken.mc.testing.harness.thrift.MouseButtonAction;
 import com.builtbroken.mc.testing.harness.thrift.StartupMessage;
+import com.builtbroken.mc.testing.harness.thrift.WorldSnapshot;
 import java.net.InetAddress;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -32,6 +33,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 
+@DisplayName("Harness endpoint registry and calls")
 class HarnessEndpointsTest
 {
 	private static final String CLIENT = "CLIENT";
@@ -44,6 +46,8 @@ class HarnessEndpointsTest
 			EndpointRegistry.SEND_KEY_EVENT, EndpointRegistry.CLICK_KEY, EndpointRegistry.TYPE_TEXT,
 			EndpointRegistry.GET_WINDOW_FOCUS, EndpointRegistry.SET_WINDOW_FOCUS, EndpointRegistry.CLEAR_WINDOW_FOCUS,
 			EndpointRegistry.TAKE_SCREENSHOT, EndpointRegistry.TAKE_SCREENSHOT_REGION));
+	private static final Set<String> SERVER_WORLD_DEFAULT_CALLS = Collections
+			.singleton(EndpointRegistry.GET_WORLD_INFO);
 
 	private static final String CLIENT_ONLY_CALL = "screenshot";
 	private static final String LAN_ONLY_CALL = "listPlayers";
@@ -51,6 +55,8 @@ class HarnessEndpointsTest
 
 	private static final Set<HarnessEnvironment> CLIENT_ONLY = EnumSet.of(HarnessEnvironment.CLIENT);
 	private static final Set<HarnessEnvironment> DEDICATED_ONLY = EnumSet.of(HarnessEnvironment.DEDICATED_SERVER);
+	private static final Set<HarnessEnvironment> SERVER_WORLDS = EnumSet.of(HarnessEnvironment.LAN_SERVER,
+			HarnessEnvironment.DEDICATED_SERVER);
 	private static final Set<HarnessEnvironment> EVERYWHERE = EnumSet.allOf(HarnessEnvironment.class);
 
 	private FakeEnvironmentProbe probe;
@@ -65,6 +71,88 @@ class HarnessEndpointsTest
 	void environmentNamesAreStableOnTheWire()
 	{
 		assertEquals(ALL_NAMES, names(EVERYWHERE), "The environment names are part of the wire API");
+	}
+
+	@Test
+	@DisplayName("world info lists integrated and dedicated server support")
+	void worldInfoEndpointListsServerWorldEnvironments()
+	{
+		// Act
+		final EndpointInfo info = find(defaultHandler().getEndpoints(), EndpointRegistry.GET_WORLD_INFO);
+
+		// Assert
+		assertEquals(Arrays.asList(LAN_SERVER, DEDICATED_SERVER), info.getSupportedEnvironments(),
+				"World info needs the logical server, not just a physical client");
+	}
+
+	@Test
+	@DisplayName("world info availability follows active server environments")
+	void worldInfoEndpointIsAvailableOnlyWhenAServerWorldIsActive()
+	{
+		// Arrange
+		probe.environments = CLIENT_ONLY;
+		final boolean availableOnClient = find(defaultHandler().getEndpoints(), EndpointRegistry.GET_WORLD_INFO)
+				.isAvailable();
+
+		// Act - start an integrated server, then a dedicated server
+		probe.environments = EnumSet.of(HarnessEnvironment.CLIENT, HarnessEnvironment.LAN_SERVER);
+		final boolean availableOnIntegratedServer = find(defaultHandler().getEndpoints(),
+				EndpointRegistry.GET_WORLD_INFO).isAvailable();
+		probe.environments = DEDICATED_ONLY;
+		final boolean availableOnDedicatedServer = find(defaultHandler().getEndpoints(),
+				EndpointRegistry.GET_WORLD_INFO).isAvailable();
+
+		// Assert
+		assertEquals(Arrays.asList(false, true, true),
+				Arrays.asList(availableOnClient, availableOnIntegratedServer, availableOnDedicatedServer),
+				"World info is available only in integrated or dedicated server environments");
+	}
+
+	@Test
+	@DisplayName("handler returns world settings and gamerules from the probe")
+	void getWorldInfoReturnsProbeSnapshot() throws EndpointUnavailable
+	{
+		// Arrange
+		probe.environments = DEDICATED_ONLY;
+		final WorldSnapshot snapshot = new WorldSnapshot().setLoaded(true).setWorldName("test world")
+				.setGameMode("survival").setGameRules(Collections.singletonMap("doDaylightCycle", "false"));
+		probe.worldInfo = snapshot;
+
+		// Act
+		final WorldSnapshot actual = defaultHandler().getWorldInfo();
+
+		// Assert
+		assertEquals(snapshot, actual, "The handler must return the probe's world snapshot unchanged");
+	}
+
+	@Test
+	@DisplayName("world info reports an unloaded server without populated settings")
+	void getWorldInfoHandlesServerBeforeWorldLoad() throws EndpointUnavailable
+	{
+		// Arrange
+		probe.environments = DEDICATED_ONLY;
+
+		// Act
+		final WorldSnapshot snapshot = defaultHandler().getWorldInfo();
+
+		// Assert
+		assertEquals(Arrays.asList(false, true, false),
+				Arrays.asList(snapshot.isLoaded(), snapshot.getGameRules().isEmpty(), snapshot.isSetWorldName()),
+				"An unloaded server has no world settings or gamerules");
+	}
+
+	@Test
+	@DisplayName("world info is refused when only a client is active")
+	void getWorldInfoIsRefusedWhenNoServerWorldIsActive()
+	{
+		// Arrange
+		probe.environments = CLIENT_ONLY;
+
+		// Act
+		final EndpointUnavailable refusal = refusalOf(() -> defaultHandler().getWorldInfo());
+
+		// Assert
+		assertEquals(EndpointRegistry.GET_WORLD_INFO, refusal.getEndpoint(), "The refusal must name getWorldInfo");
 	}
 
 	@Test
@@ -88,9 +176,11 @@ class HarnessEndpointsTest
 		final EndpointCatalog catalog = defaultHandler().getEndpoints();
 
 		// Assert
-		assertEquals(Arrays.asList("isReady", "getStatus", "getScreen", "getMousePosition", "setMousePosition",
-				"sendMouseButtonEvent", "clickMouseButton", "sendKeyEvent", "clickKey", "typeText", "getWindowFocus",
-				"setWindowFocus", "clearWindowFocus", "takeScreenshot", "takeScreenshotRegion", "getEndpoints"),
+		assertEquals(
+				Arrays.asList("isReady", "getStatus", "getWorldInfo", "getScreen", "getMousePosition",
+						"setMousePosition", "sendMouseButtonEvent", "clickMouseButton", "sendKeyEvent", "clickKey",
+						"typeText", "getWindowFocus", "setWindowFocus", "clearWindowFocus", "takeScreenshot",
+						"takeScreenshotRegion", "getEndpoints"),
 				endpointNames(catalog), "The catalog must list each call of the service");
 	}
 
@@ -104,7 +194,8 @@ class HarnessEndpointsTest
 			probe.environments = EnumSet.of(environment);
 			for (EndpointInfo info : defaultHandler().getEndpoints().getEndpoints())
 			{
-				if (!CLIENT_ONLY_DEFAULT_CALLS.contains(info.getName()) && !info.isAvailable())
+				if (!CLIENT_ONLY_DEFAULT_CALLS.contains(info.getName())
+						&& !SERVER_WORLD_DEFAULT_CALLS.contains(info.getName()) && !info.isAvailable())
 				{
 					unavailable.add(info.getName() + " on " + environment);
 				}
@@ -224,7 +315,8 @@ class HarnessEndpointsTest
 		final Set<List<String>> supported = new HashSet<>();
 		for (EndpointInfo info : defaultHandler().getEndpoints().getEndpoints())
 		{
-			if (!CLIENT_ONLY_DEFAULT_CALLS.contains(info.getName()))
+			if (!CLIENT_ONLY_DEFAULT_CALLS.contains(info.getName())
+					&& !SERVER_WORLD_DEFAULT_CALLS.contains(info.getName()))
 			{
 				supported.add(info.getSupportedEnvironments());
 			}
@@ -717,6 +809,7 @@ class HarnessEndpointsTest
 	private static class FakeEnvironmentProbe implements EnvironmentProbe
 	{
 		private Set<HarnessEnvironment> environments;
+		private WorldSnapshot worldInfo = new WorldSnapshot().setLoaded(false).setGameRules(Collections.emptyMap());
 
 		FakeEnvironmentProbe(Set<HarnessEnvironment> environments)
 		{
@@ -739,6 +832,12 @@ class HarnessEndpointsTest
 		public String currentScreen()
 		{
 			return "";
+		}
+
+		@Override
+		public WorldSnapshot currentWorldInfo()
+		{
+			return worldInfo;
 		}
 
 		@Override
@@ -806,6 +905,25 @@ class HarnessEndpointsTest
 		}
 
 		@Test
+		@DisplayName("returns the world snapshot over the Thrift wire")
+		void worldSnapshotTravelsOverTheWire() throws TException
+		{
+			// Arrange
+			final WorldSnapshot expected = new WorldSnapshot().setLoaded(true).setWorldName("wire world")
+					.setGameMode("creative").setDifficulty("HARD").setHardcore(true).setCommandsAllowed(true)
+					.setGenerateStructures(false).setDifficultyLocked(true).setWorldType("flat")
+					.setGeneratorOptions("{layers:[]}").setSeed(123456L)
+					.setGameRules(Collections.singletonMap("keepInventory", "true"));
+			probe.worldInfo = expected;
+
+			// Act
+			final WorldSnapshot actual = client.getWorldInfo();
+
+			// Assert
+			assertEquals(expected, actual, "The whole snapshot must survive a Thrift round trip");
+		}
+
+		@Test
 		@DisplayName("marks refused endpoints unavailable over the wire")
 		void catalogMarksRefusedEndpointUnavailableOverTheWire() throws TException
 		{
@@ -869,6 +987,7 @@ class HarnessEndpointsTest
 			return new EndpointRegistry(
 					Arrays.asList(new EndpointDefinition(EndpointRegistry.IS_READY, "ready", CLIENT_ONLY),
 							new EndpointDefinition(EndpointRegistry.GET_STATUS, "status", EVERYWHERE),
+							new EndpointDefinition(EndpointRegistry.GET_WORLD_INFO, "world info", SERVER_WORLDS),
 							new EndpointDefinition(EndpointRegistry.GET_SCREEN, "screen", CLIENT_ONLY),
 							new EndpointDefinition(EndpointRegistry.GET_ENDPOINTS, "list", EVERYWHERE)));
 		}

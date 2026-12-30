@@ -8,18 +8,32 @@ import com.builtbroken.mc.testing.harness.thrift.MousePositionMismatch;
 import com.builtbroken.mc.testing.harness.thrift.ScreenElement;
 import com.builtbroken.mc.testing.harness.thrift.StartupMessage;
 import com.builtbroken.mc.testing.harness.thrift.WindowFocusState;
+import com.builtbroken.mc.testing.harness.thrift.WorldSnapshot;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.EnumSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import java.util.function.Supplier;
+import net.minecraft.nbt.CompoundNBT;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.dimension.DimensionType;
+import net.minecraft.world.server.ServerWorld;
+import net.minecraft.world.storage.WorldInfo;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.fml.ModLoader;
 import net.minecraftforge.fml.loading.FMLEnvironment;
 import net.minecraftforge.fml.loading.progress.StartupMessageManager;
 import net.minecraftforge.fml.server.ServerModLoader;
+import net.minecraftforge.fml.server.ServerLifecycleHooks;
 import org.apache.commons.lang3.tuple.Pair;
 
 /**
@@ -27,6 +41,7 @@ import org.apache.commons.lang3.tuple.Pair;
  */
 public class ForgeEnvironmentProbe implements EnvironmentProbe
 {
+	private static final int SERVER_THREAD_TIMEOUT_SECONDS = 10;
 	/**
 	 * A dedicated server is only {@code DEDICATED_SERVER}. A client is always
 	 * {@code CLIENT}, and also {@code LAN_SERVER} while it hosts an integrated
@@ -45,6 +60,87 @@ public class ForgeEnvironmentProbe implements EnvironmentProbe
 			active.add(HarnessEnvironment.LAN_SERVER);
 		}
 		return active;
+	}
+
+	@Override
+	@SuppressWarnings("PMD.CloseResource") // The current server is Forge-owned and must not be stopped here.
+	public WorldSnapshot currentWorldInfo()
+	{
+		final MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+		if (server == null)
+		{
+			return unloadedWorld();
+		}
+		return callOnServerThread(server, () -> currentWorldInfo(server));
+	}
+
+	@SuppressWarnings("PMD.CloseResource") // ServerWorld instances returned here are owned by MinecraftServer.
+	private static WorldSnapshot currentWorldInfo(MinecraftServer server)
+	{
+		for (ServerWorld world : server.getWorlds())
+		{
+			if (DimensionType.OVERWORLD.equals(world.dimension.getType()))
+			{
+				return loadedWorldSnapshot(world);
+			}
+		}
+		return unloadedWorld();
+	}
+
+	@SuppressWarnings("PMD.CloseResource") // The server owns this world; the snapshot only reads its state.
+	private static WorldSnapshot loadedWorldSnapshot(ServerWorld world)
+	{
+		final WorldInfo info = world.getWorldInfo();
+		final CompoundNBT rules = world.getGameRules().write();
+		final Map<String, String> gameRules = new LinkedHashMap<>();
+		for (String name : rules.keySet())
+		{
+			gameRules.put(name, rules.getString(name));
+		}
+		return new WorldSnapshot().setLoaded(true).setWorldName(info.getWorldName())
+				.setGameMode(info.getGameType().getName()).setDifficulty(info.getDifficulty().name())
+				.setHardcore(info.isHardcore()).setCommandsAllowed(info.areCommandsAllowed())
+				.setGenerateStructures(info.isMapFeaturesEnabled()).setDifficultyLocked(info.isDifficultyLocked())
+				.setWorldType(info.getGenerator().getName()).setGeneratorOptions(info.getGeneratorOptions().toString())
+				.setSeed(info.getSeed()).setGameRules(gameRules);
+	}
+
+	private static WorldSnapshot unloadedWorld()
+	{
+		return new WorldSnapshot().setLoaded(false).setGameRules(Collections.emptyMap());
+	}
+
+	private static <T> T callOnServerThread(MinecraftServer server, Supplier<T> operation)
+	{
+		if (server.isOnExecutionThread())
+		{
+			return operation.get();
+		}
+		final FutureTask<T> task = new FutureTask<>(operation::get);
+		server.execute(task);
+		try
+		{
+			return task.get(SERVER_THREAD_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+		} catch (InterruptedException e)
+		{
+			Thread.currentThread().interrupt();
+			throw new IllegalStateException("Interrupted while waiting for the Minecraft server thread", e);
+		} catch (ExecutionException e)
+		{
+			final Throwable cause = e.getCause();
+			if (cause instanceof RuntimeException)
+			{
+				throw (RuntimeException) cause;
+			}
+			if (cause instanceof Error)
+			{
+				throw (Error) cause;
+			}
+			throw new IllegalStateException("Unable to read world info on the Minecraft server thread", e);
+		} catch (TimeoutException e)
+		{
+			throw new IllegalStateException("Timed out waiting for the Minecraft server thread", e);
+		}
 	}
 
 	@Override

@@ -1052,6 +1052,196 @@ class GameStatus(object):
         return not (self == other)
 
 
+class WorldSnapshot(object):
+    """
+    Current server world settings and gamerule values.
+
+    Attributes:
+     - loaded: False until the server has loaded its overworld; other world settings are then unset.
+     - worldName
+     - gameMode: Default game mode saved for the world; per-player game mode overrides are not included.
+     - difficulty
+     - hardcore
+     - commandsAllowed
+     - generateStructures
+     - difficultyLocked
+     - worldType
+     - generatorOptions: Generator-specific options as their Minecraft NBT string representation.
+     - seed
+     - gameRules: Every registered game rule and its current value as a string; empty if no world is loaded.
+
+    """
+
+
+    def __init__(self, loaded=None, worldName=None, gameMode=None, difficulty=None, hardcore=None, commandsAllowed=None, generateStructures=None, difficultyLocked=None, worldType=None, generatorOptions=None, seed=None, gameRules=None,):
+        self.loaded = loaded
+        self.worldName = worldName
+        self.gameMode = gameMode
+        self.difficulty = difficulty
+        self.hardcore = hardcore
+        self.commandsAllowed = commandsAllowed
+        self.generateStructures = generateStructures
+        self.difficultyLocked = difficultyLocked
+        self.worldType = worldType
+        self.generatorOptions = generatorOptions
+        self.seed = seed
+        self.gameRules = gameRules
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 1:
+                if ftype == TType.BOOL:
+                    self.loaded = iprot.readBool()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 2:
+                if ftype == TType.STRING:
+                    self.worldName = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 3:
+                if ftype == TType.STRING:
+                    self.gameMode = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 4:
+                if ftype == TType.STRING:
+                    self.difficulty = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 5:
+                if ftype == TType.BOOL:
+                    self.hardcore = iprot.readBool()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 6:
+                if ftype == TType.BOOL:
+                    self.commandsAllowed = iprot.readBool()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 7:
+                if ftype == TType.BOOL:
+                    self.generateStructures = iprot.readBool()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 8:
+                if ftype == TType.BOOL:
+                    self.difficultyLocked = iprot.readBool()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 9:
+                if ftype == TType.STRING:
+                    self.worldType = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 10:
+                if ftype == TType.STRING:
+                    self.generatorOptions = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 11:
+                if ftype == TType.I64:
+                    self.seed = iprot.readI64()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 12:
+                if ftype == TType.MAP:
+                    self.gameRules = {}
+                    (_ktype31, _vtype32, _size30) = iprot.readMapBegin()
+                    for _i34 in range(_size30):
+                        _key35 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        _val36 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        self.gameRules[_key35] = _val36
+                    iprot.readMapEnd()
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('WorldSnapshot')
+        if self.loaded is not None:
+            oprot.writeFieldBegin('loaded', TType.BOOL, 1)
+            oprot.writeBool(self.loaded)
+            oprot.writeFieldEnd()
+        if self.worldName is not None:
+            oprot.writeFieldBegin('worldName', TType.STRING, 2)
+            oprot.writeString(self.worldName.encode('utf-8') if sys.version_info[0] == 2 else self.worldName)
+            oprot.writeFieldEnd()
+        if self.gameMode is not None:
+            oprot.writeFieldBegin('gameMode', TType.STRING, 3)
+            oprot.writeString(self.gameMode.encode('utf-8') if sys.version_info[0] == 2 else self.gameMode)
+            oprot.writeFieldEnd()
+        if self.difficulty is not None:
+            oprot.writeFieldBegin('difficulty', TType.STRING, 4)
+            oprot.writeString(self.difficulty.encode('utf-8') if sys.version_info[0] == 2 else self.difficulty)
+            oprot.writeFieldEnd()
+        if self.hardcore is not None:
+            oprot.writeFieldBegin('hardcore', TType.BOOL, 5)
+            oprot.writeBool(self.hardcore)
+            oprot.writeFieldEnd()
+        if self.commandsAllowed is not None:
+            oprot.writeFieldBegin('commandsAllowed', TType.BOOL, 6)
+            oprot.writeBool(self.commandsAllowed)
+            oprot.writeFieldEnd()
+        if self.generateStructures is not None:
+            oprot.writeFieldBegin('generateStructures', TType.BOOL, 7)
+            oprot.writeBool(self.generateStructures)
+            oprot.writeFieldEnd()
+        if self.difficultyLocked is not None:
+            oprot.writeFieldBegin('difficultyLocked', TType.BOOL, 8)
+            oprot.writeBool(self.difficultyLocked)
+            oprot.writeFieldEnd()
+        if self.worldType is not None:
+            oprot.writeFieldBegin('worldType', TType.STRING, 9)
+            oprot.writeString(self.worldType.encode('utf-8') if sys.version_info[0] == 2 else self.worldType)
+            oprot.writeFieldEnd()
+        if self.generatorOptions is not None:
+            oprot.writeFieldBegin('generatorOptions', TType.STRING, 10)
+            oprot.writeString(self.generatorOptions.encode('utf-8') if sys.version_info[0] == 2 else self.generatorOptions)
+            oprot.writeFieldEnd()
+        if self.seed is not None:
+            oprot.writeFieldBegin('seed', TType.I64, 11)
+            oprot.writeI64(self.seed)
+            oprot.writeFieldEnd()
+        if self.gameRules is not None:
+            oprot.writeFieldBegin('gameRules', TType.MAP, 12)
+            oprot.writeMapBegin(TType.STRING, TType.STRING, len(self.gameRules))
+            for kiter37, viter38 in self.gameRules.items():
+                oprot.writeString(kiter37.encode('utf-8') if sys.version_info[0] == 2 else kiter37)
+                oprot.writeString(viter38.encode('utf-8') if sys.version_info[0] == 2 else viter38)
+            oprot.writeMapEnd()
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+
+
 class EndpointUnavailable(TException):
     """
     Thrown when an endpoint is called in a game environment it cannot work in, for example a client-only call made
@@ -1527,10 +1717,10 @@ class EndpointInfo(object):
             elif fid == 3:
                 if ftype == TType.LIST:
                     self.supportedEnvironments = []
-                    (_etype33, _size30) = iprot.readListBegin()
-                    for _i34 in range(_size30):
-                        _elem35 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                        self.supportedEnvironments.append(_elem35)
+                    (_etype42, _size39) = iprot.readListBegin()
+                    for _i43 in range(_size39):
+                        _elem44 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        self.supportedEnvironments.append(_elem44)
                     iprot.readListEnd()
                 else:
                     iprot.skip(ftype)
@@ -1565,8 +1755,8 @@ class EndpointInfo(object):
         if self.supportedEnvironments is not None:
             oprot.writeFieldBegin('supportedEnvironments', TType.LIST, 3)
             oprot.writeListBegin(TType.STRING, len(self.supportedEnvironments))
-            for iter36 in self.supportedEnvironments:
-                oprot.writeString(iter36.encode('utf-8') if sys.version_info[0] == 2 else iter36)
+            for iter45 in self.supportedEnvironments:
+                oprot.writeString(iter45.encode('utf-8') if sys.version_info[0] == 2 else iter45)
             oprot.writeListEnd()
             oprot.writeFieldEnd()
         if self.available is not None:
@@ -1623,21 +1813,21 @@ class EndpointCatalog(object):
             if fid == 1:
                 if ftype == TType.LIST:
                     self.activeEnvironments = []
-                    (_etype40, _size37) = iprot.readListBegin()
-                    for _i41 in range(_size37):
-                        _elem42 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                        self.activeEnvironments.append(_elem42)
+                    (_etype49, _size46) = iprot.readListBegin()
+                    for _i50 in range(_size46):
+                        _elem51 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        self.activeEnvironments.append(_elem51)
                     iprot.readListEnd()
                 else:
                     iprot.skip(ftype)
             elif fid == 2:
                 if ftype == TType.LIST:
                     self.endpoints = []
-                    (_etype46, _size43) = iprot.readListBegin()
-                    for _i47 in range(_size43):
-                        _elem48 = EndpointInfo()
-                        _elem48.read(iprot)
-                        self.endpoints.append(_elem48)
+                    (_etype55, _size52) = iprot.readListBegin()
+                    for _i56 in range(_size52):
+                        _elem57 = EndpointInfo()
+                        _elem57.read(iprot)
+                        self.endpoints.append(_elem57)
                     iprot.readListEnd()
                 else:
                     iprot.skip(ftype)
@@ -1654,15 +1844,15 @@ class EndpointCatalog(object):
         if self.activeEnvironments is not None:
             oprot.writeFieldBegin('activeEnvironments', TType.LIST, 1)
             oprot.writeListBegin(TType.STRING, len(self.activeEnvironments))
-            for iter49 in self.activeEnvironments:
-                oprot.writeString(iter49.encode('utf-8') if sys.version_info[0] == 2 else iter49)
+            for iter58 in self.activeEnvironments:
+                oprot.writeString(iter58.encode('utf-8') if sys.version_info[0] == 2 else iter58)
             oprot.writeListEnd()
             oprot.writeFieldEnd()
         if self.endpoints is not None:
             oprot.writeFieldBegin('endpoints', TType.LIST, 2)
             oprot.writeListBegin(TType.STRUCT, len(self.endpoints))
-            for iter50 in self.endpoints:
-                iter50.write(oprot)
+            for iter59 in self.endpoints:
+                iter59.write(oprot)
             oprot.writeListEnd()
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
@@ -1760,6 +1950,22 @@ GameStatus.thrift_spec = (
     None,  # 7
     (8, TType.BOOL, 'loadingFailed', None, None, ),  # 8
     (9, TType.I32, 'loadingWarnings', None, None, ),  # 9
+)
+all_structs.append(WorldSnapshot)
+WorldSnapshot.thrift_spec = (
+    None,  # 0
+    (1, TType.BOOL, 'loaded', None, None, ),  # 1
+    (2, TType.STRING, 'worldName', 'UTF8', None, ),  # 2
+    (3, TType.STRING, 'gameMode', 'UTF8', None, ),  # 3
+    (4, TType.STRING, 'difficulty', 'UTF8', None, ),  # 4
+    (5, TType.BOOL, 'hardcore', None, None, ),  # 5
+    (6, TType.BOOL, 'commandsAllowed', None, None, ),  # 6
+    (7, TType.BOOL, 'generateStructures', None, None, ),  # 7
+    (8, TType.BOOL, 'difficultyLocked', None, None, ),  # 8
+    (9, TType.STRING, 'worldType', 'UTF8', None, ),  # 9
+    (10, TType.STRING, 'generatorOptions', 'UTF8', None, ),  # 10
+    (11, TType.I64, 'seed', None, None, ),  # 11
+    (12, TType.MAP, 'gameRules', (TType.STRING, 'UTF8', TType.STRING, 'UTF8', False), None, ),  # 12
 )
 all_structs.append(EndpointUnavailable)
 EndpointUnavailable.thrift_spec = (
