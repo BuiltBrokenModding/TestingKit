@@ -4,7 +4,7 @@
 Stages, each reported separately so a failure points at the step that broke:
 1. the world list is empty in a fresh container and its search box exists;
 2. create a creative Superflat world named "container world" and enter it;
-3. run chat commands, then save and quit back to the title screen;
+3. run chat commands, inspect the live world endpoints, then save and quit back to the title screen;
 4. search the world list (a non-matching search hides the world, the matching one shows it again);
 5. select the world (the Play button becomes clickable) and play it;
 6. open the creative inventory, switch tabs, and move an item between hotbar slots.
@@ -76,6 +76,44 @@ class WorldFlow:
 		time.sleep(12)
 		_, image = self.driver.screenshot("world")
 		self.report.check("world screenshot is not blank", png_has_content(image))
+
+	def check_world_endpoints(self):
+		self.steps.run_chat_command("/execute in minecraft:the_nether run tp @s 0 80 0")
+		time.sleep(2.0)
+		self.steps.run_chat_command("/gamerule doDaylightCycle false")
+
+		player_world = self.harness.getCurrentPlayerWorld()
+		self.report.check("getCurrentPlayerWorld reports the Nether", player_world.loaded
+				and player_world.dimensionId == "minecraft:the_nether", repr(player_world))
+		player_daylight_rule = (player_world.gameRules or {}).get("doDaylightCycle")
+		self.report.check("player-world snapshot includes current game rules",
+				player_daylight_rule in ("true", "false"), repr(player_world.gameRules))
+
+		worlds = self.harness.getWorlds()
+		worlds_by_id = {world.dimensionId: world for world in worlds}
+		self.report.check("getWorlds lists the loaded player dimension", player_world.dimensionId in worlds_by_id
+				and worlds_by_id[player_world.dimensionId].loaded, repr(worlds))
+		self.report.check("getWorlds lists the loaded overworld", "minecraft:overworld" in worlds_by_id
+				and worlds_by_id["minecraft:overworld"].loaded, repr(worlds))
+		world_ids = [world.dimensionId for world in worlds]
+		self.report.check("getWorlds sorts dimensions by ID", world_ids == sorted(world_ids), repr(world_ids))
+
+		nether = self.harness.getWorldInfo("minecraft:the_nether")
+		self.report.check("getWorldInfo returns the selected Nether", nether.loaded
+				and nether.dimensionId == "minecraft:the_nether" and nether.worldName == WORLD_NAME
+				and nether.gameMode == "creative", repr(nether))
+		self.report.check("Nether snapshot includes current game rules",
+				(nether.gameRules or {}).get("doDaylightCycle") == "false", repr(nether.gameRules))
+
+		overworld = self.harness.getWorldInfo("minecraft:overworld")
+		self.report.check("getWorldInfo can select the overworld separately", overworld.loaded
+				and overworld.dimensionId == "minecraft:overworld" and overworld.worldName == WORLD_NAME,
+				repr(overworld))
+
+		unknown = self.harness.getWorldInfo("testkit:missing")
+		self.report.check("unknown dimension returns an unloaded empty snapshot", not unknown.loaded
+				and unknown.dimensionId == "testkit:missing" and not unknown.worldName and not unknown.gameRules,
+				repr(unknown))
 
 	def save_and_quit(self):
 		self.steps.save_and_quit()
@@ -163,6 +201,7 @@ class WorldFlow:
 		self.stage_create_world(selection)
 		self.wait_in_world()
 		self.run_commands()
+		self.check_world_endpoints()
 		self.save_and_quit()
 		self.stage_search_and_select()
 		self.wait_in_world()

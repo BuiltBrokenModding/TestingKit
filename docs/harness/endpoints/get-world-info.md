@@ -48,4 +48,4 @@ if (world.isLoaded())
 
 - Handler and thread dispatch: [`HarnessServiceHandler`](../../../harness/src/main/java/com/builtbroken/mc/testing/harness/HarnessServiceHandler.java), [`ForgeEnvironmentProbe`](../../../harness/src/main/java/com/builtbroken/mc/testing/harness/ForgeEnvironmentProbe.java)
 - Availability and Thrift round-trip tests: [`HarnessEndpointsTest`](../../../harness/src/test/java/com/builtbroken/mc/testing/harness/HarnessEndpointsTest.java)
-- The tests use a stand-in probe; this endpoint has not been verified against a live integrated or dedicated server.
+- Live integrated-server check using Podman: [`check_container_world.py`](../../../examples/python/check_container_world.py)

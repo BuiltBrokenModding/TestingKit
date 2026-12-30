@@ -10,7 +10,7 @@ WorldSnapshot getCurrentPlayerWorld() throws (1: EndpointUnavailable unavailable
 
 Takes no arguments. It is available in `CLIENT`, including a client that is also hosting an integrated server. If no player world is active (for example, at the main menu), `loaded` is false and the world settings are unset. It is unavailable on a dedicated server. See [getEndpoints](get-endpoints.md).
 
-The snapshot uses the same fields as [getWorldInfo](get-world-info.md), and includes `dimensionId` so an integrated-server caller can request the authoritative server snapshot for that dimension.
+The snapshot uses the same fields as [getWorldInfo](get-world-info.md), and includes `dimensionId` so an integrated-server caller can request the authoritative server snapshot for that dimension. Client-side game-rule values can differ from the integrated server's values; use `getWorldInfo(dimensionId)` when the server's current values are needed.
 
 ## Example
 
@@ -29,4 +29,4 @@ The example's `getWorldInfo` call requires `LAN_SERVER` or `DEDICATED_SERVER`; a
 
 - Client-thread read: [`ClientLoadCheck`](../../../harness/src/main/java/com/builtbroken/mc/testing/harness/ClientLoadCheck.java)
 - Availability and handler tests: [`HarnessEndpointsTest`](../../../harness/src/test/java/com/builtbroken/mc/testing/harness/HarnessEndpointsTest.java)
-- The tests use a stand-in probe; this endpoint has not been verified in a live client.
+- Live integrated-client check using Podman: [`check_container_world.py`](../../../examples/python/check_container_world.py)
