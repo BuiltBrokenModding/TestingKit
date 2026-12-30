@@ -51,7 +51,7 @@ class ContainerVideoTest(unittest.TestCase):
 
 	def record(self, engine, block_os_input=True, window=None):
 		container = StartedContainer("podman", "name", "token", 1, self.output, (1280, 720), window,
-				artifacts_mounted=True, block_os_input=block_os_input)
+				artifacts_mounted=True, block_os_input=block_os_input, test_name="test_container_video")
 		with mock.patch.object(container, "_run", engine), mock.patch("container_harness.time.sleep"):
 			container.start_video("tour")
 			engine.video_start = time.time()
@@ -81,8 +81,17 @@ class ContainerVideoTest(unittest.TestCase):
 		self.assertEqual(self.output / "tour_composed.mp4", container.last_composed_video)
 		# GUI scale 3 at 1280x720: the GUI is 427x240 units
 		self.assertIn("\\pos(150,300)", (self.output / "tour.ass").read_text(encoding="utf-8"))
-		command = engine.command_containing("subtitles=")
+		command = engine.command_containing("subtitles=/artifacts/tour.ass")
 		self.assertEqual("/artifacts/tour_composed.mp4", command[-1])
+		self.assertIn("title=test_container_video", command)
+		thumbnail = engine.command_containing("tour_thumbnail.jpg")
+		self.assertEqual("1.000", thumbnail[thumbnail.index("-ss") + 1])
+		self.assertEqual("/artifacts/tour_thumbnail.jpg", thumbnail[-1])
+		self.assertIn("test_container_video", (self.output / "tour_thumbnail.ass").read_text(encoding="utf-8"))
+		metadata = json.loads((self.output / "recording.json").read_text(encoding="utf-8"))
+		self.assertEqual("container", metadata["recording_mode"])
+		self.assertEqual("first_action", metadata["thumbnail_source"])
+		self.assertEqual("test_container_video", metadata["test_name"])
 
 	def test_videos_are_written_so_the_host_user_can_change_and_delete_them(self):
 		engine = FakeEngine()

@@ -25,9 +25,10 @@ from harness_action_log import ActionLog
 from harness_client import HarnessClient
 from harness_driver import expected_gui_scale
 from harness_test_utils import PROJECT_ROOT, create_test_output_directory
-from compose_recording import build_compose_command
-from recording_overlay import OverlayLayout, build_overlay_ass, read_events
-from recording_session import ACTION_LOG_FILE_NAME
+from compose_recording import (build_compose_command, build_thumbnail_command, build_video_metadata,
+	format_utc_label, format_utc_timestamp, select_thumbnail_frame)
+from recording_overlay import OverlayLayout, build_overlay_ass, build_thumbnail_ass, read_events
+from recording_session import ACTION_LOG_FILE_NAME, METADATA_FILE_NAME, RECORDING_CREATOR, write_metadata
 
 
 DEFAULT_IMAGE = "testkit-harness"
@@ -138,7 +139,7 @@ class StartedContainer:
 	"""A running client container and the credentials assigned to it."""
 
 	def __init__(self, engine, name, token, port, output_directory, screen, window, artifacts_mounted=False,
-			game_mounted=False, owned=True, block_os_input=False):
+			game_mounted=False, owned=True, block_os_input=False, test_name=None):
 		self.engine = engine
 		self.block_os_input = block_os_input
 		# False for a container started by someone else (Compose): `stop` then leaves it running.
@@ -147,6 +148,7 @@ class StartedContainer:
 		self.token = token
 		self.port = port
 		self.output_directory = Path(output_directory)
+		self.test_name = test_name or self.output_directory.name or name
 		self.screen = screen
 		self.window = window if window is not None else screen
 		self.artifacts_mounted = artifacts_mounted
@@ -273,28 +275,68 @@ class StartedContainer:
 		return video
 
 	def _compose_video(self, name, remote, launched):
-		"""Render the recording with the harness cursor, clicks and calls, using the ffmpeg in the container."""
+		"""Render the recording and its first-action thumbnail with the ffmpeg in the container."""
 		info = self.probe_video(remote)
 		region = self._game_region()
 		layout = OverlayLayout(info["width"], info["height"])
 		options = self.exec(["cat", CONTAINER_GAME_DIRECTORY + "/options.txt"], check=False).stdout
 		setting = re.search(r"^guiScale:(\d+)", options, re.MULTILINE)
 		gui_scale = expected_gui_scale(region[2], region[3], int(setting.group(1)) if setting else 0)
-		overlay = build_overlay_ass(layout, self._video_start_epoch(name, launched), [],
-				read_events(self.output_directory / ACTION_LOG_FILE_NAME), info["duration"], gui_scale, region)
+		start_epoch = self._video_start_epoch(name, launched)
+		stop_epoch = time.time()
+		action_events = read_events(self.output_directory / ACTION_LOG_FILE_NAME)
+		thumbnail_time, thumbnail_source, thumbnail_action = select_thumbnail_frame(
+			action_events, start_epoch, info["duration"])
+		recorded_at = format_utc_timestamp(start_epoch)
+		created_at = format_utc_timestamp(stop_epoch)
+		video_metadata = build_video_metadata(self.test_name, created_at, "container", recorded_at,
+			thumbnail_source, thumbnail_action)
+		overlay = build_overlay_ass(layout, start_epoch, [], action_events, info["duration"], gui_scale, region)
 		script = self.output_directory / "{}.ass".format(name)
 		script.write_text(overlay, encoding="utf-8")
+		thumbnail_script = self.output_directory / "{}_thumbnail.ass".format(name)
+		thumbnail_script.write_text(build_thumbnail_ass(layout, self.test_name, format_utc_label(start_epoch)),
+			encoding="utf-8")
 
 		folder = CONTAINER_ARTIFACTS if self.artifacts_mounted else "/tmp"
 		remote_script = "{}/{}.ass".format(folder, name)
+		remote_thumbnail_script = "{}/{}_thumbnail.ass".format(folder, name)
 		if not self.artifacts_mounted:
 			self._run(["cp", str(script), "{}:{}".format(self.name, remote_script)])
+			self._run(["cp", str(thumbnail_script), "{}:{}".format(self.name, remote_thumbnail_script)])
 		remote_output = "{}/{}_composed.mp4".format(folder, name)
-		compose = build_compose_command("ffmpeg", remote, remote_script, remote_output, layout)
+		compose = build_compose_command("ffmpeg", remote, remote_script, remote_output, layout, video_metadata)
 		self.exec(["sh", "-c", OPEN_UMASK + 'exec "$@"', "sh"] + compose, timeout=900)
 		output = self.output_directory / "{}_composed.mp4".format(name)
 		if not self.artifacts_mounted:
 			self.copy_out(remote_output, output)
+		remote_thumbnail = "{}/{}_thumbnail.jpg".format(folder, name)
+		thumbnail_command = build_thumbnail_command("ffmpeg", remote_output, remote_thumbnail_script,
+			remote_thumbnail, thumbnail_time)
+		self.exec(["sh", "-c", OPEN_UMASK + 'exec "$@"', "sh"] + thumbnail_command, timeout=900)
+		thumbnail = self.output_directory / "{}_thumbnail.jpg".format(name)
+		if not self.artifacts_mounted:
+			self.copy_out(remote_thumbnail, thumbnail)
+		metadata = {
+			"video": "{}.mp4".format(name),
+			"width": info["width"],
+			"height": info["height"],
+			"start_epoch": start_epoch,
+			"stop_epoch": stop_epoch,
+			"recorded_at": recorded_at,
+			"created_at": created_at,
+			"test_name": self.test_name,
+			"recording_mode": "container",
+			"created_by": RECORDING_CREATOR,
+			"created_with": "FFmpeg/libx264",
+			"composed_video": output.name,
+			"thumbnail": thumbnail.name,
+			"thumbnail_source": thumbnail_source,
+			"thumbnail_time_seconds": thumbnail_time,
+		}
+		if thumbnail_action:
+			metadata["thumbnail_action"] = thumbnail_action
+		write_metadata(self.output_directory / METADATA_FILE_NAME, metadata)
 		return output
 
 	def _video_start_epoch(self, name, launched):
@@ -397,7 +439,8 @@ def start_container(test_name, screen=DEFAULT_SCREEN, window=None, block_os_inpu
 	subprocess.run(command, check=True, env=environment, cwd=str(PROJECT_ROOT), stdout=subprocess.PIPE,
 			stderr=subprocess.STDOUT, text=True, timeout=300)
 	container = StartedContainer(engine, name, token, port, output_directory, screen, window,
-			artifacts_mounted=mount_output, game_mounted=mount_output and game_volume, block_os_input=block_os_input)
+			artifacts_mounted=mount_output, game_mounted=mount_output and game_volume, block_os_input=block_os_input,
+			test_name=test_name)
 	try:
 		container.wait_until_ready(timeout=ready_timeout)
 	except BaseException:
@@ -407,7 +450,7 @@ def start_container(test_name, screen=DEFAULT_SCREEN, window=None, block_os_inpu
 
 
 def attach_container(name, token, port, output_directory, screen=DEFAULT_SCREEN, window=None, engine=None,
-		ready_timeout=900, block_os_input=False):
+		ready_timeout=900, block_os_input=False, test_name=None):
 	"""Use a container somebody else started, for example with `compose up`, and return once its harness is ready.
 
 	`output_directory` is the host folder that container mounts at /artifacts, with the game folder mounted from its
@@ -415,7 +458,8 @@ def attach_container(name, token, port, output_directory, screen=DEFAULT_SCREEN,
 	left running when the returned object is stopped.
 	"""
 	container = StartedContainer(find_engine(engine), name, token, port, Path(output_directory), screen, window,
-			artifacts_mounted=True, game_mounted=True, owned=False, block_os_input=block_os_input)
+			artifacts_mounted=True, game_mounted=True, owned=False, block_os_input=block_os_input,
+			test_name=test_name)
 	container.output_directory.mkdir(parents=True, exist_ok=True)
 	container.wait_until_ready(timeout=ready_timeout)
 	return container

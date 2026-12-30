@@ -17,6 +17,7 @@ import sys
 import threading
 import time
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from pathlib import Path
 
 import checkout_paths  # noqa: F401
@@ -31,6 +32,7 @@ ACTION_LOG_FILE_NAME = "actions.jsonl"
 DEFAULT_FRAMERATE = 30
 DEFAULT_POLL_INTERVAL = 0.01
 FFMPEG_QUIT_TIMEOUT = 15
+RECORDING_CREATOR = "BuiltBroken MC Mod TestKit"
 MOUSE_BUTTONS = {0x01: "left", 0x02: "right", 0x04: "middle", 0x05: "x1", 0x06: "x2"}
 GENERIC_MODIFIERS = frozenset((0x10, 0x11, 0x12))
 KEY_NAMES = {
@@ -305,8 +307,9 @@ class RecordingSession:
 
 	def __init__(self, output_directory, region, window=None, input_api=None, ffmpeg="ffmpeg",
 			framerate=DEFAULT_FRAMERATE, popen=subprocess.Popen, clock=time.time, platform=os.name, display=None,
-			poll_interval=DEFAULT_POLL_INTERVAL):
+			poll_interval=DEFAULT_POLL_INTERVAL, test_name=None):
 		self.output_directory = Path(output_directory)
+		self.test_name = test_name or self.output_directory.name
 		self.region = region
 		self._window = window
 		self._input_api = input_api
@@ -338,6 +341,12 @@ class RecordingSession:
 			"framerate": self._framerate,
 			"launch_epoch": self._launch_epoch,
 			"start_epoch": start_epoch,
+			"recorded_at": datetime.fromtimestamp(start_epoch, timezone.utc).isoformat(timespec="seconds").replace(
+				"+00:00", "Z"),
+			"test_name": self.test_name,
+			"recording_mode": "desktop",
+			"created_by": RECORDING_CREATOR,
+			"created_with": "FFmpeg",
 		}
 		if stop_epoch is not None:
 			metadata["stop_epoch"] = stop_epoch

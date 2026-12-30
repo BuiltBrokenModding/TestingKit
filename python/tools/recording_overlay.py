@@ -157,6 +157,16 @@ def _header(layout):
 	])
 
 
+def build_thumbnail_ass(layout, title, recorded_at):
+	"""Returns a static ASS label for the right panel of a thumbnail."""
+	limit = (layout.right_panel_width - 2 * PANEL_MARGIN) // ACTION_CHARACTER_WIDTH
+	title = _truncate(_sanitize(title), limit)
+	text = "{}\\NRecorded: {}".format(title, _sanitize(recorded_at))
+	origin = "{{\\an7\\pos({},{})\\fs22\\bord2\\shad1}}".format(
+		layout.video_width + PANEL_MARGIN, PANEL_MARGIN)
+	return _header(layout) + "\n" + _dialogue(0, 0, 86400, "Heading", origin + text) + "\n"
+
+
 def _relative(events, start_epoch):
 	"""Returns (seconds since the video started, event) pairs for events at or after the start, in order."""
 	shifted = [(event["t"] - start_epoch, event) for event in events]

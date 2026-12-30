@@ -23,12 +23,13 @@ A recording directory (by default `.tests/YYYY_MM_DD/HHMM_{test_name}`) holds:
 | File | Content |
 | --- | --- |
 | `recording.mkv` | Video of the game window. Matroska is used so a crash still leaves a playable file. |
-| `recording.json` | Capture region, frame rate, and the epoch time of the first frame |
+| `recording.json` | Capture region, frame rate, test name, recording timestamps, and metadata about the generated video |
 | `inputs.jsonl` | Keys, mouse buttons, and cursor positions, one JSON event per line |
 | `actions.jsonl` | Harness calls, one JSON record per line (written by the Python client) |
-| `overlay.ass`, `composed.mp4` | Written by the render step |
+| `overlay.ass`, `composed.mp4` | Written by the render step; the MP4 includes title, creation-time, run details in its comment, and FFmpeg/libx264 encoder metadata |
+| `thumbnail.ass`, `composed_thumbnail.jpg` | Written by the render step; the JPEG uses the earliest logged harness action, or the first frame if there are no actions, and shows the test name and recording date |
 
-The raw video is never modified, so you can re-render it after changing the layout.
+The raw video is never modified, so you can re-render it after changing the layout. The thumbnail is extracted from the composed video, so it includes the same cursor and harness-call overlay as the selected moment in the video.
 
 ## Record from the command line
 
@@ -56,7 +57,7 @@ api = Win32Api()
 client = start_client("test_main_menu")
 try:
     window, region = wait_for_window(api, "Minecraft", timeout=300)
-    with RecordingSession(client.output_directory, region, window, api):
+    with RecordingSession(client.output_directory, region, window, api, test_name="test_main_menu"):
         with HarnessClient("127.0.0.1", client.port, client.token) as harness:
             harness.setMousePosition(120.5, 64.0)  # logged to actions.jsonl
 finally:

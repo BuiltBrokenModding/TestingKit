@@ -58,7 +58,7 @@ def main(argv=None):
 
 	output_directory = args.output_dir or create_test_output_directory(args.test_name)
 	session = RecordingSession(output_directory, region, window, input_api, args.ffmpeg, args.framerate,
-		display=args.display)
+		display=args.display, test_name=args.test_name)
 	session.start()
 	print("Recording {}x{} to {}".format(region.width, region.height, Path(output_directory).resolve()))
 	print("Press Ctrl+C to stop." if args.duration is None else "Stopping in {} seconds.".format(args.duration),

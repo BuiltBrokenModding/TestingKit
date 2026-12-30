@@ -362,6 +362,18 @@ class RecordingSessionTest(unittest.TestCase):
             {"video": "recording.mkv", "width": 1280, "height": 720, "offset_x": 100, "offset_y": 50},
             {key: metadata[key] for key in ("video", "width", "height", "offset_x", "offset_y")})
 
+    def test_metadata_identifies_the_test_and_recording_tool(self):
+        session = self.create_session(test_name="test_recording_metadata")
+
+        session.start()
+        session.stop()
+
+        metadata = read_metadata(self.output / "recording.json")
+        self.assertEqual("test_recording_metadata", metadata["test_name"])
+        self.assertEqual("desktop", metadata["recording_mode"])
+        self.assertEqual("BuiltBroken MC Mod TestKit", metadata["created_by"])
+        self.assertEqual("1970-01-01T00:16:39Z", metadata["recorded_at"])
+
     def test_metadata_falls_back_to_the_launch_time_without_progress(self):
         self.process = FakeProcess()
         session = self.create_session()

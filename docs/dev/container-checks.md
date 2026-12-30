@@ -21,14 +21,16 @@ After every check the runner saves `container.log`, then adds one check per file
 
 ## Harness cursor in videos
 
-The harness moves the game's own cursor and clicks inside the game, so the X11 display never sees either, and a plain recording of the display shows no harness cursor. `stop_video()` therefore writes two videos:
+The harness moves the game's own cursor and clicks inside the game, so the X11 display never sees either, and a plain recording of the display shows no harness cursor. `stop_video()` therefore writes two videos and a poster:
 
 | File | Content |
 | --- | --- |
 | `<name>.mp4` | The display as recorded. The X11 pointer is drawn only when OS input is not blocked |
-| `<name>_composed.mp4` | The same video with the harness cursor, click rings, and a panel of harness calls |
+| `<name>_composed.mp4` | The same video with the harness cursor, click rings, and a panel of harness calls; includes title, creation-time, run details in its comment, and FFmpeg/libx264 encoder metadata |
+| `<name>_thumbnail.jpg` | A poster from the earliest harness action (or the first frame if there are no actions), labeled with the test name and recording date |
+| `recording.json` | Test identity, capture/creation timestamps, video encoder, and thumbnail selection details |
 
-The annotated copy is rendered by the `ffmpeg` inside the container, so the host does not need it. It is built from `actions.jsonl`, which records the calls made through `container.harness()` (the connection the check scripts use). Calls made through a `HarnessClient` you create yourself are only drawn if you give it that log; see [logging harness calls](../harness/recording.md#log-harness-calls-without-recording-video).
+The annotated copy and thumbnail are rendered by the `ffmpeg` inside the container, so the host does not need it. They are built from `actions.jsonl`, which records the calls made through `container.harness()` (the connection the check scripts use). Calls made through a `HarnessClient` you create yourself are only drawn if you give it that log; see [logging harness calls](../harness/recording.md#log-harness-calls-without-recording-video).
 
 To hide the X11 pointer, block OS input: `--block-os-input`, or `block_os_input=True` in code (including `attach_container()`, which cannot detect how the container was started). The video check blocks it by default; `--no-block-os-input` turns that off.
 
