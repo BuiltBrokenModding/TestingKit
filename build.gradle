@@ -74,6 +74,65 @@ task publishAllLocalArtifacts {
     dependsOn 'publishAllToMavenLocal', 'buildAndSmokePythonWheel'
 }
 
+def knownDownstreamProjects = [
+        'ICBM-Classic': [
+                buildFile: 'build.gradle',
+                artifacts: ['testkit-forge', 'testkit-harness-forge']
+        ]
+]
+
+task updateDownstreamProjects {
+    group = 'publishing'
+    description = 'Updates TestKit dependency versions in known downstream checkouts beside this project.'
+    doLast {
+        def downstreamRoot = rootProject.projectDir.parentFile
+        def dryRun = project.findProperty('downstreamUpdateDryRun')?.toString()?.equalsIgnoreCase('true')
+
+        knownDownstreamProjects.each { downstreamName, downstreamConfig ->
+            def downstreamDir = new File(downstreamRoot, downstreamName)
+            if (!downstreamDir.isDirectory()) {
+                logger.lifecycle("Skipping ${downstreamName}: checkout not found at ${downstreamDir}.")
+                return
+            }
+
+            def buildFile = new File(downstreamDir, downstreamConfig.buildFile)
+            if (!buildFile.isFile()) {
+                throw new GradleException("Cannot update ${downstreamName}: build file not found at ${buildFile}.")
+            }
+
+            def originalText = buildFile.getText('UTF-8')
+            def updatedText = originalText
+            downstreamConfig.artifacts.each { artifact ->
+                def coordinatePattern = java.util.regex.Pattern.compile(
+                        "(${java.util.regex.Pattern.quote(rootProject.groupid)}:${java.util.regex.Pattern.quote(artifact)}:)[^:'\"]+"
+                )
+                def matcher = coordinatePattern.matcher(updatedText)
+                def replacement = new StringBuffer()
+                def matches = 0
+                while (matcher.find()) {
+                    matcher.appendReplacement(replacement, java.util.regex.Matcher.quoteReplacement("${matcher.group(1)}${releaseVersion}"))
+                    matches++
+                }
+                matcher.appendTail(replacement)
+
+                if (matches == 0) {
+                    throw new GradleException("Cannot update ${downstreamName}: no ${artifact} dependency found in ${buildFile}.")
+                }
+                updatedText = replacement.toString()
+            }
+
+            if (updatedText == originalText) {
+                logger.lifecycle("${downstreamName} already uses TestKit ${releaseVersion}.")
+            } else if (dryRun) {
+                logger.lifecycle("Would update ${downstreamName} to TestKit ${releaseVersion} (preview only).")
+            } else {
+                buildFile.setText(updatedText, 'UTF-8')
+                logger.lifecycle("Updated ${downstreamName} to TestKit ${releaseVersion}.")
+            }
+        }
+    }
+}
+
 // Apache Thrift code generation from protocol/harness.thrift (generateThrift and generateThriftPython tasks).
 apply from: 'gradle/thrift.gradle'
 

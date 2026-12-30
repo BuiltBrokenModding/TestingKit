@@ -64,6 +64,16 @@ Versions and identifiers are intentionally not repeated in the docs. Read them f
 
 The wrapper requires a Java 8 JDK to run Gradle. [AGENTS.md](../../AGENTS.md#common-commands) records the `JAVA8_HOME` behavior of `gradlew.bat`. The shared page `minecraft/forge/1.14/java-gradle.md` explains why the JVM that runs Gradle matters.
 
+## Publishing locally and updating downstream checkouts
+
+Publish the library artifacts to Maven Local and update any known downstream checkout found directly beside this repository with one Gradle invocation:
+
+```powershell
+.\gradlew.bat publishAllToMavenLocal updateDownstreamProjects
+```
+
+The update task currently recognizes the sibling `ICBM-Classic` checkout and skips it when it is absent. It updates the TestKit dependency versions in that checkout's `build.gradle` to the version configured by this build, including the generated version when `-Psnapshot=true` is used. Add `-PdownstreamUpdateDryRun=true` to preview the update without writing the downstream build file.
+
 ## IntelliJ IDEA
 
 Import the project as a Gradle project and use the Gradle wrapper. Set IntelliJ's Gradle JVM and Project SDK to Java 8, and delegate build, run, and test actions to Gradle; this preserves the configured Forge tasks and test working directories. ForgeGradle controls the compiled output directories (`inheritOutputDirs` is enabled). The `idea` block in `gradle/forge-library.gradle` supplies the Java version name to generated IDEA metadata, but does not select the JVM that runs Gradle. These IDE selections are per-user; do not commit a machine-specific JDK path.
