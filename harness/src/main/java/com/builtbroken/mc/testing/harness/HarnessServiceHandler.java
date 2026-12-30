@@ -2,23 +2,28 @@ package com.builtbroken.mc.testing.harness;
 
 import com.builtbroken.mc.testing.harness.thrift.EndpointCatalog;
 import com.builtbroken.mc.testing.harness.thrift.EndpointUnavailable;
+import com.builtbroken.mc.testing.harness.thrift.EntityInfo;
 import com.builtbroken.mc.testing.harness.thrift.GameStatus;
 import com.builtbroken.mc.testing.harness.thrift.HarnessService;
 import com.builtbroken.mc.testing.harness.thrift.InvalidKeyboardInput;
 import com.builtbroken.mc.testing.harness.thrift.InvalidMouseButton;
 import com.builtbroken.mc.testing.harness.thrift.InvalidMouseScroll;
 import com.builtbroken.mc.testing.harness.thrift.InvalidScreenshotRegion;
+import com.builtbroken.mc.testing.harness.thrift.InvalidWorldRequest;
 import com.builtbroken.mc.testing.harness.thrift.KeyAction;
 import com.builtbroken.mc.testing.harness.thrift.MouseButtonAction;
 import com.builtbroken.mc.testing.harness.thrift.MouseButtonResult;
 import com.builtbroken.mc.testing.harness.thrift.MousePosition;
 import com.builtbroken.mc.testing.harness.thrift.MousePositionMismatch;
+import com.builtbroken.mc.testing.harness.thrift.PlayerInfo;
 import com.builtbroken.mc.testing.harness.thrift.ScreenInfo;
+import com.builtbroken.mc.testing.harness.thrift.Vec3d;
 import com.builtbroken.mc.testing.harness.thrift.WindowFocusState;
 import com.builtbroken.mc.testing.harness.thrift.WorldReference;
 import com.builtbroken.mc.testing.harness.thrift.WorldSnapshot;
 import java.nio.ByteBuffer;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Implementation of the {@link HarnessService} Thrift API. Each call is checked
@@ -29,6 +34,8 @@ public class HarnessServiceHandler implements HarnessService.Iface
 {
 	/** Phase reported before the harness has recorded any. */
 	static final String UNKNOWN_PHASE = "UNKNOWN";
+	/** Largest horizontal coordinate Minecraft allows for an entity. */
+	private static final double MAX_HORIZONTAL_COORDINATE = 30_000_000;
 
 	private final GameLoadState loadState;
 	private final GamePhaseTracker phaseTracker;
@@ -103,6 +110,64 @@ public class HarnessServiceHandler implements HarnessService.Iface
 	{
 		registry.require(EndpointRegistry.SET_GAME_RULE, probe.activeEnvironments());
 		return probe.setGameRule(dimensionId, ruleName, value);
+	}
+
+	@Override
+	public EntityInfo getEntity(String entity) throws EndpointUnavailable, InvalidWorldRequest
+	{
+		return probe.entity(requireTarget(EndpointRegistry.GET_ENTITY, entity));
+	}
+
+	@Override
+	public PlayerInfo getPlayer(String player) throws EndpointUnavailable, InvalidWorldRequest
+	{
+		return probe.player(requireTarget(EndpointRegistry.GET_PLAYER, player));
+	}
+
+	@Override
+	@SuppressWarnings("PMD.DataflowAnomalyAnalysis")
+	public PlayerInfo teleportPlayer(Vec3d position, String player) throws EndpointUnavailable, InvalidWorldRequest
+	{
+		final String target = requireTarget(EndpointRegistry.TELEPORT_PLAYER, player);
+		if (position == null || !isInWorld(position))
+		{
+			throw new InvalidWorldRequest("The position must be finite and within " + MAX_HORIZONTAL_COORDINATE
+					+ " blocks of the origin horizontally");
+		}
+		return probe.teleportPlayer(position, target);
+	}
+
+	private static boolean isInWorld(Vec3d position)
+	{
+		return Double.isFinite(position.getY()) && Math.abs(position.getX()) <= MAX_HORIZONTAL_COORDINATE
+				&& Math.abs(position.getZ()) <= MAX_HORIZONTAL_COORDINATE;
+	}
+
+	/**
+	 * A blank target is the local client player, which needs a physical client. A
+	 * named target is read from the server.
+	 *
+	 * @return the target, or null for the local player
+	 */
+	private String requireTarget(String endpoint, String target) throws EndpointUnavailable
+	{
+		final Set<HarnessEnvironment> active = probe.activeEnvironments();
+		registry.require(endpoint, active);
+		if (target == null || target.trim().isEmpty())
+		{
+			if (!active.contains(HarnessEnvironment.CLIENT))
+			{
+				throw new EndpointUnavailable(endpoint,
+						"Without a player or entity " + endpoint + " reads the local player, which needs a CLIENT");
+			}
+			return null;
+		}
+		if (!active.contains(HarnessEnvironment.LAN_SERVER) && !active.contains(HarnessEnvironment.DEDICATED_SERVER))
+		{
+			throw new EndpointUnavailable(endpoint,
+					"A named player or entity is read from the server, which needs a LAN_SERVER or DEDICATED_SERVER");
+		}
+		return target.trim();
 	}
 
 	@Override

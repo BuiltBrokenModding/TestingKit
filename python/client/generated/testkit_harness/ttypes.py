@@ -1323,6 +1323,481 @@ class WorldSnapshot(object):
         return not (self == other)
 
 
+class Vec3d(object):
+    """
+    A position or vector in world coordinates, in blocks.
+
+    Attributes:
+     - x
+     - y
+     - z
+
+    """
+
+
+    def __init__(self, x=None, y=None, z=None,):
+        self.x = x
+        self.y = y
+        self.z = z
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 1:
+                if ftype == TType.DOUBLE:
+                    self.x = iprot.readDouble()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 2:
+                if ftype == TType.DOUBLE:
+                    self.y = iprot.readDouble()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 3:
+                if ftype == TType.DOUBLE:
+                    self.z = iprot.readDouble()
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('Vec3d')
+        if self.x is not None:
+            oprot.writeFieldBegin('x', TType.DOUBLE, 1)
+            oprot.writeDouble(self.x)
+            oprot.writeFieldEnd()
+        if self.y is not None:
+            oprot.writeFieldBegin('y', TType.DOUBLE, 2)
+            oprot.writeDouble(self.y)
+            oprot.writeFieldEnd()
+        if self.z is not None:
+            oprot.writeFieldBegin('z', TType.DOUBLE, 3)
+            oprot.writeDouble(self.z)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+
+
+class EntityInfo(object):
+    """
+    Basic state of one entity.
+
+    Attributes:
+     - uuid
+     - entityId: Network id of the entity; only stable while the entity is loaded.
+     - type: Registry name of the entity type, for example minecraft:player.
+     - displayName: Name shown in game; the custom name when the entity has one.
+     - position: Position of the entity's feet.
+     - yaw: Horizontal look angle in Minecraft degrees, not normalised.
+     - pitch: Vertical look angle in Minecraft degrees; negative looks up.
+     - dimensionId: Registry name of the dimension the entity is in.
+     - alive
+     - onGround
+     - health: Only set for living entities.
+     - maxHealth: Only set for living entities.
+
+    """
+
+
+    def __init__(self, uuid=None, entityId=None, type=None, displayName=None, position=None, yaw=None, pitch=None, dimensionId=None, alive=None, onGround=None, health=None, maxHealth=None,):
+        self.uuid = uuid
+        self.entityId = entityId
+        self.type = type
+        self.displayName = displayName
+        self.position = position
+        self.yaw = yaw
+        self.pitch = pitch
+        self.dimensionId = dimensionId
+        self.alive = alive
+        self.onGround = onGround
+        self.health = health
+        self.maxHealth = maxHealth
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 1:
+                if ftype == TType.STRING:
+                    self.uuid = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 2:
+                if ftype == TType.I32:
+                    self.entityId = iprot.readI32()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 3:
+                if ftype == TType.STRING:
+                    self.type = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 4:
+                if ftype == TType.STRING:
+                    self.displayName = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 5:
+                if ftype == TType.STRUCT:
+                    self.position = Vec3d()
+                    self.position.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 6:
+                if ftype == TType.DOUBLE:
+                    self.yaw = iprot.readDouble()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 7:
+                if ftype == TType.DOUBLE:
+                    self.pitch = iprot.readDouble()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 8:
+                if ftype == TType.STRING:
+                    self.dimensionId = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 9:
+                if ftype == TType.BOOL:
+                    self.alive = iprot.readBool()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 10:
+                if ftype == TType.BOOL:
+                    self.onGround = iprot.readBool()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 11:
+                if ftype == TType.DOUBLE:
+                    self.health = iprot.readDouble()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 12:
+                if ftype == TType.DOUBLE:
+                    self.maxHealth = iprot.readDouble()
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('EntityInfo')
+        if self.uuid is not None:
+            oprot.writeFieldBegin('uuid', TType.STRING, 1)
+            oprot.writeString(self.uuid.encode('utf-8') if sys.version_info[0] == 2 else self.uuid)
+            oprot.writeFieldEnd()
+        if self.entityId is not None:
+            oprot.writeFieldBegin('entityId', TType.I32, 2)
+            oprot.writeI32(self.entityId)
+            oprot.writeFieldEnd()
+        if self.type is not None:
+            oprot.writeFieldBegin('type', TType.STRING, 3)
+            oprot.writeString(self.type.encode('utf-8') if sys.version_info[0] == 2 else self.type)
+            oprot.writeFieldEnd()
+        if self.displayName is not None:
+            oprot.writeFieldBegin('displayName', TType.STRING, 4)
+            oprot.writeString(self.displayName.encode('utf-8') if sys.version_info[0] == 2 else self.displayName)
+            oprot.writeFieldEnd()
+        if self.position is not None:
+            oprot.writeFieldBegin('position', TType.STRUCT, 5)
+            self.position.write(oprot)
+            oprot.writeFieldEnd()
+        if self.yaw is not None:
+            oprot.writeFieldBegin('yaw', TType.DOUBLE, 6)
+            oprot.writeDouble(self.yaw)
+            oprot.writeFieldEnd()
+        if self.pitch is not None:
+            oprot.writeFieldBegin('pitch', TType.DOUBLE, 7)
+            oprot.writeDouble(self.pitch)
+            oprot.writeFieldEnd()
+        if self.dimensionId is not None:
+            oprot.writeFieldBegin('dimensionId', TType.STRING, 8)
+            oprot.writeString(self.dimensionId.encode('utf-8') if sys.version_info[0] == 2 else self.dimensionId)
+            oprot.writeFieldEnd()
+        if self.alive is not None:
+            oprot.writeFieldBegin('alive', TType.BOOL, 9)
+            oprot.writeBool(self.alive)
+            oprot.writeFieldEnd()
+        if self.onGround is not None:
+            oprot.writeFieldBegin('onGround', TType.BOOL, 10)
+            oprot.writeBool(self.onGround)
+            oprot.writeFieldEnd()
+        if self.health is not None:
+            oprot.writeFieldBegin('health', TType.DOUBLE, 11)
+            oprot.writeDouble(self.health)
+            oprot.writeFieldEnd()
+        if self.maxHealth is not None:
+            oprot.writeFieldBegin('maxHealth', TType.DOUBLE, 12)
+            oprot.writeDouble(self.maxHealth)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+
+
+class PlayerInfo(object):
+    """
+    A player: the basic entity state plus what only players have.
+
+    Attributes:
+     - entity
+     - name: Account name of the player.
+     - gameMode: survival, creative, adventure or spectator.
+     - foodLevel
+     - saturation
+     - experienceLevel
+     - selectedSlot: Selected hotbar slot, 0 to 8.
+     - flying
+
+    """
+
+
+    def __init__(self, entity=None, name=None, gameMode=None, foodLevel=None, saturation=None, experienceLevel=None, selectedSlot=None, flying=None,):
+        self.entity = entity
+        self.name = name
+        self.gameMode = gameMode
+        self.foodLevel = foodLevel
+        self.saturation = saturation
+        self.experienceLevel = experienceLevel
+        self.selectedSlot = selectedSlot
+        self.flying = flying
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 1:
+                if ftype == TType.STRUCT:
+                    self.entity = EntityInfo()
+                    self.entity.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 2:
+                if ftype == TType.STRING:
+                    self.name = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 3:
+                if ftype == TType.STRING:
+                    self.gameMode = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 4:
+                if ftype == TType.I32:
+                    self.foodLevel = iprot.readI32()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 5:
+                if ftype == TType.DOUBLE:
+                    self.saturation = iprot.readDouble()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 6:
+                if ftype == TType.I32:
+                    self.experienceLevel = iprot.readI32()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 7:
+                if ftype == TType.I32:
+                    self.selectedSlot = iprot.readI32()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 8:
+                if ftype == TType.BOOL:
+                    self.flying = iprot.readBool()
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('PlayerInfo')
+        if self.entity is not None:
+            oprot.writeFieldBegin('entity', TType.STRUCT, 1)
+            self.entity.write(oprot)
+            oprot.writeFieldEnd()
+        if self.name is not None:
+            oprot.writeFieldBegin('name', TType.STRING, 2)
+            oprot.writeString(self.name.encode('utf-8') if sys.version_info[0] == 2 else self.name)
+            oprot.writeFieldEnd()
+        if self.gameMode is not None:
+            oprot.writeFieldBegin('gameMode', TType.STRING, 3)
+            oprot.writeString(self.gameMode.encode('utf-8') if sys.version_info[0] == 2 else self.gameMode)
+            oprot.writeFieldEnd()
+        if self.foodLevel is not None:
+            oprot.writeFieldBegin('foodLevel', TType.I32, 4)
+            oprot.writeI32(self.foodLevel)
+            oprot.writeFieldEnd()
+        if self.saturation is not None:
+            oprot.writeFieldBegin('saturation', TType.DOUBLE, 5)
+            oprot.writeDouble(self.saturation)
+            oprot.writeFieldEnd()
+        if self.experienceLevel is not None:
+            oprot.writeFieldBegin('experienceLevel', TType.I32, 6)
+            oprot.writeI32(self.experienceLevel)
+            oprot.writeFieldEnd()
+        if self.selectedSlot is not None:
+            oprot.writeFieldBegin('selectedSlot', TType.I32, 7)
+            oprot.writeI32(self.selectedSlot)
+            oprot.writeFieldEnd()
+        if self.flying is not None:
+            oprot.writeFieldBegin('flying', TType.BOOL, 8)
+            oprot.writeBool(self.flying)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+
+
+class InvalidWorldRequest(TException):
+    """
+    Thrown when an entity, player or world request cannot be carried out, for example when the player is not online,
+    the entity is not loaded, or coordinates are not valid. Nothing was changed.
+
+    Attributes:
+     - reason
+
+    """
+
+
+    def __init__(self, reason=None,):
+        super(InvalidWorldRequest, self).__setattr__('reason', reason)
+
+    def __setattr__(self, *args):
+        raise TypeError("can't modify immutable instance")
+
+    def __delattr__(self, *args):
+        raise TypeError("can't modify immutable instance")
+
+    def __hash__(self):
+        return hash(self.__class__) ^ hash((self.reason, ))
+
+    @classmethod
+    def read(cls, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and cls.thrift_spec is not None:
+            return iprot._fast_decode(None, iprot, [cls, cls.thrift_spec])
+        iprot.readStructBegin()
+        reason = None
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 1:
+                if ftype == TType.STRING:
+                    reason = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+        return cls(
+            reason=reason,
+        )
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('InvalidWorldRequest')
+        if self.reason is not None:
+            oprot.writeFieldBegin('reason', TType.STRING, 1)
+            oprot.writeString(self.reason.encode('utf-8') if sys.version_info[0] == 2 else self.reason)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __str__(self):
+        return repr(self)
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+
+
 class EndpointUnavailable(TException):
     """
     Thrown when an endpoint is called in a game environment it cannot work in, for example a client-only call made
@@ -2155,6 +2630,46 @@ WorldSnapshot.thrift_spec = (
     (11, TType.I64, 'seed', None, None, ),  # 11
     (12, TType.MAP, 'gameRules', (TType.STRING, 'UTF8', TType.STRING, 'UTF8', False), None, ),  # 12
     (13, TType.STRING, 'dimensionId', 'UTF8', None, ),  # 13
+)
+all_structs.append(Vec3d)
+Vec3d.thrift_spec = (
+    None,  # 0
+    (1, TType.DOUBLE, 'x', None, None, ),  # 1
+    (2, TType.DOUBLE, 'y', None, None, ),  # 2
+    (3, TType.DOUBLE, 'z', None, None, ),  # 3
+)
+all_structs.append(EntityInfo)
+EntityInfo.thrift_spec = (
+    None,  # 0
+    (1, TType.STRING, 'uuid', 'UTF8', None, ),  # 1
+    (2, TType.I32, 'entityId', None, None, ),  # 2
+    (3, TType.STRING, 'type', 'UTF8', None, ),  # 3
+    (4, TType.STRING, 'displayName', 'UTF8', None, ),  # 4
+    (5, TType.STRUCT, 'position', [Vec3d, None], None, ),  # 5
+    (6, TType.DOUBLE, 'yaw', None, None, ),  # 6
+    (7, TType.DOUBLE, 'pitch', None, None, ),  # 7
+    (8, TType.STRING, 'dimensionId', 'UTF8', None, ),  # 8
+    (9, TType.BOOL, 'alive', None, None, ),  # 9
+    (10, TType.BOOL, 'onGround', None, None, ),  # 10
+    (11, TType.DOUBLE, 'health', None, None, ),  # 11
+    (12, TType.DOUBLE, 'maxHealth', None, None, ),  # 12
+)
+all_structs.append(PlayerInfo)
+PlayerInfo.thrift_spec = (
+    None,  # 0
+    (1, TType.STRUCT, 'entity', [EntityInfo, None], None, ),  # 1
+    (2, TType.STRING, 'name', 'UTF8', None, ),  # 2
+    (3, TType.STRING, 'gameMode', 'UTF8', None, ),  # 3
+    (4, TType.I32, 'foodLevel', None, None, ),  # 4
+    (5, TType.DOUBLE, 'saturation', None, None, ),  # 5
+    (6, TType.I32, 'experienceLevel', None, None, ),  # 6
+    (7, TType.I32, 'selectedSlot', None, None, ),  # 7
+    (8, TType.BOOL, 'flying', None, None, ),  # 8
+)
+all_structs.append(InvalidWorldRequest)
+InvalidWorldRequest.thrift_spec = (
+    None,  # 0
+    (1, TType.STRING, 'reason', 'UTF8', None, ),  # 1
 )
 all_structs.append(EndpointUnavailable)
 EndpointUnavailable.thrift_spec = (

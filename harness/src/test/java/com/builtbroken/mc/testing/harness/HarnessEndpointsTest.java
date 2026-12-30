@@ -48,8 +48,9 @@ class HarnessEndpointsTest
 			EndpointRegistry.TYPE_TEXT, EndpointRegistry.GET_WINDOW_FOCUS, EndpointRegistry.SET_WINDOW_FOCUS,
 			EndpointRegistry.CLEAR_WINDOW_FOCUS, EndpointRegistry.TAKE_SCREENSHOT,
 			EndpointRegistry.TAKE_SCREENSHOT_REGION, EndpointRegistry.GET_CURRENT_PLAYER_WORLD));
-	private static final Set<String> SERVER_WORLD_DEFAULT_CALLS = new HashSet<>(Arrays
-			.asList(EndpointRegistry.GET_WORLD_INFO, EndpointRegistry.GET_WORLDS, EndpointRegistry.SET_GAME_RULE));
+	private static final Set<String> SERVER_WORLD_DEFAULT_CALLS = new HashSet<>(
+			Arrays.asList(EndpointRegistry.GET_WORLD_INFO, EndpointRegistry.GET_WORLDS, EndpointRegistry.SET_GAME_RULE,
+					EndpointRegistry.TELEPORT_PLAYER));
 
 	private static final String CLIENT_ONLY_CALL = "screenshot";
 	private static final String LAN_ONLY_CALL = "listPlayers";
@@ -344,10 +345,12 @@ class HarnessEndpointsTest
 		final EndpointCatalog catalog = defaultHandler().getEndpoints();
 
 		// Assert
-		assertEquals(Arrays.asList("isReady", "getStatus", "getCurrentPlayerWorld", "getWorldInfo", "getWorlds",
-				"setGameRule", "getScreen", "getMousePosition", "setMousePosition", "sendMouseButtonEvent",
-				"clickMouseButton", "scrollMouseWheel", "sendKeyEvent", "clickKey", "typeText", "getWindowFocus",
-				"setWindowFocus", "clearWindowFocus", "takeScreenshot", "takeScreenshotRegion", "getEndpoints"),
+		assertEquals(
+				Arrays.asList("isReady", "getStatus", "getCurrentPlayerWorld", "getWorldInfo", "getWorlds",
+						"setGameRule", "getEntity", "getPlayer", "teleportPlayer", "getScreen", "getMousePosition",
+						"setMousePosition", "sendMouseButtonEvent", "clickMouseButton", "scrollMouseWheel",
+						"sendKeyEvent", "clickKey", "typeText", "getWindowFocus", "setWindowFocus", "clearWindowFocus",
+						"takeScreenshot", "takeScreenshotRegion", "getEndpoints"),
 				endpointNames(catalog), "The catalog must list each call of the service");
 	}
 

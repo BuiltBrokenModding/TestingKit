@@ -1,12 +1,16 @@
 package com.builtbroken.mc.testing.harness;
 
+import com.builtbroken.mc.testing.harness.thrift.EntityInfo;
+import com.builtbroken.mc.testing.harness.thrift.InvalidWorldRequest;
 import com.builtbroken.mc.testing.harness.thrift.KeyAction;
 import com.builtbroken.mc.testing.harness.thrift.MouseButtonAction;
 import com.builtbroken.mc.testing.harness.thrift.MouseButtonResult;
 import com.builtbroken.mc.testing.harness.thrift.MousePosition;
 import com.builtbroken.mc.testing.harness.thrift.MousePositionMismatch;
+import com.builtbroken.mc.testing.harness.thrift.PlayerInfo;
 import com.builtbroken.mc.testing.harness.thrift.ScreenElement;
 import com.builtbroken.mc.testing.harness.thrift.StartupMessage;
+import com.builtbroken.mc.testing.harness.thrift.Vec3d;
 import com.builtbroken.mc.testing.harness.thrift.WindowFocusState;
 import com.builtbroken.mc.testing.harness.thrift.WorldReference;
 import com.builtbroken.mc.testing.harness.thrift.WorldSnapshot;
@@ -22,6 +26,7 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.dimension.DimensionType;
@@ -157,6 +162,68 @@ public class ForgeEnvironmentProbe implements EnvironmentProbe
 		return worlds;
 	}
 
+	@Override
+	public EntityInfo entity(String entity) throws InvalidWorldRequest
+	{
+		if (entity == null)
+		{
+			return requireLocalPlayer(
+					DistExecutor.runForDist(() -> () -> ClientEntityAccess.localEntity(), () -> () -> null));
+		}
+		return requireFound(onServer(server -> ServerEntityAccess.entity(server, entity)),
+				"No loaded entity or online player matches " + entity);
+	}
+
+	@Override
+	public PlayerInfo player(String player) throws InvalidWorldRequest
+	{
+		if (player == null)
+		{
+			return localPlayer();
+		}
+		return requireFound(onServer(server -> ServerEntityAccess.player(server, player)),
+				"No online player matches " + player);
+	}
+
+	@Override
+	public PlayerInfo teleportPlayer(Vec3d position, String player) throws InvalidWorldRequest
+	{
+		final String target = player == null ? localPlayer().getEntity().getUuid() : player;
+		final PlayerInfo moved = requireFound(onServer(server -> ServerEntityAccess.teleport(server, position, target)),
+				"No online player matches " + target);
+		if (player == null && FMLEnvironment.dist == Dist.CLIENT)
+		{
+			ClientEntityAccess.awaitArrival(position);
+		}
+		return moved;
+	}
+
+	private static PlayerInfo localPlayer() throws InvalidWorldRequest
+	{
+		return requireLocalPlayer(
+				DistExecutor.runForDist(() -> () -> ClientEntityAccess.localPlayer(), () -> () -> null));
+	}
+
+	private static <T> T requireLocalPlayer(T player) throws InvalidWorldRequest
+	{
+		return requireFound(player, "There is no local player because no world is loaded");
+	}
+
+	private static <T> T requireFound(T result, String reason) throws InvalidWorldRequest
+	{
+		if (result == null)
+		{
+			throw new InvalidWorldRequest(reason);
+		}
+		return result;
+	}
+
+	private static <T> T onServer(Function<MinecraftServer, T> operation) throws InvalidWorldRequest
+	{
+		final MinecraftServer server = requireFound(ServerLifecycleHooks.getCurrentServer(), "No server is running");
+		return callOnServerThread(server, () -> operation.apply(server));
+	}
+
 	private static <T> T callOnServerThread(MinecraftServer server, Supplier<T> operation)
 	{
 		if (server.isOnExecutionThread())
@@ -183,7 +250,7 @@ public class ForgeEnvironmentProbe implements EnvironmentProbe
 			{
 				throw (Error) cause;
 			}
-			throw new IllegalStateException("Unable to read world info on the Minecraft server thread", e);
+			throw new IllegalStateException("Unable to run the request on the Minecraft server thread", e);
 		} catch (TimeoutException e)
 		{
 			throw new IllegalStateException("Timed out waiting for the Minecraft server thread", e);

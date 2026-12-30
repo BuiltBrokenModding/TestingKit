@@ -205,6 +205,61 @@ struct WorldSnapshot {
     13: optional string dimensionId
 }
 
+/** A position or vector in world coordinates, in blocks. */
+struct Vec3d {
+    1: double x,
+    2: double y,
+    3: double z
+}
+
+/** Basic state of one entity. */
+struct EntityInfo {
+    1: string uuid,
+    /** Network id of the entity; only stable while the entity is loaded. */
+    2: i32 entityId,
+    /** Registry name of the entity type, for example minecraft:player. */
+    3: string type,
+    /** Name shown in game; the custom name when the entity has one. */
+    4: string displayName,
+    /** Position of the entity's feet. */
+    5: Vec3d position,
+    /** Horizontal look angle in Minecraft degrees, not normalised. */
+    6: double yaw,
+    /** Vertical look angle in Minecraft degrees; negative looks up. */
+    7: double pitch,
+    /** Registry name of the dimension the entity is in. */
+    8: string dimensionId,
+    9: bool alive,
+    10: bool onGround,
+    /** Only set for living entities. */
+    11: optional double health,
+    /** Only set for living entities. */
+    12: optional double maxHealth
+}
+
+/** A player: the basic entity state plus what only players have. */
+struct PlayerInfo {
+    1: EntityInfo entity,
+    /** Account name of the player. */
+    2: string name,
+    /** survival, creative, adventure or spectator. */
+    3: string gameMode,
+    4: i32 foodLevel,
+    5: double saturation,
+    6: i32 experienceLevel,
+    /** Selected hotbar slot, 0 to 8. */
+    7: i32 selectedSlot,
+    8: bool flying
+}
+
+/**
+ * Thrown when an entity, player or world request cannot be carried out, for example when the player is not online,
+ * the entity is not loaded, or coordinates are not valid. Nothing was changed.
+ */
+exception InvalidWorldRequest {
+    1: string reason
+}
+
 /**
  * Thrown when an endpoint is called in a game environment it cannot work in, for example a client-only call made
  * against a dedicated server. HarnessService.getEndpoints() lists which calls are usable before calling them.
@@ -317,6 +372,31 @@ service HarnessService {
      */
     bool setGameRule(1: string dimensionId, 2: string ruleName, 3: string value)
         throws (1: EndpointUnavailable unavailable)
+
+    /**
+     * Reports the basic state of one entity. The entity is a UUID, with or without dashes, or the name of an online
+     * player. A given entity is read from the server, so it needs an integrated or dedicated server. Leave it empty
+     * to read the local player as the client sees it, which only works in a physical client.
+     */
+    EntityInfo getEntity(1: string entity)
+        throws (1: EndpointUnavailable unavailable, 2: InvalidWorldRequest invalidRequest)
+
+    /**
+     * Reports the state of one player: the same as getEntity plus player-only details. The player is a name or UUID,
+     * and is resolved as in getEntity.
+     */
+    PlayerInfo getPlayer(1: string player)
+        throws (1: EndpointUnavailable unavailable, 2: InvalidWorldRequest invalidRequest)
+
+    /**
+     * Moves a player to the position of their feet within their current dimension, keeping their look angles. The
+     * player is a name or UUID; leave it empty for the local player of a client hosting an integrated server. Works
+     * on an integrated or dedicated server, not on a client connected to another server without a player name.
+     * Returns the player as the server sees them after the move. For the local player it also waits, for up to 5
+     * seconds, until the client has moved.
+     */
+    PlayerInfo teleportPlayer(1: Vec3d position, 2: string player)
+        throws (1: EndpointUnavailable unavailable, 2: InvalidWorldRequest invalidRequest)
 
     /**
      * Reports the active client screen and its inspectable child UI items. Only works in a physical client.

@@ -4,7 +4,8 @@
 Stages, each reported separately so a failure points at the step that broke:
 1. the world list is empty in a fresh container and its search box exists;
 2. create a creative Superflat world named "container world" and enter it;
-3. run chat commands, inspect and update live world game rules, then save and quit back to the title screen;
+3. run chat commands, read and teleport the player, inspect and update live world game rules, then save and quit back
+   to the title screen;
 4. search the world list (a non-matching search hides the world, the matching one shows it again);
 5. select the world (the Play button becomes clickable) and play it;
 6. open the creative inventory, switch tabs, and move an item between hotbar slots.
@@ -25,11 +26,14 @@ from container_suite import suite_main
 from harness_driver import KEY_BACKSPACE, clickable_buttons, gui_to_pixel, png_has_content, png_size, text_fields
 from harness_steps import (FIRST_ITEM_SLOT, HOTBAR_FIRST_SLOT, IN_WORLD_SCREEN, NEUTRAL_MOUSE_POSITION, SLOT_SIZE,
 		WORLD_LIST_FIRST_ROW_Y, HarnessSteps, WorldSettings, creative_tab_center, slot_center, top_buttons)
+from testkit_harness.ttypes import InvalidWorldRequest, Vec3d
 
 WORLD_NAME = "container world"
 WORLD_COMMANDS = ("/gamemode creative", "/difficulty peaceful", "/time set day", "/gamerule doDaylightCycle false",
 		"/weather clear")
 CREATIVE_TABS = ((0, "building_blocks"), (8, "tools"), (9, "combat"))
+PIG_UUID = "00000000-0000-0001-0000-000000000002"
+TELEPORT_OFFSET = 20
 
 
 class WorldFlow:
@@ -76,6 +80,51 @@ class WorldFlow:
 		time.sleep(12)
 		_, image = self.driver.screenshot("world")
 		self.report.check("world screenshot is not blank", png_has_content(image))
+
+	def check_player_endpoints(self):
+		harness, report = self.harness, self.report
+		local = harness.getPlayer("")
+		report.check("getPlayer reads the local player", local.gameMode == "creative"
+				and local.entity.type == "minecraft:player" and local.entity.dimensionId == "minecraft:overworld",
+				repr(local))
+		for identifier in (local.name, local.entity.uuid, local.entity.uuid.replace("-", "")):
+			named = harness.getPlayer(identifier)
+			report.check("getPlayer finds the server player by " + identifier, named.name == local.name
+					and named.entity.uuid == local.entity.uuid, repr(named))
+
+		start = local.entity.position
+		target = Vec3d(start.x + TELEPORT_OFFSET, start.y, start.z + TELEPORT_OFFSET)
+		moved = harness.teleportPlayer(target, "")
+		report.check("teleportPlayer moves the server player", moved.entity.position == target, repr(moved))
+		client = harness.getPlayer("")
+		report.check("the client is at the target when teleportPlayer returns", client.entity.position == target,
+				repr(client))
+		time.sleep(1.0)
+		settled = harness.getPlayer(local.name)
+		report.check("the server keeps the player at the target", settled.entity.position == target, repr(settled))
+
+		harness.teleportPlayer(start, local.entity.uuid)
+		time.sleep(1.0)
+		returned = harness.getPlayer("")
+		report.check("teleportPlayer by UUID moves the player back", returned.entity.position == start,
+				repr(returned))
+
+		self.steps.run_chat_command("/summon minecraft:pig ~3 ~ ~ {UUIDMost:1L,UUIDLeast:2L,NoAI:1b}")
+		time.sleep(1.0)
+		pig = harness.getEntity(PIG_UUID)
+		report.check("getEntity reads a non-player entity", pig.type == "minecraft:pig" and pig.health > 0,
+				repr(pig))
+		report.check("getPlayer rejects a non-player entity", self.is_rejected(harness.getPlayer, PIG_UUID))
+		report.check("teleportPlayer rejects an unknown player",
+				self.is_rejected(harness.teleportPlayer, target, "NoSuchPlayer"))
+
+	@staticmethod
+	def is_rejected(call, *arguments):
+		try:
+			call(*arguments)
+		except InvalidWorldRequest:
+			return True
+		return False
 
 	def check_world_endpoints(self):
 		self.steps.run_chat_command("/execute in minecraft:the_nether run tp @s 0 80 0")
@@ -230,6 +279,7 @@ class WorldFlow:
 		self.stage_create_world(selection)
 		self.wait_in_world()
 		self.run_commands()
+		self.check_player_endpoints()
 		self.check_world_endpoints()
 		self.save_and_quit()
 		self.stage_search_and_select()

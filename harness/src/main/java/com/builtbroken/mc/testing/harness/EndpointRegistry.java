@@ -25,6 +25,9 @@ public final class EndpointRegistry
 	public static final String GET_WORLD_INFO = "getWorldInfo";
 	public static final String GET_WORLDS = "getWorlds";
 	public static final String SET_GAME_RULE = "setGameRule";
+	public static final String GET_ENTITY = "getEntity";
+	public static final String GET_PLAYER = "getPlayer";
+	public static final String TELEPORT_PLAYER = "teleportPlayer";
 	public static final String GET_SCREEN = "getScreen";
 	public static final String GET_MOUSE_POSITION = "getMousePosition";
 	public static final String SET_MOUSE_POSITION = "setMousePosition";
@@ -67,6 +70,9 @@ public final class EndpointRegistry
 						serverWorld),
 				new EndpointDefinition(SET_GAME_RULE, "Sets a game rule on the specified server dimension",
 						serverWorld),
+				new EndpointDefinition(GET_ENTITY, "Reports the basic state of an entity", everywhere),
+				new EndpointDefinition(GET_PLAYER, "Reports the state of a player", everywhere),
+				new EndpointDefinition(TELEPORT_PLAYER, "Moves a player within their dimension", serverWorld),
 				new EndpointDefinition(GET_SCREEN, "Reports the active client screen and its UI items", client),
 				new EndpointDefinition(GET_MOUSE_POSITION, "Reports the client mouse cursor position", client),
 				new EndpointDefinition(SET_MOUSE_POSITION, "Moves the client mouse cursor", client),

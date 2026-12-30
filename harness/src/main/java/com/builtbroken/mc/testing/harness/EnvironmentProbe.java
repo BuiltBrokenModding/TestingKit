@@ -1,12 +1,16 @@
 package com.builtbroken.mc.testing.harness;
 
+import com.builtbroken.mc.testing.harness.thrift.EntityInfo;
+import com.builtbroken.mc.testing.harness.thrift.InvalidWorldRequest;
 import com.builtbroken.mc.testing.harness.thrift.KeyAction;
 import com.builtbroken.mc.testing.harness.thrift.MouseButtonAction;
 import com.builtbroken.mc.testing.harness.thrift.MouseButtonResult;
 import com.builtbroken.mc.testing.harness.thrift.MousePosition;
 import com.builtbroken.mc.testing.harness.thrift.MousePositionMismatch;
+import com.builtbroken.mc.testing.harness.thrift.PlayerInfo;
 import com.builtbroken.mc.testing.harness.thrift.ScreenElement;
 import com.builtbroken.mc.testing.harness.thrift.StartupMessage;
+import com.builtbroken.mc.testing.harness.thrift.Vec3d;
 import com.builtbroken.mc.testing.harness.thrift.WindowFocusState;
 import com.builtbroken.mc.testing.harness.thrift.WorldReference;
 import com.builtbroken.mc.testing.harness.thrift.WorldSnapshot;
@@ -125,6 +129,49 @@ public interface EnvironmentProbe
 	default boolean setGameRule(String dimensionId, String ruleName, String value)
 	{
 		return false;
+	}
+
+	/**
+	 * @param entity
+	 *            UUID or player name read from the server, or null for the local
+	 *            client player
+	 * @return the entity's basic state
+	 * @throws InvalidWorldRequest
+	 *             if there is no such entity
+	 */
+	default EntityInfo entity(String entity) throws InvalidWorldRequest
+	{
+		throw new InvalidWorldRequest("No live game to read entities from");
+	}
+
+	/**
+	 * @param player
+	 *            UUID or name of a player on the server, or null for the local
+	 *            client player
+	 * @return the player's state
+	 * @throws InvalidWorldRequest
+	 *             if there is no such player
+	 */
+	default PlayerInfo player(String player) throws InvalidWorldRequest
+	{
+		throw new InvalidWorldRequest("No live game to read players from");
+	}
+
+	/**
+	 * Moves a player within their current dimension through the server.
+	 *
+	 * @param position
+	 *            finite position for the player's feet
+	 * @param player
+	 *            UUID or name of a player on the server, or null for the local
+	 *            client player
+	 * @return the player's state after the move
+	 * @throws InvalidWorldRequest
+	 *             if there is no such player
+	 */
+	default PlayerInfo teleportPlayer(Vec3d position, String player) throws InvalidWorldRequest
+	{
+		throw new InvalidWorldRequest("No live game to teleport players in");
 	}
 
 	/**
