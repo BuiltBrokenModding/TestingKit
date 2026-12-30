@@ -2,6 +2,7 @@ package com.builtbroken.mc.testing.harness;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -56,6 +57,20 @@ class HarnessJarTest
 			}
 		}
 		assertEquals(Collections.emptyList(), offenders, "These classes would need Thrift from the classpath");
+	}
+
+	@Test
+	@DisplayName("packages the harness access transformer for Forge")
+	void packagesAccessTransformer() throws IOException
+	{
+		try (JarFile jar = openJar())
+		{
+			final JarEntry entry = jar.getJarEntry("META-INF/accesstransformer.cfg");
+			assertTrue(
+					entry != null && read(jar, entry)
+							.contains("public net.minecraft.client.KeyboardListener func_197963_a(JII)V"),
+					"The harness jar must contain the Forge access transformer for the keyboard character callback");
+		}
 	}
 
 	private static JarFile openJar() throws IOException

@@ -1,13 +1,9 @@
 package com.builtbroken.mc.testing.harness;
 
 import com.builtbroken.mc.testing.harness.thrift.KeyAction;
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
-import net.minecraft.client.KeyboardListener;
 import net.minecraft.client.Minecraft;
-import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import org.lwjgl.glfw.GLFW;
 
 /**
@@ -24,17 +20,8 @@ final class ClientKeyboardCheck
 	static final int MODIFIER_MASK = GLFW.GLFW_MOD_SHIFT | GLFW.GLFW_MOD_CONTROL | GLFW.GLFW_MOD_ALT
 			| GLFW.GLFW_MOD_SUPER | GLFW.GLFW_MOD_CAPS_LOCK | GLFW.GLFW_MOD_NUM_LOCK;
 
-	/**
-	 * SRG name of {@code KeyboardListener.onKeyEvent(long, int, int, int, int)}.
-	 */
-	private static final String KEY_CALLBACK = "func_197961_a";
-	/** SRG name of {@code KeyboardListener.onCharEvent(long, int, int)}. */
-	private static final String CHAR_CALLBACK = "func_197963_a";
 	/** The key callback's scancode; Minecraft looks key bindings up by key code. */
 	private static final int NO_SCANCODE = 0;
-
-	private static Method cachedKeyCallback;
-	private static Method cachedCharCallback;
 
 	/**
 	 * Presses or releases a key.
@@ -175,14 +162,14 @@ final class ClientKeyboardCheck
 		@Override
 		public void dispatchKey(int key, boolean pressed, int modifiers)
 		{
-			invoke(keyCallback(), windowHandle(), key, NO_SCANCODE, pressed ? GLFW.GLFW_PRESS : GLFW.GLFW_RELEASE,
-					modifiers);
+			Minecraft.getInstance().keyboardListener.onKeyEvent(windowHandle(), key, NO_SCANCODE,
+					pressed ? GLFW.GLFW_PRESS : GLFW.GLFW_RELEASE, modifiers);
 		}
 
 		@Override
 		public void dispatchCharacter(int codePoint)
 		{
-			invoke(charCallback(), windowHandle(), codePoint, 0);
+			Minecraft.getInstance().keyboardListener.onCharEvent(windowHandle(), codePoint, 0);
 		}
 	}
 
@@ -197,43 +184,4 @@ final class ClientKeyboardCheck
 		return minecraft.mainWindow.getHandle();
 	}
 
-	private static Method keyCallback()
-	{
-		if (cachedKeyCallback == null)
-		{
-			cachedKeyCallback = ObfuscationReflectionHelper.findMethod(KeyboardListener.class, KEY_CALLBACK, long.class,
-					int.class, int.class, int.class, int.class);
-		}
-		return cachedKeyCallback;
-	}
-
-	private static Method charCallback()
-	{
-		if (cachedCharCallback == null)
-		{
-			cachedCharCallback = ObfuscationReflectionHelper.findMethod(KeyboardListener.class, CHAR_CALLBACK,
-					long.class, int.class, int.class);
-		}
-		return cachedCharCallback;
-	}
-
-	@SuppressWarnings("PMD.CloseResource") // Minecraft is a process-wide client singleton managed by Forge.
-	private static void invoke(Method callback, Object... arguments)
-	{
-		try
-		{
-			callback.invoke(Minecraft.getInstance().keyboardListener, arguments);
-		} catch (IllegalAccessException e)
-		{
-			throw new IllegalStateException("Unable to reach the Minecraft keyboard handler", e);
-		} catch (InvocationTargetException e)
-		{
-			final Throwable cause = e.getCause();
-			if (cause instanceof RuntimeException)
-			{
-				throw (RuntimeException) cause;
-			}
-			throw new IllegalStateException("The Minecraft keyboard handler failed", e);
-		}
-	}
 }

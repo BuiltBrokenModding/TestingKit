@@ -69,6 +69,7 @@ tasks.withType(AbstractPublishToMaven) {
 }
 
 minecraft {
+    accessTransformer = file('src/main/resources/META-INF/accesstransformer.cfg')
     runs {
         client {
             workingDirectory rootProject.file('.tests/client')
