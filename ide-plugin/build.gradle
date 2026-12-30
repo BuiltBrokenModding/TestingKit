@@ -1,0 +1,64 @@
+// Standalone build: IntelliJ plugins need a newer Gradle and Java than the Minecraft modules in the root build.
+plugins {
+    id 'java'
+    id 'org.jetbrains.intellij.platform' version '2.20.1'
+    id 'com.diffplug.spotless' version '7.2.1'
+}
+
+group = 'com.builtbroken.mc.testing'
+version = '0.1.0'
+
+repositories {
+    mavenCentral()
+    intellijPlatform {
+        defaultRepositories()
+    }
+}
+
+dependencies {
+    intellijPlatform {
+        // -PideaPath=<IDE install folder> builds against an installed IDE instead of downloading one.
+        if (providers.gradleProperty('ideaPath').present) {
+            local(providers.gradleProperty('ideaPath').get())
+        } else {
+            intellijIdea('2026.3')
+        }
+    }
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.12.2'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+intellijPlatform {
+    buildSearchableOptions = false
+    instrumentCode = false
+    pluginConfiguration {
+        ideaVersion {
+            sinceBuild = '263'
+        }
+    }
+}
+
+test {
+    useJUnitPlatform()
+}
+
+// Same formatting as the root build.
+spotless {
+    lineEndings = com.diffplug.spotless.LineEnding.UNIX
+    java {
+        eclipse().configFile('../spotless.eclipseformat.xml')
+        encoding 'UTF-8'
+        trimTrailingWhitespace()
+        endWithNewline()
+    }
+}
+
+// Embeds an already running game into a plain Swing window, to try the embedding without starting an IDE.
+tasks.register('preview', JavaExec) {
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.builtbroken.mc.testing.gameview.GameViewPreview'
+    jvmArgs '--enable-native-access=ALL-UNNAMED',
+            '--add-opens=java.desktop/java.awt=ALL-UNNAMED',
+            '--add-opens=java.desktop/sun.awt=ALL-UNNAMED',
+            '--add-opens=java.desktop/sun.awt.windows=ALL-UNNAMED'
+}

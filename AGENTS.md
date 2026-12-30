@@ -11,6 +11,8 @@ This file provides guidance for AI coding agents working in this repository.
 * **Version and artifact metadata**: see `gradle.properties` and the Gradle configuration in `build.gradle`.
 * **Source layout**: two Gradle modules, `junit` (JUnit helpers) and `harness` (live-game harness mod), each with code in `src/main/java` and tests in `src/test/java`. The Thrift definition is in `protocol/`, and the Python code is in `python/` (`client`, `helpers`, `tools`) with its example scripts in `examples/python/`.
 
+`ide-plugin/` is an IntelliJ plugin with its own standalone Gradle build; see [its README](ide-plugin/README.md).
+
 This is a library, not a mod. It has no registration classes or container menus of its own, so the mod-specific shared pages do not apply to it unless a task touches them.
 
 ## Common Commands

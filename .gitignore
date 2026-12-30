@@ -25,6 +25,8 @@ settings/
 *.xml
 !spotless.eclipseformat.xml
 !config/spotbugs-exclude.xml
+!ide-plugin/src/main/resources/META-INF/plugin.xml
+.intellijPlatform/
 VoltzEngine.txt
 APP-AuthTest/
 CompiledWith.txt

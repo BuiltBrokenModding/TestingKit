@@ -1,0 +1,21 @@
+package com.builtbroken.mc.testing.gameview;
+
+class FakeWindow
+{
+
+	final long handle;
+	final String className;
+	final String title;
+	long style;
+	long parent;
+	int width;
+	int height;
+	boolean shown = true;
+
+	FakeWindow(long handle, String className, String title)
+	{
+		this.handle = handle;
+		this.className = className;
+		this.title = title;
+	}
+}

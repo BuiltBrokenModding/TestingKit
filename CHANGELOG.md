@@ -9,6 +9,7 @@ Breaking change for harness users: the harness moved to its own artifact, and th
 
 * Changed: The project is split into `junit` and `harness` Gradle modules. `testkit-forge` now only holds the JUnit helpers, without the `testkit_harness` mod or `libthrift`; add `com.builtbroken.modding.mc:testkit-harness-forge` to use the harness. The Python helpers zip is published with the harness artifact, and the Thrift definition moved to `protocol/harness.thrift`
 
+* Added: Experimental IntelliJ plugin in `ide-plugin/` that runs a development client inside an IDE tool window (Windows only, independent of the harness)
 * Added: Version-matched Python wheel for the harness client and helpers, attached to GitHub Releases alongside the compatibility zip
 * Added: Live-game harness mod (`testkit_harness`) with an opt-in Apache Thrift server (system property `testkit.harness.thrift.port`) exposing an `isReady` call that reports whether the game has fully loaded
 * Added: Optional `testkit.harness.thrift.bind` system property to select the harness server bind address; it defaults to loopback
