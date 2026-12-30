@@ -2,6 +2,7 @@ package com.builtbroken.mc.testing.gameview;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -89,6 +90,35 @@ class GameWindowEmbedderTest
 		// Assert - original style, top level, visible, forgotten
 		assertAll(() -> assertEquals(ORIGINAL_STYLE, game.style), () -> assertEquals(0, game.parent),
 				() -> assertTrue(game.shown), () -> assertEquals(0, embedder.window()));
+	}
+
+	@Test
+	@DisplayName("docks a popped out game again")
+	void dockRestoresPoppedOutGame()
+	{
+		// Arrange - an embedded game that was popped out
+		embedder.attach(GAME, HOST);
+		embedder.popOut();
+
+		// Act - dock it again
+		embedder.dock(HOST);
+
+		// Assert - embedded as before, with nothing left to dock
+		assertAll(() -> assertEquals(HOST, game.parent), () -> assertEquals(CHILD_STYLE, game.style),
+				() -> assertFalse(embedder.canDock()));
+	}
+
+	@Test
+	@DisplayName("can not dock a popped out game that was closed")
+	void cannotDockClosedGame()
+	{
+		// Arrange - a popped out game that then exits
+		embedder.attach(GAME, HOST);
+		embedder.popOut();
+		windows.all.remove(GAME);
+
+		// Assert - there is nothing to dock
+		assertFalse(embedder.canDock());
 	}
 
 	@Test

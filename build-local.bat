@@ -1,1 +1,1 @@
-gradlew.bat clean build publishToMavenLocal --refresh-dependencies
+gradlew.bat clean build publishToMavenLocal --refresh-dependencies -Psnapshot=true

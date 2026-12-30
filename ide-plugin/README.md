@@ -1,10 +1,10 @@
 # TestKit Game View (experimental)
 
-An IntelliJ plugin that runs a Minecraft development client inside a tool window. It moves the game's own window into the IDE, so no frames are copied or replayed. It does not use the harness mod.
+An IntelliJ plugin that runs a Minecraft development client inside a tool window or editor tab. It moves the game's own window into the IDE, so no frames are copied or replayed. It does not use the harness mod.
 
 Windows only. Needs IntelliJ 2026.3 or newer.
 
-## Build and install
+## Build
 
 This is a standalone Gradle build, separate from the root project. Run Gradle with a JDK 25 runtime, such as the IDE's `jbr` folder, from `ide-plugin`:
 
@@ -15,35 +15,67 @@ $env:JAVA_HOME = '<IDE install folder>\jbr'
 
 Without `ideaPath`, Gradle downloads the IDE to build against.
 
-Install the zip from `build\distributions` with **Settings | Plugins | Install Plugin from Disk**, or start a sandbox IDE with `.\gradlew.bat runIde`.
+The build writes the plugin to `build\distributions\testkit-game-view-<version>.zip`. To try it without installing it, start a sandbox IDE with `.\gradlew.bat runIde`.
+
+Each build is a snapshot by default: `<version>` is the `version` in [`build.gradle`](build.gradle) followed by `-SNAPSHOT.` and the UTC build time, such as `0.1.0-SNAPSHOT.20261230T175100123`. Gradle prints it as `Snapshot version`. Add `'-Psnapshot=false'` to build the plain `version`.
+
+## Install from disk
+
+The IDE must be build 263 (2026.3) or newer; **Help | About** shows the build number.
+
+1. [Build](#build) the plugin.
+2. In the IDE, open **Settings | Plugins**.
+3. Click the gear icon and choose **Install Plugin from Disk**.
+4. Select the zip in `ide-plugin\build\distributions`. Do not unzip it. Earlier builds stay in that folder until you run `clean`, so pick the newest timestamp.
+5. Apply the change, and restart the IDE if it asks.
+6. Open a Forge mod project. The **Minecraft** tool window is on the right side.
+
+To update the plugin, build it again, repeat steps 2 to 5 with the new zip, and restart the IDE. To remove it, select **TestKit Game View** on the **Installed** tab of **Settings | Plugins** and uninstall it.
+
+Source for the IDE menus: [Install plugin from disk](https://www.jetbrains.com/help/idea/managing-plugins.html#install_plugin_from_disk) in the IntelliJ IDEA help.
 
 ## Use
 
 Open a Forge mod project, then open the **Minecraft** tool window.
 
-| Control        | Does                                                                                    |
-|----------------|-----------------------------------------------------------------------------------------|
-| Gradle task    | The task that starts the client, `runClient` by default. It is remembered per project.  |
-| Launch         | Runs the project's `gradlew.bat`, shows its output, and embeds the game window.         |
-| Stop           | Ends the launched process and the game.                                                 |
-| Attach running | Embeds a game that was started elsewhere.                                               |
-| Pop out        | Returns the game to a normal desktop window.                                            |
+| Control        | Does                                                                                        |
+|----------------|---------------------------------------------------------------------------------------------|
+| Run            | The IntelliJ run configuration that starts the client. It is remembered per project.        |
+| Launch         | Runs that configuration, shows its output, and embeds the game window.                      |
+| Stop           | Ends the launched process.                                                                  |
+| Open in        | Shows the view in the tool window or in an editor tab in the centre. Remembered per project. |
+| ⋮ (More)       | A menu with the two actions below.                                                          |
+| Attach running | Embeds a game that was started elsewhere.                                                   |
+| Pop out        | Returns the game to a normal desktop window.                                                |
+| Dock back      | Replaces **Pop out** while a popped out game is running, and embeds it again.               |
+
+The game area is black while no game is embedded.
+
+The controls wrap onto more rows when the view is narrow.
+
+Until you choose a run configuration, the view picks one named `runClient`, then one with `client` in its name, then the one selected in the IDE. Running or debugging the chosen configuration with the IDE's own buttons also embeds the game, if the view is on screen at that time.
+
+With **Open in** set to **Editor tab**, the **Minecraft** tool window has buttons to show the tab or move the view back. Closing the tab, or switching to another one, hides the game without stopping it.
 
 The game window is recognised by its GLFW window class and a title starting with `Minecraft`.
 
 ## How it works
 
-The game window is made a child of an AWT canvas with the Win32 `SetParent` function, called through Java's foreign function API. Hiding the tool window moves the game out and hides it, because destroying the canvas would otherwise destroy the game window too.
+The game window is made a child of an AWT canvas with the Win32 `SetParent` function, called through Java's foreign function API. Hiding the view moves the game out and hides it, because destroying the canvas would otherwise destroy the game window too.
 
 ## Verification status
 
 Checked with the preview window below and this repository's client: the game window is embedded without decorations, follows resizes, stays responsive, and returns to a normal window when the host closes.
 
+Checked by hand in the IDE tool window: the game draws, menu buttons work, a world loads, and resizing works but is choppy.
+
 Not yet checked, and needing someone at the screen:
 
-- The game drawing correctly while embedded.
-- Mouse and keyboard input, especially the cursor capture used for looking around. GLFW decides whether to capture the cursor from the active top-level window, which is the IDE while the game is embedded, so capture may need a click away and back, or a fix.
-- The tool window inside an IDE: launch, console, hiding, and docking modes.
+- Keyboard input and mouse-look, especially the cursor capture used for looking around. GLFW decides whether to capture the cursor from the active top-level window, which is the IDE while the game is embedded, so capture may need a click away and back, or a fix.
+- Launching from a run configuration, its console output and **Stop**, especially for Gradle run configurations.
+- The editor tab: moving between it and the tool window, switching tabs, and closing it.
+- **Pop out** and **Dock back**, and that the game area turns black before launch and after **Stop**.
+- Whether resizing is smoother now that the game follows each resize event.
 - Fullscreen (F11) while embedded, and monitors with different scaling.
 
 ## Preview without an IDE

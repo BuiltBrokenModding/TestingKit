@@ -128,6 +128,8 @@ Each invocation creates a distinct, sortable UTC-timestamped SemVer prerelease v
 
 The wheel is written to `build/distributions` and is not published to Maven Local. Its version comes from `gradle.properties`; `-Psnapshot=true` only changes the Maven publication versions.
 
+[`build-local.bat`](../build-local.bat) also publishes a snapshot: it runs a clean build, then `publishToMavenLocal` with `-Psnapshot=true`.
+
 In the downstream ForgeGradle project, make the local Maven cache available and use the printed version for the module being tested:
 
 ```groovy

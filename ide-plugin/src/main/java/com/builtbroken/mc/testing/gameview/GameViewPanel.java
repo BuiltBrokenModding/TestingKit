@@ -1,39 +1,52 @@
 package com.builtbroken.mc.testing.gameview;
 
-import com.intellij.execution.ExecutionException;
-import com.intellij.execution.configurations.GeneralCommandLine;
+import com.intellij.execution.ExecutionListener;
+import com.intellij.execution.ExecutionManager;
+import com.intellij.execution.ProgramRunnerUtil;
+import com.intellij.execution.RunManager;
+import com.intellij.execution.RunManagerListener;
+import com.intellij.execution.RunnerAndConfigurationSettings;
+import com.intellij.execution.executors.DefaultRunExecutor;
 import com.intellij.execution.filters.TextConsoleBuilderFactory;
-import com.intellij.execution.process.KillableColoredProcessHandler;
 import com.intellij.execution.process.ProcessHandler;
-import com.intellij.execution.process.ProcessTerminatedListener;
+import com.intellij.execution.runners.ExecutionEnvironment;
 import com.intellij.execution.ui.ConsoleView;
 import com.intellij.execution.ui.ConsoleViewContentType;
+import com.intellij.icons.AllIcons;
 import com.intellij.ide.util.PropertiesComponent;
 import com.intellij.openapi.Disposable;
+import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.project.Project;
+import com.intellij.openapi.ui.JBPopupMenu;
 import com.intellij.openapi.util.Disposer;
 import com.intellij.ui.OnePixelSplitter;
+import com.intellij.ui.SimpleListCellRenderer;
 import com.intellij.ui.components.JBLabel;
-import com.intellij.ui.components.JBTextField;
+import com.intellij.util.messages.MessageBusConnection;
+import com.intellij.util.ui.WrapLayout;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
-import java.io.File;
+import java.util.List;
 import java.util.Set;
+import java.util.function.Consumer;
 import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JList;
+import javax.swing.JMenuItem;
 import javax.swing.JPanel;
+import javax.swing.JPopupMenu;
 import javax.swing.Timer;
+import org.jetbrains.annotations.NotNull;
 
 /**
- * The tool window content: controls, the game, and the console of a game
- * launched from here.
+ * The content of the game view: controls, the game, and the console of the game
+ * started by the chosen run configuration.
  */
 class GameViewPanel extends JPanel implements Disposable
 {
 
-	private static final String TASK_KEY = "testkit.gameview.gradleTask";
-	private static final String DEFAULT_TASK = "runClient";
+	private static final String PROFILE_KEY = "testkit.gameview.runConfiguration";
 	private static final int UPDATE_MILLIS = 50;
-	private static final int TASK_FIELD_COLUMNS = 16;
 	private static final float GAME_PROPORTION = 0.75f;
 
 	private final transient Project project;
@@ -41,15 +54,19 @@ class GameViewPanel extends JPanel implements Disposable
 	private final transient GameWindowEmbedder embedder;
 	private final GameCanvas canvas;
 	private final transient ConsoleView console;
-	private final JBTextField taskField = new JBTextField(TASK_FIELD_COLUMNS);
+	private final JComboBox<RunnerAndConfigurationSettings> profiles = new JComboBox<>();
+	private final JComboBox<OpenLocation> locations = new JComboBox<>(OpenLocation.values());
 	private final Timer timer = new Timer(UPDATE_MILLIS, event -> update());
 	private transient ProcessHandler process;
+	/** True between pressing Launch and the process starting. */
+	private boolean launching;
+	private boolean reloading;
 	/**
 	 * Game windows to skip while waiting for one to embed; null when not waiting.
 	 */
 	private transient Set<Long> ignoredWindows;
 
-	GameViewPanel(Project project, WindowSystem windows)
+	GameViewPanel(Project project, WindowSystem windows, OpenLocation location, Consumer<OpenLocation> move)
 	{
 		super(new BorderLayout());
 		this.project = project;
@@ -64,9 +81,15 @@ class GameViewPanel extends JPanel implements Disposable
 		gameArea.add(canvas, BorderLayout.CENTER);
 		splitter.setFirstComponent(gameArea);
 		splitter.setSecondComponent(console.getComponent());
-		add(createControls(), BorderLayout.NORTH);
+		add(createControls(location, move), BorderLayout.NORTH);
 		add(splitter, BorderLayout.CENTER);
+		listen();
 		timer.start();
+	}
+
+	void showLocation(OpenLocation location)
+	{
+		locations.setSelectedItem(location);
 	}
 
 	@Override
@@ -74,19 +97,34 @@ class GameViewPanel extends JPanel implements Disposable
 	{
 		timer.stop();
 		embedder.release();
-		stop();
 	}
 
-	private JPanel createControls()
+	private JPanel createControls(OpenLocation location, Consumer<OpenLocation> move)
 	{
-		taskField.setText(PropertiesComponent.getInstance(project).getValue(TASK_KEY, DEFAULT_TASK));
-		final JPanel controls = new JPanel(new FlowLayout(FlowLayout.LEFT));
-		controls.add(new JBLabel("Gradle task:"));
-		controls.add(taskField);
+		profiles.setRenderer(new SimpleListCellRenderer<>()
+		{
+			@Override
+			public void customize(@NotNull JList<? extends RunnerAndConfigurationSettings> list,
+					RunnerAndConfigurationSettings profile, int index, boolean selected, boolean hasFocus)
+			{
+				setText(profile == null ? "No run configurations" : profile.getName());
+			}
+		});
+		profiles.addActionListener(event -> rememberProfile());
+		reloadProfiles();
+		locations.setSelectedItem(location);
+		// Later, because moving the panel removes the combo box that fired the event.
+		locations.addActionListener(event -> ApplicationManager.getApplication()
+				.invokeLater(() -> move.accept((OpenLocation) locations.getSelectedItem())));
+
+		final JPanel controls = new JPanel(new WrapLayout(FlowLayout.LEFT));
+		controls.add(new JBLabel("Run:"));
+		controls.add(profiles);
 		controls.add(button("Launch", this::launch));
 		controls.add(button("Stop", this::stop));
-		controls.add(button("Attach running", () -> ignoredWindows = Set.of()));
-		controls.add(button("Pop out", this::popOut));
+		controls.add(new JBLabel("Open in:"));
+		controls.add(locations);
+		controls.add(moreButton());
 		return controls;
 	}
 
@@ -97,45 +135,166 @@ class GameViewPanel extends JPanel implements Disposable
 		return button;
 	}
 
+	private JButton moreButton()
+	{
+		final JButton button = new JButton(AllIcons.Actions.More);
+		button.setToolTipText("More actions");
+		// Built on each click, because the items depend on where the game is.
+		button.addActionListener(event -> moreMenu().show(button, 0, button.getHeight()));
+		return button;
+	}
+
+	private JPopupMenu moreMenu()
+	{
+		final JPopupMenu menu = new JBPopupMenu();
+		menu.add(item("Attach running", () -> ignoredWindows = Set.of()));
+		if (embedder.canDock())
+		{
+			menu.add(item("Dock back", this::dock));
+		} else
+		{
+			menu.add(item("Pop out", this::popOut)).setEnabled(embedder.window() != 0);
+		}
+		return menu;
+	}
+
+	private static JMenuItem item(String text, Runnable action)
+	{
+		final JMenuItem item = new JMenuItem(text);
+		item.addActionListener(event -> action.run());
+		return item;
+	}
+
+	private void listen()
+	{
+		final MessageBusConnection bus = project.getMessageBus().connect(this);
+		bus.subscribe(RunManagerListener.TOPIC, new RunManagerListener()
+		{
+			@Override
+			public void runConfigurationAdded(@NotNull RunnerAndConfigurationSettings settings)
+			{
+				reloadProfilesLater();
+			}
+
+			@Override
+			public void runConfigurationRemoved(@NotNull RunnerAndConfigurationSettings settings)
+			{
+				reloadProfilesLater();
+			}
+
+			@Override
+			public void runConfigurationChanged(@NotNull RunnerAndConfigurationSettings settings)
+			{
+				reloadProfilesLater();
+			}
+		});
+		bus.subscribe(ExecutionManager.EXECUTION_TOPIC, new ExecutionListener()
+		{
+			@Override
+			public void processStarting(@NotNull String executorId, @NotNull ExecutionEnvironment environment,
+					@NotNull ProcessHandler handler)
+			{
+				starting(environment, handler);
+			}
+
+			@Override
+			public void processNotStarted(@NotNull String executorId, @NotNull ExecutionEnvironment environment)
+			{
+				if (isChosen(environment))
+				{
+					launching = false;
+				}
+			}
+
+			@Override
+			public void processTerminated(@NotNull String executorId, @NotNull ExecutionEnvironment environment,
+					@NotNull ProcessHandler handler, int exitCode)
+			{
+				ApplicationManager.getApplication().invokeLater(() -> terminated(handler));
+			}
+		});
+	}
+
+	private void reloadProfilesLater()
+	{
+		ApplicationManager.getApplication().invokeLater(this::reloadProfiles, project.getDisposed());
+	}
+
+	private void reloadProfiles()
+	{
+		final RunManager manager = RunManager.getInstance(project);
+		final List<RunnerAndConfigurationSettings> all = manager.getAllSettings();
+		final RunnerAndConfigurationSettings selected = manager.getSelectedConfiguration();
+		reloading = true;
+		profiles.removeAllItems();
+		all.forEach(profiles::addItem);
+		profiles.setSelectedItem(RunProfileChoice.choose(all, RunnerAndConfigurationSettings::getUniqueID,
+				RunnerAndConfigurationSettings::getName, PropertiesComponent.getInstance(project).getValue(PROFILE_KEY),
+				selected == null ? null : selected.getUniqueID()));
+		reloading = false;
+	}
+
+	private RunnerAndConfigurationSettings chosenProfile()
+	{
+		return (RunnerAndConfigurationSettings) profiles.getSelectedItem();
+	}
+
+	private void rememberProfile()
+	{
+		final RunnerAndConfigurationSettings profile = chosenProfile();
+		if (!reloading && profile != null)
+		{
+			PropertiesComponent.getInstance(project).setValue(PROFILE_KEY, profile.getUniqueID());
+		}
+	}
+
+	private boolean isChosen(ExecutionEnvironment environment)
+	{
+		final RunnerAndConfigurationSettings profile = chosenProfile();
+		final RunnerAndConfigurationSettings started = environment.getRunnerAndConfigurationSettings();
+		return profile != null && started != null && profile.getUniqueID().equals(started.getUniqueID());
+	}
+
 	private void launch()
 	{
-		if (process != null && !process.isProcessTerminated())
+		final RunnerAndConfigurationSettings profile = chosenProfile();
+		if (profile == null)
 		{
-			print("The game is already running.\n");
+			print("Create a run configuration that starts the client first.\n");
 			return;
 		}
-		final String task = taskField.getText().trim();
-		final File wrapper = new File(project.getBasePath(), "gradlew.bat");
-		if (task.isEmpty() || !wrapper.isFile())
-		{
-			print("A Gradle task and " + wrapper + " are required.\n");
-			return;
-		}
-		PropertiesComponent.getInstance(project).setValue(TASK_KEY, task, DEFAULT_TASK);
+		launching = true;
+		ProgramRunnerUtil.executeConfiguration(profile, DefaultRunExecutor.getRunExecutorInstance());
+	}
 
-		// Without a daemon the game is a descendant of this process, so Stop can end
-		// it.
-		final GeneralCommandLine command = new GeneralCommandLine("cmd.exe", "/c", wrapper.getPath())
-				.withWorkDirectory(project.getBasePath());
-		command.addParameters(task.split("\\s+"));
-		command.addParameter("--no-daemon");
-		try
+	// Also reached when the chosen configuration is run or debugged with the IDE's
+	// own buttons. That is only embedded while the game view is on screen, so the
+	// game is never hidden by surprise.
+	private void starting(ExecutionEnvironment environment, ProcessHandler handler)
+	{
+		if (!isChosen(environment) || !(launching || canvas.isShowing()))
 		{
-			console.clear();
-			ignoredWindows = finder.openWindows();
-			process = new KillableColoredProcessHandler(command);
-			ProcessTerminatedListener.attach(process);
-			console.attachToProcess(process);
-			process.startNotify();
-		} catch (ExecutionException e)
+			return;
+		}
+		launching = false;
+		process = handler;
+		ignoredWindows = finder.openWindows();
+		console.clear();
+		console.attachToProcess(handler);
+	}
+
+	private void terminated(ProcessHandler handler)
+	{
+		if (handler == process)
 		{
+			process = null;
 			ignoredWindows = null;
-			print("Could not launch: " + e.getMessage() + "\n");
 		}
 	}
 
 	private void stop()
 	{
+		launching = false;
 		ignoredWindows = null;
 		if (process != null)
 		{
@@ -146,7 +305,13 @@ class GameViewPanel extends JPanel implements Disposable
 	private void popOut()
 	{
 		ignoredWindows = null;
-		embedder.release();
+		embedder.popOut();
+	}
+
+	private void dock()
+	{
+		ignoredWindows = null;
+		embedder.dock(canvas.handle());
 	}
 
 	private void update()
@@ -161,6 +326,7 @@ class GameViewPanel extends JPanel implements Disposable
 			}
 		}
 		embedder.update();
+		canvas.refresh();
 	}
 
 	private void print(String message)

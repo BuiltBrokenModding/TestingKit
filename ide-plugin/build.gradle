@@ -8,6 +8,14 @@ plugins {
 group = 'com.builtbroken.mc.testing'
 version = '0.1.0'
 
+// Local builds get a timestamped snapshot version, in the same format as the root build.
+// -Psnapshot=false builds the plain version above.
+if (providers.gradleProperty('snapshot').getOrElse('true').equalsIgnoreCase('true')) {
+    def snapshotTimestamp = new Date().format("yyyyMMdd'T'HHmmssSSS", TimeZone.getTimeZone('UTC'))
+    version = "${version}-SNAPSHOT.${snapshotTimestamp}"
+    logger.lifecycle("Snapshot version: ${version}")
+}
+
 repositories {
     mavenCentral()
     intellijPlatform {

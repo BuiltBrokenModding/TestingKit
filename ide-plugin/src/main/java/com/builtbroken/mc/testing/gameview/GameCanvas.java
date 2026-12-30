@@ -4,6 +4,8 @@ import java.awt.Canvas;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Graphics;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
 import java.lang.reflect.Method;
 
 /**
@@ -15,11 +17,21 @@ class GameCanvas extends Canvas
 {
 
 	private final transient GameWindowEmbedder embedder;
+	private boolean embedded;
 
 	GameCanvas(GameWindowEmbedder embedder)
 	{
 		this.embedder = embedder;
 		setBackground(Color.BLACK);
+		// Follow a resize at once instead of waiting for the next periodic update.
+		addComponentListener(new ComponentAdapter()
+		{
+			@Override
+			public void componentResized(ComponentEvent event)
+			{
+				embedder.fit();
+			}
+		});
 	}
 
 	/** Native handle of this canvas, or 0 while it is not on screen. */
@@ -59,9 +71,32 @@ class GameCanvas extends Canvas
 		super.removeNotify();
 	}
 
+	/** Call often. Clears the canvas once the game has left it. */
+	void refresh()
+	{
+		if (embedded && !embedder.isEmbedded())
+		{
+			repaint();
+		}
+		embedded = embedder.isEmbedded();
+	}
+
+	// The default clears the background first, which would draw over the game.
+	@Override
+	public void update(Graphics graphics)
+	{
+		paint(graphics);
+	}
+
 	@Override
 	public void paint(Graphics graphics)
 	{
-		// The game draws over the whole canvas.
+		// The game draws over the whole canvas. Without it, whatever was on that part
+		// of the screen before would stay visible.
+		if (!embedder.isEmbedded())
+		{
+			graphics.setColor(getBackground());
+			graphics.fillRect(0, 0, getWidth(), getHeight());
+		}
 	}
 }

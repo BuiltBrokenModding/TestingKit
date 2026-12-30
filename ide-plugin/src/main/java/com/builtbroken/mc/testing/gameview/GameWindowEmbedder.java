@@ -25,6 +25,7 @@ class GameWindowEmbedder
 	private long window;
 	private long host;
 	private long originalStyle;
+	private long poppedOut;
 
 	GameWindowEmbedder(WindowSystem windows)
 	{
@@ -37,8 +38,15 @@ class GameWindowEmbedder
 		return window;
 	}
 
+	/** True while the game is inside the host. */
+	boolean isEmbedded()
+	{
+		return host != 0;
+	}
+
 	void attach(long gameWindow, long hostWindow)
 	{
+		poppedOut = 0;
 		if (gameWindow != window)
 		{
 			release();
@@ -82,6 +90,28 @@ class GameWindowEmbedder
 		}
 		window = 0;
 		host = 0;
+	}
+
+	/** Like {@link #release()}, but the game can be docked again. */
+	void popOut()
+	{
+		final long game = window;
+		release();
+		poppedOut = game;
+	}
+
+	/** True if a popped out game is still running. */
+	boolean canDock()
+	{
+		return poppedOut != 0 && windows.exists(poppedOut);
+	}
+
+	void dock(long hostWindow)
+	{
+		if (canDock())
+		{
+			attach(poppedOut, hostWindow);
+		}
 	}
 
 	void fit()

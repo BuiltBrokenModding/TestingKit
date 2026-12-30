@@ -1,5 +1,6 @@
 package com.builtbroken.mc.testing.gameview;
 
+import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.project.DumbAware;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.util.SystemInfo;
@@ -21,9 +22,12 @@ public class GameViewToolWindowFactory implements ToolWindowFactory, DumbAware
 	@Override
 	public void createToolWindowContent(@NotNull Project project, @NotNull ToolWindow toolWindow)
 	{
-		final GameViewPanel panel = new GameViewPanel(project, new Win32WindowSystem());
-		final Content content = ContentFactory.getInstance().createContent(panel, "", false);
-		content.setDisposer(panel);
+		final GameViewService view = GameViewService.of(project);
+		final Content content = ContentFactory.getInstance().createContent(view.toolWindowHolder(), "", false);
 		toolWindow.getContentManager().addContent(content);
+		if (view.location() == OpenLocation.EDITOR)
+		{
+			ApplicationManager.getApplication().invokeLater(view::openEditor, project.getDisposed());
+		}
 	}
 }

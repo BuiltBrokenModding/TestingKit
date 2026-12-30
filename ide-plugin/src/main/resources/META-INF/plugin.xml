@@ -2,12 +2,13 @@
     <id>com.builtbroken.mc.testing.gameview</id>
     <name>TestKit Game View</name>
     <vendor>BuiltBroken</vendor>
-    <description>Runs a Minecraft development client inside an IDE tool window. Windows only, experimental.</description>
+    <description>Runs a Minecraft development client inside an IDE tool window or editor tab. Windows only, experimental.</description>
 
     <depends>com.intellij.modules.platform</depends>
 
     <extensions defaultExtensionNs="com.intellij">
         <toolWindow id="Minecraft" anchor="right"
                     factoryClass="com.builtbroken.mc.testing.gameview.GameViewToolWindowFactory"/>
+        <fileEditorProvider implementation="com.builtbroken.mc.testing.gameview.GameViewEditorProvider"/>
     </extensions>
 </idea-plugin>
