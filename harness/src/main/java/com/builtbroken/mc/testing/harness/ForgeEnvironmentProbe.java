@@ -7,6 +7,7 @@ import com.builtbroken.mc.testing.harness.thrift.MouseButtonAction;
 import com.builtbroken.mc.testing.harness.thrift.MouseButtonResult;
 import com.builtbroken.mc.testing.harness.thrift.MousePosition;
 import com.builtbroken.mc.testing.harness.thrift.MousePositionMismatch;
+import com.builtbroken.mc.testing.harness.thrift.PlayerAim;
 import com.builtbroken.mc.testing.harness.thrift.PlayerInfo;
 import com.builtbroken.mc.testing.harness.thrift.ScreenElement;
 import com.builtbroken.mc.testing.harness.thrift.StartupMessage;
@@ -196,6 +197,18 @@ public class ForgeEnvironmentProbe implements EnvironmentProbe
 			ClientEntityAccess.awaitArrival(position);
 		}
 		return moved;
+	}
+
+	@Override
+	public PlayerAim playerAim(String player) throws InvalidWorldRequest
+	{
+		if (player == null)
+		{
+			return requireLocalPlayer(
+					DistExecutor.runForDist(() -> () -> ClientEntityAccess.localAim(), () -> () -> null));
+		}
+		return requireFound(onServer(server -> ServerEntityAccess.aim(server, player)),
+				"No online player matches " + player);
 	}
 
 	private static PlayerInfo localPlayer() throws InvalidWorldRequest

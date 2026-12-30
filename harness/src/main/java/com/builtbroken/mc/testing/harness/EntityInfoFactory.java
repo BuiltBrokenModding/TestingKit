@@ -1,6 +1,7 @@
 package com.builtbroken.mc.testing.harness;
 
 import com.builtbroken.mc.testing.harness.thrift.EntityInfo;
+import com.builtbroken.mc.testing.harness.thrift.PlayerAim;
 import com.builtbroken.mc.testing.harness.thrift.PlayerInfo;
 import com.builtbroken.mc.testing.harness.thrift.Vec3d;
 import java.util.HashMap;
@@ -34,6 +35,19 @@ final class EntityInfoFactory
 				.setPitch(entity.rotationPitch).setDimensionId(WorldSnapshotFactory.dimensionId(entity.world))
 				.setIsAlive(entity.isAlive()).setIsGrounded(entity.onGround).setIsFlying(isFlying(entity));
 		return info.setProperties(properties(entity));
+	}
+
+	/**
+	 * @param creative
+	 *            whether the player is in creative mode, which reaches half a block
+	 *            further than the other modes
+	 */
+	static PlayerAim aim(PlayerEntity player, boolean creative)
+	{
+		final double reach = player.getAttribute(PlayerEntity.REACH_DISTANCE).getValue();
+		return new PlayerAim().setYaw(player.rotationYaw).setPitch(player.rotationPitch)
+				.setEyePosition(new Vec3d(player.posX, player.posY + player.getEyeHeight(), player.posZ))
+				.setReach(creative ? reach : reach - 0.5);
 	}
 
 	/**

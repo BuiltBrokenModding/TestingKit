@@ -1,6 +1,7 @@
 package com.builtbroken.mc.testing.harness;
 
 import com.builtbroken.mc.testing.harness.thrift.EntityInfo;
+import com.builtbroken.mc.testing.harness.thrift.PlayerAim;
 import com.builtbroken.mc.testing.harness.thrift.PlayerInfo;
 import com.builtbroken.mc.testing.harness.thrift.Vec3d;
 import java.util.Optional;
@@ -30,6 +31,12 @@ final class ServerEntityAccess
 	{
 		final ServerPlayerEntity player = findPlayer(server, identifier);
 		return player == null ? null : info(player);
+	}
+
+	static PlayerAim aim(MinecraftServer server, String identifier)
+	{
+		final ServerPlayerEntity player = findPlayer(server, identifier);
+		return player == null ? null : EntityInfoFactory.aim(player, player.isCreative());
 	}
 
 	static PlayerInfo teleport(MinecraftServer server, Vec3d position, String identifier)

@@ -114,6 +114,17 @@ class Iface(object):
         """
         pass
 
+    def getPlayerAim(self, player):
+        """
+        Where a player is looking. An empty player reads the local client player (CLIENT only); a player name or UUID
+        is read from the server.
+
+        Parameters:
+         - player
+
+        """
+        pass
+
     def getScreen(self):
         """
         Reports the active client screen and its inspectable child UI items. Only works in a physical client.
@@ -624,6 +635,45 @@ class Client(Iface):
         if result.invalidRequest is not None:
             raise result.invalidRequest
         raise TApplicationException(TApplicationException.MISSING_RESULT, "teleportPlayer failed: unknown result")
+
+    def getPlayerAim(self, player):
+        """
+        Where a player is looking. An empty player reads the local client player (CLIENT only); a player name or UUID
+        is read from the server.
+
+        Parameters:
+         - player
+
+        """
+        self.send_getPlayerAim(player)
+        return self.recv_getPlayerAim()
+
+    def send_getPlayerAim(self, player):
+        self._oprot.writeMessageBegin('getPlayerAim', TMessageType.CALL, self._seqid)
+        args = getPlayerAim_args()
+        args.player = player
+        args.write(self._oprot)
+        self._oprot.writeMessageEnd()
+        self._oprot.trans.flush()
+
+    def recv_getPlayerAim(self):
+        iprot = self._iprot
+        (fname, mtype, rseqid) = iprot.readMessageBegin()
+        if mtype == TMessageType.EXCEPTION:
+            x = TApplicationException()
+            x.read(iprot)
+            iprot.readMessageEnd()
+            raise x
+        result = getPlayerAim_result()
+        result.read(iprot)
+        iprot.readMessageEnd()
+        if result.success is not None:
+            return result.success
+        if result.unavailable is not None:
+            raise result.unavailable
+        if result.invalidRequest is not None:
+            raise result.invalidRequest
+        raise TApplicationException(TApplicationException.MISSING_RESULT, "getPlayerAim failed: unknown result")
 
     def getScreen(self):
         """
@@ -1209,6 +1259,7 @@ class Processor(Iface, TProcessor):
         self._processMap["getEntity"] = Processor.process_getEntity
         self._processMap["getPlayer"] = Processor.process_getPlayer
         self._processMap["teleportPlayer"] = Processor.process_teleportPlayer
+        self._processMap["getPlayerAim"] = Processor.process_getPlayerAim
         self._processMap["getScreen"] = Processor.process_getScreen
         self._processMap["getMousePosition"] = Processor.process_getMousePosition
         self._processMap["setMousePosition"] = Processor.process_setMousePosition
@@ -1485,6 +1536,35 @@ class Processor(Iface, TProcessor):
             msg_type = TMessageType.EXCEPTION
             result = TApplicationException(TApplicationException.INTERNAL_ERROR, 'Internal error')
         oprot.writeMessageBegin("teleportPlayer", msg_type, seqid)
+        result.write(oprot)
+        oprot.writeMessageEnd()
+        oprot.trans.flush()
+
+    def process_getPlayerAim(self, seqid, iprot, oprot):
+        args = getPlayerAim_args()
+        args.read(iprot)
+        iprot.readMessageEnd()
+        result = getPlayerAim_result()
+        try:
+            result.success = self._handler.getPlayerAim(args.player)
+            msg_type = TMessageType.REPLY
+        except TTransport.TTransportException:
+            raise
+        except EndpointUnavailable as unavailable:
+            msg_type = TMessageType.REPLY
+            result.unavailable = unavailable
+        except InvalidWorldRequest as invalidRequest:
+            msg_type = TMessageType.REPLY
+            result.invalidRequest = invalidRequest
+        except TApplicationException as ex:
+            logging.exception('TApplication exception in handler')
+            msg_type = TMessageType.EXCEPTION
+            result = ex
+        except Exception:
+            logging.exception('Unexpected exception in handler')
+            msg_type = TMessageType.EXCEPTION
+            result = TApplicationException(TApplicationException.INTERNAL_ERROR, 'Internal error')
+        oprot.writeMessageBegin("getPlayerAim", msg_type, seqid)
         result.write(oprot)
         oprot.writeMessageEnd()
         oprot.trans.flush()
@@ -3128,6 +3208,154 @@ class teleportPlayer_result(object):
 all_structs.append(teleportPlayer_result)
 teleportPlayer_result.thrift_spec = (
     (0, TType.STRUCT, 'success', [PlayerInfo, None], None, ),  # 0
+    (1, TType.STRUCT, 'unavailable', [EndpointUnavailable, None], None, ),  # 1
+    (2, TType.STRUCT, 'invalidRequest', [InvalidWorldRequest, None], None, ),  # 2
+)
+
+
+class getPlayerAim_args(object):
+    """
+    Attributes:
+     - player
+
+    """
+
+
+    def __init__(self, player=None,):
+        self.player = player
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 1:
+                if ftype == TType.STRING:
+                    self.player = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('getPlayerAim_args')
+        if self.player is not None:
+            oprot.writeFieldBegin('player', TType.STRING, 1)
+            oprot.writeString(self.player.encode('utf-8') if sys.version_info[0] == 2 else self.player)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+all_structs.append(getPlayerAim_args)
+getPlayerAim_args.thrift_spec = (
+    None,  # 0
+    (1, TType.STRING, 'player', 'UTF8', None, ),  # 1
+)
+
+
+class getPlayerAim_result(object):
+    """
+    Attributes:
+     - success
+     - unavailable
+     - invalidRequest
+
+    """
+
+
+    def __init__(self, success=None, unavailable=None, invalidRequest=None,):
+        self.success = success
+        self.unavailable = unavailable
+        self.invalidRequest = invalidRequest
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 0:
+                if ftype == TType.STRUCT:
+                    self.success = PlayerAim()
+                    self.success.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 1:
+                if ftype == TType.STRUCT:
+                    self.unavailable = EndpointUnavailable.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 2:
+                if ftype == TType.STRUCT:
+                    self.invalidRequest = InvalidWorldRequest.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('getPlayerAim_result')
+        if self.success is not None:
+            oprot.writeFieldBegin('success', TType.STRUCT, 0)
+            self.success.write(oprot)
+            oprot.writeFieldEnd()
+        if self.unavailable is not None:
+            oprot.writeFieldBegin('unavailable', TType.STRUCT, 1)
+            self.unavailable.write(oprot)
+            oprot.writeFieldEnd()
+        if self.invalidRequest is not None:
+            oprot.writeFieldBegin('invalidRequest', TType.STRUCT, 2)
+            self.invalidRequest.write(oprot)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+all_structs.append(getPlayerAim_result)
+getPlayerAim_result.thrift_spec = (
+    (0, TType.STRUCT, 'success', [PlayerAim, None], None, ),  # 0
     (1, TType.STRUCT, 'unavailable', [EndpointUnavailable, None], None, ),  # 1
     (2, TType.STRUCT, 'invalidRequest', [InvalidWorldRequest, None], None, ),  # 2
 )

@@ -258,6 +258,17 @@ struct PlayerInfo {
     10: double maxHealth
 }
 
+/** Where a player is looking, and what is needed to work out what they can reach. */
+struct PlayerAim {
+    /** Horizontal look angle in Minecraft degrees, not normalised. */
+    1: double yaw,
+    /** Vertical look angle in Minecraft degrees, -90 (up) to 90 (down). */
+    2: double pitch,
+    3: Vec3d eyePosition,
+    /** Block reach distance for the player's current game mode. */
+    4: double reach
+}
+
 /**
  * Thrown when an entity, player or world request cannot be carried out, for example when the player is not online,
  * the entity is not loaded, or coordinates are not valid. Nothing was changed.
@@ -402,6 +413,13 @@ service HarnessService {
      * seconds, until the client has moved.
      */
     PlayerInfo teleportPlayer(1: Vec3d position, 2: string player)
+        throws (1: EndpointUnavailable unavailable, 2: InvalidWorldRequest invalidRequest)
+
+    /**
+     * Where a player is looking. An empty player reads the local client player (CLIENT only); a player name or UUID
+     * is read from the server.
+     */
+    PlayerAim getPlayerAim(1: string player)
         throws (1: EndpointUnavailable unavailable, 2: InvalidWorldRequest invalidRequest)
 
     /**

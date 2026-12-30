@@ -15,6 +15,7 @@ import com.builtbroken.mc.testing.harness.thrift.MouseButtonAction;
 import com.builtbroken.mc.testing.harness.thrift.MouseButtonResult;
 import com.builtbroken.mc.testing.harness.thrift.MousePosition;
 import com.builtbroken.mc.testing.harness.thrift.MousePositionMismatch;
+import com.builtbroken.mc.testing.harness.thrift.PlayerAim;
 import com.builtbroken.mc.testing.harness.thrift.PlayerInfo;
 import com.builtbroken.mc.testing.harness.thrift.ScreenInfo;
 import com.builtbroken.mc.testing.harness.thrift.Vec3d;
@@ -135,6 +136,12 @@ public class HarnessServiceHandler implements HarnessService.Iface
 					+ " blocks of the origin horizontally");
 		}
 		return probe.teleportPlayer(position, target);
+	}
+
+	@Override
+	public PlayerAim getPlayerAim(String player) throws EndpointUnavailable, InvalidWorldRequest
+	{
+		return probe.playerAim(requireTarget(EndpointRegistry.GET_PLAYER_AIM, player));
 	}
 
 	private static boolean isInWorld(Vec3d position)

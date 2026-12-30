@@ -7,6 +7,7 @@ import com.builtbroken.mc.testing.harness.thrift.MouseButtonAction;
 import com.builtbroken.mc.testing.harness.thrift.MouseButtonResult;
 import com.builtbroken.mc.testing.harness.thrift.MousePosition;
 import com.builtbroken.mc.testing.harness.thrift.MousePositionMismatch;
+import com.builtbroken.mc.testing.harness.thrift.PlayerAim;
 import com.builtbroken.mc.testing.harness.thrift.PlayerInfo;
 import com.builtbroken.mc.testing.harness.thrift.ScreenElement;
 import com.builtbroken.mc.testing.harness.thrift.StartupMessage;
@@ -172,6 +173,19 @@ public interface EnvironmentProbe
 	default PlayerInfo teleportPlayer(Vec3d position, String player) throws InvalidWorldRequest
 	{
 		throw new InvalidWorldRequest("No live game to teleport players in");
+	}
+
+	/**
+	 * @param player
+	 *            UUID or name of a player on the server, or null for the local
+	 *            client player
+	 * @return where the player is looking
+	 * @throws InvalidWorldRequest
+	 *             if there is no such player
+	 */
+	default PlayerAim playerAim(String player) throws InvalidWorldRequest
+	{
+		throw new InvalidWorldRequest("No live game to read a player's aim from");
 	}
 
 	/**

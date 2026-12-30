@@ -33,6 +33,7 @@ if len(sys.argv) <= 1 or sys.argv[1] == '--help':
     print('  EntityInfo getEntity(string entity)')
     print('  PlayerInfo getPlayer(string player)')
     print('  PlayerInfo teleportPlayer(Vec3d position, string player)')
+    print('  PlayerAim getPlayerAim(string player)')
     print('  ScreenInfo getScreen()')
     print('  MousePosition getMousePosition()')
     print('  void setMousePosition(double x, double y)')
@@ -180,6 +181,12 @@ elif cmd == 'teleportPlayer':
         print('teleportPlayer requires 2 args')
         sys.exit(1)
     pp.pprint(client.teleportPlayer(eval(args[0]), args[1],))
+
+elif cmd == 'getPlayerAim':
+    if len(args) != 1:
+        print('getPlayerAim requires 1 args')
+        sys.exit(1)
+    pp.pprint(client.getPlayerAim(args[0],))
 
 elif cmd == 'getScreen':
     if len(args) != 0:

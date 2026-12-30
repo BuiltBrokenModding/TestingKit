@@ -1,6 +1,7 @@
 package com.builtbroken.mc.testing.harness;
 
 import com.builtbroken.mc.testing.harness.thrift.EntityInfo;
+import com.builtbroken.mc.testing.harness.thrift.PlayerAim;
 import com.builtbroken.mc.testing.harness.thrift.PlayerInfo;
 import com.builtbroken.mc.testing.harness.thrift.Vec3d;
 import java.util.concurrent.TimeUnit;
@@ -42,6 +43,18 @@ final class ClientEntityAccess
 			return minecraft.player == null || minecraft.playerController == null
 					? null
 					: EntityInfoFactory.fromPlayer(minecraft.player, minecraft.playerController.getCurrentGameType());
+		});
+	}
+
+	static PlayerAim localAim()
+	{
+		return ClientMouseCheck.callOnClientThread(() ->
+		{
+			final Minecraft minecraft = Minecraft.getInstance();
+			return minecraft.player == null || minecraft.playerController == null
+					? null
+					: EntityInfoFactory.aim(minecraft.player,
+							minecraft.playerController.getCurrentGameType().isCreative());
 		});
 	}
 
