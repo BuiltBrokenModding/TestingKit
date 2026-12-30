@@ -1,5 +1,7 @@
 // Shared setup comes from gradle/forge-library.gradle.
 
+apply plugin: 'com.github.johnrengelman.shadow'
+
 archivesBaseName = "${project.archivebase}-Harness-${project.minecraftVersion}"
 
 // Compile the generated sources with the rest of main, but keep them out of static analysis and formatting.
@@ -23,9 +25,43 @@ spotless {
 
 compileJava.dependsOn rootProject.generateThrift
 
+// Libraries copied into the jar. ForgeGradle's fg.deobf drops the dependencies listed in the POM, and a mods folder has
+// none. Their own dependencies are not copied: Forge provides slf4j, and the rest is for Thrift's HTTP and servlet code.
+configurations {
+    bundled {
+        transitive = false
+    }
+    implementation.extendsFrom bundled
+}
+
 dependencies {
     //Apache Thrift (live-game harness RPC server)
-    implementation "org.apache.thrift:libthrift:${thriftVersion}"
+    bundled "org.apache.thrift:libthrift:${thriftVersion}"
+}
+
+// The jar with the bundled libraries is the main artifact, so the plain one is moved out of its way.
+jar {
+    classifier = 'slim'
+}
+
+shadowJar {
+    classifier = ''
+    configurations = [project.configurations.bundled]
+    relocate 'org.apache.thrift', 'com.builtbroken.mc.testing.harness.shaded.thrift'
+}
+
+reobf {
+    shadowJar {}
+}
+shadowJar.finalizedBy 'reobfShadowJar'
+assemble.dependsOn shadowJar
+
+// Signing and publishing must see the reobfuscated jar.
+tasks.withType(Sign) {
+    dependsOn 'reobfShadowJar'
+}
+tasks.withType(AbstractPublishToMaven) {
+    dependsOn 'reobfShadowJar'
 }
 
 minecraft {
@@ -64,10 +100,27 @@ minecraft {
 test {
     workingDir = rootProject.file('.tests/harness')
     mkdir workingDir
+    // HarnessJarTest inspects the built jar.
+    dependsOn shadowJar, 'reobfShadowJar'
+    systemProperty 'testkit.harness.jar', shadowJar.archivePath.absolutePath
 }
 
 publishing.publications.mavenJava {
     artifactId = 'testkit-harness-forge'
-    artifact rootProject.pythonHelpersZip
+    // Replaces the plain jar of components.java with the bundled one.
+    artifacts = [shadowJar, sourcesJar, javadocJar, rootProject.pythonHelpersZip]
     pom.name = 'BuiltBroken MC Mod TestKit Harness'
+    pom.withXml {
+        // The bundled libraries are inside the jar, so consumers must not resolve them again.
+        def bundledModules = project.configurations.bundled.dependencies.collect { "${it.group}:${it.name}".toString() }
+        def pomNode = asNode()
+        pomNode.dependencies.each { dependenciesNode ->
+            dependenciesNode.dependency.findAll {
+                bundledModules.contains("${it.groupId.text()}:${it.artifactId.text()}".toString())
+            }.each { dependenciesNode.remove(it) }
+            if (!dependenciesNode.children()) {
+                pomNode.remove(dependenciesNode)
+            }
+        }
+    }
 }

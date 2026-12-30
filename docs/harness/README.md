@@ -106,7 +106,7 @@ The server uses the Thrift binary protocol over a plain TCP socket, with no fram
 
 ### From Java
 
-Add `org.apache.thrift:libthrift` at the version in `thriftVersion` in [`gradle.properties`](../../gradle.properties), plus the TestKit harness jar, which contains the generated `HarnessService` client. A client does not need Forge on its classpath.
+Add the TestKit harness jar, which contains the generated `HarnessService` client and its own copy of Thrift. Import `TSocket`, `TTransport` and `TBinaryProtocol` from `com.builtbroken.mc.testing.harness.shaded.thrift`, not `org.apache.thrift`. A client does not need Forge on its classpath, but without it you must add `org.slf4j:slf4j-api:1.7.36`, which Thrift logs through.
 
 ```java
 try (TTransport transport = new TSocket("127.0.0.1", 9090, 3000))

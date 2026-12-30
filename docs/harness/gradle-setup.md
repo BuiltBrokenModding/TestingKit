@@ -56,4 +56,4 @@ The server starts only when the `TESTKIT_HARNESS_TOKEN` environment variable is 
 
 ## How this was checked
 
-On 2026-12-30, a scratch project with ForgeGradle 3.0.197, Forge 28.2.26 and Java 8 on Windows used these dependencies and properties with a locally published snapshot. Its client reached the main menu and answered `isReady()` and `getScreen()`. The project had no mod of its own. Dedicated server runs were not checked.
+On 2026-12-30, a scratch project with ForgeGradle 3.0.197, Forge 28.2.26 and Java 8 on Windows used this dependency and these properties with a locally published snapshot. Its client reached the main menu and answered `isReady()` and `getScreen()`. The project had no mod of its own. Dedicated server runs were not checked.
