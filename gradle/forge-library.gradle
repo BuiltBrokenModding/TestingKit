@@ -84,6 +84,10 @@ tasks.matching { it.name == 'createMcpToSrg' }.all {
     setMappings(project.minecraft.mappings)
 }
 
+tasks.matching { it.name == 'createSrgToMcp' }.all {
+    setMappings(project.minecraft.mappings)
+}
+
 test {
     useJUnitPlatform()
 
