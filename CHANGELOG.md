@@ -41,6 +41,7 @@ Breaking change for harness users: the harness moved to its own artifact, and th
 * Changed: The container's host folders are now labelled for SELinux (`z`) by `start_container()` and `compose.yaml`, so they work on hosts such as Fedora
 * Changed: The Python `start_client` helper now opens the game window at half the width and height of the active display; explicit `-PmcWidth` or `-PmcHeight` arguments still win
 * Added: Opt-in blocking of operating system mouse and keyboard input for the game client (system property `testkit.harness.block.os.input`, Gradle `-PtestkitBlockOsInput=true`); harness calls still work. The Python `start_client` helper turns it on by default
+* Fixed: A client that blocks operating system input no longer moves or locks the real cursor when the game grabs the mouse; the game's own grabbed state is unchanged
 * Added: Python `harness_steps` module of reusable, verifiable client steps (wait for and navigate the main menu, open the world list, check for existing worlds, create worlds, enter or create a world, run chat commands, save and quit, use the creative inventory) that record named results in a `CheckReport`; see `docs/harness/python-helpers.md`
 * Added: Python `harness_worlds` helpers to list saved worlds, check that one exists and set `options.txt` values for a run
 * Added: Python `client_suite` runner (`run_client_check`, `suite_main`) that starts a local client, runs one check function, saves `report.json` and stops the client, and `StartedClient.wait_until_ready()` that fails fast when the client exits

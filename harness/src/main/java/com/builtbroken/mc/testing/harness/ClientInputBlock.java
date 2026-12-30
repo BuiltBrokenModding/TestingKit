@@ -23,6 +23,9 @@ import org.lwjgl.glfw.GLFWNativeWin32;
  * polls a few keys (such as Shift and Control) directly from GLFW, which
  * callbacks cannot stop, so on Windows the game window is also disabled, which
  * makes the system stop sending it input at all.
+ * <p>
+ * Neither layer stops the game capturing the cursor itself; the
+ * {@code coremods/cursor_capture.js} coremod does that for the same property.
  */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 final class ClientInputBlock

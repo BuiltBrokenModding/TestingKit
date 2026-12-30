@@ -39,6 +39,8 @@ A client can also refuse the real mouse and keyboard, so a person using the mach
 
 On the first client tick the harness removes the game's GLFW key, character, cursor, button and scroll callbacks. On Windows it also disables the game window, which stops the system sending it input and so also stops the keys Minecraft reads by polling (such as Shift and Control). Harness calls are unaffected because they go straight to the game's handlers. See [`ClientInputBlock`](../../harness/src/main/java/com/builtbroken/mc/testing/harness/ClientInputBlock.java).
 
+Blocking also stops the game capturing the cursor. Minecraft moves and locks the real cursor when it grabs or releases the mouse, for example in a world. The harness [coremod](../../harness/src/main/resources/coremods/cursor_capture.js) skips that call while the property is `true`. The game still treats the mouse as grabbed, so `cursorGrabbed` and in-world input are unchanged.
+
 Limits:
 
 - With blocking on, `sendKeyEvent()`, `clickKey()` and `typeText()` still work, but keys Minecraft reads by polling the real keyboard (such as Shift and Control) are never seen as down.
