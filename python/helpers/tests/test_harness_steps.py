@@ -279,6 +279,24 @@ class InWorldStepsTest(StepsTestCase):
 		self.build()
 		self.steps.enter_world(WorldSettings("demo", mode, "superflat"), timeout=1)
 
+	def test_turn_off_weather_disables_the_selected_world_weather_cycle(self):
+		self.build()
+		self.steps.harness.setGameRule = mock.Mock(return_value=True)
+
+		result = self.steps.turn_off_weather("minecraft:the_nether")
+
+		self.steps.harness.setGameRule.assert_called_once_with("minecraft:the_nether", "doWeatherCycle", "false")
+		self.assertTrue(result)
+
+	def test_turn_off_day_cycle_disables_the_selected_world_daylight_cycle(self):
+		self.build()
+		self.steps.harness.setGameRule = mock.Mock(return_value=False)
+
+		result = self.steps.turn_off_day_cycle("minecraft:the_nether")
+
+		self.steps.harness.setGameRule.assert_called_once_with("minecraft:the_nether", "doDaylightCycle", "false")
+		self.assertFalse(result)
+
 	def test_chat_commands_are_sent_in_order_and_chat_closes(self):
 		self.enter()
 

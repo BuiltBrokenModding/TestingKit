@@ -62,6 +62,20 @@ class Iface(object):
         """
         pass
 
+    def setGameRule(self, dimensionId, ruleName, value):
+        """
+        Sets one registered game rule on a loaded server dimension. The value is supplied as its game-rule string;
+        returns false when the dimension is not loaded, the rule is unknown, or the value is invalid. Only works on an
+        integrated or dedicated server.
+
+        Parameters:
+         - dimensionId
+         - ruleName
+         - value
+
+        """
+        pass
+
     def getScreen(self):
         """
         Reports the active client screen and its inspectable child UI items. Only works in a physical client.
@@ -395,6 +409,48 @@ class Client(Iface):
         if result.unavailable is not None:
             raise result.unavailable
         raise TApplicationException(TApplicationException.MISSING_RESULT, "getWorlds failed: unknown result")
+
+    def setGameRule(self, dimensionId, ruleName, value):
+        """
+        Sets one registered game rule on a loaded server dimension. The value is supplied as its game-rule string;
+        returns false when the dimension is not loaded, the rule is unknown, or the value is invalid. Only works on an
+        integrated or dedicated server.
+
+        Parameters:
+         - dimensionId
+         - ruleName
+         - value
+
+        """
+        self.send_setGameRule(dimensionId, ruleName, value)
+        return self.recv_setGameRule()
+
+    def send_setGameRule(self, dimensionId, ruleName, value):
+        self._oprot.writeMessageBegin('setGameRule', TMessageType.CALL, self._seqid)
+        args = setGameRule_args()
+        args.dimensionId = dimensionId
+        args.ruleName = ruleName
+        args.value = value
+        args.write(self._oprot)
+        self._oprot.writeMessageEnd()
+        self._oprot.trans.flush()
+
+    def recv_setGameRule(self):
+        iprot = self._iprot
+        (fname, mtype, rseqid) = iprot.readMessageBegin()
+        if mtype == TMessageType.EXCEPTION:
+            x = TApplicationException()
+            x.read(iprot)
+            iprot.readMessageEnd()
+            raise x
+        result = setGameRule_result()
+        result.read(iprot)
+        iprot.readMessageEnd()
+        if result.success is not None:
+            return result.success
+        if result.unavailable is not None:
+            raise result.unavailable
+        raise TApplicationException(TApplicationException.MISSING_RESULT, "setGameRule failed: unknown result")
 
     def getScreen(self):
         """
@@ -937,6 +993,7 @@ class Processor(Iface, TProcessor):
         self._processMap["getCurrentPlayerWorld"] = Processor.process_getCurrentPlayerWorld
         self._processMap["getWorldInfo"] = Processor.process_getWorldInfo
         self._processMap["getWorlds"] = Processor.process_getWorlds
+        self._processMap["setGameRule"] = Processor.process_setGameRule
         self._processMap["getScreen"] = Processor.process_getScreen
         self._processMap["getMousePosition"] = Processor.process_getMousePosition
         self._processMap["setMousePosition"] = Processor.process_setMousePosition
@@ -1099,6 +1156,32 @@ class Processor(Iface, TProcessor):
             msg_type = TMessageType.EXCEPTION
             result = TApplicationException(TApplicationException.INTERNAL_ERROR, 'Internal error')
         oprot.writeMessageBegin("getWorlds", msg_type, seqid)
+        result.write(oprot)
+        oprot.writeMessageEnd()
+        oprot.trans.flush()
+
+    def process_setGameRule(self, seqid, iprot, oprot):
+        args = setGameRule_args()
+        args.read(iprot)
+        iprot.readMessageEnd()
+        result = setGameRule_result()
+        try:
+            result.success = self._handler.setGameRule(args.dimensionId, args.ruleName, args.value)
+            msg_type = TMessageType.REPLY
+        except TTransport.TTransportException:
+            raise
+        except EndpointUnavailable as unavailable:
+            msg_type = TMessageType.REPLY
+            result.unavailable = unavailable
+        except TApplicationException as ex:
+            logging.exception('TApplication exception in handler')
+            msg_type = TMessageType.EXCEPTION
+            result = ex
+        except Exception:
+            logging.exception('Unexpected exception in handler')
+            msg_type = TMessageType.EXCEPTION
+            result = TApplicationException(TApplicationException.INTERNAL_ERROR, 'Internal error')
+        oprot.writeMessageBegin("setGameRule", msg_type, seqid)
         result.write(oprot)
         oprot.writeMessageEnd()
         oprot.trans.flush()
@@ -2098,6 +2181,165 @@ class getWorlds_result(object):
 all_structs.append(getWorlds_result)
 getWorlds_result.thrift_spec = (
     (0, TType.LIST, 'success', (TType.STRUCT, [WorldReference, None], False), None, ),  # 0
+    (1, TType.STRUCT, 'unavailable', [EndpointUnavailable, None], None, ),  # 1
+)
+
+
+class setGameRule_args(object):
+    """
+    Attributes:
+     - dimensionId
+     - ruleName
+     - value
+
+    """
+
+
+    def __init__(self, dimensionId=None, ruleName=None, value=None,):
+        self.dimensionId = dimensionId
+        self.ruleName = ruleName
+        self.value = value
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 1:
+                if ftype == TType.STRING:
+                    self.dimensionId = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 2:
+                if ftype == TType.STRING:
+                    self.ruleName = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 3:
+                if ftype == TType.STRING:
+                    self.value = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('setGameRule_args')
+        if self.dimensionId is not None:
+            oprot.writeFieldBegin('dimensionId', TType.STRING, 1)
+            oprot.writeString(self.dimensionId.encode('utf-8') if sys.version_info[0] == 2 else self.dimensionId)
+            oprot.writeFieldEnd()
+        if self.ruleName is not None:
+            oprot.writeFieldBegin('ruleName', TType.STRING, 2)
+            oprot.writeString(self.ruleName.encode('utf-8') if sys.version_info[0] == 2 else self.ruleName)
+            oprot.writeFieldEnd()
+        if self.value is not None:
+            oprot.writeFieldBegin('value', TType.STRING, 3)
+            oprot.writeString(self.value.encode('utf-8') if sys.version_info[0] == 2 else self.value)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+all_structs.append(setGameRule_args)
+setGameRule_args.thrift_spec = (
+    None,  # 0
+    (1, TType.STRING, 'dimensionId', 'UTF8', None, ),  # 1
+    (2, TType.STRING, 'ruleName', 'UTF8', None, ),  # 2
+    (3, TType.STRING, 'value', 'UTF8', None, ),  # 3
+)
+
+
+class setGameRule_result(object):
+    """
+    Attributes:
+     - success
+     - unavailable
+
+    """
+
+
+    def __init__(self, success=None, unavailable=None,):
+        self.success = success
+        self.unavailable = unavailable
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 0:
+                if ftype == TType.BOOL:
+                    self.success = iprot.readBool()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 1:
+                if ftype == TType.STRUCT:
+                    self.unavailable = EndpointUnavailable.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('setGameRule_result')
+        if self.success is not None:
+            oprot.writeFieldBegin('success', TType.BOOL, 0)
+            oprot.writeBool(self.success)
+            oprot.writeFieldEnd()
+        if self.unavailable is not None:
+            oprot.writeFieldBegin('unavailable', TType.STRUCT, 1)
+            self.unavailable.write(oprot)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+all_structs.append(setGameRule_result)
+setGameRule_result.thrift_spec = (
+    (0, TType.BOOL, 'success', None, None, ),  # 0
     (1, TType.STRUCT, 'unavailable', [EndpointUnavailable, None], None, ),  # 1
 )
 

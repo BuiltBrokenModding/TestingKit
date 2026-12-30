@@ -402,6 +402,14 @@ class HarnessSteps:
 		self._check("chat commands were sent and chat closed", self.driver.screen_name() == IN_WORLD_SCREEN,
 				"{} commands".format(len(commands)))
 
+	def turn_off_weather(self, dimension_id):
+		"""Stop weather changes in the explicitly selected server dimension."""
+		return self.harness.setGameRule(dimension_id, "doWeatherCycle", "false")
+
+	def turn_off_day_cycle(self, dimension_id):
+		"""Stop the day and night cycle in the explicitly selected server dimension."""
+		return self.harness.setGameRule(dimension_id, "doDaylightCycle", "false")
+
 	def save_and_quit(self, timeout=120):
 		"""Open the pause menu and Save and Quit to Title; waits for the main menu."""
 		self.harness.clickKey(KEY_ESCAPE, 0)

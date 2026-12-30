@@ -98,6 +98,13 @@ public class HarnessServiceHandler implements HarnessService.Iface
 	}
 
 	@Override
+	public boolean setGameRule(String dimensionId, String ruleName, String value) throws EndpointUnavailable
+	{
+		registry.require(EndpointRegistry.SET_GAME_RULE, probe.activeEnvironments());
+		return probe.setGameRule(dimensionId, ruleName, value);
+	}
+
+	@Override
 	public ScreenInfo getScreen() throws EndpointUnavailable
 	{
 		registry.require(EndpointRegistry.GET_SCREEN, probe.activeEnvironments());

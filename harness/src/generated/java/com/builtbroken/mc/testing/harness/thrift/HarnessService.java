@@ -44,6 +44,17 @@ public class HarnessService {
     public java.util.List<WorldReference> getWorlds() throws EndpointUnavailable, org.apache.thrift.TException;
 
     /**
+     * Sets one registered game rule on a loaded server dimension. The value is supplied as its game-rule string;
+     * returns false when the dimension is not loaded, the rule is unknown, or the value is invalid. Only works on an
+     * integrated or dedicated server.
+     * 
+     * @param dimensionId
+     * @param ruleName
+     * @param value
+     */
+    public boolean setGameRule(java.lang.String dimensionId, java.lang.String ruleName, java.lang.String value) throws EndpointUnavailable, org.apache.thrift.TException;
+
+    /**
      * Reports the active client screen and its inspectable child UI items. Only works in a physical client.
      */
     public ScreenInfo getScreen() throws EndpointUnavailable, org.apache.thrift.TException;
@@ -177,6 +188,8 @@ public class HarnessService {
     public void getWorldInfo(java.lang.String dimensionId, org.apache.thrift.async.AsyncMethodCallback<WorldSnapshot> resultHandler) throws org.apache.thrift.TException;
 
     public void getWorlds(org.apache.thrift.async.AsyncMethodCallback<java.util.List<WorldReference>> resultHandler) throws org.apache.thrift.TException;
+
+    public void setGameRule(java.lang.String dimensionId, java.lang.String ruleName, java.lang.String value, org.apache.thrift.async.AsyncMethodCallback<java.lang.Boolean> resultHandler) throws org.apache.thrift.TException;
 
     public void getScreen(org.apache.thrift.async.AsyncMethodCallback<ScreenInfo> resultHandler) throws org.apache.thrift.TException;
 
@@ -359,6 +372,35 @@ public class HarnessService {
         throw result.unavailable;
       }
       throw new org.apache.thrift.TApplicationException(org.apache.thrift.TApplicationException.MISSING_RESULT, "getWorlds failed: unknown result");
+    }
+
+    @Override
+    public boolean setGameRule(java.lang.String dimensionId, java.lang.String ruleName, java.lang.String value) throws EndpointUnavailable, org.apache.thrift.TException
+    {
+      send_setGameRule(dimensionId, ruleName, value);
+      return recv_setGameRule();
+    }
+
+    public void send_setGameRule(java.lang.String dimensionId, java.lang.String ruleName, java.lang.String value) throws org.apache.thrift.TException
+    {
+      setGameRule_args args = new setGameRule_args();
+      args.setDimensionId(dimensionId);
+      args.setRuleName(ruleName);
+      args.setValue(value);
+      sendBase("setGameRule", args);
+    }
+
+    public boolean recv_setGameRule() throws EndpointUnavailable, org.apache.thrift.TException
+    {
+      setGameRule_result result = new setGameRule_result();
+      receiveBase(result, "setGameRule");
+      if (result.isSetSuccess()) {
+        return result.success;
+      }
+      if (result.unavailable != null) {
+        throw result.unavailable;
+      }
+      throw new org.apache.thrift.TApplicationException(org.apache.thrift.TApplicationException.MISSING_RESULT, "setGameRule failed: unknown result");
     }
 
     @Override
@@ -935,6 +977,47 @@ public class HarnessService {
     }
 
     @Override
+    public void setGameRule(java.lang.String dimensionId, java.lang.String ruleName, java.lang.String value, org.apache.thrift.async.AsyncMethodCallback<java.lang.Boolean> resultHandler) throws org.apache.thrift.TException {
+      checkReady();
+      setGameRule_call method_call = new setGameRule_call(dimensionId, ruleName, value, resultHandler, this, ___protocolFactory, ___transport);
+      this.___currentMethod = method_call;
+      ___manager.call(method_call);
+    }
+
+    public static class setGameRule_call extends org.apache.thrift.async.TAsyncMethodCall<java.lang.Boolean> {
+      private java.lang.String dimensionId;
+      private java.lang.String ruleName;
+      private java.lang.String value;
+      public setGameRule_call(java.lang.String dimensionId, java.lang.String ruleName, java.lang.String value, org.apache.thrift.async.AsyncMethodCallback<java.lang.Boolean> resultHandler, org.apache.thrift.async.TAsyncClient client, org.apache.thrift.protocol.TProtocolFactory protocolFactory, org.apache.thrift.transport.TNonblockingTransport transport) throws org.apache.thrift.TException {
+        super(client, protocolFactory, transport, resultHandler, false);
+        this.dimensionId = dimensionId;
+        this.ruleName = ruleName;
+        this.value = value;
+      }
+
+      @Override
+      public void write_args(org.apache.thrift.protocol.TProtocol prot) throws org.apache.thrift.TException {
+        prot.writeMessageBegin(new org.apache.thrift.protocol.TMessage("setGameRule", org.apache.thrift.protocol.TMessageType.CALL, 0));
+        setGameRule_args args = new setGameRule_args();
+        args.setDimensionId(dimensionId);
+        args.setRuleName(ruleName);
+        args.setValue(value);
+        args.write(prot);
+        prot.writeMessageEnd();
+      }
+
+      @Override
+      public java.lang.Boolean getResult() throws EndpointUnavailable, org.apache.thrift.TException {
+        if (getState() != org.apache.thrift.async.TAsyncMethodCall.State.RESPONSE_READ) {
+          throw new java.lang.IllegalStateException("Method call not finished!");
+        }
+        org.apache.thrift.transport.TMemoryInputTransport memoryTransport = new org.apache.thrift.transport.TMemoryInputTransport(getFrameBuffer().array());
+        org.apache.thrift.protocol.TProtocol prot = client.getProtocolFactory().getProtocol(memoryTransport);
+        return (new Client(prot)).recv_setGameRule();
+      }
+    }
+
+    @Override
     public void getScreen(org.apache.thrift.async.AsyncMethodCallback<ScreenInfo> resultHandler) throws org.apache.thrift.TException {
       checkReady();
       getScreen_call method_call = new getScreen_call(resultHandler, this, ___protocolFactory, ___transport);
@@ -1458,6 +1541,7 @@ public class HarnessService {
       processMap.put("getCurrentPlayerWorld", new getCurrentPlayerWorld());
       processMap.put("getWorldInfo", new getWorldInfo());
       processMap.put("getWorlds", new getWorlds());
+      processMap.put("setGameRule", new setGameRule());
       processMap.put("getScreen", new getScreen());
       processMap.put("getMousePosition", new getMousePosition());
       processMap.put("setMousePosition", new setMousePosition());
@@ -1629,6 +1713,39 @@ public class HarnessService {
         getWorlds_result result = new getWorlds_result();
         try {
           result.success = iface.getWorlds();
+        } catch (EndpointUnavailable unavailable) {
+          result.unavailable = unavailable;
+        }
+        return result;
+      }
+    }
+
+    public static class setGameRule<I extends Iface> extends org.apache.thrift.ProcessFunction<I, setGameRule_args> {
+      public setGameRule() {
+        super("setGameRule");
+      }
+
+      @Override
+      public setGameRule_args getEmptyArgsInstance() {
+        return new setGameRule_args();
+      }
+
+      @Override
+      protected boolean isOneway() {
+        return false;
+      }
+
+      @Override
+      protected boolean rethrowUnhandledExceptions() {
+        return false;
+      }
+
+      @Override
+      public setGameRule_result getResult(I iface, setGameRule_args args) throws org.apache.thrift.TException {
+        setGameRule_result result = new setGameRule_result();
+        try {
+          result.success = iface.setGameRule(args.dimensionId, args.ruleName, args.value);
+          result.setSuccessIsSet(true);
         } catch (EndpointUnavailable unavailable) {
           result.unavailable = unavailable;
         }
@@ -2114,6 +2231,7 @@ public class HarnessService {
       processMap.put("getCurrentPlayerWorld", new getCurrentPlayerWorld());
       processMap.put("getWorldInfo", new getWorldInfo());
       processMap.put("getWorlds", new getWorlds());
+      processMap.put("setGameRule", new setGameRule());
       processMap.put("getScreen", new getScreen());
       processMap.put("getMousePosition", new getMousePosition());
       processMap.put("setMousePosition", new setMousePosition());
@@ -2484,6 +2602,78 @@ public class HarnessService {
       @Override
       public void start(I iface, getWorlds_args args, org.apache.thrift.async.AsyncMethodCallback<java.util.List<WorldReference>> resultHandler) throws org.apache.thrift.TException {
         iface.getWorlds(resultHandler);
+      }
+    }
+
+    public static class setGameRule<I extends AsyncIface> extends org.apache.thrift.AsyncProcessFunction<I, setGameRule_args, java.lang.Boolean> {
+      public setGameRule() {
+        super("setGameRule");
+      }
+
+      @Override
+      public setGameRule_args getEmptyArgsInstance() {
+        return new setGameRule_args();
+      }
+
+      @Override
+      public org.apache.thrift.async.AsyncMethodCallback<java.lang.Boolean> getResultHandler(final org.apache.thrift.server.AbstractNonblockingServer.AsyncFrameBuffer fb, final int seqid) {
+        final org.apache.thrift.AsyncProcessFunction fcall = this;
+        return new org.apache.thrift.async.AsyncMethodCallback<java.lang.Boolean>() { 
+          @Override
+          public void onComplete(java.lang.Boolean o) {
+            setGameRule_result result = new setGameRule_result();
+            result.success = o;
+            result.setSuccessIsSet(true);
+            try {
+              fcall.sendResponse(fb, result, org.apache.thrift.protocol.TMessageType.REPLY,seqid);
+            } catch (org.apache.thrift.transport.TTransportException e) {
+              _LOGGER.error("TTransportException writing to internal frame buffer", e);
+              fb.close();
+            } catch (java.lang.Exception e) {
+              _LOGGER.error("Exception writing to internal frame buffer", e);
+              onError(e);
+            }
+          }
+          @Override
+          public void onError(java.lang.Exception e) {
+            byte msgType = org.apache.thrift.protocol.TMessageType.REPLY;
+            org.apache.thrift.TSerializable msg;
+            setGameRule_result result = new setGameRule_result();
+            if (e instanceof EndpointUnavailable) {
+              result.unavailable = (EndpointUnavailable) e;
+              result.setUnavailableIsSet(true);
+              msg = result;
+            } else if (e instanceof org.apache.thrift.transport.TTransportException) {
+              _LOGGER.error("TTransportException inside handler", e);
+              fb.close();
+              return;
+            } else if (e instanceof org.apache.thrift.TApplicationException) {
+              _LOGGER.error("TApplicationException inside handler", e);
+              msgType = org.apache.thrift.protocol.TMessageType.EXCEPTION;
+              msg = (org.apache.thrift.TApplicationException)e;
+            } else {
+              _LOGGER.error("Exception inside handler", e);
+              msgType = org.apache.thrift.protocol.TMessageType.EXCEPTION;
+              msg = new org.apache.thrift.TApplicationException(org.apache.thrift.TApplicationException.INTERNAL_ERROR, e.getMessage());
+            }
+            try {
+              fcall.sendResponse(fb,msg,msgType,seqid);
+            } catch (java.lang.Exception ex) {
+              _LOGGER.error("Exception writing to internal frame buffer", ex);
+              fb.close();
+            }
+          }
+        };
+      }
+
+      @Override
+      protected boolean isOneway() {
+        return false;
+      }
+
+      @Override
+      public void start(I iface, setGameRule_args args, org.apache.thrift.async.AsyncMethodCallback<java.lang.Boolean> resultHandler) throws org.apache.thrift.TException {
+        iface.setGameRule(args.dimensionId, args.ruleName, args.value,resultHandler);
       }
     }
 
@@ -7427,6 +7617,1077 @@ public class HarnessService {
               struct.success.add(_elem74);
             }
           }
+          struct.setSuccessIsSet(true);
+        }
+        if (incoming.get(1)) {
+          struct.unavailable = new EndpointUnavailable();
+          struct.unavailable.read(iprot);
+          struct.setUnavailableIsSet(true);
+        }
+      }
+    }
+
+    private static <S extends org.apache.thrift.scheme.IScheme> S scheme(org.apache.thrift.protocol.TProtocol proto) {
+      return (org.apache.thrift.scheme.StandardScheme.class.equals(proto.getScheme()) ? STANDARD_SCHEME_FACTORY : TUPLE_SCHEME_FACTORY).getScheme();
+    }
+  }
+
+  @SuppressWarnings({"cast", "rawtypes", "serial", "unchecked", "unused"})
+  public static class setGameRule_args implements org.apache.thrift.TBase<setGameRule_args, setGameRule_args._Fields>, java.io.Serializable, Cloneable, Comparable<setGameRule_args>   {
+    private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("setGameRule_args");
+
+    private static final org.apache.thrift.protocol.TField DIMENSION_ID_FIELD_DESC = new org.apache.thrift.protocol.TField("dimensionId", org.apache.thrift.protocol.TType.STRING, (short)1);
+    private static final org.apache.thrift.protocol.TField RULE_NAME_FIELD_DESC = new org.apache.thrift.protocol.TField("ruleName", org.apache.thrift.protocol.TType.STRING, (short)2);
+    private static final org.apache.thrift.protocol.TField VALUE_FIELD_DESC = new org.apache.thrift.protocol.TField("value", org.apache.thrift.protocol.TType.STRING, (short)3);
+
+    private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new setGameRule_argsStandardSchemeFactory();
+    private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new setGameRule_argsTupleSchemeFactory();
+
+    public @org.apache.thrift.annotation.Nullable java.lang.String dimensionId; // required
+    public @org.apache.thrift.annotation.Nullable java.lang.String ruleName; // required
+    public @org.apache.thrift.annotation.Nullable java.lang.String value; // required
+
+    /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
+    public enum _Fields implements org.apache.thrift.TFieldIdEnum {
+      DIMENSION_ID((short)1, "dimensionId"),
+      RULE_NAME((short)2, "ruleName"),
+      VALUE((short)3, "value");
+
+      private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
+
+      static {
+        for (_Fields field : java.util.EnumSet.allOf(_Fields.class)) {
+          byName.put(field.getFieldName(), field);
+        }
+      }
+
+      /**
+       * Find the _Fields constant that matches fieldId, or null if its not found.
+       */
+      @org.apache.thrift.annotation.Nullable
+      public static _Fields findByThriftId(int fieldId) {
+        switch(fieldId) {
+          case 1: // DIMENSION_ID
+            return DIMENSION_ID;
+          case 2: // RULE_NAME
+            return RULE_NAME;
+          case 3: // VALUE
+            return VALUE;
+          default:
+            return null;
+        }
+      }
+
+      /**
+       * Find the _Fields constant that matches fieldId, throwing an exception
+       * if it is not found.
+       */
+      public static _Fields findByThriftIdOrThrow(int fieldId) {
+        _Fields fields = findByThriftId(fieldId);
+        if (fields == null) throw new java.lang.IllegalArgumentException("Field " + fieldId + " doesn't exist!");
+        return fields;
+      }
+
+      /**
+       * Find the _Fields constant that matches name, or null if its not found.
+       */
+      @org.apache.thrift.annotation.Nullable
+      public static _Fields findByName(java.lang.String name) {
+        return byName.get(name);
+      }
+
+      private final short _thriftId;
+      private final java.lang.String _fieldName;
+
+      _Fields(short thriftId, java.lang.String fieldName) {
+        _thriftId = thriftId;
+        _fieldName = fieldName;
+      }
+
+      @Override
+      public short getThriftFieldId() {
+        return _thriftId;
+      }
+
+      @Override
+      public java.lang.String getFieldName() {
+        return _fieldName;
+      }
+    }
+
+    // isset id assignments
+    public static final java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> metaDataMap;
+    static {
+      java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
+      tmpMap.put(_Fields.DIMENSION_ID, new org.apache.thrift.meta_data.FieldMetaData("dimensionId", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.STRING)));
+      tmpMap.put(_Fields.RULE_NAME, new org.apache.thrift.meta_data.FieldMetaData("ruleName", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.STRING)));
+      tmpMap.put(_Fields.VALUE, new org.apache.thrift.meta_data.FieldMetaData("value", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.STRING)));
+      metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
+      org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(setGameRule_args.class, metaDataMap);
+    }
+
+    public setGameRule_args() {
+    }
+
+    public setGameRule_args(
+      java.lang.String dimensionId,
+      java.lang.String ruleName,
+      java.lang.String value)
+    {
+      this();
+      this.dimensionId = dimensionId;
+      this.ruleName = ruleName;
+      this.value = value;
+    }
+
+    /**
+     * Performs a deep copy on <i>other</i>.
+     */
+    public setGameRule_args(setGameRule_args other) {
+      if (other.isSetDimensionId()) {
+        this.dimensionId = other.dimensionId;
+      }
+      if (other.isSetRuleName()) {
+        this.ruleName = other.ruleName;
+      }
+      if (other.isSetValue()) {
+        this.value = other.value;
+      }
+    }
+
+    @Override
+    public setGameRule_args deepCopy() {
+      return new setGameRule_args(this);
+    }
+
+    @Override
+    public void clear() {
+      this.dimensionId = null;
+      this.ruleName = null;
+      this.value = null;
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    public java.lang.String getDimensionId() {
+      return this.dimensionId;
+    }
+
+    public setGameRule_args setDimensionId(@org.apache.thrift.annotation.Nullable java.lang.String dimensionId) {
+      this.dimensionId = dimensionId;
+      return this;
+    }
+
+    public void unsetDimensionId() {
+      this.dimensionId = null;
+    }
+
+    /** Returns true if field dimensionId is set (has been assigned a value) and false otherwise */
+    public boolean isSetDimensionId() {
+      return this.dimensionId != null;
+    }
+
+    public void setDimensionIdIsSet(boolean value) {
+      if (!value) {
+        this.dimensionId = null;
+      }
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    public java.lang.String getRuleName() {
+      return this.ruleName;
+    }
+
+    public setGameRule_args setRuleName(@org.apache.thrift.annotation.Nullable java.lang.String ruleName) {
+      this.ruleName = ruleName;
+      return this;
+    }
+
+    public void unsetRuleName() {
+      this.ruleName = null;
+    }
+
+    /** Returns true if field ruleName is set (has been assigned a value) and false otherwise */
+    public boolean isSetRuleName() {
+      return this.ruleName != null;
+    }
+
+    public void setRuleNameIsSet(boolean value) {
+      if (!value) {
+        this.ruleName = null;
+      }
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    public java.lang.String getValue() {
+      return this.value;
+    }
+
+    public setGameRule_args setValue(@org.apache.thrift.annotation.Nullable java.lang.String value) {
+      this.value = value;
+      return this;
+    }
+
+    public void unsetValue() {
+      this.value = null;
+    }
+
+    /** Returns true if field value is set (has been assigned a value) and false otherwise */
+    public boolean isSetValue() {
+      return this.value != null;
+    }
+
+    public void setValueIsSet(boolean value) {
+      if (!value) {
+        this.value = null;
+      }
+    }
+
+    @Override
+    public void setFieldValue(_Fields field, @org.apache.thrift.annotation.Nullable java.lang.Object value) {
+      switch (field) {
+      case DIMENSION_ID:
+        if (value == null) {
+          unsetDimensionId();
+        } else {
+          setDimensionId((java.lang.String)value);
+        }
+        break;
+
+      case RULE_NAME:
+        if (value == null) {
+          unsetRuleName();
+        } else {
+          setRuleName((java.lang.String)value);
+        }
+        break;
+
+      case VALUE:
+        if (value == null) {
+          unsetValue();
+        } else {
+          setValue((java.lang.String)value);
+        }
+        break;
+
+      }
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    @Override
+    public java.lang.Object getFieldValue(_Fields field) {
+      switch (field) {
+      case DIMENSION_ID:
+        return getDimensionId();
+
+      case RULE_NAME:
+        return getRuleName();
+
+      case VALUE:
+        return getValue();
+
+      }
+      throw new java.lang.IllegalStateException();
+    }
+
+    /** Returns true if field corresponding to fieldID is set (has been assigned a value) and false otherwise */
+    @Override
+    public boolean isSet(_Fields field) {
+      if (field == null) {
+        throw new java.lang.IllegalArgumentException();
+      }
+
+      switch (field) {
+      case DIMENSION_ID:
+        return isSetDimensionId();
+      case RULE_NAME:
+        return isSetRuleName();
+      case VALUE:
+        return isSetValue();
+      }
+      throw new java.lang.IllegalStateException();
+    }
+
+    @Override
+    public boolean equals(java.lang.Object that) {
+      if (that instanceof setGameRule_args)
+        return this.equals((setGameRule_args)that);
+      return false;
+    }
+
+    public boolean equals(setGameRule_args that) {
+      if (that == null)
+        return false;
+      if (this == that)
+        return true;
+
+      boolean this_present_dimensionId = true && this.isSetDimensionId();
+      boolean that_present_dimensionId = true && that.isSetDimensionId();
+      if (this_present_dimensionId || that_present_dimensionId) {
+        if (!(this_present_dimensionId && that_present_dimensionId))
+          return false;
+        if (!this.dimensionId.equals(that.dimensionId))
+          return false;
+      }
+
+      boolean this_present_ruleName = true && this.isSetRuleName();
+      boolean that_present_ruleName = true && that.isSetRuleName();
+      if (this_present_ruleName || that_present_ruleName) {
+        if (!(this_present_ruleName && that_present_ruleName))
+          return false;
+        if (!this.ruleName.equals(that.ruleName))
+          return false;
+      }
+
+      boolean this_present_value = true && this.isSetValue();
+      boolean that_present_value = true && that.isSetValue();
+      if (this_present_value || that_present_value) {
+        if (!(this_present_value && that_present_value))
+          return false;
+        if (!this.value.equals(that.value))
+          return false;
+      }
+
+      return true;
+    }
+
+    @Override
+    public int hashCode() {
+      int hashCode = 1;
+
+      hashCode = hashCode * 8191 + ((isSetDimensionId()) ? 131071 : 524287);
+      if (isSetDimensionId())
+        hashCode = hashCode * 8191 + dimensionId.hashCode();
+
+      hashCode = hashCode * 8191 + ((isSetRuleName()) ? 131071 : 524287);
+      if (isSetRuleName())
+        hashCode = hashCode * 8191 + ruleName.hashCode();
+
+      hashCode = hashCode * 8191 + ((isSetValue()) ? 131071 : 524287);
+      if (isSetValue())
+        hashCode = hashCode * 8191 + value.hashCode();
+
+      return hashCode;
+    }
+
+    @Override
+    public int compareTo(setGameRule_args other) {
+      if (!getClass().equals(other.getClass())) {
+        return getClass().getName().compareTo(other.getClass().getName());
+      }
+
+      int lastComparison = 0;
+
+      lastComparison = java.lang.Boolean.compare(isSetDimensionId(), other.isSetDimensionId());
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+      if (isSetDimensionId()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.dimensionId, other.dimensionId);
+        if (lastComparison != 0) {
+          return lastComparison;
+        }
+      }
+      lastComparison = java.lang.Boolean.compare(isSetRuleName(), other.isSetRuleName());
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+      if (isSetRuleName()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.ruleName, other.ruleName);
+        if (lastComparison != 0) {
+          return lastComparison;
+        }
+      }
+      lastComparison = java.lang.Boolean.compare(isSetValue(), other.isSetValue());
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+      if (isSetValue()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.value, other.value);
+        if (lastComparison != 0) {
+          return lastComparison;
+        }
+      }
+      return 0;
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    @Override
+    public _Fields fieldForId(int fieldId) {
+      return _Fields.findByThriftId(fieldId);
+    }
+
+    @Override
+    public void read(org.apache.thrift.protocol.TProtocol iprot) throws org.apache.thrift.TException {
+      scheme(iprot).read(iprot, this);
+    }
+
+    @Override
+    public void write(org.apache.thrift.protocol.TProtocol oprot) throws org.apache.thrift.TException {
+      scheme(oprot).write(oprot, this);
+    }
+
+    @Override
+    public java.lang.String toString() {
+      java.lang.StringBuilder sb = new java.lang.StringBuilder("setGameRule_args(");
+      boolean first = true;
+
+      sb.append("dimensionId:");
+      if (this.dimensionId == null) {
+        sb.append("null");
+      } else {
+        sb.append(this.dimensionId);
+      }
+      first = false;
+      if (!first) sb.append(", ");
+      sb.append("ruleName:");
+      if (this.ruleName == null) {
+        sb.append("null");
+      } else {
+        sb.append(this.ruleName);
+      }
+      first = false;
+      if (!first) sb.append(", ");
+      sb.append("value:");
+      if (this.value == null) {
+        sb.append("null");
+      } else {
+        sb.append(this.value);
+      }
+      first = false;
+      sb.append(")");
+      return sb.toString();
+    }
+
+    public void validate() throws org.apache.thrift.TException {
+      // check for required fields
+      // check for sub-struct validity
+    }
+
+    private void writeObject(java.io.ObjectOutputStream out) throws java.io.IOException {
+      try {
+        write(new org.apache.thrift.protocol.TCompactProtocol(new org.apache.thrift.transport.TIOStreamTransport(out)));
+      } catch (org.apache.thrift.TException te) {
+        throw new java.io.IOException(te);
+      }
+    }
+
+    private void readObject(java.io.ObjectInputStream in) throws java.io.IOException, java.lang.ClassNotFoundException {
+      try {
+        read(new org.apache.thrift.protocol.TCompactProtocol(new org.apache.thrift.transport.TIOStreamTransport(in)));
+      } catch (org.apache.thrift.TException te) {
+        throw new java.io.IOException(te);
+      }
+    }
+
+    private static class setGameRule_argsStandardSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+      @Override
+      public setGameRule_argsStandardScheme getScheme() {
+        return new setGameRule_argsStandardScheme();
+      }
+    }
+
+    private static class setGameRule_argsStandardScheme extends org.apache.thrift.scheme.StandardScheme<setGameRule_args> {
+
+      @Override
+      public void read(org.apache.thrift.protocol.TProtocol iprot, setGameRule_args struct) throws org.apache.thrift.TException {
+        org.apache.thrift.protocol.TField schemeField;
+        iprot.readStructBegin();
+        while (true)
+        {
+          schemeField = iprot.readFieldBegin();
+          if (schemeField.type == org.apache.thrift.protocol.TType.STOP) { 
+            break;
+          }
+          switch (schemeField.id) {
+            case 1: // DIMENSION_ID
+              if (schemeField.type == org.apache.thrift.protocol.TType.STRING) {
+                struct.dimensionId = iprot.readString();
+                struct.setDimensionIdIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
+            case 2: // RULE_NAME
+              if (schemeField.type == org.apache.thrift.protocol.TType.STRING) {
+                struct.ruleName = iprot.readString();
+                struct.setRuleNameIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
+            case 3: // VALUE
+              if (schemeField.type == org.apache.thrift.protocol.TType.STRING) {
+                struct.value = iprot.readString();
+                struct.setValueIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
+            default:
+              org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+          }
+          iprot.readFieldEnd();
+        }
+        iprot.readStructEnd();
+
+        // check for required fields of primitive type, which can't be checked in the validate method
+        struct.validate();
+      }
+
+      @Override
+      public void write(org.apache.thrift.protocol.TProtocol oprot, setGameRule_args struct) throws org.apache.thrift.TException {
+        struct.validate();
+
+        oprot.writeStructBegin(STRUCT_DESC);
+        if (struct.dimensionId != null) {
+          oprot.writeFieldBegin(DIMENSION_ID_FIELD_DESC);
+          oprot.writeString(struct.dimensionId);
+          oprot.writeFieldEnd();
+        }
+        if (struct.ruleName != null) {
+          oprot.writeFieldBegin(RULE_NAME_FIELD_DESC);
+          oprot.writeString(struct.ruleName);
+          oprot.writeFieldEnd();
+        }
+        if (struct.value != null) {
+          oprot.writeFieldBegin(VALUE_FIELD_DESC);
+          oprot.writeString(struct.value);
+          oprot.writeFieldEnd();
+        }
+        oprot.writeFieldStop();
+        oprot.writeStructEnd();
+      }
+
+    }
+
+    private static class setGameRule_argsTupleSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+      @Override
+      public setGameRule_argsTupleScheme getScheme() {
+        return new setGameRule_argsTupleScheme();
+      }
+    }
+
+    private static class setGameRule_argsTupleScheme extends org.apache.thrift.scheme.TupleScheme<setGameRule_args> {
+
+      @Override
+      public void write(org.apache.thrift.protocol.TProtocol prot, setGameRule_args struct) throws org.apache.thrift.TException {
+        org.apache.thrift.protocol.TTupleProtocol oprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
+        java.util.BitSet optionals = new java.util.BitSet();
+        if (struct.isSetDimensionId()) {
+          optionals.set(0);
+        }
+        if (struct.isSetRuleName()) {
+          optionals.set(1);
+        }
+        if (struct.isSetValue()) {
+          optionals.set(2);
+        }
+        oprot.writeBitSet(optionals, 3);
+        if (struct.isSetDimensionId()) {
+          oprot.writeString(struct.dimensionId);
+        }
+        if (struct.isSetRuleName()) {
+          oprot.writeString(struct.ruleName);
+        }
+        if (struct.isSetValue()) {
+          oprot.writeString(struct.value);
+        }
+      }
+
+      @Override
+      public void read(org.apache.thrift.protocol.TProtocol prot, setGameRule_args struct) throws org.apache.thrift.TException {
+        org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
+        java.util.BitSet incoming = iprot.readBitSet(3);
+        if (incoming.get(0)) {
+          struct.dimensionId = iprot.readString();
+          struct.setDimensionIdIsSet(true);
+        }
+        if (incoming.get(1)) {
+          struct.ruleName = iprot.readString();
+          struct.setRuleNameIsSet(true);
+        }
+        if (incoming.get(2)) {
+          struct.value = iprot.readString();
+          struct.setValueIsSet(true);
+        }
+      }
+    }
+
+    private static <S extends org.apache.thrift.scheme.IScheme> S scheme(org.apache.thrift.protocol.TProtocol proto) {
+      return (org.apache.thrift.scheme.StandardScheme.class.equals(proto.getScheme()) ? STANDARD_SCHEME_FACTORY : TUPLE_SCHEME_FACTORY).getScheme();
+    }
+  }
+
+  @SuppressWarnings({"cast", "rawtypes", "serial", "unchecked", "unused"})
+  public static class setGameRule_result implements org.apache.thrift.TBase<setGameRule_result, setGameRule_result._Fields>, java.io.Serializable, Cloneable, Comparable<setGameRule_result>   {
+    private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("setGameRule_result");
+
+    private static final org.apache.thrift.protocol.TField SUCCESS_FIELD_DESC = new org.apache.thrift.protocol.TField("success", org.apache.thrift.protocol.TType.BOOL, (short)0);
+    private static final org.apache.thrift.protocol.TField UNAVAILABLE_FIELD_DESC = new org.apache.thrift.protocol.TField("unavailable", org.apache.thrift.protocol.TType.STRUCT, (short)1);
+
+    private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new setGameRule_resultStandardSchemeFactory();
+    private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new setGameRule_resultTupleSchemeFactory();
+
+    public boolean success; // required
+    public @org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable; // required
+
+    /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
+    public enum _Fields implements org.apache.thrift.TFieldIdEnum {
+      SUCCESS((short)0, "success"),
+      UNAVAILABLE((short)1, "unavailable");
+
+      private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
+
+      static {
+        for (_Fields field : java.util.EnumSet.allOf(_Fields.class)) {
+          byName.put(field.getFieldName(), field);
+        }
+      }
+
+      /**
+       * Find the _Fields constant that matches fieldId, or null if its not found.
+       */
+      @org.apache.thrift.annotation.Nullable
+      public static _Fields findByThriftId(int fieldId) {
+        switch(fieldId) {
+          case 0: // SUCCESS
+            return SUCCESS;
+          case 1: // UNAVAILABLE
+            return UNAVAILABLE;
+          default:
+            return null;
+        }
+      }
+
+      /**
+       * Find the _Fields constant that matches fieldId, throwing an exception
+       * if it is not found.
+       */
+      public static _Fields findByThriftIdOrThrow(int fieldId) {
+        _Fields fields = findByThriftId(fieldId);
+        if (fields == null) throw new java.lang.IllegalArgumentException("Field " + fieldId + " doesn't exist!");
+        return fields;
+      }
+
+      /**
+       * Find the _Fields constant that matches name, or null if its not found.
+       */
+      @org.apache.thrift.annotation.Nullable
+      public static _Fields findByName(java.lang.String name) {
+        return byName.get(name);
+      }
+
+      private final short _thriftId;
+      private final java.lang.String _fieldName;
+
+      _Fields(short thriftId, java.lang.String fieldName) {
+        _thriftId = thriftId;
+        _fieldName = fieldName;
+      }
+
+      @Override
+      public short getThriftFieldId() {
+        return _thriftId;
+      }
+
+      @Override
+      public java.lang.String getFieldName() {
+        return _fieldName;
+      }
+    }
+
+    // isset id assignments
+    private static final int __SUCCESS_ISSET_ID = 0;
+    private byte __isset_bitfield = 0;
+    public static final java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> metaDataMap;
+    static {
+      java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
+      tmpMap.put(_Fields.SUCCESS, new org.apache.thrift.meta_data.FieldMetaData("success", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.BOOL)));
+      tmpMap.put(_Fields.UNAVAILABLE, new org.apache.thrift.meta_data.FieldMetaData("unavailable", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, EndpointUnavailable.class)));
+      metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
+      org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(setGameRule_result.class, metaDataMap);
+    }
+
+    public setGameRule_result() {
+    }
+
+    public setGameRule_result(
+      boolean success,
+      EndpointUnavailable unavailable)
+    {
+      this();
+      this.success = success;
+      setSuccessIsSet(true);
+      this.unavailable = unavailable;
+    }
+
+    /**
+     * Performs a deep copy on <i>other</i>.
+     */
+    public setGameRule_result(setGameRule_result other) {
+      __isset_bitfield = other.__isset_bitfield;
+      this.success = other.success;
+      if (other.isSetUnavailable()) {
+        this.unavailable = new EndpointUnavailable(other.unavailable);
+      }
+    }
+
+    @Override
+    public setGameRule_result deepCopy() {
+      return new setGameRule_result(this);
+    }
+
+    @Override
+    public void clear() {
+      setSuccessIsSet(false);
+      this.success = false;
+      this.unavailable = null;
+    }
+
+    public boolean isSuccess() {
+      return this.success;
+    }
+
+    public setGameRule_result setSuccess(boolean success) {
+      this.success = success;
+      setSuccessIsSet(true);
+      return this;
+    }
+
+    public void unsetSuccess() {
+      __isset_bitfield = org.apache.thrift.EncodingUtils.clearBit(__isset_bitfield, __SUCCESS_ISSET_ID);
+    }
+
+    /** Returns true if field success is set (has been assigned a value) and false otherwise */
+    public boolean isSetSuccess() {
+      return org.apache.thrift.EncodingUtils.testBit(__isset_bitfield, __SUCCESS_ISSET_ID);
+    }
+
+    public void setSuccessIsSet(boolean value) {
+      __isset_bitfield = org.apache.thrift.EncodingUtils.setBit(__isset_bitfield, __SUCCESS_ISSET_ID, value);
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    public EndpointUnavailable getUnavailable() {
+      return this.unavailable;
+    }
+
+    public setGameRule_result setUnavailable(@org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable) {
+      this.unavailable = unavailable;
+      return this;
+    }
+
+    public void unsetUnavailable() {
+      this.unavailable = null;
+    }
+
+    /** Returns true if field unavailable is set (has been assigned a value) and false otherwise */
+    public boolean isSetUnavailable() {
+      return this.unavailable != null;
+    }
+
+    public void setUnavailableIsSet(boolean value) {
+      if (!value) {
+        this.unavailable = null;
+      }
+    }
+
+    @Override
+    public void setFieldValue(_Fields field, @org.apache.thrift.annotation.Nullable java.lang.Object value) {
+      switch (field) {
+      case SUCCESS:
+        if (value == null) {
+          unsetSuccess();
+        } else {
+          setSuccess((java.lang.Boolean)value);
+        }
+        break;
+
+      case UNAVAILABLE:
+        if (value == null) {
+          unsetUnavailable();
+        } else {
+          setUnavailable((EndpointUnavailable)value);
+        }
+        break;
+
+      }
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    @Override
+    public java.lang.Object getFieldValue(_Fields field) {
+      switch (field) {
+      case SUCCESS:
+        return isSuccess();
+
+      case UNAVAILABLE:
+        return getUnavailable();
+
+      }
+      throw new java.lang.IllegalStateException();
+    }
+
+    /** Returns true if field corresponding to fieldID is set (has been assigned a value) and false otherwise */
+    @Override
+    public boolean isSet(_Fields field) {
+      if (field == null) {
+        throw new java.lang.IllegalArgumentException();
+      }
+
+      switch (field) {
+      case SUCCESS:
+        return isSetSuccess();
+      case UNAVAILABLE:
+        return isSetUnavailable();
+      }
+      throw new java.lang.IllegalStateException();
+    }
+
+    @Override
+    public boolean equals(java.lang.Object that) {
+      if (that instanceof setGameRule_result)
+        return this.equals((setGameRule_result)that);
+      return false;
+    }
+
+    public boolean equals(setGameRule_result that) {
+      if (that == null)
+        return false;
+      if (this == that)
+        return true;
+
+      boolean this_present_success = true;
+      boolean that_present_success = true;
+      if (this_present_success || that_present_success) {
+        if (!(this_present_success && that_present_success))
+          return false;
+        if (this.success != that.success)
+          return false;
+      }
+
+      boolean this_present_unavailable = true && this.isSetUnavailable();
+      boolean that_present_unavailable = true && that.isSetUnavailable();
+      if (this_present_unavailable || that_present_unavailable) {
+        if (!(this_present_unavailable && that_present_unavailable))
+          return false;
+        if (!this.unavailable.equals(that.unavailable))
+          return false;
+      }
+
+      return true;
+    }
+
+    @Override
+    public int hashCode() {
+      int hashCode = 1;
+
+      hashCode = hashCode * 8191 + ((success) ? 131071 : 524287);
+
+      hashCode = hashCode * 8191 + ((isSetUnavailable()) ? 131071 : 524287);
+      if (isSetUnavailable())
+        hashCode = hashCode * 8191 + unavailable.hashCode();
+
+      return hashCode;
+    }
+
+    @Override
+    public int compareTo(setGameRule_result other) {
+      if (!getClass().equals(other.getClass())) {
+        return getClass().getName().compareTo(other.getClass().getName());
+      }
+
+      int lastComparison = 0;
+
+      lastComparison = java.lang.Boolean.compare(isSetSuccess(), other.isSetSuccess());
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+      if (isSetSuccess()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.success, other.success);
+        if (lastComparison != 0) {
+          return lastComparison;
+        }
+      }
+      lastComparison = java.lang.Boolean.compare(isSetUnavailable(), other.isSetUnavailable());
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+      if (isSetUnavailable()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.unavailable, other.unavailable);
+        if (lastComparison != 0) {
+          return lastComparison;
+        }
+      }
+      return 0;
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    @Override
+    public _Fields fieldForId(int fieldId) {
+      return _Fields.findByThriftId(fieldId);
+    }
+
+    @Override
+    public void read(org.apache.thrift.protocol.TProtocol iprot) throws org.apache.thrift.TException {
+      scheme(iprot).read(iprot, this);
+    }
+
+    public void write(org.apache.thrift.protocol.TProtocol oprot) throws org.apache.thrift.TException {
+      scheme(oprot).write(oprot, this);
+      }
+
+    @Override
+    public java.lang.String toString() {
+      java.lang.StringBuilder sb = new java.lang.StringBuilder("setGameRule_result(");
+      boolean first = true;
+
+      sb.append("success:");
+      sb.append(this.success);
+      first = false;
+      if (!first) sb.append(", ");
+      sb.append("unavailable:");
+      if (this.unavailable == null) {
+        sb.append("null");
+      } else {
+        sb.append(this.unavailable);
+      }
+      first = false;
+      sb.append(")");
+      return sb.toString();
+    }
+
+    public void validate() throws org.apache.thrift.TException {
+      // check for required fields
+      // check for sub-struct validity
+    }
+
+    private void writeObject(java.io.ObjectOutputStream out) throws java.io.IOException {
+      try {
+        write(new org.apache.thrift.protocol.TCompactProtocol(new org.apache.thrift.transport.TIOStreamTransport(out)));
+      } catch (org.apache.thrift.TException te) {
+        throw new java.io.IOException(te);
+      }
+    }
+
+    private void readObject(java.io.ObjectInputStream in) throws java.io.IOException, java.lang.ClassNotFoundException {
+      try {
+        // it doesn't seem like you should have to do this, but java serialization is wacky, and doesn't call the default constructor.
+        __isset_bitfield = 0;
+        read(new org.apache.thrift.protocol.TCompactProtocol(new org.apache.thrift.transport.TIOStreamTransport(in)));
+      } catch (org.apache.thrift.TException te) {
+        throw new java.io.IOException(te);
+      }
+    }
+
+    private static class setGameRule_resultStandardSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+      @Override
+      public setGameRule_resultStandardScheme getScheme() {
+        return new setGameRule_resultStandardScheme();
+      }
+    }
+
+    private static class setGameRule_resultStandardScheme extends org.apache.thrift.scheme.StandardScheme<setGameRule_result> {
+
+      @Override
+      public void read(org.apache.thrift.protocol.TProtocol iprot, setGameRule_result struct) throws org.apache.thrift.TException {
+        org.apache.thrift.protocol.TField schemeField;
+        iprot.readStructBegin();
+        while (true)
+        {
+          schemeField = iprot.readFieldBegin();
+          if (schemeField.type == org.apache.thrift.protocol.TType.STOP) { 
+            break;
+          }
+          switch (schemeField.id) {
+            case 0: // SUCCESS
+              if (schemeField.type == org.apache.thrift.protocol.TType.BOOL) {
+                struct.success = iprot.readBool();
+                struct.setSuccessIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
+            case 1: // UNAVAILABLE
+              if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
+                struct.unavailable = new EndpointUnavailable();
+                struct.unavailable.read(iprot);
+                struct.setUnavailableIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
+            default:
+              org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+          }
+          iprot.readFieldEnd();
+        }
+        iprot.readStructEnd();
+
+        // check for required fields of primitive type, which can't be checked in the validate method
+        struct.validate();
+      }
+
+      @Override
+      public void write(org.apache.thrift.protocol.TProtocol oprot, setGameRule_result struct) throws org.apache.thrift.TException {
+        struct.validate();
+
+        oprot.writeStructBegin(STRUCT_DESC);
+        if (struct.isSetSuccess()) {
+          oprot.writeFieldBegin(SUCCESS_FIELD_DESC);
+          oprot.writeBool(struct.success);
+          oprot.writeFieldEnd();
+        }
+        if (struct.unavailable != null) {
+          oprot.writeFieldBegin(UNAVAILABLE_FIELD_DESC);
+          struct.unavailable.write(oprot);
+          oprot.writeFieldEnd();
+        }
+        oprot.writeFieldStop();
+        oprot.writeStructEnd();
+      }
+
+    }
+
+    private static class setGameRule_resultTupleSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+      @Override
+      public setGameRule_resultTupleScheme getScheme() {
+        return new setGameRule_resultTupleScheme();
+      }
+    }
+
+    private static class setGameRule_resultTupleScheme extends org.apache.thrift.scheme.TupleScheme<setGameRule_result> {
+
+      @Override
+      public void write(org.apache.thrift.protocol.TProtocol prot, setGameRule_result struct) throws org.apache.thrift.TException {
+        org.apache.thrift.protocol.TTupleProtocol oprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
+        java.util.BitSet optionals = new java.util.BitSet();
+        if (struct.isSetSuccess()) {
+          optionals.set(0);
+        }
+        if (struct.isSetUnavailable()) {
+          optionals.set(1);
+        }
+        oprot.writeBitSet(optionals, 2);
+        if (struct.isSetSuccess()) {
+          oprot.writeBool(struct.success);
+        }
+        if (struct.isSetUnavailable()) {
+          struct.unavailable.write(oprot);
+        }
+      }
+
+      @Override
+      public void read(org.apache.thrift.protocol.TProtocol prot, setGameRule_result struct) throws org.apache.thrift.TException {
+        org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
+        java.util.BitSet incoming = iprot.readBitSet(2);
+        if (incoming.get(0)) {
+          struct.success = iprot.readBool();
           struct.setSuccessIsSet(true);
         }
         if (incoming.get(1)) {

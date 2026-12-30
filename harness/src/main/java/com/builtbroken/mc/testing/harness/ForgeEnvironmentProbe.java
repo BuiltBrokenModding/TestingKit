@@ -93,6 +93,33 @@ public class ForgeEnvironmentProbe implements EnvironmentProbe
 	}
 
 	@Override
+	public boolean setGameRule(String dimensionId, String ruleName, String value)
+	{
+		final MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+		if (server == null)
+		{
+			return false;
+		}
+		return callOnServerThread(server, () -> setGameRule(server, dimensionId, ruleName, value));
+	}
+
+	private static boolean setGameRule(MinecraftServer server, String dimensionId, String ruleName, String value)
+	{
+		if (dimensionId == null)
+		{
+			return false;
+		}
+		for (ServerWorld world : server.getWorlds())
+		{
+			if (dimensionId.equals(WorldSnapshotFactory.dimensionId(world)))
+			{
+				return GameRuleUpdater.set(world.getGameRules(), ruleName, value);
+			}
+		}
+		return false;
+	}
+
+	@Override
 	public List<WorldReference> worlds()
 	{
 		final MinecraftServer server = ServerLifecycleHooks.getCurrentServer();

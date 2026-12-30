@@ -304,6 +304,14 @@ service HarnessService {
     list<WorldReference> getWorlds() throws (1: EndpointUnavailable unavailable)
 
     /**
+     * Sets one registered game rule on a loaded server dimension. The value is supplied as its game-rule string;
+     * returns false when the dimension is not loaded, the rule is unknown, or the value is invalid. Only works on an
+     * integrated or dedicated server.
+     */
+    bool setGameRule(1: string dimensionId, 2: string ruleName, 3: string value)
+        throws (1: EndpointUnavailable unavailable)
+
+    /**
      * Reports the active client screen and its inspectable child UI items. Only works in a physical client.
      */
     ScreenInfo getScreen() throws (1: EndpointUnavailable unavailable)

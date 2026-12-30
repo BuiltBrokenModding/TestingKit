@@ -29,6 +29,7 @@ if len(sys.argv) <= 1 or sys.argv[1] == '--help':
     print('  WorldSnapshot getCurrentPlayerWorld()')
     print('  WorldSnapshot getWorldInfo(string dimensionId)')
     print('   getWorlds()')
+    print('  bool setGameRule(string dimensionId, string ruleName, string value)')
     print('  ScreenInfo getScreen()')
     print('  MousePosition getMousePosition()')
     print('  void setMousePosition(double x, double y)')
@@ -151,6 +152,12 @@ elif cmd == 'getWorlds':
         print('getWorlds requires 0 args')
         sys.exit(1)
     pp.pprint(client.getWorlds())
+
+elif cmd == 'setGameRule':
+    if len(args) != 3:
+        print('setGameRule requires 3 args')
+        sys.exit(1)
+    pp.pprint(client.setGameRule(args[0], args[1], args[2],))
 
 elif cmd == 'getScreen':
     if len(args) != 0:

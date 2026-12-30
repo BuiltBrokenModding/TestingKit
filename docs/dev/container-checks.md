@@ -73,7 +73,7 @@ The container name is `<project>_minecraft-client_1`, where the project is the l
 | `os_input` | `check_container_os_input.py` | With blocking off, real X11 pointer, click and key events reach the game; with blocking on they are ignored and harness input still works |
 | `screen_sizes` | `check_container_screen_sizes.py` | 854x480, 1280x720, 1920x1080 and an 800x600 window on a 1280x720 display: screenshot size, GUI scale, mouse round trips, click placement |
 | `video` | `check_container_video.py` | Recording the display with `ffmpeg` while navigating, with OS input blocked: video size, length, frame count, sampled frames and the [annotated copy](#harness-cursor-in-videos) |
-| `world` | `check_container_world.py` | Create a creative Superflat world, enter it, run chat commands, save and quit, search and select it, re-enter it, switch creative tabs and move an item between hotbar slots |
+| `world` | `check_container_world.py` | Create a creative Superflat world, inspect server dimensions, reject invalid game-rule updates, change and read back Nether rules before and after saving/reopening, search and select it, switch creative tabs and move an item between hotbar slots |
 
 ## Building blocks
 

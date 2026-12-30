@@ -1,6 +1,6 @@
 # Python helpers for client checks
 
-Python modules for writing checks that drive a real Minecraft 1.14.4 client through the [harness](README.md): start the client, wait for the main menu, open menus, check for and create worlds, run chat commands, use the creative inventory, and save a pass/fail report.
+Python modules for writing checks that drive a real Minecraft 1.14.4 client through the [harness](README.md): start the client, wait for the main menu, open menus, check for and create worlds, run chat commands, update server game rules, use the creative inventory, and save a pass/fail report.
 
 ## Add to a mod project
 
@@ -99,6 +99,10 @@ def check_my_mod(client, harness, driver, report):
     steps.wait_for_main_menu()
     steps.enter_world(WorldSettings("my mod world"))
     steps.run_chat_commands(["/give @s minecraft:diamond 1"])
+    player_world = harness.getCurrentPlayerWorld()
+    if player_world.loaded:
+        steps.turn_off_day_cycle(player_world.dimensionId)
+        steps.turn_off_weather(player_world.dimensionId)
     driver.screenshot("after_give")
     steps.save_and_quit()
 
@@ -125,10 +129,13 @@ if __name__ == "__main__":
 | `wait_in_world(timeout)` | Waits for the world view, lets it settle, fakes window focus | A world is showing |
 | `enter_world(settings, create_if_missing)` | Opens the world, creating it first when it does not exist; returns `opened` or `created` | The outcome |
 | `run_chat_commands(commands)` | Opens chat, types and sends each command in order; the default set makes a peaceful, still day | Chat closed again |
+| `turn_off_weather(dimension_id)`, `turn_off_day_cycle(dimension_id)` | Set `doWeatherCycle=false` or `doDaylightCycle=false` on the explicitly named server dimension | Boolean result from `setGameRule` |
 | `save_and_quit()` | Opens the pause menu and uses Save and Quit to Title | Back on the title screen |
 | `open_creative_inventory()`, `select_creative_tab(origin, slot)`, `close_creative_inventory()` | Opens the creative screen, returns its corner, clicks one of the 12 tabs (`CREATIVE_TABS`) | The creative screen opened |
 
 `WorldSettings(name, game_mode="creative", world_type="superflat")` accepts `survival`, `hardcore` or `creative`, and `default` or `superflat`, with a name of at most 32 characters.
+
+The game-rule helpers require `LAN_SERVER` to be active (for example, a single-player client hosting an integrated server), and need the dimension ID explicitly. They return `false` if the dimension is not loaded or the rule update is rejected. Disabling a cycle does not clear active weather or change the current time; see [setGameRule](endpoints/set-game-rule.md).
 
 Steps raise `TimeoutError` when a screen never arrives, which the runner turns into a failed report with an `after_error` screenshot. Pass no `report` to use the steps without recording.
 

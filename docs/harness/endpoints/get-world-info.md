@@ -32,6 +32,8 @@ Source: [`harness.thrift`](../../../protocol/harness.thrift).
 
 The settings come from the selected server world. Game-rule values are serialized as strings, including boolean rules such as `doDaylightCycle` and integer rules such as `randomTickSpeed`.
 
+To update one of these values on a loaded server dimension, use [setGameRule](set-game-rule.md).
+
 ## Example
 
 ```java

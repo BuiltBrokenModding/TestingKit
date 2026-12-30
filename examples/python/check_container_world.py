@@ -4,7 +4,7 @@
 Stages, each reported separately so a failure points at the step that broke:
 1. the world list is empty in a fresh container and its search box exists;
 2. create a creative Superflat world named "container world" and enter it;
-3. run chat commands, inspect the live world endpoints, then save and quit back to the title screen;
+3. run chat commands, inspect and update live world game rules, then save and quit back to the title screen;
 4. search the world list (a non-matching search hides the world, the matching one shows it again);
 5. select the world (the Play button becomes clickable) and play it;
 6. open the creative inventory, switch tabs, and move an item between hotbar slots.
@@ -80,7 +80,6 @@ class WorldFlow:
 	def check_world_endpoints(self):
 		self.steps.run_chat_command("/execute in minecraft:the_nether run tp @s 0 80 0")
 		time.sleep(2.0)
-		self.steps.run_chat_command("/gamerule doDaylightCycle false")
 
 		player_world = self.harness.getCurrentPlayerWorld()
 		self.report.check("getCurrentPlayerWorld reports the Nether", player_world.loaded
@@ -98,12 +97,34 @@ class WorldFlow:
 		world_ids = [world.dimensionId for world in worlds]
 		self.report.check("getWorlds sorts dimensions by ID", world_ids == sorted(world_ids), repr(world_ids))
 
+		self.report.check("setGameRule rejects an unloaded dimension",
+				not self.harness.setGameRule("testkit:missing", "doDaylightCycle", "true"))
+		self.report.check("setGameRule rejects an unknown rule",
+				not self.harness.setGameRule("minecraft:the_nether", "testkit:missing", "true"))
+		self.report.check("setGameRule rejects an invalid value",
+				not self.harness.setGameRule("minecraft:the_nether", "doDaylightCycle", "invalid"))
+		self.report.check("setGameRule updates the selected Nether",
+				self.harness.setGameRule("minecraft:the_nether", "doDaylightCycle", "true"))
+
 		nether = self.harness.getWorldInfo("minecraft:the_nether")
 		self.report.check("getWorldInfo returns the selected Nether", nether.loaded
 				and nether.dimensionId == "minecraft:the_nether" and nether.worldName == WORLD_NAME
 				and nether.gameMode == "creative", repr(nether))
-		self.report.check("Nether snapshot includes current game rules",
-				(nether.gameRules or {}).get("doDaylightCycle") == "false", repr(nether.gameRules))
+		self.report.check("setGameRule changes the authoritative server value",
+				(nether.gameRules or {}).get("doDaylightCycle") == "true", repr(nether.gameRules))
+
+		self.report.check("weather helper disables the Nether weather cycle",
+				self.steps.turn_off_weather("minecraft:the_nether"))
+		self.report.check("day-cycle helper disables the Nether day cycle",
+				self.steps.turn_off_day_cycle("minecraft:the_nether"))
+
+		nether = self.harness.getWorldInfo("minecraft:the_nether")
+		self.report.check("getWorldInfo returns the selected Nether after rule updates", nether.loaded
+				and nether.dimensionId == "minecraft:the_nether" and nether.worldName == WORLD_NAME,
+				repr(nether))
+		self.report.check("Nether snapshot confirms both game-rule updates",
+				(nether.gameRules or {}).get("doDaylightCycle") == "false"
+				and (nether.gameRules or {}).get("doWeatherCycle") == "false", repr(nether.gameRules))
 
 		overworld = self.harness.getWorldInfo("minecraft:overworld")
 		self.report.check("getWorldInfo can select the overworld separately", overworld.loaded
@@ -114,6 +135,14 @@ class WorldFlow:
 		self.report.check("unknown dimension returns an unloaded empty snapshot", not unknown.loaded
 				and unknown.dimensionId == "testkit:missing" and not unknown.worldName and not unknown.gameRules,
 				repr(unknown))
+
+	def check_saved_game_rules(self):
+		self.steps.run_chat_command("/execute in minecraft:the_nether run tp @s 0 80 0")
+		time.sleep(2.0)
+		nether = self.harness.getWorldInfo("minecraft:the_nether")
+		self.report.check("Nether game-rule updates persist after saving and reopening the world", nether.loaded
+				and (nether.gameRules or {}).get("doDaylightCycle") == "false"
+				and (nether.gameRules or {}).get("doWeatherCycle") == "false", repr(nether))
 
 	def save_and_quit(self):
 		self.steps.save_and_quit()
@@ -206,6 +235,7 @@ class WorldFlow:
 		self.stage_search_and_select()
 		self.wait_in_world()
 		self.report.check("re-entered the saved world", self.driver.screen_name() == IN_WORLD_SCREEN)
+		self.check_saved_game_rules()
 		self.stage_creative_inventory()
 
 

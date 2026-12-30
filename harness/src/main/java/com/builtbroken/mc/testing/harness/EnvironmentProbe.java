@@ -112,6 +112,22 @@ public interface EnvironmentProbe
 	}
 
 	/**
+	 * Sets a registered game rule on a loaded server dimension.
+	 *
+	 * @param dimensionId
+	 *            registry name of the server dimension to change
+	 * @param ruleName
+	 *            name of a registered game rule
+	 * @param value
+	 *            value encoded as a string
+	 * @return true when the rule accepted the value and it was applied
+	 */
+	default boolean setGameRule(String dimensionId, String ruleName, String value)
+	{
+		return false;
+	}
+
+	/**
 	 * @return all inspectable UI items on the active screen, or an empty list when
 	 *         there is no screen or the environment cannot inspect one
 	 */
