@@ -26,7 +26,9 @@ if len(sys.argv) <= 1 or sys.argv[1] == '--help':
     print('Functions:')
     print('  bool isReady()')
     print('  GameStatus getStatus()')
-    print('  WorldSnapshot getWorldInfo()')
+    print('  WorldSnapshot getCurrentPlayerWorld()')
+    print('  WorldSnapshot getWorldInfo(string dimensionId)')
+    print('   getWorlds()')
     print('  ScreenInfo getScreen()')
     print('  MousePosition getMousePosition()')
     print('  void setMousePosition(double x, double y)')
@@ -132,11 +134,23 @@ elif cmd == 'getStatus':
         sys.exit(1)
     pp.pprint(client.getStatus())
 
-elif cmd == 'getWorldInfo':
+elif cmd == 'getCurrentPlayerWorld':
     if len(args) != 0:
-        print('getWorldInfo requires 0 args')
+        print('getCurrentPlayerWorld requires 0 args')
         sys.exit(1)
-    pp.pprint(client.getWorldInfo())
+    pp.pprint(client.getCurrentPlayerWorld())
+
+elif cmd == 'getWorldInfo':
+    if len(args) != 1:
+        print('getWorldInfo requires 1 args')
+        sys.exit(1)
+    pp.pprint(client.getWorldInfo(args[0],))
+
+elif cmd == 'getWorlds':
+    if len(args) != 0:
+        print('getWorlds requires 0 args')
+        sys.exit(1)
+    pp.pprint(client.getWorlds())
 
 elif cmd == 'getScreen':
     if len(args) != 0:

@@ -21,7 +21,9 @@ public final class EndpointRegistry
 {
 	public static final String IS_READY = "isReady";
 	public static final String GET_STATUS = "getStatus";
+	public static final String GET_CURRENT_PLAYER_WORLD = "getCurrentPlayerWorld";
 	public static final String GET_WORLD_INFO = "getWorldInfo";
+	public static final String GET_WORLDS = "getWorlds";
 	public static final String GET_SCREEN = "getScreen";
 	public static final String GET_MOUSE_POSITION = "getMousePosition";
 	public static final String SET_MOUSE_POSITION = "setMousePosition";
@@ -56,7 +58,10 @@ public final class EndpointRegistry
 		return new EndpointRegistry(Arrays.asList(
 				new EndpointDefinition(IS_READY, "Reports whether the game has fully loaded", everywhere),
 				new EndpointDefinition(GET_STATUS, "Reports how far the game has got in starting up", everywhere),
-				new EndpointDefinition(GET_WORLD_INFO, "Reports the current server world's settings and game rules",
+				new EndpointDefinition(GET_CURRENT_PLAYER_WORLD, "Reports the local player's world", client),
+				new EndpointDefinition(GET_WORLD_INFO, "Reports the specified server world's settings and game rules",
+						serverWorld),
+				new EndpointDefinition(GET_WORLDS, "Lists registered server dimensions and whether they are loaded",
 						serverWorld),
 				new EndpointDefinition(GET_SCREEN, "Reports the active client screen and its UI items", client),
 				new EndpointDefinition(GET_MOUSE_POSITION, "Reports the client mouse cursor position", client),

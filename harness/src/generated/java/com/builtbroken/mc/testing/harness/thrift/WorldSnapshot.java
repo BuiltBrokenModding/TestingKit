@@ -7,7 +7,7 @@
 package com.builtbroken.mc.testing.harness.thrift;
 
 /**
- * Current server world settings and gamerule values.
+ * World settings and gamerule values.
  */
 @SuppressWarnings({"cast", "rawtypes", "serial", "unchecked", "unused"})
 public class WorldSnapshot implements org.apache.thrift.TBase<WorldSnapshot, WorldSnapshot._Fields>, java.io.Serializable, Cloneable, Comparable<WorldSnapshot> {
@@ -25,12 +25,13 @@ public class WorldSnapshot implements org.apache.thrift.TBase<WorldSnapshot, Wor
   private static final org.apache.thrift.protocol.TField GENERATOR_OPTIONS_FIELD_DESC = new org.apache.thrift.protocol.TField("generatorOptions", org.apache.thrift.protocol.TType.STRING, (short)10);
   private static final org.apache.thrift.protocol.TField SEED_FIELD_DESC = new org.apache.thrift.protocol.TField("seed", org.apache.thrift.protocol.TType.I64, (short)11);
   private static final org.apache.thrift.protocol.TField GAME_RULES_FIELD_DESC = new org.apache.thrift.protocol.TField("gameRules", org.apache.thrift.protocol.TType.MAP, (short)12);
+  private static final org.apache.thrift.protocol.TField DIMENSION_ID_FIELD_DESC = new org.apache.thrift.protocol.TField("dimensionId", org.apache.thrift.protocol.TType.STRING, (short)13);
 
   private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new WorldSnapshotStandardSchemeFactory();
   private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new WorldSnapshotTupleSchemeFactory();
 
   /**
-   * False until the server has loaded its overworld; other world settings are then unset.
+   * False when the requested world is unknown, unloaded, or no client player world is available.
    */
   public boolean loaded; // required
   public @org.apache.thrift.annotation.Nullable java.lang.String worldName; // optional
@@ -53,11 +54,15 @@ public class WorldSnapshot implements org.apache.thrift.TBase<WorldSnapshot, Wor
    * Every registered game rule and its current value as a string; empty if no world is loaded.
    */
   public @org.apache.thrift.annotation.Nullable java.util.Map<java.lang.String,java.lang.String> gameRules; // required
+  /**
+   * Registry name identifying this world dimension, for example minecraft:the_nether.
+   */
+  public @org.apache.thrift.annotation.Nullable java.lang.String dimensionId; // optional
 
   /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
   public enum _Fields implements org.apache.thrift.TFieldIdEnum {
     /**
-     * False until the server has loaded its overworld; other world settings are then unset.
+     * False when the requested world is unknown, unloaded, or no client player world is available.
      */
     LOADED((short)1, "loaded"),
     WORLD_NAME((short)2, "worldName"),
@@ -79,7 +84,11 @@ public class WorldSnapshot implements org.apache.thrift.TBase<WorldSnapshot, Wor
     /**
      * Every registered game rule and its current value as a string; empty if no world is loaded.
      */
-    GAME_RULES((short)12, "gameRules");
+    GAME_RULES((short)12, "gameRules"),
+    /**
+     * Registry name identifying this world dimension, for example minecraft:the_nether.
+     */
+    DIMENSION_ID((short)13, "dimensionId");
 
     private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
 
@@ -119,6 +128,8 @@ public class WorldSnapshot implements org.apache.thrift.TBase<WorldSnapshot, Wor
           return SEED;
         case 12: // GAME_RULES
           return GAME_RULES;
+        case 13: // DIMENSION_ID
+          return DIMENSION_ID;
         default:
           return null;
       }
@@ -169,7 +180,7 @@ public class WorldSnapshot implements org.apache.thrift.TBase<WorldSnapshot, Wor
   private static final int __DIFFICULTYLOCKED_ISSET_ID = 4;
   private static final int __SEED_ISSET_ID = 5;
   private byte __isset_bitfield = 0;
-  private static final _Fields optionals[] = {_Fields.WORLD_NAME,_Fields.GAME_MODE,_Fields.DIFFICULTY,_Fields.HARDCORE,_Fields.COMMANDS_ALLOWED,_Fields.GENERATE_STRUCTURES,_Fields.DIFFICULTY_LOCKED,_Fields.WORLD_TYPE,_Fields.GENERATOR_OPTIONS,_Fields.SEED};
+  private static final _Fields optionals[] = {_Fields.WORLD_NAME,_Fields.GAME_MODE,_Fields.DIFFICULTY,_Fields.HARDCORE,_Fields.COMMANDS_ALLOWED,_Fields.GENERATE_STRUCTURES,_Fields.DIFFICULTY_LOCKED,_Fields.WORLD_TYPE,_Fields.GENERATOR_OPTIONS,_Fields.SEED,_Fields.DIMENSION_ID};
   public static final java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> metaDataMap;
   static {
     java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
@@ -199,6 +210,8 @@ public class WorldSnapshot implements org.apache.thrift.TBase<WorldSnapshot, Wor
         new org.apache.thrift.meta_data.MapMetaData(org.apache.thrift.protocol.TType.MAP, 
             new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.STRING), 
             new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.STRING))));
+    tmpMap.put(_Fields.DIMENSION_ID, new org.apache.thrift.meta_data.FieldMetaData("dimensionId", org.apache.thrift.TFieldRequirementType.OPTIONAL, 
+        new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.STRING)));
     metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
     org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(WorldSnapshot.class, metaDataMap);
   }
@@ -246,6 +259,9 @@ public class WorldSnapshot implements org.apache.thrift.TBase<WorldSnapshot, Wor
       java.util.Map<java.lang.String,java.lang.String> __this__gameRules = new java.util.HashMap<java.lang.String,java.lang.String>(other.gameRules);
       this.gameRules = __this__gameRules;
     }
+    if (other.isSetDimensionId()) {
+      this.dimensionId = other.dimensionId;
+    }
   }
 
   @Override
@@ -273,17 +289,18 @@ public class WorldSnapshot implements org.apache.thrift.TBase<WorldSnapshot, Wor
     setSeedIsSet(false);
     this.seed = 0;
     this.gameRules = null;
+    this.dimensionId = null;
   }
 
   /**
-   * False until the server has loaded its overworld; other world settings are then unset.
+   * False when the requested world is unknown, unloaded, or no client player world is available.
    */
   public boolean isLoaded() {
     return this.loaded;
   }
 
   /**
-   * False until the server has loaded its overworld; other world settings are then unset.
+   * False when the requested world is unknown, unloaded, or no client player world is available.
    */
   public WorldSnapshot setLoaded(boolean loaded) {
     this.loaded = loaded;
@@ -598,6 +615,37 @@ public class WorldSnapshot implements org.apache.thrift.TBase<WorldSnapshot, Wor
     }
   }
 
+  /**
+   * Registry name identifying this world dimension, for example minecraft:the_nether.
+   */
+  @org.apache.thrift.annotation.Nullable
+  public java.lang.String getDimensionId() {
+    return this.dimensionId;
+  }
+
+  /**
+   * Registry name identifying this world dimension, for example minecraft:the_nether.
+   */
+  public WorldSnapshot setDimensionId(@org.apache.thrift.annotation.Nullable java.lang.String dimensionId) {
+    this.dimensionId = dimensionId;
+    return this;
+  }
+
+  public void unsetDimensionId() {
+    this.dimensionId = null;
+  }
+
+  /** Returns true if field dimensionId is set (has been assigned a value) and false otherwise */
+  public boolean isSetDimensionId() {
+    return this.dimensionId != null;
+  }
+
+  public void setDimensionIdIsSet(boolean value) {
+    if (!value) {
+      this.dimensionId = null;
+    }
+  }
+
   @Override
   public void setFieldValue(_Fields field, @org.apache.thrift.annotation.Nullable java.lang.Object value) {
     switch (field) {
@@ -697,6 +745,14 @@ public class WorldSnapshot implements org.apache.thrift.TBase<WorldSnapshot, Wor
       }
       break;
 
+    case DIMENSION_ID:
+      if (value == null) {
+        unsetDimensionId();
+      } else {
+        setDimensionId((java.lang.String)value);
+      }
+      break;
+
     }
   }
 
@@ -740,6 +796,9 @@ public class WorldSnapshot implements org.apache.thrift.TBase<WorldSnapshot, Wor
     case GAME_RULES:
       return getGameRules();
 
+    case DIMENSION_ID:
+      return getDimensionId();
+
     }
     throw new java.lang.IllegalStateException();
   }
@@ -776,6 +835,8 @@ public class WorldSnapshot implements org.apache.thrift.TBase<WorldSnapshot, Wor
       return isSetSeed();
     case GAME_RULES:
       return isSetGameRules();
+    case DIMENSION_ID:
+      return isSetDimensionId();
     }
     throw new java.lang.IllegalStateException();
   }
@@ -901,6 +962,15 @@ public class WorldSnapshot implements org.apache.thrift.TBase<WorldSnapshot, Wor
         return false;
     }
 
+    boolean this_present_dimensionId = true && this.isSetDimensionId();
+    boolean that_present_dimensionId = true && that.isSetDimensionId();
+    if (this_present_dimensionId || that_present_dimensionId) {
+      if (!(this_present_dimensionId && that_present_dimensionId))
+        return false;
+      if (!this.dimensionId.equals(that.dimensionId))
+        return false;
+    }
+
     return true;
   }
 
@@ -953,6 +1023,10 @@ public class WorldSnapshot implements org.apache.thrift.TBase<WorldSnapshot, Wor
     hashCode = hashCode * 8191 + ((isSetGameRules()) ? 131071 : 524287);
     if (isSetGameRules())
       hashCode = hashCode * 8191 + gameRules.hashCode();
+
+    hashCode = hashCode * 8191 + ((isSetDimensionId()) ? 131071 : 524287);
+    if (isSetDimensionId())
+      hashCode = hashCode * 8191 + dimensionId.hashCode();
 
     return hashCode;
   }
@@ -1085,6 +1159,16 @@ public class WorldSnapshot implements org.apache.thrift.TBase<WorldSnapshot, Wor
         return lastComparison;
       }
     }
+    lastComparison = java.lang.Boolean.compare(isSetDimensionId(), other.isSetDimensionId());
+    if (lastComparison != 0) {
+      return lastComparison;
+    }
+    if (isSetDimensionId()) {
+      lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.dimensionId, other.dimensionId);
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+    }
     return 0;
   }
 
@@ -1200,6 +1284,16 @@ public class WorldSnapshot implements org.apache.thrift.TBase<WorldSnapshot, Wor
       sb.append(this.gameRules);
     }
     first = false;
+    if (isSetDimensionId()) {
+      if (!first) sb.append(", ");
+      sb.append("dimensionId:");
+      if (this.dimensionId == null) {
+        sb.append("null");
+      } else {
+        sb.append(this.dimensionId);
+      }
+      first = false;
+    }
     sb.append(")");
     return sb.toString();
   }
@@ -1355,6 +1449,14 @@ public class WorldSnapshot implements org.apache.thrift.TBase<WorldSnapshot, Wor
               org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
             }
             break;
+          case 13: // DIMENSION_ID
+            if (schemeField.type == org.apache.thrift.protocol.TType.STRING) {
+              struct.dimensionId = iprot.readString();
+              struct.setDimensionIdIsSet(true);
+            } else { 
+              org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+            }
+            break;
           default:
             org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
         }
@@ -1447,6 +1549,13 @@ public class WorldSnapshot implements org.apache.thrift.TBase<WorldSnapshot, Wor
         }
         oprot.writeFieldEnd();
       }
+      if (struct.dimensionId != null) {
+        if (struct.isSetDimensionId()) {
+          oprot.writeFieldBegin(DIMENSION_ID_FIELD_DESC);
+          oprot.writeString(struct.dimensionId);
+          oprot.writeFieldEnd();
+        }
+      }
       oprot.writeFieldStop();
       oprot.writeStructEnd();
     }
@@ -1502,7 +1611,10 @@ public class WorldSnapshot implements org.apache.thrift.TBase<WorldSnapshot, Wor
       if (struct.isSetGameRules()) {
         optionals.set(11);
       }
-      oprot.writeBitSet(optionals, 12);
+      if (struct.isSetDimensionId()) {
+        optionals.set(12);
+      }
+      oprot.writeBitSet(optionals, 13);
       if (struct.isSetLoaded()) {
         oprot.writeBool(struct.loaded);
       }
@@ -1546,12 +1658,15 @@ public class WorldSnapshot implements org.apache.thrift.TBase<WorldSnapshot, Wor
           }
         }
       }
+      if (struct.isSetDimensionId()) {
+        oprot.writeString(struct.dimensionId);
+      }
     }
 
     @Override
     public void read(org.apache.thrift.protocol.TProtocol prot, WorldSnapshot struct) throws org.apache.thrift.TException {
       org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
-      java.util.BitSet incoming = iprot.readBitSet(12);
+      java.util.BitSet incoming = iprot.readBitSet(13);
       if (incoming.get(0)) {
         struct.loaded = iprot.readBool();
         struct.setLoadedIsSet(true);
@@ -1610,6 +1725,10 @@ public class WorldSnapshot implements org.apache.thrift.TBase<WorldSnapshot, Wor
           }
         }
         struct.setGameRulesIsSet(true);
+      }
+      if (incoming.get(12)) {
+        struct.dimensionId = iprot.readString();
+        struct.setDimensionIdIsSet(true);
       }
     }
   }

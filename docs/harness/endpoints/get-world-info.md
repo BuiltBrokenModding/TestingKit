@@ -1,14 +1,14 @@
 # getWorldInfo
 
-Returns the current server's overworld settings and game-rule values. Back to the [harness overview](../README.md).
+Returns settings and current game-rule values for one server dimension selected by registry name. It never substitutes the overworld for a missing or unloaded dimension. Back to the [harness overview](../README.md).
 
 ## Signature
 
 ```thrift
-WorldSnapshot getWorldInfo() throws (1: EndpointUnavailable unavailable)
+WorldSnapshot getWorldInfo(1: string dimensionId) throws (1: EndpointUnavailable unavailable)
 ```
 
-Takes no arguments. It is available when `LAN_SERVER` or `DEDICATED_SERVER` is active; a client at the main menu cannot call it. If the server has not loaded its overworld yet, the response has `loaded=false`, unset world settings, and an empty `gameRules` map. See [getEndpoints](get-endpoints.md).
+`dimensionId` is the dimension's registry name, such as `minecraft:the_nether` or `mod:moon`. The endpoint is available when `LAN_SERVER` or `DEDICATED_SERVER` is active; a client-only process cannot call it. If the requested dimension is not loaded or is unknown, the response has `loaded=false`, includes the requested `dimensionId`, and has no world settings and an empty `gameRules` map. Use [getWorlds](get-worlds.md) to list registered dimensions, including unloaded ones. In single-player, use [getCurrentPlayerWorld](get-current-player-world.md) to get the player's dimension ID. See [getEndpoints](get-endpoints.md).
 
 ## WorldSnapshot fields
 
@@ -16,7 +16,7 @@ Source: [`harness.thrift`](../../../protocol/harness.thrift).
 
 | Field | Type | Meaning |
 | --- | --- | --- |
-| `loaded` | `bool` | `true` when the overworld is loaded |
+| `loaded` | `bool` | `true` when the requested server dimension is loaded |
 | `worldName` | `optional string` | Name saved for the world |
 | `gameMode` | `optional string` | Default world game mode; per-player overrides are not included |
 | `difficulty` | `optional string` | Saved difficulty enum name |
@@ -28,13 +28,14 @@ Source: [`harness.thrift`](../../../protocol/harness.thrift).
 | `generatorOptions` | `optional string` | Generator options in Minecraft NBT string form |
 | `seed` | `optional i64` | World seed |
 | `gameRules` | `map<string,string>` | Current values for all registered game rules, keyed by rule name |
+| `dimensionId` | `optional string` | Registry name identifying the selected dimension |
 
-The settings come from the server's overworld `WorldInfo`. Game-rule values are serialized as strings, including boolean rules such as `doDaylightCycle` and integer rules such as `randomTickSpeed`.
+The settings come from the selected server world. Game-rule values are serialized as strings, including boolean rules such as `doDaylightCycle` and integer rules such as `randomTickSpeed`.
 
 ## Example
 
 ```java
-WorldSnapshot world = client.getWorldInfo();
+WorldSnapshot world = client.getWorldInfo("minecraft:the_nether");
 if (world.isLoaded())
 {
 	System.out.println("World: " + world.getWorldName());

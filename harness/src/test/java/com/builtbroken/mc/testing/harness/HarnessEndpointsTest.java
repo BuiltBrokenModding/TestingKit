@@ -14,6 +14,7 @@ import com.builtbroken.mc.testing.harness.thrift.HarnessService;
 import com.builtbroken.mc.testing.harness.thrift.KeyAction;
 import com.builtbroken.mc.testing.harness.thrift.MouseButtonAction;
 import com.builtbroken.mc.testing.harness.thrift.StartupMessage;
+import com.builtbroken.mc.testing.harness.thrift.WorldReference;
 import com.builtbroken.mc.testing.harness.thrift.WorldSnapshot;
 import java.net.InetAddress;
 import java.util.ArrayList;
@@ -40,18 +41,20 @@ class HarnessEndpointsTest
 	private static final String LAN_SERVER = "LAN_SERVER";
 	private static final String DEDICATED_SERVER = "DEDICATED_SERVER";
 	private static final List<String> ALL_NAMES = Arrays.asList(CLIENT, LAN_SERVER, DEDICATED_SERVER);
-	private static final Set<String> CLIENT_ONLY_DEFAULT_CALLS = new HashSet<>(Arrays.asList(
-			EndpointRegistry.GET_SCREEN, EndpointRegistry.GET_MOUSE_POSITION, EndpointRegistry.SET_MOUSE_POSITION,
-			EndpointRegistry.SEND_MOUSE_BUTTON_EVENT, EndpointRegistry.CLICK_MOUSE_BUTTON,
-			EndpointRegistry.SEND_KEY_EVENT, EndpointRegistry.CLICK_KEY, EndpointRegistry.TYPE_TEXT,
-			EndpointRegistry.GET_WINDOW_FOCUS, EndpointRegistry.SET_WINDOW_FOCUS, EndpointRegistry.CLEAR_WINDOW_FOCUS,
-			EndpointRegistry.TAKE_SCREENSHOT, EndpointRegistry.TAKE_SCREENSHOT_REGION));
-	private static final Set<String> SERVER_WORLD_DEFAULT_CALLS = Collections
-			.singleton(EndpointRegistry.GET_WORLD_INFO);
+	private static final Set<String> CLIENT_ONLY_DEFAULT_CALLS = new HashSet<>(
+			Arrays.asList(EndpointRegistry.GET_SCREEN, EndpointRegistry.GET_MOUSE_POSITION,
+					EndpointRegistry.SET_MOUSE_POSITION, EndpointRegistry.SEND_MOUSE_BUTTON_EVENT,
+					EndpointRegistry.CLICK_MOUSE_BUTTON, EndpointRegistry.SEND_KEY_EVENT, EndpointRegistry.CLICK_KEY,
+					EndpointRegistry.TYPE_TEXT, EndpointRegistry.GET_WINDOW_FOCUS, EndpointRegistry.SET_WINDOW_FOCUS,
+					EndpointRegistry.CLEAR_WINDOW_FOCUS, EndpointRegistry.TAKE_SCREENSHOT,
+					EndpointRegistry.TAKE_SCREENSHOT_REGION, EndpointRegistry.GET_CURRENT_PLAYER_WORLD));
+	private static final Set<String> SERVER_WORLD_DEFAULT_CALLS = new HashSet<>(
+			Arrays.asList(EndpointRegistry.GET_WORLD_INFO, EndpointRegistry.GET_WORLDS));
 
 	private static final String CLIENT_ONLY_CALL = "screenshot";
 	private static final String LAN_ONLY_CALL = "listPlayers";
 	private static final String NO_SUCH_CALL = "noSuchCall";
+	private static final String MOD_DIMENSION_ID = "mod:moon";
 
 	private static final Set<HarnessEnvironment> CLIENT_ONLY = EnumSet.of(HarnessEnvironment.CLIENT);
 	private static final Set<HarnessEnvironment> DEDICATED_ONLY = EnumSet.of(HarnessEnvironment.DEDICATED_SERVER);
@@ -86,6 +89,39 @@ class HarnessEndpointsTest
 	}
 
 	@Test
+	@DisplayName("current-player-world endpoint lists client support")
+	void currentPlayerWorldEndpointListsClientEnvironment()
+	{
+		// Act
+		final EndpointInfo info = find(defaultHandler().getEndpoints(), EndpointRegistry.GET_CURRENT_PLAYER_WORLD);
+
+		// Assert
+		assertEquals(Collections.singletonList(CLIENT), info.getSupportedEnvironments(),
+				"The player world is read from the physical client's current player");
+	}
+
+	@Test
+	@DisplayName("current-player-world availability follows the physical client")
+	void currentPlayerWorldEndpointIsAvailableWithOrWithoutAnIntegratedServer()
+	{
+		// Arrange
+		probe.environments = CLIENT_ONLY;
+		final boolean availableOnClient = find(defaultHandler().getEndpoints(),
+				EndpointRegistry.GET_CURRENT_PLAYER_WORLD).isAvailable();
+		probe.environments = EnumSet.of(HarnessEnvironment.CLIENT, HarnessEnvironment.LAN_SERVER);
+		final boolean availableOnIntegratedServer = find(defaultHandler().getEndpoints(),
+				EndpointRegistry.GET_CURRENT_PLAYER_WORLD).isAvailable();
+		probe.environments = DEDICATED_ONLY;
+		final boolean availableOnDedicatedServer = find(defaultHandler().getEndpoints(),
+				EndpointRegistry.GET_CURRENT_PLAYER_WORLD).isAvailable();
+
+		// Assert
+		assertEquals(Arrays.asList(true, true, false),
+				Arrays.asList(availableOnClient, availableOnIntegratedServer, availableOnDedicatedServer),
+				"The client player's world is available on clients, including integrated-server clients");
+	}
+
+	@Test
 	@DisplayName("world info availability follows active server environments")
 	void worldInfoEndpointIsAvailableOnlyWhenAServerWorldIsActive()
 	{
@@ -93,19 +129,27 @@ class HarnessEndpointsTest
 		probe.environments = CLIENT_ONLY;
 		final boolean availableOnClient = find(defaultHandler().getEndpoints(), EndpointRegistry.GET_WORLD_INFO)
 				.isAvailable();
+		final boolean worldsAvailableOnClient = find(defaultHandler().getEndpoints(), EndpointRegistry.GET_WORLDS)
+				.isAvailable();
 
 		// Act - start an integrated server, then a dedicated server
 		probe.environments = EnumSet.of(HarnessEnvironment.CLIENT, HarnessEnvironment.LAN_SERVER);
 		final boolean availableOnIntegratedServer = find(defaultHandler().getEndpoints(),
 				EndpointRegistry.GET_WORLD_INFO).isAvailable();
+		final boolean worldsAvailableOnIntegratedServer = find(defaultHandler().getEndpoints(),
+				EndpointRegistry.GET_WORLDS).isAvailable();
 		probe.environments = DEDICATED_ONLY;
 		final boolean availableOnDedicatedServer = find(defaultHandler().getEndpoints(),
 				EndpointRegistry.GET_WORLD_INFO).isAvailable();
+		final boolean worldsAvailableOnDedicatedServer = find(defaultHandler().getEndpoints(),
+				EndpointRegistry.GET_WORLDS).isAvailable();
 
 		// Assert
-		assertEquals(Arrays.asList(false, true, true),
-				Arrays.asList(availableOnClient, availableOnIntegratedServer, availableOnDedicatedServer),
-				"World info is available only in integrated or dedicated server environments");
+		assertEquals(Arrays.asList(false, false, true, true, true, true),
+				Arrays.asList(availableOnClient, worldsAvailableOnClient, availableOnIntegratedServer,
+						worldsAvailableOnIntegratedServer, availableOnDedicatedServer,
+						worldsAvailableOnDedicatedServer),
+				"World info and listings are available only when an integrated or dedicated server is active");
 	}
 
 	@Test
@@ -114,31 +158,69 @@ class HarnessEndpointsTest
 	{
 		// Arrange
 		probe.environments = DEDICATED_ONLY;
-		final WorldSnapshot snapshot = new WorldSnapshot().setLoaded(true).setWorldName("test world")
-				.setGameMode("survival").setGameRules(Collections.singletonMap("doDaylightCycle", "false"));
-		probe.worldInfo = snapshot;
+		final WorldSnapshot snapshot = new WorldSnapshot().setLoaded(true).setDimensionId(MOD_DIMENSION_ID)
+				.setWorldName("test world").setGameMode("survival")
+				.setGameRules(Collections.singletonMap("doDaylightCycle", "false"));
+		probe.worldInfoSnapshot = snapshot;
 
 		// Act
-		final WorldSnapshot actual = defaultHandler().getWorldInfo();
+		final WorldSnapshot actual = defaultHandler().getWorldInfo(MOD_DIMENSION_ID);
 
 		// Assert
-		assertEquals(snapshot, actual, "The handler must return the probe's world snapshot unchanged");
+		assertEquals(Arrays.asList(snapshot, MOD_DIMENSION_ID), Arrays.asList(actual, probe.requestedDimensionId),
+				"The handler must return the probe snapshot and pass it the selected dimension");
 	}
 
 	@Test
-	@DisplayName("world info reports an unloaded server without populated settings")
-	void getWorldInfoHandlesServerBeforeWorldLoad() throws EndpointUnavailable
+	@DisplayName("current-player-world returns the probe snapshot")
+	void getCurrentPlayerWorldReturnsProbeSnapshot() throws EndpointUnavailable
+	{
+		// Arrange
+		final WorldSnapshot snapshot = new WorldSnapshot().setLoaded(true).setDimensionId("minecraft:the_nether")
+				.setWorldName("player world").setGameRules(Collections.singletonMap("doDaylightCycle", "false"));
+		probe.playerWorld = snapshot;
+
+		// Act
+		final WorldSnapshot actual = defaultHandler().getCurrentPlayerWorld();
+
+		// Assert
+		assertEquals(snapshot, actual, "The client endpoint must return the probe's player-world snapshot unchanged");
+	}
+
+	@Test
+	@DisplayName("world info reports a requested unloaded dimension without settings")
+	void getWorldInfoHandlesUnloadedDimension() throws EndpointUnavailable
 	{
 		// Arrange
 		probe.environments = DEDICATED_ONLY;
+		probe.worldInfoSnapshot = new WorldSnapshot().setLoaded(false).setDimensionId(MOD_DIMENSION_ID)
+				.setGameRules(Collections.emptyMap());
 
 		// Act
-		final WorldSnapshot snapshot = defaultHandler().getWorldInfo();
+		final WorldSnapshot snapshot = defaultHandler().getWorldInfo(MOD_DIMENSION_ID);
 
 		// Assert
-		assertEquals(Arrays.asList(false, true, false),
-				Arrays.asList(snapshot.isLoaded(), snapshot.getGameRules().isEmpty(), snapshot.isSetWorldName()),
-				"An unloaded server has no world settings or gamerules");
+		assertEquals(Arrays.asList(false, true, false, MOD_DIMENSION_ID),
+				Arrays.asList(snapshot.isLoaded(), snapshot.getGameRules().isEmpty(), snapshot.isSetWorldName(),
+						snapshot.getDimensionId()),
+				"An unloaded dimension is identified but has no settings or gamerules");
+	}
+
+	@Test
+	@DisplayName("getWorlds returns the probe's complete world list")
+	void getWorldsReturnsProbeWorlds() throws EndpointUnavailable
+	{
+		// Arrange
+		probe.environments = DEDICATED_ONLY;
+		final List<WorldReference> worlds = Arrays.asList(new WorldReference("minecraft:overworld", true),
+				new WorldReference(MOD_DIMENSION_ID, false));
+		probe.worldReferences = worlds;
+
+		// Act
+		final List<WorldReference> actual = defaultHandler().getWorlds();
+
+		// Assert
+		assertEquals(worlds, actual, "The handler must return loaded and unloaded worlds from the probe");
 	}
 
 	@Test
@@ -149,10 +231,39 @@ class HarnessEndpointsTest
 		probe.environments = CLIENT_ONLY;
 
 		// Act
-		final EndpointUnavailable refusal = refusalOf(() -> defaultHandler().getWorldInfo());
+		final EndpointUnavailable refusal = refusalOf(() -> defaultHandler().getWorldInfo("minecraft:overworld"));
 
 		// Assert
 		assertEquals(EndpointRegistry.GET_WORLD_INFO, refusal.getEndpoint(), "The refusal must name getWorldInfo");
+	}
+
+	@Test
+	@DisplayName("world list is refused when only a client is active")
+	void getWorldsIsRefusedWhenNoServerWorldIsActive()
+	{
+		// Arrange
+		probe.environments = CLIENT_ONLY;
+
+		// Act
+		final EndpointUnavailable refusal = refusalOf(() -> defaultHandler().getWorlds());
+
+		// Assert
+		assertEquals(EndpointRegistry.GET_WORLDS, refusal.getEndpoint(), "The refusal must name getWorlds");
+	}
+
+	@Test
+	@DisplayName("current-player-world is refused on a dedicated server")
+	void currentPlayerWorldIsRefusedOnDedicatedServer()
+	{
+		// Arrange
+		probe.environments = DEDICATED_ONLY;
+
+		// Act
+		final EndpointUnavailable refusal = refusalOf(() -> defaultHandler().getCurrentPlayerWorld());
+
+		// Assert
+		assertEquals(EndpointRegistry.GET_CURRENT_PLAYER_WORLD, refusal.getEndpoint(),
+				"The refusal must name getCurrentPlayerWorld");
 	}
 
 	@Test
@@ -177,10 +288,10 @@ class HarnessEndpointsTest
 
 		// Assert
 		assertEquals(
-				Arrays.asList("isReady", "getStatus", "getWorldInfo", "getScreen", "getMousePosition",
-						"setMousePosition", "sendMouseButtonEvent", "clickMouseButton", "sendKeyEvent", "clickKey",
-						"typeText", "getWindowFocus", "setWindowFocus", "clearWindowFocus", "takeScreenshot",
-						"takeScreenshotRegion", "getEndpoints"),
+				Arrays.asList("isReady", "getStatus", "getCurrentPlayerWorld", "getWorldInfo", "getWorlds", "getScreen",
+						"getMousePosition", "setMousePosition", "sendMouseButtonEvent", "clickMouseButton",
+						"sendKeyEvent", "clickKey", "typeText", "getWindowFocus", "setWindowFocus", "clearWindowFocus",
+						"takeScreenshot", "takeScreenshotRegion", "getEndpoints"),
 				endpointNames(catalog), "The catalog must list each call of the service");
 	}
 
@@ -809,7 +920,11 @@ class HarnessEndpointsTest
 	private static class FakeEnvironmentProbe implements EnvironmentProbe
 	{
 		private Set<HarnessEnvironment> environments;
-		private WorldSnapshot worldInfo = new WorldSnapshot().setLoaded(false).setGameRules(Collections.emptyMap());
+		private WorldSnapshot worldInfoSnapshot = new WorldSnapshot().setLoaded(false)
+				.setGameRules(Collections.emptyMap());
+		private WorldSnapshot playerWorld = new WorldSnapshot().setLoaded(false).setGameRules(Collections.emptyMap());
+		private List<WorldReference> worldReferences = Collections.emptyList();
+		private String requestedDimensionId;
 
 		FakeEnvironmentProbe(Set<HarnessEnvironment> environments)
 		{
@@ -835,9 +950,22 @@ class HarnessEndpointsTest
 		}
 
 		@Override
-		public WorldSnapshot currentWorldInfo()
+		public WorldSnapshot currentPlayerWorld()
 		{
-			return worldInfo;
+			return playerWorld;
+		}
+
+		@Override
+		public WorldSnapshot worldInfo(String dimensionId)
+		{
+			requestedDimensionId = dimensionId;
+			return worldInfoSnapshot;
+		}
+
+		@Override
+		public List<WorldReference> worlds()
+		{
+			return worldReferences;
 		}
 
 		@Override
@@ -909,18 +1037,34 @@ class HarnessEndpointsTest
 		void worldSnapshotTravelsOverTheWire() throws TException
 		{
 			// Arrange
-			final WorldSnapshot expected = new WorldSnapshot().setLoaded(true).setWorldName("wire world")
-					.setGameMode("creative").setDifficulty("HARD").setHardcore(true).setCommandsAllowed(true)
-					.setGenerateStructures(false).setDifficultyLocked(true).setWorldType("flat")
-					.setGeneratorOptions("{layers:[]}").setSeed(123456L)
+			final WorldSnapshot expected = new WorldSnapshot().setLoaded(true).setDimensionId("minecraft:the_nether")
+					.setWorldName("wire world").setGameMode("creative").setDifficulty("HARD").setHardcore(true)
+					.setCommandsAllowed(true).setGenerateStructures(false).setDifficultyLocked(true)
+					.setWorldType("flat").setGeneratorOptions("{layers:[]}").setSeed(123456L)
 					.setGameRules(Collections.singletonMap("keepInventory", "true"));
-			probe.worldInfo = expected;
+			probe.worldInfoSnapshot = expected;
 
 			// Act
-			final WorldSnapshot actual = client.getWorldInfo();
+			final WorldSnapshot actual = client.getWorldInfo("minecraft:the_nether");
 
 			// Assert
 			assertEquals(expected, actual, "The whole snapshot must survive a Thrift round trip");
+		}
+
+		@Test
+		@DisplayName("returns the registered world list over the Thrift wire")
+		void worldListTravelsOverTheWire() throws TException
+		{
+			// Arrange
+			final List<WorldReference> expected = Arrays.asList(new WorldReference("minecraft:overworld", true),
+					new WorldReference(MOD_DIMENSION_ID, false));
+			probe.worldReferences = expected;
+
+			// Act
+			final List<WorldReference> actual = client.getWorlds();
+
+			// Assert
+			assertEquals(expected, actual, "Loaded status and dimension IDs must survive a Thrift round trip");
 		}
 
 		@Test
@@ -987,7 +1131,10 @@ class HarnessEndpointsTest
 			return new EndpointRegistry(
 					Arrays.asList(new EndpointDefinition(EndpointRegistry.IS_READY, "ready", CLIENT_ONLY),
 							new EndpointDefinition(EndpointRegistry.GET_STATUS, "status", EVERYWHERE),
+							new EndpointDefinition(EndpointRegistry.GET_CURRENT_PLAYER_WORLD, "player world",
+									CLIENT_ONLY),
 							new EndpointDefinition(EndpointRegistry.GET_WORLD_INFO, "world info", SERVER_WORLDS),
+							new EndpointDefinition(EndpointRegistry.GET_WORLDS, "world list", SERVER_WORLDS),
 							new EndpointDefinition(EndpointRegistry.GET_SCREEN, "screen", CLIENT_ONLY),
 							new EndpointDefinition(EndpointRegistry.GET_ENDPOINTS, "list", EVERYWHERE)));
 		}

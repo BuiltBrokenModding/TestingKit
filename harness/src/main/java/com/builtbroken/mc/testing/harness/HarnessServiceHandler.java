@@ -14,8 +14,10 @@ import com.builtbroken.mc.testing.harness.thrift.MousePosition;
 import com.builtbroken.mc.testing.harness.thrift.MousePositionMismatch;
 import com.builtbroken.mc.testing.harness.thrift.ScreenInfo;
 import com.builtbroken.mc.testing.harness.thrift.WindowFocusState;
+import com.builtbroken.mc.testing.harness.thrift.WorldReference;
 import com.builtbroken.mc.testing.harness.thrift.WorldSnapshot;
 import java.nio.ByteBuffer;
+import java.util.List;
 
 /**
  * Implementation of the {@link HarnessService} Thrift API. Each call is checked
@@ -75,10 +77,24 @@ public class HarnessServiceHandler implements HarnessService.Iface
 	}
 
 	@Override
-	public WorldSnapshot getWorldInfo() throws EndpointUnavailable
+	public WorldSnapshot getCurrentPlayerWorld() throws EndpointUnavailable
+	{
+		registry.require(EndpointRegistry.GET_CURRENT_PLAYER_WORLD, probe.activeEnvironments());
+		return probe.currentPlayerWorld();
+	}
+
+	@Override
+	public WorldSnapshot getWorldInfo(String dimensionId) throws EndpointUnavailable
 	{
 		registry.require(EndpointRegistry.GET_WORLD_INFO, probe.activeEnvironments());
-		return probe.currentWorldInfo();
+		return probe.worldInfo(dimensionId);
+	}
+
+	@Override
+	public List<WorldReference> getWorlds() throws EndpointUnavailable
+	{
+		registry.require(EndpointRegistry.GET_WORLDS, probe.activeEnvironments());
+		return probe.worlds();
 	}
 
 	@Override

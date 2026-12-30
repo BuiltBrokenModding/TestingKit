@@ -177,9 +177,15 @@ struct GameStatus {
     9: i32 loadingWarnings
 }
 
-/** Current server world settings and gamerule values. */
+/** A registered world dimension and whether it is currently loaded on the server. */
+struct WorldReference {
+    1: string dimensionId,
+    2: bool loaded
+}
+
+/** World settings and gamerule values. */
 struct WorldSnapshot {
-    /** False until the server has loaded its overworld; other world settings are then unset. */
+    /** False when the requested world is unknown, unloaded, or no client player world is available. */
     1: bool loaded,
     2: optional string worldName,
     /** Default game mode saved for the world; per-player game mode overrides are not included. */
@@ -194,7 +200,9 @@ struct WorldSnapshot {
     10: optional string generatorOptions,
     11: optional i64 seed,
     /** Every registered game rule and its current value as a string; empty if no world is loaded. */
-    12: map<string, string> gameRules
+    12: map<string, string> gameRules,
+    /** Registry name identifying this world dimension, for example minecraft:the_nether. */
+    13: optional string dimensionId
 }
 
 /**
@@ -283,11 +291,17 @@ service HarnessService {
      */
     GameStatus getStatus() throws (1: EndpointUnavailable unavailable)
 
+    /** Reports the local player's world and its current settings and game rules. Only works in a physical client. */
+    WorldSnapshot getCurrentPlayerWorld() throws (1: EndpointUnavailable unavailable)
+
     /**
-     * Reports the loaded server world's settings and current game rules. Works on an integrated or dedicated server.
-     * If a dedicated server has not loaded its overworld yet, loaded is false and the world settings are unset.
+     * Reports the specified server dimension's settings and current game rules. The dimensionId is its registry name.
+     * Works on an integrated or dedicated server; returns loaded=false when that dimension is not loaded.
      */
-    WorldSnapshot getWorldInfo() throws (1: EndpointUnavailable unavailable)
+    WorldSnapshot getWorldInfo(1: string dimensionId) throws (1: EndpointUnavailable unavailable)
+
+    /** Lists all registered server dimensions, including those that are not currently loaded. */
+    list<WorldReference> getWorlds() throws (1: EndpointUnavailable unavailable)
 
     /**
      * Reports the active client screen and its inspectable child UI items. Only works in a physical client.

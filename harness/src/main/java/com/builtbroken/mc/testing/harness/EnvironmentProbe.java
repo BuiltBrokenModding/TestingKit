@@ -8,6 +8,7 @@ import com.builtbroken.mc.testing.harness.thrift.MousePositionMismatch;
 import com.builtbroken.mc.testing.harness.thrift.ScreenElement;
 import com.builtbroken.mc.testing.harness.thrift.StartupMessage;
 import com.builtbroken.mc.testing.harness.thrift.WindowFocusState;
+import com.builtbroken.mc.testing.harness.thrift.WorldReference;
 import com.builtbroken.mc.testing.harness.thrift.WorldSnapshot;
 import java.util.Collections;
 import java.util.EnumSet;
@@ -83,12 +84,31 @@ public interface EnvironmentProbe
 	String currentScreen();
 
 	/**
-	 * @return the active server world's settings and game rules, or an unloaded
-	 *         snapshot when no world is available
+	 * @return the current physical client's player-world settings and game rules,
+	 *         or an unloaded snapshot when no player world is available
 	 */
-	default WorldSnapshot currentWorldInfo()
+	default WorldSnapshot currentPlayerWorld()
 	{
 		return new WorldSnapshot().setLoaded(false).setGameRules(Collections.emptyMap());
+	}
+
+	/**
+	 * @param dimensionId
+	 *            registry name of the server dimension to inspect
+	 * @return the dimension's settings and game rules, or an unloaded snapshot when
+	 *         it is unavailable
+	 */
+	default WorldSnapshot worldInfo(String dimensionId)
+	{
+		return new WorldSnapshot().setLoaded(false).setDimensionId(dimensionId).setGameRules(Collections.emptyMap());
+	}
+
+	/**
+	 * @return all registered server dimensions, whether loaded or not
+	 */
+	default List<WorldReference> worlds()
+	{
+		return Collections.emptyList();
 	}
 
 	/**

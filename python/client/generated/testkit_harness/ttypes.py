@@ -1052,12 +1052,82 @@ class GameStatus(object):
         return not (self == other)
 
 
-class WorldSnapshot(object):
+class WorldReference(object):
     """
-    Current server world settings and gamerule values.
+    A registered world dimension and whether it is currently loaded on the server.
 
     Attributes:
-     - loaded: False until the server has loaded its overworld; other world settings are then unset.
+     - dimensionId
+     - loaded
+
+    """
+
+
+    def __init__(self, dimensionId=None, loaded=None,):
+        self.dimensionId = dimensionId
+        self.loaded = loaded
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 1:
+                if ftype == TType.STRING:
+                    self.dimensionId = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 2:
+                if ftype == TType.BOOL:
+                    self.loaded = iprot.readBool()
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('WorldReference')
+        if self.dimensionId is not None:
+            oprot.writeFieldBegin('dimensionId', TType.STRING, 1)
+            oprot.writeString(self.dimensionId.encode('utf-8') if sys.version_info[0] == 2 else self.dimensionId)
+            oprot.writeFieldEnd()
+        if self.loaded is not None:
+            oprot.writeFieldBegin('loaded', TType.BOOL, 2)
+            oprot.writeBool(self.loaded)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+
+
+class WorldSnapshot(object):
+    """
+    World settings and gamerule values.
+
+    Attributes:
+     - loaded: False when the requested world is unknown, unloaded, or no client player world is available.
      - worldName
      - gameMode: Default game mode saved for the world; per-player game mode overrides are not included.
      - difficulty
@@ -1069,11 +1139,12 @@ class WorldSnapshot(object):
      - generatorOptions: Generator-specific options as their Minecraft NBT string representation.
      - seed
      - gameRules: Every registered game rule and its current value as a string; empty if no world is loaded.
+     - dimensionId: Registry name identifying this world dimension, for example minecraft:the_nether.
 
     """
 
 
-    def __init__(self, loaded=None, worldName=None, gameMode=None, difficulty=None, hardcore=None, commandsAllowed=None, generateStructures=None, difficultyLocked=None, worldType=None, generatorOptions=None, seed=None, gameRules=None,):
+    def __init__(self, loaded=None, worldName=None, gameMode=None, difficulty=None, hardcore=None, commandsAllowed=None, generateStructures=None, difficultyLocked=None, worldType=None, generatorOptions=None, seed=None, gameRules=None, dimensionId=None,):
         self.loaded = loaded
         self.worldName = worldName
         self.gameMode = gameMode
@@ -1086,6 +1157,7 @@ class WorldSnapshot(object):
         self.generatorOptions = generatorOptions
         self.seed = seed
         self.gameRules = gameRules
+        self.dimensionId = dimensionId
 
     def read(self, iprot):
         if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
@@ -1162,6 +1234,11 @@ class WorldSnapshot(object):
                     iprot.readMapEnd()
                 else:
                     iprot.skip(ftype)
+            elif fid == 13:
+                if ftype == TType.STRING:
+                    self.dimensionId = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                else:
+                    iprot.skip(ftype)
             else:
                 iprot.skip(ftype)
             iprot.readFieldEnd()
@@ -1223,6 +1300,10 @@ class WorldSnapshot(object):
                 oprot.writeString(kiter37.encode('utf-8') if sys.version_info[0] == 2 else kiter37)
                 oprot.writeString(viter38.encode('utf-8') if sys.version_info[0] == 2 else viter38)
             oprot.writeMapEnd()
+            oprot.writeFieldEnd()
+        if self.dimensionId is not None:
+            oprot.writeFieldBegin('dimensionId', TType.STRING, 13)
+            oprot.writeString(self.dimensionId.encode('utf-8') if sys.version_info[0] == 2 else self.dimensionId)
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
         oprot.writeStructEnd()
@@ -1951,6 +2032,12 @@ GameStatus.thrift_spec = (
     (8, TType.BOOL, 'loadingFailed', None, None, ),  # 8
     (9, TType.I32, 'loadingWarnings', None, None, ),  # 9
 )
+all_structs.append(WorldReference)
+WorldReference.thrift_spec = (
+    None,  # 0
+    (1, TType.STRING, 'dimensionId', 'UTF8', None, ),  # 1
+    (2, TType.BOOL, 'loaded', None, None, ),  # 2
+)
 all_structs.append(WorldSnapshot)
 WorldSnapshot.thrift_spec = (
     None,  # 0
@@ -1966,6 +2053,7 @@ WorldSnapshot.thrift_spec = (
     (10, TType.STRING, 'generatorOptions', 'UTF8', None, ),  # 10
     (11, TType.I64, 'seed', None, None, ),  # 11
     (12, TType.MAP, 'gameRules', (TType.STRING, 'UTF8', TType.STRING, 'UTF8', False), None, ),  # 12
+    (13, TType.STRING, 'dimensionId', 'UTF8', None, ),  # 13
 )
 all_structs.append(EndpointUnavailable)
 EndpointUnavailable.thrift_spec = (

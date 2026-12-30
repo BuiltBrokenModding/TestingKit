@@ -3,6 +3,7 @@ package com.builtbroken.mc.testing.harness;
 import com.builtbroken.mc.testing.harness.thrift.ScreenBounds;
 import com.builtbroken.mc.testing.harness.thrift.ScreenElement;
 import com.builtbroken.mc.testing.harness.thrift.ScreenElementType;
+import com.builtbroken.mc.testing.harness.thrift.WorldSnapshot;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -41,6 +42,19 @@ final class ClientLoadCheck
 	static boolean isIntegratedServerRunning()
 	{
 		return Minecraft.getInstance().getIntegratedServer() != null;
+	}
+
+	static WorldSnapshot currentPlayerWorld()
+	{
+		return ClientMouseCheck.callOnClientThread(() ->
+		{
+			final Minecraft minecraft = Minecraft.getInstance();
+			if (minecraft.player == null || minecraft.player.world == null)
+			{
+				return WorldSnapshotFactory.unloaded(null);
+			}
+			return WorldSnapshotFactory.fromWorld(minecraft.player.world);
+		});
 	}
 
 	/**

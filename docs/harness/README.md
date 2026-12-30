@@ -10,7 +10,9 @@ The harness is separate from the fast fake-world helpers in [Test environment](.
 | --- | --- | --- | --- |
 | `isReady()` | `bool` | Wait until the game has finished loading | [isReady](endpoints/is-ready.md) |
 | `getStatus()` | `GameStatus` | See how far startup has got, and why it failed or is slow | [getStatus](endpoints/get-status.md) |
-| `getWorldInfo()` | `WorldSnapshot` | Read the overworld's saved settings and current game rules | [getWorldInfo](endpoints/get-world-info.md) |
+| `getCurrentPlayerWorld()` | `WorldSnapshot` | Read the local player's current world settings and game rules | [getCurrentPlayerWorld](endpoints/get-current-player-world.md) |
+| `getWorldInfo(dimensionId)` | `WorldSnapshot` | Read a selected server dimension's settings and game rules | [getWorldInfo](endpoints/get-world-info.md) |
+| `getWorlds()` | `list<WorldReference>` | List registered server dimensions and whether each is loaded | [getWorlds](endpoints/get-worlds.md) |
 | `getScreen()` | `ScreenInfo` | Inspect the active client screen and its child UI items | [getScreen](endpoints/get-screen.md) |
 | `getMousePosition()` | `MousePosition` | Read the mouse cursor in GUI-scaled coordinates | [getMousePosition](endpoints/get-mouse-position.md) |
 | `setMousePosition(x, y)` | `void` | Move the game's cursor in GUI-scaled coordinates; the OS cursor does not move | [setMousePosition](endpoints/set-mouse-position.md) |
@@ -28,7 +30,7 @@ The harness is separate from the fast fake-world helpers in [Test environment](.
 
 ### Where calls work
 
-Each endpoint declares the environments it supports: `CLIENT`, `LAN_SERVER` (a client hosting an integrated server) and `DEDICATED_SERVER`. Call `getEndpoints()` first to get the active environments and, per endpoint, whether it is usable now. A call that cannot work in the active environments is refused with the `EndpointUnavailable` exception. `getScreen()`, `getMousePosition()`, `setMousePosition()`, `sendMouseButtonEvent()`, `clickMouseButton()`, `sendKeyEvent()`, `clickKey()`, `typeText()`, `getWindowFocus()`, `setWindowFocus()`, `clearWindowFocus()`, `takeScreenshot()`, and `takeScreenshotRegion()` are client-only. `getWorldInfo()` requires `LAN_SERVER` or `DEDICATED_SERVER`; it reports `loaded=false` while a server has not loaded its overworld. Other calls work in every environment. See [getEndpoints](endpoints/get-endpoints.md).
+Each endpoint declares the environments it supports: `CLIENT`, `LAN_SERVER` (a client hosting an integrated server) and `DEDICATED_SERVER`. Call `getEndpoints()` first to get the active environments and, per endpoint, whether it is usable now. A call that cannot work in the active environments is refused with the `EndpointUnavailable` exception. `getCurrentPlayerWorld()`, `getScreen()`, `getMousePosition()`, `setMousePosition()`, `sendMouseButtonEvent()`, `clickMouseButton()`, `sendKeyEvent()`, `clickKey()`, `typeText()`, `getWindowFocus()`, `setWindowFocus()`, `clearWindowFocus()`, `takeScreenshot()`, and `takeScreenshotRegion()` are client-only. `getWorldInfo(dimensionId)` and `getWorlds()` require `LAN_SERVER` or `DEDICATED_SERVER`; an unloaded or unknown dimension returns `loaded=false`, and the world list includes registered dimensions whether loaded or not. In single-player both client and integrated-server calls are available, so use `getCurrentPlayerWorld()` to discover the player's dimension and pass its `dimensionId` to `getWorldInfo()`. Other calls work in every environment. See [getEndpoints](endpoints/get-endpoints.md).
 
 Mouse and keyboard input is injected into the game's own mouse and keyboard handlers, so tests never move the operating system cursor or send OS clicks and key presses. That keeps the machine usable during a run and allows several clients at once. Extra mouse buttons (GLFW buttons `3` to `7`) work through the mouse button calls. There is no controller input: Minecraft 1.14.4 has no gamepad support to inject into.
 
@@ -126,7 +128,11 @@ try (TTransport transport = new TSocket("127.0.0.1", 9090, 3000))
 	HarnessService.Client client = new HarnessService.Client(protocol);
 	boolean ready = client.isReady();
 	GameStatus status = client.getStatus();
-	WorldSnapshot world = client.getWorldInfo();
+	WorldSnapshot playerWorld = client.getCurrentPlayerWorld();
+	if (playerWorld.isLoaded())
+	{
+		System.out.println("Player dimension: " + playerWorld.getDimensionId());
+	}
 	ScreenInfo screen = client.getScreen();
 	MousePosition mouse = client.getMousePosition();
 	client.setMousePosition(mouse.getX(), mouse.getY());
@@ -155,7 +161,7 @@ from builtbroken_testkit.client.harness_client import HarnessClient
 with HarnessClient("127.0.0.1", 9090) as client:
     if client.isReady():
         status = client.getStatus()
-        world = client.getWorldInfo()
+        player_world = client.getCurrentPlayerWorld()
         screenshot = client.takeScreenshotRegion(100, 80, 500, 300)
 ```
 
@@ -197,7 +203,7 @@ Generate a client from [`harness.thrift`](../../protocol/harness.thrift) with th
 1. Generate a fresh token and set `TESTKIT_HARNESS_TOKEN` in the game launcher's and client runner's environments.
 2. Start the game process, then retry connecting until the connection succeeds and send the authentication preamble.
 3. Poll `isReady()` until it returns `true`, or give up after a timeout and read `getStatus()` to report where loading stopped.
-4. Call `getEndpoints()` to skip any call that is not available in this environment; use `getWorldInfo()` only when `LAN_SERVER` or `DEDICATED_SERVER` is active, and use `getScreen()`, `getMousePosition()`, `setMousePosition()`, `sendMouseButtonEvent()`, `clickMouseButton()`, `sendKeyEvent()`, `clickKey()`, `typeText()`, `getWindowFocus()`, `setWindowFocus()`, `clearWindowFocus()`, `takeScreenshot()`, and `takeScreenshotRegion()` only when `CLIENT` is active.
+4. Call `getEndpoints()` to skip any call that is not available in this environment; use `getCurrentPlayerWorld()` only when `CLIENT` is active, use `getWorldInfo(dimensionId)` and `getWorlds()` only when `LAN_SERVER` or `DEDICATED_SERVER` is active, and use `getScreen()`, `getMousePosition()`, `setMousePosition()`, `sendMouseButtonEvent()`, `clickMouseButton()`, `sendKeyEvent()`, `clickKey()`, `typeText()`, `getWindowFocus()`, `setWindowFocus()`, `clearWindowFocus()`, `takeScreenshot()`, and `takeScreenshotRegion()` only when `CLIENT` is active. A single-player client has both `CLIENT` and `LAN_SERVER` active.
 
 ## Regenerating Thrift bindings
 
