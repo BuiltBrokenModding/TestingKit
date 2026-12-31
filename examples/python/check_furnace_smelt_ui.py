@@ -2,8 +2,8 @@
 """Place a furnace through block interaction, load it from its GUI, and observe three iron smelts.
 
 World creation and item selection use the game's screens. Furnace placement uses the right-click block helper; no chat
-commands are used. The slot endpoint records where each shift-click put its item, and regular clicks recover if quick-move
-does not reach the expected furnace slot.
+commands are used. One creative iron-ore stack supplies all three smelts. The slot endpoint records where each
+shift-click put its item, and regular clicks recover if quick-move does not reach the expected furnace slot.
 """
 
 import sys
@@ -31,12 +31,12 @@ SEARCH_TAB_SLOT = 5
 RIGHT_BUTTON = 1
 KEY_LEFT_SHIFT = 340
 KEY_1 = 49
+CREATIVE_CLONE_BUTTON = 2
+IRON_ORE_SMELT_COUNT = 3
 CREATIVE_ITEMS = (
-		("furnace", "minecraft:furnace", 0, 0),
-		("iron ore", "minecraft:iron_ore", 1, 0),
-		("iron ore", "minecraft:iron_ore", 2, 0),
-		("iron ore", "minecraft:iron_ore", 3, 0),
-		("coal", "minecraft:coal", 4, 2),
+		("furnace", "minecraft:furnace", 0, 0, 0),
+		("iron ore", "minecraft:iron_ore", 1, 0, CREATIVE_CLONE_BUTTON),
+		("coal", "minecraft:coal", 4, 2, 0),
 )
 SMELT_TIMEOUT_SECONDS = 120
 SMELT_POLL_SECONDS = 5
@@ -110,7 +110,7 @@ class FurnaceSmeltFlow:
 		search_field = fields[0]
 		previous_query = ""
 
-		for query, expected_key, hotbar_column, result_column in CREATIVE_ITEMS:
+		for query, expected_key, hotbar_column, result_column, result_button in CREATIVE_ITEMS:
 			self.driver.click_element(search_field)
 			for _ in range(len(previous_query)):
 				self.harness.clickKey(KEY_BACKSPACE, 0)
@@ -121,7 +121,7 @@ class FurnaceSmeltFlow:
 			hotbar_center = slot_center(origin[0], origin[1], HOTBAR_FIRST_SLOT, hotbar_column)
 			result_center = slot_center(origin[0], origin[1], FIRST_ITEM_SLOT, result_column)
 			before = self.slot_image("hotbar_{}_before".format(hotbar_column + 1), hotbar_center)
-			self.driver.click_at(*result_center)
+			self.driver.click_at(*result_center, button=result_button)
 			self.driver.click_at(*hotbar_center)
 			after = self.slot_image("hotbar_{}_after".format(hotbar_column + 1), hotbar_center)
 			self.report.check("creative search loads {} into hotbar slot {}".format(expected_key, hotbar_column + 1),
@@ -237,13 +237,19 @@ class FurnaceSmeltFlow:
 	def load_furnace(self, snapshot):
 		self.report.check("input, fuel and output slots are empty before loading",
 				all(slot_contents(snapshot).get(index) is None for index in (FURNACE_SLOT, FUEL_SLOT, OUTPUT_SLOT)))
-		for hotbar_column in (1, 2, 3):
-			snapshot = self.move_item(snapshot, PLAYER_HOTBAR_START + hotbar_column, FURNACE_SLOT,
-					"minecraft:iron_ore", "iron ore")
+		iron_source = PLAYER_HOTBAR_START + 1
+		iron_stack = slot_contents(snapshot).get(iron_source)
+		iron_stack_is_sufficient = (iron_stack is not None and iron_stack[0] == "minecraft:iron_ore"
+				and iron_stack[1] >= IRON_ORE_SMELT_COUNT)
+		self.report.check("creative iron ore stack can supply three smelts", iron_stack_is_sufficient, iron_stack)
+		if not iron_stack_is_sufficient:
+			raise RuntimeError("Hotbar iron ore stack must contain at least {} items".format(IRON_ORE_SMELT_COUNT))
+		snapshot = self.move_item(snapshot, iron_source, FURNACE_SLOT, "minecraft:iron_ore", "iron ore")
 		snapshot = self.move_item(snapshot, PLAYER_HOTBAR_START + 4, FUEL_SLOT, "minecraft:coal", "coal")
 		loaded = slot_contents(snapshot)
 		self.report.check("furnace input contains iron ore", loaded.get(FURNACE_SLOT) is not None
-				and loaded[FURNACE_SLOT][0] == "minecraft:iron_ore", loaded.get(FURNACE_SLOT))
+				and loaded[FURNACE_SLOT][0] == "minecraft:iron_ore"
+				and loaded[FURNACE_SLOT][1] >= IRON_ORE_SMELT_COUNT, loaded.get(FURNACE_SLOT))
 		fuel_present = loaded.get(FUEL_SLOT) is not None and loaded[FUEL_SLOT][0] == "minecraft:coal"
 		fuel_burning = self.blocks.block(FURNACE_POSITION).properties.get("lit") == "true"
 		self.report.check("coal is in the fuel slot or has started the furnace", fuel_present or fuel_burning,
@@ -260,13 +266,13 @@ class FurnaceSmeltFlow:
 				self.report.check("iron ingot output advanced", True, "{} ingot(s)".format(count))
 				self.driver.screenshot("furnace_output_{}".format(count))
 				last_count = count
-			if count >= 3:
-				self.report.check("at least three iron ore smelted into ingots", True, count)
+			if count >= IRON_ORE_SMELT_COUNT:
+				self.report.check("at least {} iron ore smelted into ingots".format(IRON_ORE_SMELT_COUNT), True, count)
 				self.report.note("finalFurnaceSlots", slot_contents(snapshot))
 				return
 			remaining = deadline - time.monotonic()
 			if remaining <= 0:
-				self.report.check("at least three iron ore smelted into ingots", False,
+				self.report.check("at least {} iron ore smelted into ingots".format(IRON_ORE_SMELT_COUNT), False,
 						"output was {} after {} seconds".format(output, SMELT_TIMEOUT_SECONDS))
 				self.report.note("finalFurnaceSlots", slot_contents(snapshot))
 				return

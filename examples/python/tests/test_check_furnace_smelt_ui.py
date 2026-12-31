@@ -1,7 +1,8 @@
 import unittest
 from types import SimpleNamespace
 
-from check_furnace_smelt_ui import changed_slots, item_may_be_on_cursor, item_slots, slot_contents
+from check_furnace_smelt_ui import (CREATIVE_CLONE_BUTTON, CREATIVE_ITEMS, changed_slots,
+		item_may_be_on_cursor, item_slots, slot_contents)
 
 
 def _slot(index, key=None, count=1):
@@ -10,6 +11,12 @@ def _slot(index, key=None, count=1):
 
 
 class ContainerSlotSnapshotTest(unittest.TestCase):
+	def test_creative_setup_searches_for_iron_ore_once(self):
+		iron_ore_selections = [item for item in CREATIVE_ITEMS if item[1] == "minecraft:iron_ore"]
+
+		self.assertEqual(1, len(iron_ore_selections))
+		self.assertEqual(CREATIVE_CLONE_BUTTON, iron_ore_selections[0][-1])
+
 	def test_maps_stack_data_by_global_index_and_keeps_empty_slots(self):
 		snapshot = SimpleNamespace(slots=[_slot(0), _slot(30, "minecraft:coal", 64)])
 
