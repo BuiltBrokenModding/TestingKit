@@ -10,6 +10,7 @@ import com.builtbroken.mc.testing.harness.thrift.ContainerSlots;
 import com.builtbroken.mc.testing.harness.thrift.HarnessService;
 import com.builtbroken.mc.testing.harness.thrift.Item;
 import com.builtbroken.mc.testing.harness.thrift.ItemStack;
+import com.builtbroken.mc.testing.harness.thrift.ScreenBounds;
 import java.net.InetAddress;
 import java.util.Arrays;
 import java.util.EnumSet;
@@ -74,10 +75,14 @@ class HarnessContainerSlotsEndpointTest
 
 	private static ContainerSlots containerSlots()
 	{
-		return new ContainerSlots().setScreen("DispenserScreen").setSlots(Arrays.asList(
-				new ContainerSlot().setIndex(0).setStack(
-						new ItemStack().setItem(new Item().setKey("minecraft:coal").setName("Coal")).setCount(4)),
-				new ContainerSlot().setIndex(36)));
+		return new ContainerSlots().setScreen("DispenserScreen")
+				.setSlots(Arrays.asList(
+						new ContainerSlot().setIndex(0)
+								.setBounds(new ScreenBounds().setStartX(12).setStartY(34).setEndX(28).setEndY(50))
+								.setStack(new ItemStack().setItem(new Item().setKey("minecraft:coal").setName("Coal"))
+										.setCount(4)),
+						new ContainerSlot().setIndex(36)
+								.setBounds(new ScreenBounds().setStartX(20).setStartY(80).setEndX(36).setEndY(96))));
 	}
 
 	private static HarnessServiceHandler handler(EnvironmentProbe probe)

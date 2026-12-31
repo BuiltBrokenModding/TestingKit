@@ -16,6 +16,8 @@ Takes no arguments and targets the active client screen. It is available only in
 
 The endpoint reads the container returned by the active `ContainerScreen.getContainer()`. It returns every entry in that container's ordered `inventorySlots` list, so a screen with a machine inventory and player inventory has one combined slot list. Each `index` is the zero-based global menu position, not an index into a backing inventory; this is verified with a dispenser menu containing both inventories in [`HarnessContainerSlotsTest`](../../../harness/src/test/java/com/builtbroken/mc/testing/harness/HarnessContainerSlotsTest.java).
 
+Each slot includes `bounds`, the slot's 16-by-16 interaction area in GUI-scaled screen coordinates. The top-left uses the slot's menu-relative position offset by the container screen's GUI origin; right and bottom edges are exclusive. Bounds are present for empty slots too.
+
 If no container screen is active, the call throws `InvalidContainerRequest` with a reason instead of returning an empty slot list. Screen and container access is performed on the client thread.
 
 The returned contents are the client's synchronized view. They are not an authoritative server-side inventory snapshot, including in remote multiplayer or integrated-server play.
@@ -37,6 +39,7 @@ Source: [`harness.thrift`](../../../protocol/harness.thrift).
 | --- | --- | --- |
 | `index` | `i32` | Zero-based position in the menu's ordered slot list |
 | `stack` | `optional ItemStack` | Item data when occupied; unset when the slot is empty |
+| `bounds` | `optional ScreenBounds` | The slot's GUI-scaled screen rectangle; present for empty and occupied slots |
 
 ### ItemStack
 

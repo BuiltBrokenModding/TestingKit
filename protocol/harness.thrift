@@ -94,7 +94,9 @@ struct ContainerSlot {
     /** Zero-based index in the menu's ordered slot list. */
     1: i32 index,
     /** Unset when the slot is empty. */
-    2: optional ItemStack stack
+    2: optional ItemStack stack,
+    /** GUI-scaled bounds of the 16-by-16 slot area; present for empty and occupied slots. */
+    3: optional ScreenBounds bounds
 }
 
 /** Item data currently held by a container slot. */

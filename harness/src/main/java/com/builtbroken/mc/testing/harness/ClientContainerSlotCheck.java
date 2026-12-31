@@ -5,6 +5,7 @@ import com.builtbroken.mc.testing.harness.thrift.ContainerSlots;
 import com.builtbroken.mc.testing.harness.thrift.InvalidContainerRequest;
 import com.builtbroken.mc.testing.harness.thrift.Item;
 import com.builtbroken.mc.testing.harness.thrift.ItemStack;
+import com.builtbroken.mc.testing.harness.thrift.ScreenBounds;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -20,6 +21,8 @@ import net.minecraft.util.ResourceLocation;
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 final class ClientContainerSlotCheck
 {
+	private static final int SLOT_SIZE = 16;
+
 	static Optional<ContainerSlots> currentContainerSlots()
 	{
 		return ClientMouseCheck.callOnClientThread(() ->
@@ -47,8 +50,9 @@ final class ClientContainerSlotCheck
 		final List<ContainerSlot> slots = new ArrayList<>(menuSlots.size());
 		for (int index = 0; index < menuSlots.size(); index++)
 		{
-			final net.minecraft.item.ItemStack stack = menuSlots.get(index).getStack();
-			final ContainerSlot slot = new ContainerSlot().setIndex(index);
+			final Slot menuSlot = menuSlots.get(index);
+			final net.minecraft.item.ItemStack stack = menuSlot.getStack();
+			final ContainerSlot slot = new ContainerSlot().setIndex(index).setBounds(slotBounds(screen, menuSlot));
 			if (!stack.isEmpty())
 			{
 				slot.setStack(itemStack(stack));
@@ -56,6 +60,14 @@ final class ClientContainerSlotCheck
 			slots.add(slot);
 		}
 		return new ContainerSlots().setScreen(screen.getClass().getSimpleName()).setSlots(slots);
+	}
+
+	private static ScreenBounds slotBounds(ContainerScreen<?> screen, Slot slot)
+	{
+		final int startX = screen.getGuiLeft() + slot.xPos;
+		final int startY = screen.getGuiTop() + slot.yPos;
+		return new ScreenBounds().setStartX(startX).setStartY(startY).setEndX(startX + SLOT_SIZE)
+				.setEndY(startY + SLOT_SIZE);
 	}
 
 	private static ItemStack itemStack(net.minecraft.item.ItemStack stack)

@@ -685,13 +685,15 @@ class ContainerSlot(object):
     Attributes:
      - index: Zero-based index in the menu's ordered slot list.
      - stack: Unset when the slot is empty.
+     - bounds: GUI-scaled bounds of the 16-by-16 slot area; present for empty and occupied slots.
 
     """
 
 
-    def __init__(self, index=None, stack=None,):
+    def __init__(self, index=None, stack=None, bounds=None,):
         self.index = index
         self.stack = stack
+        self.bounds = bounds
 
     def read(self, iprot):
         if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
@@ -713,6 +715,12 @@ class ContainerSlot(object):
                     self.stack.read(iprot)
                 else:
                     iprot.skip(ftype)
+            elif fid == 3:
+                if ftype == TType.STRUCT:
+                    self.bounds = ScreenBounds()
+                    self.bounds.read(iprot)
+                else:
+                    iprot.skip(ftype)
             else:
                 iprot.skip(ftype)
             iprot.readFieldEnd()
@@ -730,6 +738,10 @@ class ContainerSlot(object):
         if self.stack is not None:
             oprot.writeFieldBegin('stack', TType.STRUCT, 2)
             self.stack.write(oprot)
+            oprot.writeFieldEnd()
+        if self.bounds is not None:
+            oprot.writeFieldBegin('bounds', TType.STRUCT, 3)
+            self.bounds.write(oprot)
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
         oprot.writeStructEnd()
@@ -4151,6 +4163,7 @@ ContainerSlot.thrift_spec = (
     None,  # 0
     (1, TType.I32, 'index', None, None, ),  # 1
     (2, TType.STRUCT, 'stack', [ItemStack, None], None, ),  # 2
+    (3, TType.STRUCT, 'bounds', [ScreenBounds, None], None, ),  # 3
 )
 all_structs.append(ItemStack)
 ItemStack.thrift_spec = (

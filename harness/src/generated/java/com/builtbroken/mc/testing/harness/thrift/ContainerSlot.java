@@ -15,6 +15,7 @@ public class ContainerSlot implements org.apache.thrift.TBase<ContainerSlot, Con
 
   private static final org.apache.thrift.protocol.TField INDEX_FIELD_DESC = new org.apache.thrift.protocol.TField("index", org.apache.thrift.protocol.TType.I32, (short)1);
   private static final org.apache.thrift.protocol.TField STACK_FIELD_DESC = new org.apache.thrift.protocol.TField("stack", org.apache.thrift.protocol.TType.STRUCT, (short)2);
+  private static final org.apache.thrift.protocol.TField BOUNDS_FIELD_DESC = new org.apache.thrift.protocol.TField("bounds", org.apache.thrift.protocol.TType.STRUCT, (short)3);
 
   private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new ContainerSlotStandardSchemeFactory();
   private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new ContainerSlotTupleSchemeFactory();
@@ -27,6 +28,10 @@ public class ContainerSlot implements org.apache.thrift.TBase<ContainerSlot, Con
    * Unset when the slot is empty.
    */
   public @org.apache.thrift.annotation.Nullable ItemStack stack; // optional
+  /**
+   * GUI-scaled bounds of the 16-by-16 slot area; present for empty and occupied slots.
+   */
+  public @org.apache.thrift.annotation.Nullable ScreenBounds bounds; // optional
 
   /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
   public enum _Fields implements org.apache.thrift.TFieldIdEnum {
@@ -37,7 +42,11 @@ public class ContainerSlot implements org.apache.thrift.TBase<ContainerSlot, Con
     /**
      * Unset when the slot is empty.
      */
-    STACK((short)2, "stack");
+    STACK((short)2, "stack"),
+    /**
+     * GUI-scaled bounds of the 16-by-16 slot area; present for empty and occupied slots.
+     */
+    BOUNDS((short)3, "bounds");
 
     private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
 
@@ -57,6 +66,8 @@ public class ContainerSlot implements org.apache.thrift.TBase<ContainerSlot, Con
           return INDEX;
         case 2: // STACK
           return STACK;
+        case 3: // BOUNDS
+          return BOUNDS;
         default:
           return null;
       }
@@ -102,7 +113,7 @@ public class ContainerSlot implements org.apache.thrift.TBase<ContainerSlot, Con
   // isset id assignments
   private static final int __INDEX_ISSET_ID = 0;
   private byte __isset_bitfield = 0;
-  private static final _Fields optionals[] = {_Fields.STACK};
+  private static final _Fields optionals[] = {_Fields.STACK,_Fields.BOUNDS};
   public static final java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> metaDataMap;
   static {
     java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
@@ -110,6 +121,8 @@ public class ContainerSlot implements org.apache.thrift.TBase<ContainerSlot, Con
         new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.I32)));
     tmpMap.put(_Fields.STACK, new org.apache.thrift.meta_data.FieldMetaData("stack", org.apache.thrift.TFieldRequirementType.OPTIONAL, 
         new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, ItemStack.class)));
+    tmpMap.put(_Fields.BOUNDS, new org.apache.thrift.meta_data.FieldMetaData("bounds", org.apache.thrift.TFieldRequirementType.OPTIONAL, 
+        new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, ScreenBounds.class)));
     metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
     org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(ContainerSlot.class, metaDataMap);
   }
@@ -134,6 +147,9 @@ public class ContainerSlot implements org.apache.thrift.TBase<ContainerSlot, Con
     if (other.isSetStack()) {
       this.stack = new ItemStack(other.stack);
     }
+    if (other.isSetBounds()) {
+      this.bounds = new ScreenBounds(other.bounds);
+    }
   }
 
   @Override
@@ -146,6 +162,7 @@ public class ContainerSlot implements org.apache.thrift.TBase<ContainerSlot, Con
     setIndexIsSet(false);
     this.index = 0;
     this.stack = null;
+    this.bounds = null;
   }
 
   /**
@@ -208,6 +225,37 @@ public class ContainerSlot implements org.apache.thrift.TBase<ContainerSlot, Con
     }
   }
 
+  /**
+   * GUI-scaled bounds of the 16-by-16 slot area; present for empty and occupied slots.
+   */
+  @org.apache.thrift.annotation.Nullable
+  public ScreenBounds getBounds() {
+    return this.bounds;
+  }
+
+  /**
+   * GUI-scaled bounds of the 16-by-16 slot area; present for empty and occupied slots.
+   */
+  public ContainerSlot setBounds(@org.apache.thrift.annotation.Nullable ScreenBounds bounds) {
+    this.bounds = bounds;
+    return this;
+  }
+
+  public void unsetBounds() {
+    this.bounds = null;
+  }
+
+  /** Returns true if field bounds is set (has been assigned a value) and false otherwise */
+  public boolean isSetBounds() {
+    return this.bounds != null;
+  }
+
+  public void setBoundsIsSet(boolean value) {
+    if (!value) {
+      this.bounds = null;
+    }
+  }
+
   @Override
   public void setFieldValue(_Fields field, @org.apache.thrift.annotation.Nullable java.lang.Object value) {
     switch (field) {
@@ -227,6 +275,14 @@ public class ContainerSlot implements org.apache.thrift.TBase<ContainerSlot, Con
       }
       break;
 
+    case BOUNDS:
+      if (value == null) {
+        unsetBounds();
+      } else {
+        setBounds((ScreenBounds)value);
+      }
+      break;
+
     }
   }
 
@@ -239,6 +295,9 @@ public class ContainerSlot implements org.apache.thrift.TBase<ContainerSlot, Con
 
     case STACK:
       return getStack();
+
+    case BOUNDS:
+      return getBounds();
 
     }
     throw new java.lang.IllegalStateException();
@@ -256,6 +315,8 @@ public class ContainerSlot implements org.apache.thrift.TBase<ContainerSlot, Con
       return isSetIndex();
     case STACK:
       return isSetStack();
+    case BOUNDS:
+      return isSetBounds();
     }
     throw new java.lang.IllegalStateException();
   }
@@ -291,6 +352,15 @@ public class ContainerSlot implements org.apache.thrift.TBase<ContainerSlot, Con
         return false;
     }
 
+    boolean this_present_bounds = true && this.isSetBounds();
+    boolean that_present_bounds = true && that.isSetBounds();
+    if (this_present_bounds || that_present_bounds) {
+      if (!(this_present_bounds && that_present_bounds))
+        return false;
+      if (!this.bounds.equals(that.bounds))
+        return false;
+    }
+
     return true;
   }
 
@@ -303,6 +373,10 @@ public class ContainerSlot implements org.apache.thrift.TBase<ContainerSlot, Con
     hashCode = hashCode * 8191 + ((isSetStack()) ? 131071 : 524287);
     if (isSetStack())
       hashCode = hashCode * 8191 + stack.hashCode();
+
+    hashCode = hashCode * 8191 + ((isSetBounds()) ? 131071 : 524287);
+    if (isSetBounds())
+      hashCode = hashCode * 8191 + bounds.hashCode();
 
     return hashCode;
   }
@@ -331,6 +405,16 @@ public class ContainerSlot implements org.apache.thrift.TBase<ContainerSlot, Con
     }
     if (isSetStack()) {
       lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.stack, other.stack);
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+    }
+    lastComparison = java.lang.Boolean.compare(isSetBounds(), other.isSetBounds());
+    if (lastComparison != 0) {
+      return lastComparison;
+    }
+    if (isSetBounds()) {
+      lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.bounds, other.bounds);
       if (lastComparison != 0) {
         return lastComparison;
       }
@@ -372,6 +456,16 @@ public class ContainerSlot implements org.apache.thrift.TBase<ContainerSlot, Con
       }
       first = false;
     }
+    if (isSetBounds()) {
+      if (!first) sb.append(", ");
+      sb.append("bounds:");
+      if (this.bounds == null) {
+        sb.append("null");
+      } else {
+        sb.append(this.bounds);
+      }
+      first = false;
+    }
     sb.append(")");
     return sb.toString();
   }
@@ -381,6 +475,9 @@ public class ContainerSlot implements org.apache.thrift.TBase<ContainerSlot, Con
     // check for sub-struct validity
     if (stack != null) {
       stack.validate();
+    }
+    if (bounds != null) {
+      bounds.validate();
     }
   }
 
@@ -439,6 +536,15 @@ public class ContainerSlot implements org.apache.thrift.TBase<ContainerSlot, Con
               org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
             }
             break;
+          case 3: // BOUNDS
+            if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
+              struct.bounds = new ScreenBounds();
+              struct.bounds.read(iprot);
+              struct.setBoundsIsSet(true);
+            } else { 
+              org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+            }
+            break;
           default:
             org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
         }
@@ -462,6 +568,13 @@ public class ContainerSlot implements org.apache.thrift.TBase<ContainerSlot, Con
         if (struct.isSetStack()) {
           oprot.writeFieldBegin(STACK_FIELD_DESC);
           struct.stack.write(oprot);
+          oprot.writeFieldEnd();
+        }
+      }
+      if (struct.bounds != null) {
+        if (struct.isSetBounds()) {
+          oprot.writeFieldBegin(BOUNDS_FIELD_DESC);
+          struct.bounds.write(oprot);
           oprot.writeFieldEnd();
         }
       }
@@ -490,19 +603,25 @@ public class ContainerSlot implements org.apache.thrift.TBase<ContainerSlot, Con
       if (struct.isSetStack()) {
         optionals.set(1);
       }
-      oprot.writeBitSet(optionals, 2);
+      if (struct.isSetBounds()) {
+        optionals.set(2);
+      }
+      oprot.writeBitSet(optionals, 3);
       if (struct.isSetIndex()) {
         oprot.writeI32(struct.index);
       }
       if (struct.isSetStack()) {
         struct.stack.write(oprot);
       }
+      if (struct.isSetBounds()) {
+        struct.bounds.write(oprot);
+      }
     }
 
     @Override
     public void read(org.apache.thrift.protocol.TProtocol prot, ContainerSlot struct) throws org.apache.thrift.TException {
       org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
-      java.util.BitSet incoming = iprot.readBitSet(2);
+      java.util.BitSet incoming = iprot.readBitSet(3);
       if (incoming.get(0)) {
         struct.index = iprot.readI32();
         struct.setIndexIsSet(true);
@@ -511,6 +630,11 @@ public class ContainerSlot implements org.apache.thrift.TBase<ContainerSlot, Con
         struct.stack = new ItemStack();
         struct.stack.read(iprot);
         struct.setStackIsSet(true);
+      }
+      if (incoming.get(2)) {
+        struct.bounds = new ScreenBounds();
+        struct.bounds.read(iprot);
+        struct.setBoundsIsSet(true);
       }
     }
   }
