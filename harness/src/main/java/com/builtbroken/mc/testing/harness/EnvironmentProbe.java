@@ -4,7 +4,9 @@ import com.builtbroken.mc.testing.harness.thrift.BlockInfo;
 import com.builtbroken.mc.testing.harness.thrift.BlockPosition;
 import com.builtbroken.mc.testing.harness.thrift.BlockScanRequest;
 import com.builtbroken.mc.testing.harness.thrift.BlockScanResult;
+import com.builtbroken.mc.testing.harness.thrift.ContainerSlots;
 import com.builtbroken.mc.testing.harness.thrift.EntityInfo;
+import com.builtbroken.mc.testing.harness.thrift.InvalidContainerRequest;
 import com.builtbroken.mc.testing.harness.thrift.InvalidWorldRequest;
 import com.builtbroken.mc.testing.harness.thrift.KeyAction;
 import com.builtbroken.mc.testing.harness.thrift.MouseButtonAction;
@@ -259,6 +261,16 @@ public interface EnvironmentProbe
 	default List<ScreenElement> currentScreenUIItems()
 	{
 		return Collections.emptyList();
+	}
+
+	/**
+	 * @return every slot in the active client container screen's menu
+	 * @throws InvalidContainerRequest
+	 *             if no active container screen can be inspected
+	 */
+	default ContainerSlots currentContainerSlots() throws InvalidContainerRequest
+	{
+		throw new InvalidContainerRequest("No active client container screen is available");
 	}
 
 	/**

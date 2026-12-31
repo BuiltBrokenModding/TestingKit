@@ -133,6 +133,11 @@ public class HarnessService {
     public ScreenInfo getScreen() throws EndpointUnavailable, org.apache.thrift.TException;
 
     /**
+     * Reports every slot in the active container screen's menu. Only works in a physical client.
+     */
+    public ContainerSlots getContainerSlots() throws EndpointUnavailable, InvalidContainerRequest, org.apache.thrift.TException;
+
+    /**
      * Reports the mouse cursor position in Minecraft GUI-scaled screen coordinates. Only works in a physical client.
      */
     public MousePosition getMousePosition() throws EndpointUnavailable, org.apache.thrift.TException;
@@ -292,6 +297,8 @@ public class HarnessService {
     public void raytrace(RaytraceRequest request, org.apache.thrift.async.AsyncMethodCallback<RaytraceResult> resultHandler) throws org.apache.thrift.TException;
 
     public void getScreen(org.apache.thrift.async.AsyncMethodCallback<ScreenInfo> resultHandler) throws org.apache.thrift.TException;
+
+    public void getContainerSlots(org.apache.thrift.async.AsyncMethodCallback<ContainerSlots> resultHandler) throws org.apache.thrift.TException;
 
     public void getMousePosition(org.apache.thrift.async.AsyncMethodCallback<MousePosition> resultHandler) throws org.apache.thrift.TException;
 
@@ -800,6 +807,35 @@ public class HarnessService {
         throw result.unavailable;
       }
       throw new org.apache.thrift.TApplicationException(org.apache.thrift.TApplicationException.MISSING_RESULT, "getScreen failed: unknown result");
+    }
+
+    @Override
+    public ContainerSlots getContainerSlots() throws EndpointUnavailable, InvalidContainerRequest, org.apache.thrift.TException
+    {
+      send_getContainerSlots();
+      return recv_getContainerSlots();
+    }
+
+    public void send_getContainerSlots() throws org.apache.thrift.TException
+    {
+      getContainerSlots_args args = new getContainerSlots_args();
+      sendBase("getContainerSlots", args);
+    }
+
+    public ContainerSlots recv_getContainerSlots() throws EndpointUnavailable, InvalidContainerRequest, org.apache.thrift.TException
+    {
+      getContainerSlots_result result = new getContainerSlots_result();
+      receiveBase(result, "getContainerSlots");
+      if (result.isSetSuccess()) {
+        return result.success;
+      }
+      if (result.unavailable != null) {
+        throw result.unavailable;
+      }
+      if (result.invalidRequest != null) {
+        throw result.invalidRequest;
+      }
+      throw new org.apache.thrift.TApplicationException(org.apache.thrift.TApplicationException.MISSING_RESULT, "getContainerSlots failed: unknown result");
     }
 
     @Override
@@ -1769,6 +1805,38 @@ public class HarnessService {
     }
 
     @Override
+    public void getContainerSlots(org.apache.thrift.async.AsyncMethodCallback<ContainerSlots> resultHandler) throws org.apache.thrift.TException {
+      checkReady();
+      getContainerSlots_call method_call = new getContainerSlots_call(resultHandler, this, ___protocolFactory, ___transport);
+      this.___currentMethod = method_call;
+      ___manager.call(method_call);
+    }
+
+    public static class getContainerSlots_call extends org.apache.thrift.async.TAsyncMethodCall<ContainerSlots> {
+      public getContainerSlots_call(org.apache.thrift.async.AsyncMethodCallback<ContainerSlots> resultHandler, org.apache.thrift.async.TAsyncClient client, org.apache.thrift.protocol.TProtocolFactory protocolFactory, org.apache.thrift.transport.TNonblockingTransport transport) throws org.apache.thrift.TException {
+        super(client, protocolFactory, transport, resultHandler, false);
+      }
+
+      @Override
+      public void write_args(org.apache.thrift.protocol.TProtocol prot) throws org.apache.thrift.TException {
+        prot.writeMessageBegin(new org.apache.thrift.protocol.TMessage("getContainerSlots", org.apache.thrift.protocol.TMessageType.CALL, 0));
+        getContainerSlots_args args = new getContainerSlots_args();
+        args.write(prot);
+        prot.writeMessageEnd();
+      }
+
+      @Override
+      public ContainerSlots getResult() throws EndpointUnavailable, InvalidContainerRequest, org.apache.thrift.TException {
+        if (getState() != org.apache.thrift.async.TAsyncMethodCall.State.RESPONSE_READ) {
+          throw new java.lang.IllegalStateException("Method call not finished!");
+        }
+        org.apache.thrift.transport.TMemoryInputTransport memoryTransport = new org.apache.thrift.transport.TMemoryInputTransport(getFrameBuffer().array());
+        org.apache.thrift.protocol.TProtocol prot = client.getProtocolFactory().getProtocol(memoryTransport);
+        return (new Client(prot)).recv_getContainerSlots();
+      }
+    }
+
+    @Override
     public void getMousePosition(org.apache.thrift.async.AsyncMethodCallback<MousePosition> resultHandler) throws org.apache.thrift.TException {
       checkReady();
       getMousePosition_call method_call = new getMousePosition_call(resultHandler, this, ___protocolFactory, ___transport);
@@ -2310,6 +2378,7 @@ public class HarnessService {
       processMap.put("scanBlocks", new scanBlocks());
       processMap.put("raytrace", new raytrace());
       processMap.put("getScreen", new getScreen());
+      processMap.put("getContainerSlots", new getContainerSlots());
       processMap.put("getMousePosition", new getMousePosition());
       processMap.put("setMousePosition", new setMousePosition());
       processMap.put("sendMouseButtonEvent", new sendMouseButtonEvent());
@@ -2859,6 +2928,40 @@ public class HarnessService {
       }
     }
 
+    public static class getContainerSlots<I extends Iface> extends org.apache.thrift.ProcessFunction<I, getContainerSlots_args> {
+      public getContainerSlots() {
+        super("getContainerSlots");
+      }
+
+      @Override
+      public getContainerSlots_args getEmptyArgsInstance() {
+        return new getContainerSlots_args();
+      }
+
+      @Override
+      protected boolean isOneway() {
+        return false;
+      }
+
+      @Override
+      protected boolean rethrowUnhandledExceptions() {
+        return false;
+      }
+
+      @Override
+      public getContainerSlots_result getResult(I iface, getContainerSlots_args args) throws org.apache.thrift.TException {
+        getContainerSlots_result result = new getContainerSlots_result();
+        try {
+          result.success = iface.getContainerSlots();
+        } catch (EndpointUnavailable unavailable) {
+          result.unavailable = unavailable;
+        } catch (InvalidContainerRequest invalidRequest) {
+          result.invalidRequest = invalidRequest;
+        }
+        return result;
+      }
+    }
+
     public static class getMousePosition<I extends Iface> extends org.apache.thrift.ProcessFunction<I, getMousePosition_args> {
       public getMousePosition() {
         super("getMousePosition");
@@ -3350,6 +3453,7 @@ public class HarnessService {
       processMap.put("scanBlocks", new scanBlocks());
       processMap.put("raytrace", new raytrace());
       processMap.put("getScreen", new getScreen());
+      processMap.put("getContainerSlots", new getContainerSlots());
       processMap.put("getMousePosition", new getMousePosition());
       processMap.put("setMousePosition", new setMousePosition());
       processMap.put("sendMouseButtonEvent", new sendMouseButtonEvent());
@@ -4538,6 +4642,81 @@ public class HarnessService {
       @Override
       public void start(I iface, getScreen_args args, org.apache.thrift.async.AsyncMethodCallback<ScreenInfo> resultHandler) throws org.apache.thrift.TException {
         iface.getScreen(resultHandler);
+      }
+    }
+
+    public static class getContainerSlots<I extends AsyncIface> extends org.apache.thrift.AsyncProcessFunction<I, getContainerSlots_args, ContainerSlots> {
+      public getContainerSlots() {
+        super("getContainerSlots");
+      }
+
+      @Override
+      public getContainerSlots_args getEmptyArgsInstance() {
+        return new getContainerSlots_args();
+      }
+
+      @Override
+      public org.apache.thrift.async.AsyncMethodCallback<ContainerSlots> getResultHandler(final org.apache.thrift.server.AbstractNonblockingServer.AsyncFrameBuffer fb, final int seqid) {
+        final org.apache.thrift.AsyncProcessFunction fcall = this;
+        return new org.apache.thrift.async.AsyncMethodCallback<ContainerSlots>() { 
+          @Override
+          public void onComplete(ContainerSlots o) {
+            getContainerSlots_result result = new getContainerSlots_result();
+            result.success = o;
+            try {
+              fcall.sendResponse(fb, result, org.apache.thrift.protocol.TMessageType.REPLY,seqid);
+            } catch (org.apache.thrift.transport.TTransportException e) {
+              _LOGGER.error("TTransportException writing to internal frame buffer", e);
+              fb.close();
+            } catch (java.lang.Exception e) {
+              _LOGGER.error("Exception writing to internal frame buffer", e);
+              onError(e);
+            }
+          }
+          @Override
+          public void onError(java.lang.Exception e) {
+            byte msgType = org.apache.thrift.protocol.TMessageType.REPLY;
+            org.apache.thrift.TSerializable msg;
+            getContainerSlots_result result = new getContainerSlots_result();
+            if (e instanceof EndpointUnavailable) {
+              result.unavailable = (EndpointUnavailable) e;
+              result.setUnavailableIsSet(true);
+              msg = result;
+            } else if (e instanceof InvalidContainerRequest) {
+              result.invalidRequest = (InvalidContainerRequest) e;
+              result.setInvalidRequestIsSet(true);
+              msg = result;
+            } else if (e instanceof org.apache.thrift.transport.TTransportException) {
+              _LOGGER.error("TTransportException inside handler", e);
+              fb.close();
+              return;
+            } else if (e instanceof org.apache.thrift.TApplicationException) {
+              _LOGGER.error("TApplicationException inside handler", e);
+              msgType = org.apache.thrift.protocol.TMessageType.EXCEPTION;
+              msg = (org.apache.thrift.TApplicationException)e;
+            } else {
+              _LOGGER.error("Exception inside handler", e);
+              msgType = org.apache.thrift.protocol.TMessageType.EXCEPTION;
+              msg = new org.apache.thrift.TApplicationException(org.apache.thrift.TApplicationException.INTERNAL_ERROR, e.getMessage());
+            }
+            try {
+              fcall.sendResponse(fb,msg,msgType,seqid);
+            } catch (java.lang.Exception ex) {
+              _LOGGER.error("Exception writing to internal frame buffer", ex);
+              fb.close();
+            }
+          }
+        };
+      }
+
+      @Override
+      protected boolean isOneway() {
+        return false;
+      }
+
+      @Override
+      public void start(I iface, getContainerSlots_args args, org.apache.thrift.async.AsyncMethodCallback<ContainerSlots> resultHandler) throws org.apache.thrift.TException {
+        iface.getContainerSlots(resultHandler);
       }
     }
 
@@ -9370,14 +9549,14 @@ public class HarnessService {
             case 0: // SUCCESS
               if (schemeField.type == org.apache.thrift.protocol.TType.LIST) {
                 {
-                  org.apache.thrift.protocol.TList _list122 = iprot.readListBegin();
-                  struct.success = new java.util.ArrayList<WorldReference>(_list122.size);
-                  @org.apache.thrift.annotation.Nullable WorldReference _elem123;
-                  for (int _i124 = 0; _i124 < _list122.size; ++_i124)
+                  org.apache.thrift.protocol.TList _list130 = iprot.readListBegin();
+                  struct.success = new java.util.ArrayList<WorldReference>(_list130.size);
+                  @org.apache.thrift.annotation.Nullable WorldReference _elem131;
+                  for (int _i132 = 0; _i132 < _list130.size; ++_i132)
                   {
-                    _elem123 = new WorldReference();
-                    _elem123.read(iprot);
-                    struct.success.add(_elem123);
+                    _elem131 = new WorldReference();
+                    _elem131.read(iprot);
+                    struct.success.add(_elem131);
                   }
                   iprot.readListEnd();
                 }
@@ -9415,9 +9594,9 @@ public class HarnessService {
           oprot.writeFieldBegin(SUCCESS_FIELD_DESC);
           {
             oprot.writeListBegin(new org.apache.thrift.protocol.TList(org.apache.thrift.protocol.TType.STRUCT, struct.success.size()));
-            for (WorldReference _iter125 : struct.success)
+            for (WorldReference _iter133 : struct.success)
             {
-              _iter125.write(oprot);
+              _iter133.write(oprot);
             }
             oprot.writeListEnd();
           }
@@ -9457,9 +9636,9 @@ public class HarnessService {
         if (struct.isSetSuccess()) {
           {
             oprot.writeI32(struct.success.size());
-            for (WorldReference _iter126 : struct.success)
+            for (WorldReference _iter134 : struct.success)
             {
-              _iter126.write(oprot);
+              _iter134.write(oprot);
             }
           }
         }
@@ -9474,14 +9653,14 @@ public class HarnessService {
         java.util.BitSet incoming = iprot.readBitSet(2);
         if (incoming.get(0)) {
           {
-            org.apache.thrift.protocol.TList _list127 = iprot.readListBegin(org.apache.thrift.protocol.TType.STRUCT);
-            struct.success = new java.util.ArrayList<WorldReference>(_list127.size);
-            @org.apache.thrift.annotation.Nullable WorldReference _elem128;
-            for (int _i129 = 0; _i129 < _list127.size; ++_i129)
+            org.apache.thrift.protocol.TList _list135 = iprot.readListBegin(org.apache.thrift.protocol.TType.STRUCT);
+            struct.success = new java.util.ArrayList<WorldReference>(_list135.size);
+            @org.apache.thrift.annotation.Nullable WorldReference _elem136;
+            for (int _i137 = 0; _i137 < _list135.size; ++_i137)
             {
-              _elem128 = new WorldReference();
-              _elem128.read(iprot);
-              struct.success.add(_elem128);
+              _elem136 = new WorldReference();
+              _elem136.read(iprot);
+              struct.success.add(_elem136);
             }
           }
           struct.setSuccessIsSet(true);
@@ -20236,6 +20415,869 @@ public class HarnessService {
           struct.unavailable = new EndpointUnavailable();
           struct.unavailable.read(iprot);
           struct.setUnavailableIsSet(true);
+        }
+      }
+    }
+
+    private static <S extends org.apache.thrift.scheme.IScheme> S scheme(org.apache.thrift.protocol.TProtocol proto) {
+      return (org.apache.thrift.scheme.StandardScheme.class.equals(proto.getScheme()) ? STANDARD_SCHEME_FACTORY : TUPLE_SCHEME_FACTORY).getScheme();
+    }
+  }
+
+  @SuppressWarnings({"cast", "rawtypes", "serial", "unchecked", "unused"})
+  public static class getContainerSlots_args implements org.apache.thrift.TBase<getContainerSlots_args, getContainerSlots_args._Fields>, java.io.Serializable, Cloneable, Comparable<getContainerSlots_args>   {
+    private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("getContainerSlots_args");
+
+
+    private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new getContainerSlots_argsStandardSchemeFactory();
+    private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new getContainerSlots_argsTupleSchemeFactory();
+
+
+    /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
+    public enum _Fields implements org.apache.thrift.TFieldIdEnum {
+;
+
+      private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
+
+      static {
+        for (_Fields field : java.util.EnumSet.allOf(_Fields.class)) {
+          byName.put(field.getFieldName(), field);
+        }
+      }
+
+      /**
+       * Find the _Fields constant that matches fieldId, or null if its not found.
+       */
+      @org.apache.thrift.annotation.Nullable
+      public static _Fields findByThriftId(int fieldId) {
+        switch(fieldId) {
+          default:
+            return null;
+        }
+      }
+
+      /**
+       * Find the _Fields constant that matches fieldId, throwing an exception
+       * if it is not found.
+       */
+      public static _Fields findByThriftIdOrThrow(int fieldId) {
+        _Fields fields = findByThriftId(fieldId);
+        if (fields == null) throw new java.lang.IllegalArgumentException("Field " + fieldId + " doesn't exist!");
+        return fields;
+      }
+
+      /**
+       * Find the _Fields constant that matches name, or null if its not found.
+       */
+      @org.apache.thrift.annotation.Nullable
+      public static _Fields findByName(java.lang.String name) {
+        return byName.get(name);
+      }
+
+      private final short _thriftId;
+      private final java.lang.String _fieldName;
+
+      _Fields(short thriftId, java.lang.String fieldName) {
+        _thriftId = thriftId;
+        _fieldName = fieldName;
+      }
+
+      @Override
+      public short getThriftFieldId() {
+        return _thriftId;
+      }
+
+      @Override
+      public java.lang.String getFieldName() {
+        return _fieldName;
+      }
+    }
+    public static final java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> metaDataMap;
+    static {
+      java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
+      metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
+      org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(getContainerSlots_args.class, metaDataMap);
+    }
+
+    public getContainerSlots_args() {
+    }
+
+    /**
+     * Performs a deep copy on <i>other</i>.
+     */
+    public getContainerSlots_args(getContainerSlots_args other) {
+    }
+
+    @Override
+    public getContainerSlots_args deepCopy() {
+      return new getContainerSlots_args(this);
+    }
+
+    @Override
+    public void clear() {
+    }
+
+    @Override
+    public void setFieldValue(_Fields field, @org.apache.thrift.annotation.Nullable java.lang.Object value) {
+      switch (field) {
+      }
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    @Override
+    public java.lang.Object getFieldValue(_Fields field) {
+      switch (field) {
+      }
+      throw new java.lang.IllegalStateException();
+    }
+
+    /** Returns true if field corresponding to fieldID is set (has been assigned a value) and false otherwise */
+    @Override
+    public boolean isSet(_Fields field) {
+      if (field == null) {
+        throw new java.lang.IllegalArgumentException();
+      }
+
+      switch (field) {
+      }
+      throw new java.lang.IllegalStateException();
+    }
+
+    @Override
+    public boolean equals(java.lang.Object that) {
+      if (that instanceof getContainerSlots_args)
+        return this.equals((getContainerSlots_args)that);
+      return false;
+    }
+
+    public boolean equals(getContainerSlots_args that) {
+      if (that == null)
+        return false;
+      if (this == that)
+        return true;
+
+      return true;
+    }
+
+    @Override
+    public int hashCode() {
+      int hashCode = 1;
+
+      return hashCode;
+    }
+
+    @Override
+    public int compareTo(getContainerSlots_args other) {
+      if (!getClass().equals(other.getClass())) {
+        return getClass().getName().compareTo(other.getClass().getName());
+      }
+
+      int lastComparison = 0;
+
+      return 0;
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    @Override
+    public _Fields fieldForId(int fieldId) {
+      return _Fields.findByThriftId(fieldId);
+    }
+
+    @Override
+    public void read(org.apache.thrift.protocol.TProtocol iprot) throws org.apache.thrift.TException {
+      scheme(iprot).read(iprot, this);
+    }
+
+    @Override
+    public void write(org.apache.thrift.protocol.TProtocol oprot) throws org.apache.thrift.TException {
+      scheme(oprot).write(oprot, this);
+    }
+
+    @Override
+    public java.lang.String toString() {
+      java.lang.StringBuilder sb = new java.lang.StringBuilder("getContainerSlots_args(");
+      boolean first = true;
+
+      sb.append(")");
+      return sb.toString();
+    }
+
+    public void validate() throws org.apache.thrift.TException {
+      // check for required fields
+      // check for sub-struct validity
+    }
+
+    private void writeObject(java.io.ObjectOutputStream out) throws java.io.IOException {
+      try {
+        write(new org.apache.thrift.protocol.TCompactProtocol(new org.apache.thrift.transport.TIOStreamTransport(out)));
+      } catch (org.apache.thrift.TException te) {
+        throw new java.io.IOException(te);
+      }
+    }
+
+    private void readObject(java.io.ObjectInputStream in) throws java.io.IOException, java.lang.ClassNotFoundException {
+      try {
+        read(new org.apache.thrift.protocol.TCompactProtocol(new org.apache.thrift.transport.TIOStreamTransport(in)));
+      } catch (org.apache.thrift.TException te) {
+        throw new java.io.IOException(te);
+      }
+    }
+
+    private static class getContainerSlots_argsStandardSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+      @Override
+      public getContainerSlots_argsStandardScheme getScheme() {
+        return new getContainerSlots_argsStandardScheme();
+      }
+    }
+
+    private static class getContainerSlots_argsStandardScheme extends org.apache.thrift.scheme.StandardScheme<getContainerSlots_args> {
+
+      @Override
+      public void read(org.apache.thrift.protocol.TProtocol iprot, getContainerSlots_args struct) throws org.apache.thrift.TException {
+        org.apache.thrift.protocol.TField schemeField;
+        iprot.readStructBegin();
+        while (true)
+        {
+          schemeField = iprot.readFieldBegin();
+          if (schemeField.type == org.apache.thrift.protocol.TType.STOP) { 
+            break;
+          }
+          switch (schemeField.id) {
+            default:
+              org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+          }
+          iprot.readFieldEnd();
+        }
+        iprot.readStructEnd();
+
+        // check for required fields of primitive type, which can't be checked in the validate method
+        struct.validate();
+      }
+
+      @Override
+      public void write(org.apache.thrift.protocol.TProtocol oprot, getContainerSlots_args struct) throws org.apache.thrift.TException {
+        struct.validate();
+
+        oprot.writeStructBegin(STRUCT_DESC);
+        oprot.writeFieldStop();
+        oprot.writeStructEnd();
+      }
+
+    }
+
+    private static class getContainerSlots_argsTupleSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+      @Override
+      public getContainerSlots_argsTupleScheme getScheme() {
+        return new getContainerSlots_argsTupleScheme();
+      }
+    }
+
+    private static class getContainerSlots_argsTupleScheme extends org.apache.thrift.scheme.TupleScheme<getContainerSlots_args> {
+
+      @Override
+      public void write(org.apache.thrift.protocol.TProtocol prot, getContainerSlots_args struct) throws org.apache.thrift.TException {
+        org.apache.thrift.protocol.TTupleProtocol oprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
+      }
+
+      @Override
+      public void read(org.apache.thrift.protocol.TProtocol prot, getContainerSlots_args struct) throws org.apache.thrift.TException {
+        org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
+      }
+    }
+
+    private static <S extends org.apache.thrift.scheme.IScheme> S scheme(org.apache.thrift.protocol.TProtocol proto) {
+      return (org.apache.thrift.scheme.StandardScheme.class.equals(proto.getScheme()) ? STANDARD_SCHEME_FACTORY : TUPLE_SCHEME_FACTORY).getScheme();
+    }
+  }
+
+  @SuppressWarnings({"cast", "rawtypes", "serial", "unchecked", "unused"})
+  public static class getContainerSlots_result implements org.apache.thrift.TBase<getContainerSlots_result, getContainerSlots_result._Fields>, java.io.Serializable, Cloneable, Comparable<getContainerSlots_result>   {
+    private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("getContainerSlots_result");
+
+    private static final org.apache.thrift.protocol.TField SUCCESS_FIELD_DESC = new org.apache.thrift.protocol.TField("success", org.apache.thrift.protocol.TType.STRUCT, (short)0);
+    private static final org.apache.thrift.protocol.TField UNAVAILABLE_FIELD_DESC = new org.apache.thrift.protocol.TField("unavailable", org.apache.thrift.protocol.TType.STRUCT, (short)1);
+    private static final org.apache.thrift.protocol.TField INVALID_REQUEST_FIELD_DESC = new org.apache.thrift.protocol.TField("invalidRequest", org.apache.thrift.protocol.TType.STRUCT, (short)2);
+
+    private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new getContainerSlots_resultStandardSchemeFactory();
+    private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new getContainerSlots_resultTupleSchemeFactory();
+
+    public @org.apache.thrift.annotation.Nullable ContainerSlots success; // required
+    public @org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable; // required
+    public @org.apache.thrift.annotation.Nullable InvalidContainerRequest invalidRequest; // required
+
+    /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
+    public enum _Fields implements org.apache.thrift.TFieldIdEnum {
+      SUCCESS((short)0, "success"),
+      UNAVAILABLE((short)1, "unavailable"),
+      INVALID_REQUEST((short)2, "invalidRequest");
+
+      private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
+
+      static {
+        for (_Fields field : java.util.EnumSet.allOf(_Fields.class)) {
+          byName.put(field.getFieldName(), field);
+        }
+      }
+
+      /**
+       * Find the _Fields constant that matches fieldId, or null if its not found.
+       */
+      @org.apache.thrift.annotation.Nullable
+      public static _Fields findByThriftId(int fieldId) {
+        switch(fieldId) {
+          case 0: // SUCCESS
+            return SUCCESS;
+          case 1: // UNAVAILABLE
+            return UNAVAILABLE;
+          case 2: // INVALID_REQUEST
+            return INVALID_REQUEST;
+          default:
+            return null;
+        }
+      }
+
+      /**
+       * Find the _Fields constant that matches fieldId, throwing an exception
+       * if it is not found.
+       */
+      public static _Fields findByThriftIdOrThrow(int fieldId) {
+        _Fields fields = findByThriftId(fieldId);
+        if (fields == null) throw new java.lang.IllegalArgumentException("Field " + fieldId + " doesn't exist!");
+        return fields;
+      }
+
+      /**
+       * Find the _Fields constant that matches name, or null if its not found.
+       */
+      @org.apache.thrift.annotation.Nullable
+      public static _Fields findByName(java.lang.String name) {
+        return byName.get(name);
+      }
+
+      private final short _thriftId;
+      private final java.lang.String _fieldName;
+
+      _Fields(short thriftId, java.lang.String fieldName) {
+        _thriftId = thriftId;
+        _fieldName = fieldName;
+      }
+
+      @Override
+      public short getThriftFieldId() {
+        return _thriftId;
+      }
+
+      @Override
+      public java.lang.String getFieldName() {
+        return _fieldName;
+      }
+    }
+
+    // isset id assignments
+    public static final java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> metaDataMap;
+    static {
+      java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
+      tmpMap.put(_Fields.SUCCESS, new org.apache.thrift.meta_data.FieldMetaData("success", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, ContainerSlots.class)));
+      tmpMap.put(_Fields.UNAVAILABLE, new org.apache.thrift.meta_data.FieldMetaData("unavailable", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, EndpointUnavailable.class)));
+      tmpMap.put(_Fields.INVALID_REQUEST, new org.apache.thrift.meta_data.FieldMetaData("invalidRequest", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, InvalidContainerRequest.class)));
+      metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
+      org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(getContainerSlots_result.class, metaDataMap);
+    }
+
+    public getContainerSlots_result() {
+    }
+
+    public getContainerSlots_result(
+      ContainerSlots success,
+      EndpointUnavailable unavailable,
+      InvalidContainerRequest invalidRequest)
+    {
+      this();
+      this.success = success;
+      this.unavailable = unavailable;
+      this.invalidRequest = invalidRequest;
+    }
+
+    /**
+     * Performs a deep copy on <i>other</i>.
+     */
+    public getContainerSlots_result(getContainerSlots_result other) {
+      if (other.isSetSuccess()) {
+        this.success = new ContainerSlots(other.success);
+      }
+      if (other.isSetUnavailable()) {
+        this.unavailable = new EndpointUnavailable(other.unavailable);
+      }
+      if (other.isSetInvalidRequest()) {
+        this.invalidRequest = new InvalidContainerRequest(other.invalidRequest);
+      }
+    }
+
+    @Override
+    public getContainerSlots_result deepCopy() {
+      return new getContainerSlots_result(this);
+    }
+
+    @Override
+    public void clear() {
+      this.success = null;
+      this.unavailable = null;
+      this.invalidRequest = null;
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    public ContainerSlots getSuccess() {
+      return this.success;
+    }
+
+    public getContainerSlots_result setSuccess(@org.apache.thrift.annotation.Nullable ContainerSlots success) {
+      this.success = success;
+      return this;
+    }
+
+    public void unsetSuccess() {
+      this.success = null;
+    }
+
+    /** Returns true if field success is set (has been assigned a value) and false otherwise */
+    public boolean isSetSuccess() {
+      return this.success != null;
+    }
+
+    public void setSuccessIsSet(boolean value) {
+      if (!value) {
+        this.success = null;
+      }
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    public EndpointUnavailable getUnavailable() {
+      return this.unavailable;
+    }
+
+    public getContainerSlots_result setUnavailable(@org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable) {
+      this.unavailable = unavailable;
+      return this;
+    }
+
+    public void unsetUnavailable() {
+      this.unavailable = null;
+    }
+
+    /** Returns true if field unavailable is set (has been assigned a value) and false otherwise */
+    public boolean isSetUnavailable() {
+      return this.unavailable != null;
+    }
+
+    public void setUnavailableIsSet(boolean value) {
+      if (!value) {
+        this.unavailable = null;
+      }
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    public InvalidContainerRequest getInvalidRequest() {
+      return this.invalidRequest;
+    }
+
+    public getContainerSlots_result setInvalidRequest(@org.apache.thrift.annotation.Nullable InvalidContainerRequest invalidRequest) {
+      this.invalidRequest = invalidRequest;
+      return this;
+    }
+
+    public void unsetInvalidRequest() {
+      this.invalidRequest = null;
+    }
+
+    /** Returns true if field invalidRequest is set (has been assigned a value) and false otherwise */
+    public boolean isSetInvalidRequest() {
+      return this.invalidRequest != null;
+    }
+
+    public void setInvalidRequestIsSet(boolean value) {
+      if (!value) {
+        this.invalidRequest = null;
+      }
+    }
+
+    @Override
+    public void setFieldValue(_Fields field, @org.apache.thrift.annotation.Nullable java.lang.Object value) {
+      switch (field) {
+      case SUCCESS:
+        if (value == null) {
+          unsetSuccess();
+        } else {
+          setSuccess((ContainerSlots)value);
+        }
+        break;
+
+      case UNAVAILABLE:
+        if (value == null) {
+          unsetUnavailable();
+        } else {
+          setUnavailable((EndpointUnavailable)value);
+        }
+        break;
+
+      case INVALID_REQUEST:
+        if (value == null) {
+          unsetInvalidRequest();
+        } else {
+          setInvalidRequest((InvalidContainerRequest)value);
+        }
+        break;
+
+      }
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    @Override
+    public java.lang.Object getFieldValue(_Fields field) {
+      switch (field) {
+      case SUCCESS:
+        return getSuccess();
+
+      case UNAVAILABLE:
+        return getUnavailable();
+
+      case INVALID_REQUEST:
+        return getInvalidRequest();
+
+      }
+      throw new java.lang.IllegalStateException();
+    }
+
+    /** Returns true if field corresponding to fieldID is set (has been assigned a value) and false otherwise */
+    @Override
+    public boolean isSet(_Fields field) {
+      if (field == null) {
+        throw new java.lang.IllegalArgumentException();
+      }
+
+      switch (field) {
+      case SUCCESS:
+        return isSetSuccess();
+      case UNAVAILABLE:
+        return isSetUnavailable();
+      case INVALID_REQUEST:
+        return isSetInvalidRequest();
+      }
+      throw new java.lang.IllegalStateException();
+    }
+
+    @Override
+    public boolean equals(java.lang.Object that) {
+      if (that instanceof getContainerSlots_result)
+        return this.equals((getContainerSlots_result)that);
+      return false;
+    }
+
+    public boolean equals(getContainerSlots_result that) {
+      if (that == null)
+        return false;
+      if (this == that)
+        return true;
+
+      boolean this_present_success = true && this.isSetSuccess();
+      boolean that_present_success = true && that.isSetSuccess();
+      if (this_present_success || that_present_success) {
+        if (!(this_present_success && that_present_success))
+          return false;
+        if (!this.success.equals(that.success))
+          return false;
+      }
+
+      boolean this_present_unavailable = true && this.isSetUnavailable();
+      boolean that_present_unavailable = true && that.isSetUnavailable();
+      if (this_present_unavailable || that_present_unavailable) {
+        if (!(this_present_unavailable && that_present_unavailable))
+          return false;
+        if (!this.unavailable.equals(that.unavailable))
+          return false;
+      }
+
+      boolean this_present_invalidRequest = true && this.isSetInvalidRequest();
+      boolean that_present_invalidRequest = true && that.isSetInvalidRequest();
+      if (this_present_invalidRequest || that_present_invalidRequest) {
+        if (!(this_present_invalidRequest && that_present_invalidRequest))
+          return false;
+        if (!this.invalidRequest.equals(that.invalidRequest))
+          return false;
+      }
+
+      return true;
+    }
+
+    @Override
+    public int hashCode() {
+      int hashCode = 1;
+
+      hashCode = hashCode * 8191 + ((isSetSuccess()) ? 131071 : 524287);
+      if (isSetSuccess())
+        hashCode = hashCode * 8191 + success.hashCode();
+
+      hashCode = hashCode * 8191 + ((isSetUnavailable()) ? 131071 : 524287);
+      if (isSetUnavailable())
+        hashCode = hashCode * 8191 + unavailable.hashCode();
+
+      hashCode = hashCode * 8191 + ((isSetInvalidRequest()) ? 131071 : 524287);
+      if (isSetInvalidRequest())
+        hashCode = hashCode * 8191 + invalidRequest.hashCode();
+
+      return hashCode;
+    }
+
+    @Override
+    public int compareTo(getContainerSlots_result other) {
+      if (!getClass().equals(other.getClass())) {
+        return getClass().getName().compareTo(other.getClass().getName());
+      }
+
+      int lastComparison = 0;
+
+      lastComparison = java.lang.Boolean.compare(isSetSuccess(), other.isSetSuccess());
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+      if (isSetSuccess()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.success, other.success);
+        if (lastComparison != 0) {
+          return lastComparison;
+        }
+      }
+      lastComparison = java.lang.Boolean.compare(isSetUnavailable(), other.isSetUnavailable());
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+      if (isSetUnavailable()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.unavailable, other.unavailable);
+        if (lastComparison != 0) {
+          return lastComparison;
+        }
+      }
+      lastComparison = java.lang.Boolean.compare(isSetInvalidRequest(), other.isSetInvalidRequest());
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+      if (isSetInvalidRequest()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.invalidRequest, other.invalidRequest);
+        if (lastComparison != 0) {
+          return lastComparison;
+        }
+      }
+      return 0;
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    @Override
+    public _Fields fieldForId(int fieldId) {
+      return _Fields.findByThriftId(fieldId);
+    }
+
+    @Override
+    public void read(org.apache.thrift.protocol.TProtocol iprot) throws org.apache.thrift.TException {
+      scheme(iprot).read(iprot, this);
+    }
+
+    public void write(org.apache.thrift.protocol.TProtocol oprot) throws org.apache.thrift.TException {
+      scheme(oprot).write(oprot, this);
+      }
+
+    @Override
+    public java.lang.String toString() {
+      java.lang.StringBuilder sb = new java.lang.StringBuilder("getContainerSlots_result(");
+      boolean first = true;
+
+      sb.append("success:");
+      if (this.success == null) {
+        sb.append("null");
+      } else {
+        sb.append(this.success);
+      }
+      first = false;
+      if (!first) sb.append(", ");
+      sb.append("unavailable:");
+      if (this.unavailable == null) {
+        sb.append("null");
+      } else {
+        sb.append(this.unavailable);
+      }
+      first = false;
+      if (!first) sb.append(", ");
+      sb.append("invalidRequest:");
+      if (this.invalidRequest == null) {
+        sb.append("null");
+      } else {
+        sb.append(this.invalidRequest);
+      }
+      first = false;
+      sb.append(")");
+      return sb.toString();
+    }
+
+    public void validate() throws org.apache.thrift.TException {
+      // check for required fields
+      // check for sub-struct validity
+      if (success != null) {
+        success.validate();
+      }
+    }
+
+    private void writeObject(java.io.ObjectOutputStream out) throws java.io.IOException {
+      try {
+        write(new org.apache.thrift.protocol.TCompactProtocol(new org.apache.thrift.transport.TIOStreamTransport(out)));
+      } catch (org.apache.thrift.TException te) {
+        throw new java.io.IOException(te);
+      }
+    }
+
+    private void readObject(java.io.ObjectInputStream in) throws java.io.IOException, java.lang.ClassNotFoundException {
+      try {
+        read(new org.apache.thrift.protocol.TCompactProtocol(new org.apache.thrift.transport.TIOStreamTransport(in)));
+      } catch (org.apache.thrift.TException te) {
+        throw new java.io.IOException(te);
+      }
+    }
+
+    private static class getContainerSlots_resultStandardSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+      @Override
+      public getContainerSlots_resultStandardScheme getScheme() {
+        return new getContainerSlots_resultStandardScheme();
+      }
+    }
+
+    private static class getContainerSlots_resultStandardScheme extends org.apache.thrift.scheme.StandardScheme<getContainerSlots_result> {
+
+      @Override
+      public void read(org.apache.thrift.protocol.TProtocol iprot, getContainerSlots_result struct) throws org.apache.thrift.TException {
+        org.apache.thrift.protocol.TField schemeField;
+        iprot.readStructBegin();
+        while (true)
+        {
+          schemeField = iprot.readFieldBegin();
+          if (schemeField.type == org.apache.thrift.protocol.TType.STOP) { 
+            break;
+          }
+          switch (schemeField.id) {
+            case 0: // SUCCESS
+              if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
+                struct.success = new ContainerSlots();
+                struct.success.read(iprot);
+                struct.setSuccessIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
+            case 1: // UNAVAILABLE
+              if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
+                struct.unavailable = new EndpointUnavailable();
+                struct.unavailable.read(iprot);
+                struct.setUnavailableIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
+            case 2: // INVALID_REQUEST
+              if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
+                struct.invalidRequest = new InvalidContainerRequest();
+                struct.invalidRequest.read(iprot);
+                struct.setInvalidRequestIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
+            default:
+              org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+          }
+          iprot.readFieldEnd();
+        }
+        iprot.readStructEnd();
+
+        // check for required fields of primitive type, which can't be checked in the validate method
+        struct.validate();
+      }
+
+      @Override
+      public void write(org.apache.thrift.protocol.TProtocol oprot, getContainerSlots_result struct) throws org.apache.thrift.TException {
+        struct.validate();
+
+        oprot.writeStructBegin(STRUCT_DESC);
+        if (struct.success != null) {
+          oprot.writeFieldBegin(SUCCESS_FIELD_DESC);
+          struct.success.write(oprot);
+          oprot.writeFieldEnd();
+        }
+        if (struct.unavailable != null) {
+          oprot.writeFieldBegin(UNAVAILABLE_FIELD_DESC);
+          struct.unavailable.write(oprot);
+          oprot.writeFieldEnd();
+        }
+        if (struct.invalidRequest != null) {
+          oprot.writeFieldBegin(INVALID_REQUEST_FIELD_DESC);
+          struct.invalidRequest.write(oprot);
+          oprot.writeFieldEnd();
+        }
+        oprot.writeFieldStop();
+        oprot.writeStructEnd();
+      }
+
+    }
+
+    private static class getContainerSlots_resultTupleSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+      @Override
+      public getContainerSlots_resultTupleScheme getScheme() {
+        return new getContainerSlots_resultTupleScheme();
+      }
+    }
+
+    private static class getContainerSlots_resultTupleScheme extends org.apache.thrift.scheme.TupleScheme<getContainerSlots_result> {
+
+      @Override
+      public void write(org.apache.thrift.protocol.TProtocol prot, getContainerSlots_result struct) throws org.apache.thrift.TException {
+        org.apache.thrift.protocol.TTupleProtocol oprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
+        java.util.BitSet optionals = new java.util.BitSet();
+        if (struct.isSetSuccess()) {
+          optionals.set(0);
+        }
+        if (struct.isSetUnavailable()) {
+          optionals.set(1);
+        }
+        if (struct.isSetInvalidRequest()) {
+          optionals.set(2);
+        }
+        oprot.writeBitSet(optionals, 3);
+        if (struct.isSetSuccess()) {
+          struct.success.write(oprot);
+        }
+        if (struct.isSetUnavailable()) {
+          struct.unavailable.write(oprot);
+        }
+        if (struct.isSetInvalidRequest()) {
+          struct.invalidRequest.write(oprot);
+        }
+      }
+
+      @Override
+      public void read(org.apache.thrift.protocol.TProtocol prot, getContainerSlots_result struct) throws org.apache.thrift.TException {
+        org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
+        java.util.BitSet incoming = iprot.readBitSet(3);
+        if (incoming.get(0)) {
+          struct.success = new ContainerSlots();
+          struct.success.read(iprot);
+          struct.setSuccessIsSet(true);
+        }
+        if (incoming.get(1)) {
+          struct.unavailable = new EndpointUnavailable();
+          struct.unavailable.read(iprot);
+          struct.setUnavailableIsSet(true);
+        }
+        if (incoming.get(2)) {
+          struct.invalidRequest = new InvalidContainerRequest();
+          struct.invalidRequest.read(iprot);
+          struct.setInvalidRequestIsSet(true);
         }
       }
     }

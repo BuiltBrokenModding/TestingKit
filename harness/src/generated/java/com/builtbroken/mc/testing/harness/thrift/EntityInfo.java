@@ -1392,15 +1392,15 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
           case 11: // PROPERTIES
             if (schemeField.type == org.apache.thrift.protocol.TType.MAP) {
               {
-                org.apache.thrift.protocol.TMap _map44 = iprot.readMapBegin();
-                struct.properties = new java.util.HashMap<java.lang.String,java.lang.String>(2*_map44.size);
-                @org.apache.thrift.annotation.Nullable java.lang.String _key45;
-                @org.apache.thrift.annotation.Nullable java.lang.String _val46;
-                for (int _i47 = 0; _i47 < _map44.size; ++_i47)
+                org.apache.thrift.protocol.TMap _map52 = iprot.readMapBegin();
+                struct.properties = new java.util.HashMap<java.lang.String,java.lang.String>(2*_map52.size);
+                @org.apache.thrift.annotation.Nullable java.lang.String _key53;
+                @org.apache.thrift.annotation.Nullable java.lang.String _val54;
+                for (int _i55 = 0; _i55 < _map52.size; ++_i55)
                 {
-                  _key45 = iprot.readString();
-                  _val46 = iprot.readString();
-                  struct.properties.put(_key45, _val46);
+                  _key53 = iprot.readString();
+                  _val54 = iprot.readString();
+                  struct.properties.put(_key53, _val54);
                 }
                 iprot.readMapEnd();
               }
@@ -1477,10 +1477,10 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
         oprot.writeFieldBegin(PROPERTIES_FIELD_DESC);
         {
           oprot.writeMapBegin(new org.apache.thrift.protocol.TMap(org.apache.thrift.protocol.TType.STRING, org.apache.thrift.protocol.TType.STRING, struct.properties.size()));
-          for (java.util.Map.Entry<java.lang.String, java.lang.String> _iter48 : struct.properties.entrySet())
+          for (java.util.Map.Entry<java.lang.String, java.lang.String> _iter56 : struct.properties.entrySet())
           {
-            oprot.writeString(_iter48.getKey());
-            oprot.writeString(_iter48.getValue());
+            oprot.writeString(_iter56.getKey());
+            oprot.writeString(_iter56.getValue());
           }
           oprot.writeMapEnd();
         }
@@ -1578,10 +1578,10 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
       if (struct.isSetProperties()) {
         {
           oprot.writeI32(struct.properties.size());
-          for (java.util.Map.Entry<java.lang.String, java.lang.String> _iter49 : struct.properties.entrySet())
+          for (java.util.Map.Entry<java.lang.String, java.lang.String> _iter57 : struct.properties.entrySet())
           {
-            oprot.writeString(_iter49.getKey());
-            oprot.writeString(_iter49.getValue());
+            oprot.writeString(_iter57.getKey());
+            oprot.writeString(_iter57.getValue());
           }
         }
       }
@@ -1637,15 +1637,15 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
       }
       if (incoming.get(10)) {
         {
-          org.apache.thrift.protocol.TMap _map50 = iprot.readMapBegin(org.apache.thrift.protocol.TType.STRING, org.apache.thrift.protocol.TType.STRING); 
-          struct.properties = new java.util.HashMap<java.lang.String,java.lang.String>(2*_map50.size);
-          @org.apache.thrift.annotation.Nullable java.lang.String _key51;
-          @org.apache.thrift.annotation.Nullable java.lang.String _val52;
-          for (int _i53 = 0; _i53 < _map50.size; ++_i53)
+          org.apache.thrift.protocol.TMap _map58 = iprot.readMapBegin(org.apache.thrift.protocol.TType.STRING, org.apache.thrift.protocol.TType.STRING); 
+          struct.properties = new java.util.HashMap<java.lang.String,java.lang.String>(2*_map58.size);
+          @org.apache.thrift.annotation.Nullable java.lang.String _key59;
+          @org.apache.thrift.annotation.Nullable java.lang.String _val60;
+          for (int _i61 = 0; _i61 < _map58.size; ++_i61)
           {
-            _key51 = iprot.readString();
-            _val52 = iprot.readString();
-            struct.properties.put(_key51, _val52);
+            _key59 = iprot.readString();
+            _val60 = iprot.readString();
+            struct.properties.put(_key59, _val60);
           }
         }
         struct.setPropertiesIsSet(true);

@@ -7,11 +7,13 @@ import com.builtbroken.mc.testing.harness.thrift.BlockPosition;
 import com.builtbroken.mc.testing.harness.thrift.BlockQuery;
 import com.builtbroken.mc.testing.harness.thrift.BlockScanRequest;
 import com.builtbroken.mc.testing.harness.thrift.BlockScanResult;
+import com.builtbroken.mc.testing.harness.thrift.ContainerSlots;
 import com.builtbroken.mc.testing.harness.thrift.EndpointCatalog;
 import com.builtbroken.mc.testing.harness.thrift.EndpointUnavailable;
 import com.builtbroken.mc.testing.harness.thrift.EntityInfo;
 import com.builtbroken.mc.testing.harness.thrift.GameStatus;
 import com.builtbroken.mc.testing.harness.thrift.HarnessService;
+import com.builtbroken.mc.testing.harness.thrift.InvalidContainerRequest;
 import com.builtbroken.mc.testing.harness.thrift.InvalidKeyboardInput;
 import com.builtbroken.mc.testing.harness.thrift.InvalidMouseButton;
 import com.builtbroken.mc.testing.harness.thrift.InvalidMouseScroll;
@@ -324,6 +326,13 @@ public class HarnessServiceHandler implements HarnessService.Iface
 	{
 		registry.require(EndpointRegistry.GET_SCREEN, probe.activeEnvironments());
 		return new ScreenInfo().setScreen(probe.currentScreen()).setElements(probe.currentScreenUIItems());
+	}
+
+	@Override
+	public ContainerSlots getContainerSlots() throws EndpointUnavailable, InvalidContainerRequest
+	{
+		registry.require(EndpointRegistry.GET_CONTAINER_SLOTS, probe.activeEnvironments());
+		return probe.currentContainerSlots();
 	}
 
 	@Override

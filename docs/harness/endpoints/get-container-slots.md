@@ -1,0 +1,78 @@
+# getContainerSlots
+
+Reports every slot in the active container screen's menu. Back to the [harness overview](../README.md).
+
+## Signature
+
+```thrift
+ContainerSlots getContainerSlots()
+    throws (1: EndpointUnavailable unavailable,
+            2: InvalidContainerRequest invalidRequest)
+```
+
+Takes no arguments and targets the active client screen. It is available only in a physical `CLIENT` environment, including a client hosting an integrated server. On a dedicated server, the call is refused with `EndpointUnavailable`; see [getEndpoints](get-endpoints.md).
+
+## Target and slot indexes
+
+The endpoint reads the container returned by the active `ContainerScreen.getContainer()`. It returns every entry in that container's ordered `inventorySlots` list, so a screen with a machine inventory and player inventory has one combined slot list. Each `index` is the zero-based global menu position, not an index into a backing inventory; this is verified with a dispenser menu containing both inventories in [`HarnessContainerSlotsTest`](../../../harness/src/test/java/com/builtbroken/mc/testing/harness/HarnessContainerSlotsTest.java).
+
+If no container screen is active, the call throws `InvalidContainerRequest` with a reason instead of returning an empty slot list. Screen and container access is performed on the client thread.
+
+The returned contents are the client's synchronized view. They are not an authoritative server-side inventory snapshot, including in remote multiplayer or integrated-server play.
+
+## Response fields
+
+Source: [`harness.thrift`](../../../protocol/harness.thrift).
+
+### ContainerSlots
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `screen` | `string` | Simple class name of the screen whose container is being reported |
+| `slots` | `list<ContainerSlot>` | Every menu slot in global order, including player-inventory slots |
+
+### ContainerSlot
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `index` | `i32` | Zero-based position in the menu's ordered slot list |
+| `stack` | `optional ItemStack` | Item data when occupied; unset when the slot is empty |
+
+### ItemStack
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `item` | `Item` | Item type's registry key and localized name |
+| `count` | `i32` | Number of items in the stack |
+| `damage` | `optional i32` | Current damage; set together with `maxDamage` for damageable items |
+| `maxDamage` | `optional i32` | Maximum damage; set together with `damage` for damageable items |
+
+### Item
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `key` | `string` | Registry name, such as `minecraft:iron_ingot` |
+| `name` | `string` | Localized name of the item type, excluding stack-specific custom names |
+
+Stack NBT is not included.
+
+## Example
+
+```java
+ContainerSlots snapshot = client.getContainerSlots();
+for (ContainerSlot slot : snapshot.getSlots())
+{
+	if (slot.isSetStack())
+	{
+		System.out.println(slot.getIndex() + ": " + slot.getStack().getItem().getKey()
+				+ " x" + slot.getStack().getCount());
+	}
+}
+```
+
+## Source and tests
+
+- Schema: [`harness.thrift`](../../../protocol/harness.thrift)
+- Client extraction: [`ClientContainerSlotCheck`](../../../harness/src/main/java/com/builtbroken/mc/testing/harness/ClientContainerSlotCheck.java)
+- Handler and environment checks: [`HarnessServiceHandler`](../../../harness/src/main/java/com/builtbroken/mc/testing/harness/HarnessServiceHandler.java), [`EndpointRegistry`](../../../harness/src/main/java/com/builtbroken/mc/testing/harness/EndpointRegistry.java)
+- Tests: [`HarnessContainerSlotsTest`](../../../harness/src/test/java/com/builtbroken/mc/testing/harness/HarnessContainerSlotsTest.java), [`HarnessContainerSlotsEndpointTest`](../../../harness/src/test/java/com/builtbroken/mc/testing/harness/HarnessContainerSlotsEndpointTest.java), [`HarnessEndpointsTest`](../../../harness/src/test/java/com/builtbroken/mc/testing/harness/HarnessEndpointsTest.java)

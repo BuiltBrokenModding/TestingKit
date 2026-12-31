@@ -81,6 +81,40 @@ struct ScreenInfo {
     2: list<ScreenElement> elements
 }
 
+/** Snapshot of every slot in the active container screen's menu. */
+struct ContainerSlots {
+    /** Simple class name of the screen whose container is being reported. */
+    1: string screen,
+    /** Slots in the menu's global order, including slots backed by player inventory. */
+    2: list<ContainerSlot> slots
+}
+
+/** One indexed slot in the active screen's menu. */
+struct ContainerSlot {
+    /** Zero-based index in the menu's ordered slot list. */
+    1: i32 index,
+    /** Unset when the slot is empty. */
+    2: optional ItemStack stack
+}
+
+/** Item data currently held by a container slot. */
+struct ItemStack {
+    1: Item item,
+    2: i32 count,
+    /** Set together for damageable items. */
+    3: optional i32 damage,
+    /** Set together for damageable items. */
+    4: optional i32 maxDamage
+}
+
+/** Registry and localized display information for an item type. */
+struct Item {
+    /** Registry name, for example minecraft:iron_ingot. */
+    1: string key,
+    /** Localized name of the item type, excluding stack-specific custom names. */
+    2: string name
+}
+
 /** Current mouse cursor position in Minecraft GUI-scaled screen coordinates. */
 struct MousePosition {
     1: double x,
@@ -414,6 +448,11 @@ exception InvalidWorldRequest {
     1: string reason
 }
 
+/** Thrown when no active container screen is available to inspect. */
+exception InvalidContainerRequest {
+    1: string reason
+}
+
 /**
  * Thrown when an endpoint is called in a game environment it cannot work in, for example a client-only call made
  * against a dedicated server. HarnessService.getEndpoints() lists which calls are usable before calling them.
@@ -590,6 +629,10 @@ service HarnessService {
      * Reports the active client screen and its inspectable child UI items. Only works in a physical client.
      */
     ScreenInfo getScreen() throws (1: EndpointUnavailable unavailable)
+
+    /** Reports every slot in the active container screen's menu. Only works in a physical client. */
+    ContainerSlots getContainerSlots() throws (1: EndpointUnavailable unavailable,
+                                               2: InvalidContainerRequest invalidRequest)
 
     /** Reports the mouse cursor position in Minecraft GUI-scaled screen coordinates. Only works in a physical client. */
     MousePosition getMousePosition() throws (1: EndpointUnavailable unavailable)

@@ -55,6 +55,8 @@ Position is (`startX`, `startY`); width is `endX - startX` and height is `endY -
 
 [`ClientLoadCheck`](../../../harness/src/main/java/com/builtbroken/mc/testing/harness/ClientLoadCheck.java) reads the active screen's `children()`. Each child appears once, and `type` distinguishes widgets from other components. This does not enumerate every rendered element or other UI layers such as the HUD; Minecraft 1.14.4 does not expose a generic visible-layer list through the screen API.
 
+`getScreen()` reports screen UI children, not inventory contents. Use [`getContainerSlots()`](get-container-slots.md) to inspect every slot in the active container screen's menu.
+
 ## Example
 
 ```java

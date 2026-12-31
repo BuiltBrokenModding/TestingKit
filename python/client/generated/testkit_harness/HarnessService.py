@@ -183,6 +183,13 @@ class Iface(object):
         """
         pass
 
+    def getContainerSlots(self):
+        """
+        Reports every slot in the active container screen's menu. Only works in a physical client.
+
+        """
+        pass
+
     def getMousePosition(self):
         """
         Reports the mouse cursor position in Minecraft GUI-scaled screen coordinates. Only works in a physical client.
@@ -949,6 +956,40 @@ class Client(Iface):
             raise result.unavailable
         raise TApplicationException(TApplicationException.MISSING_RESULT, "getScreen failed: unknown result")
 
+    def getContainerSlots(self):
+        """
+        Reports every slot in the active container screen's menu. Only works in a physical client.
+
+        """
+        self.send_getContainerSlots()
+        return self.recv_getContainerSlots()
+
+    def send_getContainerSlots(self):
+        self._oprot.writeMessageBegin('getContainerSlots', TMessageType.CALL, self._seqid)
+        args = getContainerSlots_args()
+        args.write(self._oprot)
+        self._oprot.writeMessageEnd()
+        self._oprot.trans.flush()
+
+    def recv_getContainerSlots(self):
+        iprot = self._iprot
+        (fname, mtype, rseqid) = iprot.readMessageBegin()
+        if mtype == TMessageType.EXCEPTION:
+            x = TApplicationException()
+            x.read(iprot)
+            iprot.readMessageEnd()
+            raise x
+        result = getContainerSlots_result()
+        result.read(iprot)
+        iprot.readMessageEnd()
+        if result.success is not None:
+            return result.success
+        if result.unavailable is not None:
+            raise result.unavailable
+        if result.invalidRequest is not None:
+            raise result.invalidRequest
+        raise TApplicationException(TApplicationException.MISSING_RESULT, "getContainerSlots failed: unknown result")
+
     def getMousePosition(self):
         """
         Reports the mouse cursor position in Minecraft GUI-scaled screen coordinates. Only works in a physical client.
@@ -1508,6 +1549,7 @@ class Processor(Iface, TProcessor):
         self._processMap["scanBlocks"] = Processor.process_scanBlocks
         self._processMap["raytrace"] = Processor.process_raytrace
         self._processMap["getScreen"] = Processor.process_getScreen
+        self._processMap["getContainerSlots"] = Processor.process_getContainerSlots
         self._processMap["getMousePosition"] = Processor.process_getMousePosition
         self._processMap["setMousePosition"] = Processor.process_setMousePosition
         self._processMap["sendMouseButtonEvent"] = Processor.process_sendMouseButtonEvent
@@ -1983,6 +2025,35 @@ class Processor(Iface, TProcessor):
             msg_type = TMessageType.EXCEPTION
             result = TApplicationException(TApplicationException.INTERNAL_ERROR, 'Internal error')
         oprot.writeMessageBegin("getScreen", msg_type, seqid)
+        result.write(oprot)
+        oprot.writeMessageEnd()
+        oprot.trans.flush()
+
+    def process_getContainerSlots(self, seqid, iprot, oprot):
+        args = getContainerSlots_args()
+        args.read(iprot)
+        iprot.readMessageEnd()
+        result = getContainerSlots_result()
+        try:
+            result.success = self._handler.getContainerSlots()
+            msg_type = TMessageType.REPLY
+        except TTransport.TTransportException:
+            raise
+        except EndpointUnavailable as unavailable:
+            msg_type = TMessageType.REPLY
+            result.unavailable = unavailable
+        except InvalidContainerRequest as invalidRequest:
+            msg_type = TMessageType.REPLY
+            result.invalidRequest = invalidRequest
+        except TApplicationException as ex:
+            logging.exception('TApplication exception in handler')
+            msg_type = TMessageType.EXCEPTION
+            result = ex
+        except Exception:
+            logging.exception('Unexpected exception in handler')
+            msg_type = TMessageType.EXCEPTION
+            result = TApplicationException(TApplicationException.INTERNAL_ERROR, 'Internal error')
+        oprot.writeMessageBegin("getContainerSlots", msg_type, seqid)
         result.write(oprot)
         oprot.writeMessageEnd()
         oprot.trans.flush()
@@ -2932,11 +3003,11 @@ class getWorlds_result(object):
             if fid == 0:
                 if ftype == TType.LIST:
                     self.success = []
-                    (_etype111, _size108) = iprot.readListBegin()
-                    for _i112 in range(_size108):
-                        _elem113 = WorldReference()
-                        _elem113.read(iprot)
-                        self.success.append(_elem113)
+                    (_etype118, _size115) = iprot.readListBegin()
+                    for _i119 in range(_size115):
+                        _elem120 = WorldReference()
+                        _elem120.read(iprot)
+                        self.success.append(_elem120)
                     iprot.readListEnd()
                 else:
                     iprot.skip(ftype)
@@ -2958,8 +3029,8 @@ class getWorlds_result(object):
         if self.success is not None:
             oprot.writeFieldBegin('success', TType.LIST, 0)
             oprot.writeListBegin(TType.STRUCT, len(self.success))
-            for iter114 in self.success:
-                iter114.write(oprot)
+            for iter121 in self.success:
+                iter121.write(oprot)
             oprot.writeListEnd()
             oprot.writeFieldEnd()
         if self.unavailable is not None:
@@ -4612,6 +4683,135 @@ all_structs.append(getScreen_result)
 getScreen_result.thrift_spec = (
     (0, TType.STRUCT, 'success', [ScreenInfo, None], None, ),  # 0
     (1, TType.STRUCT, 'unavailable', [EndpointUnavailable, None], None, ),  # 1
+)
+
+
+class getContainerSlots_args(object):
+
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('getContainerSlots_args')
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+all_structs.append(getContainerSlots_args)
+getContainerSlots_args.thrift_spec = (
+)
+
+
+class getContainerSlots_result(object):
+    """
+    Attributes:
+     - success
+     - unavailable
+     - invalidRequest
+
+    """
+
+
+    def __init__(self, success=None, unavailable=None, invalidRequest=None,):
+        self.success = success
+        self.unavailable = unavailable
+        self.invalidRequest = invalidRequest
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 0:
+                if ftype == TType.STRUCT:
+                    self.success = ContainerSlots()
+                    self.success.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 1:
+                if ftype == TType.STRUCT:
+                    self.unavailable = EndpointUnavailable.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 2:
+                if ftype == TType.STRUCT:
+                    self.invalidRequest = InvalidContainerRequest.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('getContainerSlots_result')
+        if self.success is not None:
+            oprot.writeFieldBegin('success', TType.STRUCT, 0)
+            self.success.write(oprot)
+            oprot.writeFieldEnd()
+        if self.unavailable is not None:
+            oprot.writeFieldBegin('unavailable', TType.STRUCT, 1)
+            self.unavailable.write(oprot)
+            oprot.writeFieldEnd()
+        if self.invalidRequest is not None:
+            oprot.writeFieldBegin('invalidRequest', TType.STRUCT, 2)
+            self.invalidRequest.write(oprot)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+all_structs.append(getContainerSlots_result)
+getContainerSlots_result.thrift_spec = (
+    (0, TType.STRUCT, 'success', [ContainerSlots, None], None, ),  # 0
+    (1, TType.STRUCT, 'unavailable', [EndpointUnavailable, None], None, ),  # 1
+    (2, TType.STRUCT, 'invalidRequest', [InvalidContainerRequest, None], None, ),  # 2
 )
 
 

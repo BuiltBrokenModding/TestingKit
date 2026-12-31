@@ -4,7 +4,9 @@ import com.builtbroken.mc.testing.harness.thrift.BlockInfo;
 import com.builtbroken.mc.testing.harness.thrift.BlockPosition;
 import com.builtbroken.mc.testing.harness.thrift.BlockScanRequest;
 import com.builtbroken.mc.testing.harness.thrift.BlockScanResult;
+import com.builtbroken.mc.testing.harness.thrift.ContainerSlots;
 import com.builtbroken.mc.testing.harness.thrift.EntityInfo;
+import com.builtbroken.mc.testing.harness.thrift.InvalidContainerRequest;
 import com.builtbroken.mc.testing.harness.thrift.InvalidWorldRequest;
 import com.builtbroken.mc.testing.harness.thrift.KeyAction;
 import com.builtbroken.mc.testing.harness.thrift.MouseButtonAction;
@@ -27,6 +29,7 @@ import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.CompletableFuture;
@@ -354,6 +357,18 @@ public class ForgeEnvironmentProbe implements EnvironmentProbe
 	{
 		return DistExecutor.runForDist(() -> () -> ClientLoadCheck.currentScreenUIItems(),
 				() -> () -> Collections.emptyList());
+	}
+
+	@Override
+	public ContainerSlots currentContainerSlots() throws InvalidContainerRequest
+	{
+		final Optional<ContainerSlots> slots = DistExecutor
+				.runForDist(() -> () -> ClientContainerSlotCheck.currentContainerSlots(), () -> () -> Optional.empty());
+		if (!slots.isPresent())
+		{
+			throw new InvalidContainerRequest("No active client container screen is available");
+		}
+		return slots.get();
 	}
 
 	@Override

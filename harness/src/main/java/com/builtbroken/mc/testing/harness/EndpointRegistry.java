@@ -35,6 +35,7 @@ public final class EndpointRegistry
 	public static final String SCAN_BLOCKS = "scanBlocks";
 	public static final String RAYTRACE = "raytrace";
 	public static final String GET_SCREEN = "getScreen";
+	public static final String GET_CONTAINER_SLOTS = "getContainerSlots";
 	public static final String GET_MOUSE_POSITION = "getMousePosition";
 	public static final String SET_MOUSE_POSITION = "setMousePosition";
 	public static final String SEND_MOUSE_BUTTON_EVENT = "sendMouseButtonEvent";
@@ -86,6 +87,8 @@ public final class EndpointRegistry
 				new EndpointDefinition(SCAN_BLOCKS, "Finds blocks in an area of a world", everywhere),
 				new EndpointDefinition(RAYTRACE, "Reports what a player's line of sight meets", everywhere),
 				new EndpointDefinition(GET_SCREEN, "Reports the active client screen and its UI items", client),
+				new EndpointDefinition(GET_CONTAINER_SLOTS,
+						"Reports every slot in the active client screen's container", client),
 				new EndpointDefinition(GET_MOUSE_POSITION, "Reports the client mouse cursor position", client),
 				new EndpointDefinition(SET_MOUSE_POSITION, "Moves the client mouse cursor", client),
 				new EndpointDefinition(SEND_MOUSE_BUTTON_EVENT, "Presses or releases a client mouse button", client),
