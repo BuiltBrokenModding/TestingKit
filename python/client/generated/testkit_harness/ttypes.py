@@ -995,6 +995,211 @@ class ScreenInfo(object):
         return not (self == other)
 
 
+class CreativeTabInfo(object):
+    """
+    One creative tab, identified by its stable translation key.
+
+    Attributes:
+     - id
+     - name: Localized label shown for the tab.
+     - page: Zero-based tab page assigned by Forge.
+     - bounds: Clickable GUI-scaled bounds when this tab is visible on the current page; unset otherwise.
+
+    """
+
+
+    def __init__(self, id=None, name=None, page=None, bounds=None,):
+        self.id = id
+        self.name = name
+        self.page = page
+        self.bounds = bounds
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 1:
+                if ftype == TType.STRING:
+                    self.id = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 2:
+                if ftype == TType.STRING:
+                    self.name = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 3:
+                if ftype == TType.I32:
+                    self.page = iprot.readI32()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 4:
+                if ftype == TType.STRUCT:
+                    self.bounds = ScreenBounds()
+                    self.bounds.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('CreativeTabInfo')
+        if self.id is not None:
+            oprot.writeFieldBegin('id', TType.STRING, 1)
+            oprot.writeString(self.id.encode('utf-8') if sys.version_info[0] == 2 else self.id)
+            oprot.writeFieldEnd()
+        if self.name is not None:
+            oprot.writeFieldBegin('name', TType.STRING, 2)
+            oprot.writeString(self.name.encode('utf-8') if sys.version_info[0] == 2 else self.name)
+            oprot.writeFieldEnd()
+        if self.page is not None:
+            oprot.writeFieldBegin('page', TType.I32, 3)
+            oprot.writeI32(self.page)
+            oprot.writeFieldEnd()
+        if self.bounds is not None:
+            oprot.writeFieldBegin('bounds', TType.STRUCT, 4)
+            self.bounds.write(oprot)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+
+
+class CreativeTabsInfo(object):
+    """
+    Snapshot of the live creative tab groups and the selected tab.
+
+    Attributes:
+     - screen: Simple class name of the screen; always CreativeScreen on success.
+     - tabs: Registered tabs in Forge's live group collection; null holes are omitted.
+     - selectedTabId: Stable translation key of the selected tab.
+     - currentPage: Zero-based page currently shown.
+     - pageCount: Total page count, including page zero.
+
+    """
+
+
+    def __init__(self, screen=None, tabs=None, selectedTabId=None, currentPage=None, pageCount=None,):
+        self.screen = screen
+        self.tabs = tabs
+        self.selectedTabId = selectedTabId
+        self.currentPage = currentPage
+        self.pageCount = pageCount
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 1:
+                if ftype == TType.STRING:
+                    self.screen = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 2:
+                if ftype == TType.LIST:
+                    self.tabs = []
+                    (_etype35, _size32) = iprot.readListBegin()
+                    for _i36 in range(_size32):
+                        _elem37 = CreativeTabInfo()
+                        _elem37.read(iprot)
+                        self.tabs.append(_elem37)
+                    iprot.readListEnd()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 3:
+                if ftype == TType.STRING:
+                    self.selectedTabId = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 4:
+                if ftype == TType.I32:
+                    self.currentPage = iprot.readI32()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 5:
+                if ftype == TType.I32:
+                    self.pageCount = iprot.readI32()
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('CreativeTabsInfo')
+        if self.screen is not None:
+            oprot.writeFieldBegin('screen', TType.STRING, 1)
+            oprot.writeString(self.screen.encode('utf-8') if sys.version_info[0] == 2 else self.screen)
+            oprot.writeFieldEnd()
+        if self.tabs is not None:
+            oprot.writeFieldBegin('tabs', TType.LIST, 2)
+            oprot.writeListBegin(TType.STRUCT, len(self.tabs))
+            for iter38 in self.tabs:
+                iter38.write(oprot)
+            oprot.writeListEnd()
+            oprot.writeFieldEnd()
+        if self.selectedTabId is not None:
+            oprot.writeFieldBegin('selectedTabId', TType.STRING, 3)
+            oprot.writeString(self.selectedTabId.encode('utf-8') if sys.version_info[0] == 2 else self.selectedTabId)
+            oprot.writeFieldEnd()
+        if self.currentPage is not None:
+            oprot.writeFieldBegin('currentPage', TType.I32, 4)
+            oprot.writeI32(self.currentPage)
+            oprot.writeFieldEnd()
+        if self.pageCount is not None:
+            oprot.writeFieldBegin('pageCount', TType.I32, 5)
+            oprot.writeI32(self.pageCount)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+
+
 class ContainerSlots(object):
     """
     Snapshot of every slot in the active container screen's menu.
@@ -1027,11 +1232,11 @@ class ContainerSlots(object):
             elif fid == 2:
                 if ftype == TType.LIST:
                     self.slots = []
-                    (_etype35, _size32) = iprot.readListBegin()
-                    for _i36 in range(_size32):
-                        _elem37 = ContainerSlot()
-                        _elem37.read(iprot)
-                        self.slots.append(_elem37)
+                    (_etype42, _size39) = iprot.readListBegin()
+                    for _i43 in range(_size39):
+                        _elem44 = ContainerSlot()
+                        _elem44.read(iprot)
+                        self.slots.append(_elem44)
                     iprot.readListEnd()
                 else:
                     iprot.skip(ftype)
@@ -1052,8 +1257,8 @@ class ContainerSlots(object):
         if self.slots is not None:
             oprot.writeFieldBegin('slots', TType.LIST, 2)
             oprot.writeListBegin(TType.STRUCT, len(self.slots))
-            for iter38 in self.slots:
-                iter38.write(oprot)
+            for iter45 in self.slots:
+                iter45.write(oprot)
             oprot.writeListEnd()
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
@@ -1723,22 +1928,22 @@ class GameStatus(object):
             elif fid == 5:
                 if ftype == TType.LIST:
                     self.phases = []
-                    (_etype42, _size39) = iprot.readListBegin()
-                    for _i43 in range(_size39):
-                        _elem44 = PhaseTransition()
-                        _elem44.read(iprot)
-                        self.phases.append(_elem44)
+                    (_etype49, _size46) = iprot.readListBegin()
+                    for _i50 in range(_size46):
+                        _elem51 = PhaseTransition()
+                        _elem51.read(iprot)
+                        self.phases.append(_elem51)
                     iprot.readListEnd()
                 else:
                     iprot.skip(ftype)
             elif fid == 6:
                 if ftype == TType.LIST:
                     self.startupMessages = []
-                    (_etype48, _size45) = iprot.readListBegin()
-                    for _i49 in range(_size45):
-                        _elem50 = StartupMessage()
-                        _elem50.read(iprot)
-                        self.startupMessages.append(_elem50)
+                    (_etype55, _size52) = iprot.readListBegin()
+                    for _i56 in range(_size52):
+                        _elem57 = StartupMessage()
+                        _elem57.read(iprot)
+                        self.startupMessages.append(_elem57)
                     iprot.readListEnd()
                 else:
                     iprot.skip(ftype)
@@ -1781,15 +1986,15 @@ class GameStatus(object):
         if self.phases is not None:
             oprot.writeFieldBegin('phases', TType.LIST, 5)
             oprot.writeListBegin(TType.STRUCT, len(self.phases))
-            for iter51 in self.phases:
-                iter51.write(oprot)
+            for iter58 in self.phases:
+                iter58.write(oprot)
             oprot.writeListEnd()
             oprot.writeFieldEnd()
         if self.startupMessages is not None:
             oprot.writeFieldBegin('startupMessages', TType.LIST, 6)
             oprot.writeListBegin(TType.STRUCT, len(self.startupMessages))
-            for iter52 in self.startupMessages:
-                iter52.write(oprot)
+            for iter59 in self.startupMessages:
+                iter59.write(oprot)
             oprot.writeListEnd()
             oprot.writeFieldEnd()
         if self.loadingFailed is not None:
@@ -1992,11 +2197,11 @@ class WorldSnapshot(object):
             elif fid == 12:
                 if ftype == TType.MAP:
                     self.gameRules = {}
-                    (_ktype54, _vtype55, _size53) = iprot.readMapBegin()
-                    for _i57 in range(_size53):
-                        _key58 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                        _val59 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                        self.gameRules[_key58] = _val59
+                    (_ktype61, _vtype62, _size60) = iprot.readMapBegin()
+                    for _i64 in range(_size60):
+                        _key65 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        _val66 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        self.gameRules[_key65] = _val66
                     iprot.readMapEnd()
                 else:
                     iprot.skip(ftype)
@@ -2062,9 +2267,9 @@ class WorldSnapshot(object):
         if self.gameRules is not None:
             oprot.writeFieldBegin('gameRules', TType.MAP, 12)
             oprot.writeMapBegin(TType.STRING, TType.STRING, len(self.gameRules))
-            for kiter60, viter61 in self.gameRules.items():
-                oprot.writeString(kiter60.encode('utf-8') if sys.version_info[0] == 2 else kiter60)
-                oprot.writeString(viter61.encode('utf-8') if sys.version_info[0] == 2 else viter61)
+            for kiter67, viter68 in self.gameRules.items():
+                oprot.writeString(kiter67.encode('utf-8') if sys.version_info[0] == 2 else kiter67)
+                oprot.writeString(viter68.encode('utf-8') if sys.version_info[0] == 2 else viter68)
             oprot.writeMapEnd()
             oprot.writeFieldEnd()
         if self.dimensionId is not None:
@@ -2269,11 +2474,11 @@ class EntityInfo(object):
             elif fid == 11:
                 if ftype == TType.MAP:
                     self.properties = {}
-                    (_ktype63, _vtype64, _size62) = iprot.readMapBegin()
-                    for _i66 in range(_size62):
-                        _key67 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                        _val68 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                        self.properties[_key67] = _val68
+                    (_ktype70, _vtype71, _size69) = iprot.readMapBegin()
+                    for _i73 in range(_size69):
+                        _key74 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        _val75 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        self.properties[_key74] = _val75
                     iprot.readMapEnd()
                 else:
                     iprot.skip(ftype)
@@ -2335,9 +2540,9 @@ class EntityInfo(object):
         if self.properties is not None:
             oprot.writeFieldBegin('properties', TType.MAP, 11)
             oprot.writeMapBegin(TType.STRING, TType.STRING, len(self.properties))
-            for kiter69, viter70 in self.properties.items():
-                oprot.writeString(kiter69.encode('utf-8') if sys.version_info[0] == 2 else kiter69)
-                oprot.writeString(viter70.encode('utf-8') if sys.version_info[0] == 2 else viter70)
+            for kiter76, viter77 in self.properties.items():
+                oprot.writeString(kiter76.encode('utf-8') if sys.version_info[0] == 2 else kiter76)
+                oprot.writeString(viter77.encode('utf-8') if sys.version_info[0] == 2 else viter77)
             oprot.writeMapEnd()
             oprot.writeFieldEnd()
         if self.isFlying is not None:
@@ -2935,21 +3140,21 @@ class BlockInfo(object):
             elif fid == 5:
                 if ftype == TType.MAP:
                     self.properties = {}
-                    (_ktype72, _vtype73, _size71) = iprot.readMapBegin()
-                    for _i75 in range(_size71):
-                        _key76 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                        _val77 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                        self.properties[_key76] = _val77
+                    (_ktype79, _vtype80, _size78) = iprot.readMapBegin()
+                    for _i82 in range(_size78):
+                        _key83 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        _val84 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        self.properties[_key83] = _val84
                     iprot.readMapEnd()
                 else:
                     iprot.skip(ftype)
             elif fid == 6:
                 if ftype == TType.LIST:
                     self.tags = []
-                    (_etype81, _size78) = iprot.readListBegin()
-                    for _i82 in range(_size78):
-                        _elem83 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                        self.tags.append(_elem83)
+                    (_etype88, _size85) = iprot.readListBegin()
+                    for _i89 in range(_size85):
+                        _elem90 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        self.tags.append(_elem90)
                     iprot.readListEnd()
                 else:
                     iprot.skip(ftype)
@@ -3008,16 +3213,16 @@ class BlockInfo(object):
         if self.properties is not None:
             oprot.writeFieldBegin('properties', TType.MAP, 5)
             oprot.writeMapBegin(TType.STRING, TType.STRING, len(self.properties))
-            for kiter84, viter85 in self.properties.items():
-                oprot.writeString(kiter84.encode('utf-8') if sys.version_info[0] == 2 else kiter84)
-                oprot.writeString(viter85.encode('utf-8') if sys.version_info[0] == 2 else viter85)
+            for kiter91, viter92 in self.properties.items():
+                oprot.writeString(kiter91.encode('utf-8') if sys.version_info[0] == 2 else kiter91)
+                oprot.writeString(viter92.encode('utf-8') if sys.version_info[0] == 2 else viter92)
             oprot.writeMapEnd()
             oprot.writeFieldEnd()
         if self.tags is not None:
             oprot.writeFieldBegin('tags', TType.LIST, 6)
             oprot.writeListBegin(TType.STRING, len(self.tags))
-            for iter86 in self.tags:
-                oprot.writeString(iter86.encode('utf-8') if sys.version_info[0] == 2 else iter86)
+            for iter93 in self.tags:
+                oprot.writeString(iter93.encode('utf-8') if sys.version_info[0] == 2 else iter93)
             oprot.writeListEnd()
             oprot.writeFieldEnd()
         if self.isAir is not None:
@@ -3192,21 +3397,21 @@ class BlockScanRequest(object):
             elif fid == 3:
                 if ftype == TType.LIST:
                     self.keys = []
-                    (_etype90, _size87) = iprot.readListBegin()
-                    for _i91 in range(_size87):
-                        _elem92 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                        self.keys.append(_elem92)
+                    (_etype97, _size94) = iprot.readListBegin()
+                    for _i98 in range(_size94):
+                        _elem99 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        self.keys.append(_elem99)
                     iprot.readListEnd()
                 else:
                     iprot.skip(ftype)
             elif fid == 4:
                 if ftype == TType.MAP:
                     self.properties = {}
-                    (_ktype94, _vtype95, _size93) = iprot.readMapBegin()
-                    for _i97 in range(_size93):
-                        _key98 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                        _val99 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                        self.properties[_key98] = _val99
+                    (_ktype101, _vtype102, _size100) = iprot.readMapBegin()
+                    for _i104 in range(_size100):
+                        _key105 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        _val106 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        self.properties[_key105] = _val106
                     iprot.readMapEnd()
                 else:
                     iprot.skip(ftype)
@@ -3251,16 +3456,16 @@ class BlockScanRequest(object):
         if self.keys is not None:
             oprot.writeFieldBegin('keys', TType.LIST, 3)
             oprot.writeListBegin(TType.STRING, len(self.keys))
-            for iter100 in self.keys:
-                oprot.writeString(iter100.encode('utf-8') if sys.version_info[0] == 2 else iter100)
+            for iter107 in self.keys:
+                oprot.writeString(iter107.encode('utf-8') if sys.version_info[0] == 2 else iter107)
             oprot.writeListEnd()
             oprot.writeFieldEnd()
         if self.properties is not None:
             oprot.writeFieldBegin('properties', TType.MAP, 4)
             oprot.writeMapBegin(TType.STRING, TType.STRING, len(self.properties))
-            for kiter101, viter102 in self.properties.items():
-                oprot.writeString(kiter101.encode('utf-8') if sys.version_info[0] == 2 else kiter101)
-                oprot.writeString(viter102.encode('utf-8') if sys.version_info[0] == 2 else viter102)
+            for kiter108, viter109 in self.properties.items():
+                oprot.writeString(kiter108.encode('utf-8') if sys.version_info[0] == 2 else kiter108)
+                oprot.writeString(viter109.encode('utf-8') if sys.version_info[0] == 2 else viter109)
             oprot.writeMapEnd()
             oprot.writeFieldEnd()
         if self.includeAir is not None:
@@ -3328,11 +3533,11 @@ class BlockScanResult(object):
             if fid == 1:
                 if ftype == TType.LIST:
                     self.blocks = []
-                    (_etype106, _size103) = iprot.readListBegin()
-                    for _i107 in range(_size103):
-                        _elem108 = BlockInfo()
-                        _elem108.read(iprot)
-                        self.blocks.append(_elem108)
+                    (_etype113, _size110) = iprot.readListBegin()
+                    for _i114 in range(_size110):
+                        _elem115 = BlockInfo()
+                        _elem115.read(iprot)
+                        self.blocks.append(_elem115)
                     iprot.readListEnd()
                 else:
                     iprot.skip(ftype)
@@ -3364,8 +3569,8 @@ class BlockScanResult(object):
         if self.blocks is not None:
             oprot.writeFieldBegin('blocks', TType.LIST, 1)
             oprot.writeListBegin(TType.STRUCT, len(self.blocks))
-            for iter109 in self.blocks:
-                iter109.write(oprot)
+            for iter116 in self.blocks:
+                iter116.write(oprot)
             oprot.writeListEnd()
             oprot.writeFieldEnd()
         if self.scanned is not None:
@@ -3672,10 +3877,10 @@ class EndpointInfo(object):
             elif fid == 3:
                 if ftype == TType.LIST:
                     self.supportedEnvironments = []
-                    (_etype113, _size110) = iprot.readListBegin()
-                    for _i114 in range(_size110):
-                        _elem115 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                        self.supportedEnvironments.append(_elem115)
+                    (_etype120, _size117) = iprot.readListBegin()
+                    for _i121 in range(_size117):
+                        _elem122 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        self.supportedEnvironments.append(_elem122)
                     iprot.readListEnd()
                 else:
                     iprot.skip(ftype)
@@ -3710,8 +3915,8 @@ class EndpointInfo(object):
         if self.supportedEnvironments is not None:
             oprot.writeFieldBegin('supportedEnvironments', TType.LIST, 3)
             oprot.writeListBegin(TType.STRING, len(self.supportedEnvironments))
-            for iter116 in self.supportedEnvironments:
-                oprot.writeString(iter116.encode('utf-8') if sys.version_info[0] == 2 else iter116)
+            for iter123 in self.supportedEnvironments:
+                oprot.writeString(iter123.encode('utf-8') if sys.version_info[0] == 2 else iter123)
             oprot.writeListEnd()
             oprot.writeFieldEnd()
         if self.available is not None:
@@ -3768,21 +3973,21 @@ class EndpointCatalog(object):
             if fid == 1:
                 if ftype == TType.LIST:
                     self.activeEnvironments = []
-                    (_etype120, _size117) = iprot.readListBegin()
-                    for _i121 in range(_size117):
-                        _elem122 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                        self.activeEnvironments.append(_elem122)
+                    (_etype127, _size124) = iprot.readListBegin()
+                    for _i128 in range(_size124):
+                        _elem129 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        self.activeEnvironments.append(_elem129)
                     iprot.readListEnd()
                 else:
                     iprot.skip(ftype)
             elif fid == 2:
                 if ftype == TType.LIST:
                     self.endpoints = []
-                    (_etype126, _size123) = iprot.readListBegin()
-                    for _i127 in range(_size123):
-                        _elem128 = EndpointInfo()
-                        _elem128.read(iprot)
-                        self.endpoints.append(_elem128)
+                    (_etype133, _size130) = iprot.readListBegin()
+                    for _i134 in range(_size130):
+                        _elem135 = EndpointInfo()
+                        _elem135.read(iprot)
+                        self.endpoints.append(_elem135)
                     iprot.readListEnd()
                 else:
                     iprot.skip(ftype)
@@ -3799,15 +4004,15 @@ class EndpointCatalog(object):
         if self.activeEnvironments is not None:
             oprot.writeFieldBegin('activeEnvironments', TType.LIST, 1)
             oprot.writeListBegin(TType.STRING, len(self.activeEnvironments))
-            for iter129 in self.activeEnvironments:
-                oprot.writeString(iter129.encode('utf-8') if sys.version_info[0] == 2 else iter129)
+            for iter136 in self.activeEnvironments:
+                oprot.writeString(iter136.encode('utf-8') if sys.version_info[0] == 2 else iter136)
             oprot.writeListEnd()
             oprot.writeFieldEnd()
         if self.endpoints is not None:
             oprot.writeFieldBegin('endpoints', TType.LIST, 2)
             oprot.writeListBegin(TType.STRUCT, len(self.endpoints))
-            for iter130 in self.endpoints:
-                iter130.write(oprot)
+            for iter137 in self.endpoints:
+                iter137.write(oprot)
             oprot.writeListEnd()
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
@@ -4239,11 +4444,11 @@ class SequenceResult(object):
             if fid == 1:
                 if ftype == TType.LIST:
                     self.steps = []
-                    (_etype134, _size131) = iprot.readListBegin()
-                    for _i135 in range(_size131):
-                        _elem136 = SequenceStepResult()
-                        _elem136.read(iprot)
-                        self.steps.append(_elem136)
+                    (_etype141, _size138) = iprot.readListBegin()
+                    for _i142 in range(_size138):
+                        _elem143 = SequenceStepResult()
+                        _elem143.read(iprot)
+                        self.steps.append(_elem143)
                     iprot.readListEnd()
                 else:
                     iprot.skip(ftype)
@@ -4260,8 +4465,8 @@ class SequenceResult(object):
         if self.steps is not None:
             oprot.writeFieldBegin('steps', TType.LIST, 1)
             oprot.writeListBegin(TType.STRUCT, len(self.steps))
-            for iter137 in self.steps:
-                iter137.write(oprot)
+            for iter144 in self.steps:
+                iter144.write(oprot)
             oprot.writeListEnd()
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
@@ -5685,6 +5890,23 @@ ScreenInfo.thrift_spec = (
     None,  # 0
     (1, TType.STRING, 'screen', 'UTF8', None, ),  # 1
     (2, TType.LIST, 'elements', (TType.STRUCT, [ScreenElement, None], False), None, ),  # 2
+)
+all_structs.append(CreativeTabInfo)
+CreativeTabInfo.thrift_spec = (
+    None,  # 0
+    (1, TType.STRING, 'id', 'UTF8', None, ),  # 1
+    (2, TType.STRING, 'name', 'UTF8', None, ),  # 2
+    (3, TType.I32, 'page', None, None, ),  # 3
+    (4, TType.STRUCT, 'bounds', [ScreenBounds, None], None, ),  # 4
+)
+all_structs.append(CreativeTabsInfo)
+CreativeTabsInfo.thrift_spec = (
+    None,  # 0
+    (1, TType.STRING, 'screen', 'UTF8', None, ),  # 1
+    (2, TType.LIST, 'tabs', (TType.STRUCT, [CreativeTabInfo, None], False), None, ),  # 2
+    (3, TType.STRING, 'selectedTabId', 'UTF8', None, ),  # 3
+    (4, TType.I32, 'currentPage', None, None, ),  # 4
+    (5, TType.I32, 'pageCount', None, None, ),  # 5
 )
 all_structs.append(ContainerSlots)
 ContainerSlots.thrift_spec = (

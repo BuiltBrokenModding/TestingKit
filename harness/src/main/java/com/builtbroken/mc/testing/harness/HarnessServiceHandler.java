@@ -14,6 +14,7 @@ import com.builtbroken.mc.testing.harness.thrift.BlockQuery;
 import com.builtbroken.mc.testing.harness.thrift.BlockScanRequest;
 import com.builtbroken.mc.testing.harness.thrift.BlockScanResult;
 import com.builtbroken.mc.testing.harness.thrift.ContainerSlots;
+import com.builtbroken.mc.testing.harness.thrift.CreativeTabsInfo;
 import com.builtbroken.mc.testing.harness.thrift.EndpointCatalog;
 import com.builtbroken.mc.testing.harness.thrift.EntityInfo;
 import com.builtbroken.mc.testing.harness.thrift.GameStatus;
@@ -601,6 +602,16 @@ public class HarnessServiceHandler implements HarnessService.Iface
 		{
 			requireEndpoint(EndpointRegistry.GET_SCREEN);
 			return new ScreenInfo().setScreen(probe.currentScreen()).setElements(probe.currentScreenUIItems());
+		});
+	}
+
+	@Override
+	public CreativeTabsInfo getCreativeTabs() throws HarnessFailure
+	{
+		return call(EndpointRegistry.GET_CREATIVE_TABS, () ->
+		{
+			requireEndpoint(EndpointRegistry.GET_CREATIVE_TABS);
+			return probe.currentCreativeTabs();
 		});
 	}
 

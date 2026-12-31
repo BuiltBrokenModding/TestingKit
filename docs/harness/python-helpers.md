@@ -147,9 +147,11 @@ Calls that change the game return an [`OperationResult`](endpoints/wait-for-oper
 | `run_chat_commands(commands)` | Opens chat, types and sends each command in order; the default set makes a peaceful, still day | Chat closed again |
 | `turn_off_weather(dimension_id)`, `turn_off_day_cycle(dimension_id)` | Set `doWeatherCycle=false` or `doDaylightCycle=false` on the explicitly named server dimension and return the `GameRuleResult` | None |
 | `save_and_quit()` | Opens the pause menu and uses Save and Quit to Title | Back on the title screen |
-| `open_creative_inventory()`, `select_creative_tab(origin, slot)`, `close_creative_inventory()` | Opens the creative screen, returns its corner, clicks one of the 12 tabs (`CREATIVE_TABS`) | The creative screen opened |
+| `open_creative_inventory()`, `select_creative_tab(name, timeout=30)`, `close_creative_inventory()` | Opens the creative screen and selects a tab by stable ID or unambiguous localized name, paging as needed | The creative screen opened; selection is confirmed by `getCreativeTabs()` |
 
 `WorldSettings(name, game_mode="creative", world_type="superflat")` accepts `survival`, `hardcore` or `creative`, and `default` or `superflat`, with a name of at most 32 characters.
+
+`select_creative_tab()` prefers an exact ID match, otherwise it matches localized names case-insensitively. If names are duplicated, it raises `ValueError` and asks for the stable ID. It uses reported bounds for the current page and the screen's live page buttons for off-page tabs; see [`getCreativeTabs`](endpoints/get-creative-tabs.md).
 
 The game-rule helpers require `LAN_SERVER` to be active (for example, a single-player client hosting an integrated server), and need the dimension ID explicitly. They raise `HarnessFailure` if the dimension is not loaded or the rule update is rejected. Disabling a cycle does not clear active weather or change the current time; see [setGameRule](endpoints/set-game-rule.md).
 
@@ -165,7 +167,7 @@ These steps and block helpers open a section around what they do, which shows up
 | `create_world`, `play_world` | `Create world`, `Open world` |
 | `open_main_menu_item` | `Open menu: <item>` |
 | `run_chat_commands` | `Chat commands` |
-| `open_creative_inventory`, `select_creative_tab`, `close_creative_inventory` | `Open inventory`, `Select tab`, `Close inventory` |
+| `open_creative_inventory`, `select_creative_tab`, `close_creative_inventory` | `Open inventory`, `Select tab: <name>`, `Close inventory` |
 | `save_and_quit` | `Save and quit` |
 | `place_block`, `break_block` | `Place block`, `Break block` |
 
@@ -212,7 +214,7 @@ The same steps run inside the [container checks](../dev/container-checks.md), wh
 
 ## Limits
 
-- The steps find buttons by reading order and vanilla 1.14.4 screen geometry. A mod that adds buttons to the main menu, world list or Create World screen can change which button is "first" and needs its own lookup.
+- The steps find main-menu, world-list and Create World buttons by reading order and vanilla 1.14.4 screen geometry, so mods that add buttons to those screens can change which button is "first". Creative tab IDs, page numbers and bounds come from the harness; tab selection does not assume strip order.
 - The harness cannot read text, so checks compare screens, element counts and screenshots instead of reading a text box.
 - The steps are tested against a fake game that reproduces the screen layout (`python/helpers/tests/fake_game.py`) and were moved out of scripts that ran against a real client. The scripts as refactored onto the steps, and `client_suite` against a real `runClient`, have not been re-run live.
 - The wheel build and isolated installation smoke check pass locally; the GitHub release workflow has not yet been run.

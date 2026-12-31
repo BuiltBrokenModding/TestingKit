@@ -47,11 +47,12 @@ class HarnessEndpointsTest
 	private static final String DEDICATED_SERVER = "DEDICATED_SERVER";
 	private static final List<String> ALL_NAMES = Arrays.asList(CLIENT, LAN_SERVER, DEDICATED_SERVER);
 	private static final Set<String> CLIENT_ONLY_DEFAULT_CALLS = new HashSet<>(Arrays.asList(
-			EndpointRegistry.GET_SCREEN, EndpointRegistry.GET_CONTAINER_SLOTS, EndpointRegistry.GET_MOUSE_POSITION,
-			EndpointRegistry.SET_MOUSE_POSITION, EndpointRegistry.SEND_MOUSE_BUTTON_EVENT,
-			EndpointRegistry.CLICK_MOUSE_BUTTON, EndpointRegistry.SCROLL_MOUSE_WHEEL, EndpointRegistry.SEND_KEY_EVENT,
-			EndpointRegistry.CLICK_KEY, EndpointRegistry.TYPE_TEXT, EndpointRegistry.GET_WINDOW_FOCUS,
-			EndpointRegistry.SET_WINDOW_FOCUS, EndpointRegistry.CLEAR_WINDOW_FOCUS, EndpointRegistry.TAKE_SCREENSHOT,
+			EndpointRegistry.GET_SCREEN, EndpointRegistry.GET_CREATIVE_TABS, EndpointRegistry.GET_CONTAINER_SLOTS,
+			EndpointRegistry.GET_MOUSE_POSITION, EndpointRegistry.SET_MOUSE_POSITION,
+			EndpointRegistry.SEND_MOUSE_BUTTON_EVENT, EndpointRegistry.CLICK_MOUSE_BUTTON,
+			EndpointRegistry.SCROLL_MOUSE_WHEEL, EndpointRegistry.SEND_KEY_EVENT, EndpointRegistry.CLICK_KEY,
+			EndpointRegistry.TYPE_TEXT, EndpointRegistry.GET_WINDOW_FOCUS, EndpointRegistry.SET_WINDOW_FOCUS,
+			EndpointRegistry.CLEAR_WINDOW_FOCUS, EndpointRegistry.TAKE_SCREENSHOT,
 			EndpointRegistry.TAKE_SCREENSHOT_REGION, EndpointRegistry.GET_CURRENT_PLAYER_WORLD));
 	private static final Set<String> SERVER_WORLD_DEFAULT_CALLS = new HashSet<>(
 			Arrays.asList(EndpointRegistry.GET_WORLD_INFO, EndpointRegistry.GET_WORLDS, EndpointRegistry.SET_GAME_RULE,
@@ -354,11 +355,11 @@ class HarnessEndpointsTest
 		// Assert
 		assertEquals(Arrays.asList("isReady", "getStatus", "getCurrentPlayerWorld", "getWorldInfo", "getWorlds",
 				"setGameRule", "getEntity", "getPlayer", "teleportPlayer", "getPlayerAim", "setPlayerAim", "aimAt",
-				"getBlock", "scanBlocks", "raytrace", "getScreen", "getContainerSlots", "getMousePosition",
-				"setMousePosition", "sendMouseButtonEvent", "clickMouseButton", "scrollMouseWheel", "sendKeyEvent",
-				"clickKey", "typeText", "getWindowFocus", "setWindowFocus", "clearWindowFocus", "takeScreenshot",
-				"takeScreenshotRegion", "runSequence", "waitForOperation", "getEndpoints"), endpointNames(catalog),
-				"The catalog must list each call of the service");
+				"getBlock", "scanBlocks", "raytrace", "getScreen", "getCreativeTabs", "getContainerSlots",
+				"getMousePosition", "setMousePosition", "sendMouseButtonEvent", "clickMouseButton", "scrollMouseWheel",
+				"sendKeyEvent", "clickKey", "typeText", "getWindowFocus", "setWindowFocus", "clearWindowFocus",
+				"takeScreenshot", "takeScreenshotRegion", "runSequence", "waitForOperation", "getEndpoints"),
+				endpointNames(catalog), "The catalog must list each call of the service");
 	}
 
 	@Test
@@ -413,6 +414,24 @@ class HarnessEndpointsTest
 		// Assert
 		assertFalse(find(defaultHandler().getEndpoints(), EndpointRegistry.GET_SCREEN).isAvailable(),
 				"Screen inspection must not be available on a dedicated server");
+	}
+
+	@Test
+	void creativeTabsEndpointListsClientAsItsOnlySupportedEnvironment()
+	{
+		final EndpointInfo info = find(defaultHandler().getEndpoints(), EndpointRegistry.GET_CREATIVE_TABS);
+
+		assertEquals(Collections.singletonList(CLIENT), info.getSupportedEnvironments(),
+				"Creative tab information is read from the physical client's active screen");
+	}
+
+	@Test
+	void creativeTabsEndpointIsUnavailableOnDedicatedServer()
+	{
+		probe.environments = DEDICATED_ONLY;
+
+		assertFalse(find(defaultHandler().getEndpoints(), EndpointRegistry.GET_CREATIVE_TABS).isAvailable(),
+				"Creative tabs must not be available on a dedicated server");
 	}
 
 	@Test

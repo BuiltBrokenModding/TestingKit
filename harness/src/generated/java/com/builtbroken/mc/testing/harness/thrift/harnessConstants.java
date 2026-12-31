@@ -31,6 +31,10 @@ public class harnessConstants {
 
   public static final java.lang.String ERROR_SCREEN_NO_CONTAINER = "error.screen.no_container";
 
+  public static final java.lang.String ERROR_SCREEN_NOT_CREATIVE = "error.screen.not_creative";
+
+  public static final java.lang.String ERROR_SCREEN_CREATIVE_TABS_UNAVAILABLE = "error.screen.creative_tabs_unavailable";
+
   public static final java.lang.String ERROR_GAMERULE_UNKNOWN = "error.gamerule.unknown";
 
   public static final java.lang.String ERROR_GAMERULE_INVALID_VALUE = "error.gamerule.invalid_value";

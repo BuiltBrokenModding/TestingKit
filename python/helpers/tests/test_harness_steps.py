@@ -7,8 +7,7 @@ from unittest import mock
 from fake_game import CREATIVE_LEFT, CREATIVE_TOP, FakeGame, button
 from harness_client import ACTION_WAIT_MILLIS
 from harness_driver import CheckReport, HarnessDriver
-from harness_steps import (CREATIVE_TABS, MAIN_MENU_ITEMS, HarnessSteps, WorldSettings, creative_tab_center,
-		slot_center)
+from harness_steps import MAIN_MENU_ITEMS, HarnessSteps, WorldSettings, slot_center
 from testkit_harness import constants
 from testkit_harness.ttypes import (GameRuleResult, HarnessError, HarnessFailure, OperationPayload, OperationResult,
 		OperationState)
@@ -79,16 +78,6 @@ class WorldSettingsTest(unittest.TestCase):
 
 
 class GeometryTest(unittest.TestCase):
-
-	def test_every_creative_tab_has_a_distinct_center(self):
-		centers = {creative_tab_center(CREATIVE_LEFT, CREATIVE_TOP, slot) for slot, _ in CREATIVE_TABS}
-
-		self.assertEqual(12, len(centers))
-
-	def test_tab_slots_outside_the_two_rows_are_rejected(self):
-		for slot in (-1, 12, "1"):
-			with self.assertRaises(ValueError, msg=repr(slot)):
-				creative_tab_center(0, 0, slot)
 
 	def test_slot_center_steps_by_the_slot_size(self):
 		first = slot_center(0, 0, (9, 112), 0)
@@ -431,10 +420,10 @@ class InWorldStepsTest(StepsTestCase):
 		origin = self.steps.open_creative_inventory()
 
 		self.assertEqual((CREATIVE_LEFT, CREATIVE_TOP), origin)
-		for slot, name in CREATIVE_TABS:
-			with self.subTest(name):
-				self.steps.select_creative_tab(origin, slot)
-				self.assertEqual(slot, self.game.selected_tab)
+		for tab in self.game.getCreativeTabs().tabs:
+			with self.subTest(tab.name):
+				self.steps.select_creative_tab(tab.id)
+				self.assertEqual(tab.id, self.game.selected_tab_id)
 
 	def test_closing_the_creative_inventory_returns_to_the_world(self):
 		self.enter()
@@ -479,8 +468,8 @@ class SectionStepsTest(unittest.TestCase):
 			steps.return_to_main_menu()
 			steps.enter_world(WorldSettings("demo"), timeout=1)
 			steps.run_chat_commands(["/time set day"])
-			origin = steps.open_creative_inventory()
-			steps.select_creative_tab(origin, 0)
+			steps.open_creative_inventory()
+			steps.select_creative_tab("itemGroup.buildingBlocks")
 			steps.close_creative_inventory()
 			steps.save_and_quit(timeout=1)
 			steps.enter_world(WorldSettings("demo"), timeout=1)
@@ -489,7 +478,7 @@ class SectionStepsTest(unittest.TestCase):
 			(0, "Open menu: options"),
 			(0, "World Setup: demo"), (1, "Open menu: singleplayer"), (1, "Create world"),
 			(0, "Chat commands"),
-			(0, "Open inventory"), (0, "Select tab"), (0, "Close inventory"),
+			(0, "Open inventory"), (0, "Select tab: itemGroup.buildingBlocks"), (0, "Close inventory"),
 			(0, "Save and quit"),
 			(0, "World Setup: demo"), (1, "Open menu: singleplayer"), (1, "Open world"),
 		], game.sections)

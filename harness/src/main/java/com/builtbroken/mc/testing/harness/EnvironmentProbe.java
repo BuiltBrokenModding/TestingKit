@@ -5,6 +5,7 @@ import com.builtbroken.mc.testing.harness.thrift.BlockPosition;
 import com.builtbroken.mc.testing.harness.thrift.BlockScanRequest;
 import com.builtbroken.mc.testing.harness.thrift.BlockScanResult;
 import com.builtbroken.mc.testing.harness.thrift.ContainerSlots;
+import com.builtbroken.mc.testing.harness.thrift.CreativeTabsInfo;
 import com.builtbroken.mc.testing.harness.thrift.EntityInfo;
 import com.builtbroken.mc.testing.harness.thrift.GameRuleResult;
 import com.builtbroken.mc.testing.harness.thrift.InputResult;
@@ -264,6 +265,18 @@ public interface EnvironmentProbe
 	default List<ScreenElement> currentScreenUIItems()
 	{
 		return Collections.emptyList();
+	}
+
+	/**
+	 * @return the selected creative tab and all registered tab identities and
+	 *         bounds
+	 * @throws HarnessRefusal
+	 *             if the active screen is not a creative screen or cannot be
+	 *             inspected
+	 */
+	default CreativeTabsInfo currentCreativeTabs()
+	{
+		throw HarnessErrors.refusal(harnessConstants.ERROR_ENDPOINT_UNSUPPORTED_ENVIRONMENT);
 	}
 
 	/**

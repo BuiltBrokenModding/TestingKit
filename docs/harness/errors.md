@@ -40,6 +40,8 @@ except HarnessFailure as failure:
 | `error.player.not_found` | No online player matches |
 | `error.entity.not_found` | No loaded entity or online player matches |
 | `error.screen.no_container` | No container screen is open |
+| `error.screen.not_creative` | The active screen is not a creative screen |
+| `error.screen.creative_tabs_unavailable` | Forge's selected tab/page could not be read, or its group identities are invalid |
 | `error.gamerule.unknown` | The game rule is not registered |
 | `error.gamerule.invalid_value` | The game rule does not accept the value |
 | `error.input.no_target` | Nothing is accepting the input |

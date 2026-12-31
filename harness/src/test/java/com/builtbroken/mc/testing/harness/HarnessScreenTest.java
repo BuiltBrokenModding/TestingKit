@@ -3,6 +3,8 @@ package com.builtbroken.mc.testing.harness;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.builtbroken.mc.testing.harness.thrift.ScreenBounds;
+import com.builtbroken.mc.testing.harness.thrift.CreativeTabInfo;
+import com.builtbroken.mc.testing.harness.thrift.CreativeTabsInfo;
 import com.builtbroken.mc.testing.harness.thrift.ScreenElement;
 import com.builtbroken.mc.testing.harness.thrift.ScreenElementContent;
 import com.builtbroken.mc.testing.harness.thrift.ScreenElementEntry;
@@ -107,6 +109,20 @@ class HarnessScreenTest
 	}
 
 	@Test
+	void creativeTabsEndpointReturnsTheProbeSnapshot() throws Exception
+	{
+		// Arrange
+		probe.creativeTabs = creativeTabsSnapshot();
+
+		// Act
+		final CreativeTabsInfo tabs = handler.getCreativeTabs();
+
+		// Assert
+		assertEquals(creativeTabsSnapshot(), tabs,
+				"The creative tabs endpoint must expose stable IDs, selected state and optional bounds");
+	}
+
+	@Test
 	@Tag("integration")
 	@DisplayName("preserves screen information over the Thrift wire")
 	void screenInfoSurvivesARoundTripOverTheWire() throws Exception
@@ -132,6 +148,31 @@ class HarnessScreenTest
 
 		// Assert
 		assertEquals(handler.getScreen(), screen, "Screen information received over the wire must match the handler");
+	}
+
+	@Test
+	@Tag("integration")
+	@DisplayName("preserves creative tab identities and bounds over the Thrift wire")
+	void creativeTabsSurviveARoundTripOverTheWire() throws Exception
+	{
+		// Arrange
+		probe.creativeTabs = creativeTabsSnapshot();
+		final HarnessThriftServer server = new HarnessThriftServer(0, handler, HarnessThriftTestClient.TEST_TOKEN);
+		server.start();
+
+		// Act
+		final CreativeTabsInfo tabs;
+		try (TTransport transport = openTransport(server.getPort()))
+		{
+			tabs = HarnessThriftTestClient.authenticated(transport, HarnessThriftTestClient.TEST_TOKEN)
+					.getCreativeTabs();
+		} finally
+		{
+			server.stop();
+		}
+
+		// Assert
+		assertEquals(creativeTabsSnapshot(), tabs, "Creative tab names and clickable bounds must survive the wire");
 	}
 
 	@ParameterizedTest
@@ -171,6 +212,19 @@ class HarnessScreenTest
 								new ScreenElementEntry().setId("second").setLabel("Second").setSelected(false))));
 	}
 
+	private static CreativeTabsInfo creativeTabsSnapshot()
+	{
+		return new CreativeTabsInfo().setScreen("CreativeScreen")
+				.setTabs(
+						Arrays.asList(
+								new CreativeTabInfo().setId("itemGroup.buildingBlocks").setName("Building Blocks")
+										.setPage(0)
+										.setBounds(new ScreenBounds().setStartX(100).setStartY(20).setEndX(128)
+												.setEndY(52)),
+								new CreativeTabInfo().setId("example:mod_tab").setName("Mod Tab").setPage(3)))
+				.setSelectedTabId("example:mod_tab").setCurrentPage(3).setPageCount(4);
+	}
+
 	private static TTransport openTransport(int port) throws TTransportException
 	{
 		final TTransport transport = new TSocket(InetAddress.getLoopbackAddress().getHostAddress(), port, 5000);
@@ -182,6 +236,7 @@ class HarnessScreenTest
 	{
 		private String screen = "";
 		private List<ScreenElement> uiItems = Collections.emptyList();
+		private CreativeTabsInfo creativeTabs;
 
 		@Override
 		public Set<HarnessEnvironment> activeEnvironments()
@@ -205,6 +260,12 @@ class HarnessScreenTest
 		public List<ScreenElement> currentScreenUIItems()
 		{
 			return uiItems;
+		}
+
+		@Override
+		public CreativeTabsInfo currentCreativeTabs()
+		{
+			return creativeTabs;
 		}
 
 		@Override

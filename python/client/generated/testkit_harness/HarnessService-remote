@@ -42,6 +42,7 @@ if len(sys.argv) <= 1 or sys.argv[1] == '--help':
     print('  BlockScanResult scanBlocks(BlockScanRequest request)')
     print('  RaytraceResult raytrace(RaytraceRequest request)')
     print('  ScreenInfo getScreen()')
+    print('  CreativeTabsInfo getCreativeTabs()')
     print('  ContainerSlots getContainerSlots()')
     print('  MousePosition getMousePosition()')
     print('  OperationResult setMousePosition(double x, double y, i32 waitMillis)')
@@ -243,6 +244,12 @@ elif cmd == 'getScreen':
         print('getScreen requires 0 args')
         sys.exit(1)
     pp.pprint(client.getScreen())
+
+elif cmd == 'getCreativeTabs':
+    if len(args) != 0:
+        print('getCreativeTabs requires 0 args')
+        sys.exit(1)
+    pp.pprint(client.getCreativeTabs())
 
 elif cmd == 'getContainerSlots':
     if len(args) != 0:

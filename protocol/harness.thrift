@@ -29,6 +29,8 @@ const string ERROR_DIMENSION_NOT_LOADED = "error.dimension.not_loaded"
 const string ERROR_PLAYER_NOT_FOUND = "error.player.not_found"
 const string ERROR_ENTITY_NOT_FOUND = "error.entity.not_found"
 const string ERROR_SCREEN_NO_CONTAINER = "error.screen.no_container"
+const string ERROR_SCREEN_NOT_CREATIVE = "error.screen.not_creative"
+const string ERROR_SCREEN_CREATIVE_TABS_UNAVAILABLE = "error.screen.creative_tabs_unavailable"
 const string ERROR_GAMERULE_UNKNOWN = "error.gamerule.unknown"
 const string ERROR_GAMERULE_INVALID_VALUE = "error.gamerule.invalid_value"
 const string ERROR_INPUT_NO_TARGET = "error.input.no_target"
@@ -149,6 +151,31 @@ struct ScreenInfo {
     1: string screen,
     /** Active-screen child elements in screen order. */
     2: list<ScreenElement> elements
+}
+
+/** One creative tab, identified by its stable translation key. */
+struct CreativeTabInfo {
+    1: string id,
+    /** Localized label shown for the tab. */
+    2: string name,
+    /** Zero-based tab page assigned by Forge. */
+    3: i32 page,
+    /** Clickable GUI-scaled bounds when this tab is visible on the current page; unset otherwise. */
+    4: optional ScreenBounds bounds
+}
+
+/** Snapshot of the live creative tab groups and the selected tab. */
+struct CreativeTabsInfo {
+    /** Simple class name of the screen; always CreativeScreen on success. */
+    1: string screen,
+    /** Registered tabs in Forge's live group collection; null holes are omitted. */
+    2: list<CreativeTabInfo> tabs,
+    /** Stable translation key of the selected tab. */
+    3: string selectedTabId,
+    /** Zero-based page currently shown. */
+    4: i32 currentPage,
+    /** Total page count, including page zero. */
+    5: i32 pageCount
 }
 
 /** Snapshot of every slot in the active container screen's menu. */
@@ -830,6 +857,9 @@ service HarnessService {
      * Reports the active client screen and its inspectable child UI items. Only works in a physical client.
      */
     ScreenInfo getScreen() throws (1: HarnessFailure failure)
+
+    /** Reports every creative tab by stable ID, including current-page clickable bounds. Only works in a physical client. */
+    CreativeTabsInfo getCreativeTabs() throws (1: HarnessFailure failure)
 
     /** Reports every slot in the active container screen's menu. Only works in a physical client. */
     ContainerSlots getContainerSlots() throws (1: HarnessFailure failure)

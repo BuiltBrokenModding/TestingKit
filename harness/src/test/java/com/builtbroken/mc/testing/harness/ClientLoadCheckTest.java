@@ -1,23 +1,36 @@
 package com.builtbroken.mc.testing.harness;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.builtbroken.mc.testing.harness.thrift.ScreenBounds;
 import com.builtbroken.mc.testing.harness.thrift.ScreenElement;
 import com.builtbroken.mc.testing.harness.thrift.ScreenElementType;
+import com.builtbroken.mc.testing.harness.thrift.harnessConstants;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import net.minecraft.client.gui.IGuiEventListener;
 import net.minecraft.client.gui.widget.Widget;
+import net.minecraft.client.gui.screen.Screen;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 @DisplayName("Client screen UI items")
 class ClientLoadCheckTest
 {
+	@Test
+	void refusesCreativeTabReadsFromAnotherScreen()
+	{
+		final HarnessRefusal refusal = assertThrows(HarnessRefusal.class,
+				() -> ClientLoadCheck.creativeTabs(mock(Screen.class)));
+
+		assertEquals(harnessConstants.ERROR_SCREEN_NOT_CREATIVE, refusal.getError().getKey(),
+				"A creative tab read must report a stable refusal when another screen is active");
+	}
+
 	@Test
 	@DisplayName("reports widget state and leaves unsupported listener details unset")
 	void reportsWidgetStateAndUnknownListenerDetails()

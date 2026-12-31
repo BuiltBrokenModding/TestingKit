@@ -69,30 +69,7 @@ NEUTRAL_MOUSE_POSITION = (2.0, 2.0)
 # The longest the harness lets a wait step of a sequence take.
 MAX_AWAIT_MILLIS = 600_000
 
-# (slot index in the creative screen, name). Slots 0-5 are the top row, 6-11 the bottom row.
-CREATIVE_TABS = (
-	(0, "building_blocks"),
-	(1, "decorations"),
-	(2, "redstone"),
-	(3, "transportation"),
-	(4, "saved_hotbars"),
-	(5, "search"),
-	(6, "miscellaneous"),
-	(7, "foodstuffs"),
-	(8, "tools"),
-	(9, "combat"),
-	(10, "brewing"),
-	(11, "survival_inventory"),
-)
-
 # Creative inventory geometry in GUI-scaled pixels, relative to the top-left corner of the inventory.
-CREATIVE_GUI_WIDTH = 195
-CREATIVE_GUI_HEIGHT = 136
-TAB_WIDTH = 28
-TAB_HEIGHT = 32
-TABS_PER_ROW = 6
-# Saved hotbars, search and the survival inventory sit against the right edge of the inventory.
-RIGHT_ALIGNED_SLOTS = (4, 5, 11)
 CREATIVE_SEARCH_FIELD_OFFSET = (82, 6)
 FIRST_ITEM_SLOT = (9, 18)
 HOTBAR_FIRST_SLOT = (9, 112)
@@ -153,19 +130,6 @@ def top_buttons(screen):
 		raise RuntimeError("Screen {!r} has no clickable buttons".format(screen.screen))
 	first = buttons[0].bounds.startY
 	return [button for button in buttons if button.bounds.startY == first]
-
-
-def creative_tab_center(gui_left, gui_top, slot):
-	"""Centre of a creative tab, in GUI-scaled pixels, for the inventory whose top-left corner is given."""
-	if type(slot) is not int or slot < 0 or slot >= 2 * TABS_PER_ROW:
-		raise ValueError("Creative tab slot must be between 0 and {}".format(2 * TABS_PER_ROW - 1))
-	column = slot % TABS_PER_ROW
-	if slot in RIGHT_ALIGNED_SLOTS:
-		offset_x = CREATIVE_GUI_WIDTH - TAB_WIDTH * (TABS_PER_ROW - column) + 2
-	else:
-		offset_x = TAB_WIDTH * column + column
-	offset_y = -TAB_HEIGHT if slot < TABS_PER_ROW else CREATIVE_GUI_HEIGHT
-	return gui_left + offset_x + TAB_WIDTH // 2, gui_top + offset_y + TAB_HEIGHT // 2
 
 
 def gui_origin_from_search_field(search_field):
@@ -488,13 +452,71 @@ class HarnessSteps:
 			self._note("creativeOrigin", list(origin))
 			return origin
 
-	def select_creative_tab(self, origin, slot):
-		"""Click creative tab `slot` (see `CREATIVE_TABS`) and move the pointer out of the way."""
-		with section(self.harness, "Select tab"):
-			self.driver.click_at(*creative_tab_center(origin[0], origin[1], slot))
-			result = self.harness.setMousePosition(*NEUTRAL_MOUSE_POSITION, ACTION_WAIT_MILLIS)
-			require_success(result, "setMousePosition")
-			time.sleep(0.5)
+	def select_creative_tab(self, name, timeout=30):
+		"""Select a creative tab by its stable ID or unambiguous localized name, navigating Forge pages as needed."""
+		if not isinstance(name, str) or not name.strip():
+			raise ValueError("Creative tab name or ID must be a non-empty string")
+		if timeout <= 0:
+			raise ValueError("Creative tab navigation timeout must be positive")
+		with section(self.harness, "Select tab: {}".format(name)):
+			deadline = time.monotonic() + timeout
+			while True:
+				snapshot = self.harness.getCreativeTabs()
+				tab = self._resolve_creative_tab(snapshot.tabs, name)
+				if snapshot.pageCount < 1 or snapshot.currentPage < 0 or snapshot.currentPage >= snapshot.pageCount:
+					raise RuntimeError("The creative tab snapshot has an invalid page range")
+				if tab.page < 0 or tab.page >= snapshot.pageCount:
+					raise RuntimeError("Creative tab {!r} reports an invalid page".format(tab.id))
+				if snapshot.selectedTabId == tab.id and tab.bounds is not None:
+					return tab
+				if tab.bounds is not None:
+					self.driver.click_element(tab)
+					self._move_mouse_to_neutral_position()
+					selected = self._wait_for_creative_tabs(deadline, selected_tab_id=tab.id)
+					return self._resolve_creative_tab(selected.tabs, name)
+				if tab.page == snapshot.currentPage:
+					raise RuntimeError("Creative tab {!r} is on the current page but has no clickable bounds".format(tab.id))
+				if time.monotonic() >= deadline:
+					raise TimeoutError("Timed out navigating to creative tab {!r}".format(tab.id))
+				direction = ">" if tab.page > snapshot.currentPage else "<"
+				screen = self.harness.getScreen()
+				if screen.screen != CREATIVE_SCREEN:
+					raise RuntimeError("Creative tab navigation requires CreativeScreen, found {!r}".format(screen.screen))
+				controls = [button for button in clickable_buttons(screen)
+						if button.content is not None and button.content.text == direction]
+				if not controls:
+					raise RuntimeError("CreativeScreen has no clickable {!r} page control".format(direction))
+				self.driver.click_element(controls[0])
+				self._wait_for_creative_tabs(deadline, page=snapshot.currentPage + (1 if direction == ">" else -1))
+
+	@staticmethod
+	def _resolve_creative_tab(tabs, name):
+		id_matches = [tab for tab in tabs if tab.id == name]
+		if len(id_matches) == 1:
+			return id_matches[0]
+		if len(id_matches) > 1:
+			raise ValueError("Creative tab ID {!r} is not unique".format(name))
+		name_matches = [tab for tab in tabs if isinstance(tab.name, str) and tab.name.casefold() == name.casefold()]
+		if len(name_matches) == 1:
+			return name_matches[0]
+		if len(name_matches) > 1:
+			raise ValueError("Creative tab name {!r} is ambiguous; use its stable ID".format(name))
+		raise LookupError("No creative tab matches {!r}".format(name))
+
+	def _wait_for_creative_tabs(self, deadline, selected_tab_id=None, page=None):
+		while True:
+			snapshot = self.harness.getCreativeTabs()
+			if (selected_tab_id is not None and snapshot.selectedTabId == selected_tab_id) \
+					or (page is not None and snapshot.currentPage == page):
+				return snapshot
+			if time.monotonic() >= deadline:
+				description = "tab {!r}".format(selected_tab_id) if selected_tab_id is not None else "page {}".format(page)
+				raise TimeoutError("Timed out waiting for creative {}".format(description))
+			time.sleep(0.05)
+
+	def _move_mouse_to_neutral_position(self):
+		result = self.harness.setMousePosition(*NEUTRAL_MOUSE_POSITION, ACTION_WAIT_MILLIS)
+		require_success(result, "setMousePosition")
 
 	def close_creative_inventory(self, timeout=15):
 		"""Press Escape and wait for the world view."""

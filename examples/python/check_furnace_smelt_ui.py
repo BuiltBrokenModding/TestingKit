@@ -29,7 +29,6 @@ FURNACE_SLOT = 0
 FUEL_SLOT = 1
 OUTPUT_SLOT = 2
 PLAYER_HOTBAR_START = 30
-SEARCH_TAB_SLOT = 5
 RIGHT_BUTTON = 1
 KEY_LEFT_SHIFT = 340
 KEY_1 = 49
@@ -106,7 +105,7 @@ class FurnaceSmeltFlow:
 
 	def put_creative_items_in_hotbar(self):
 		origin = self.steps.open_creative_inventory()
-		self.steps.select_creative_tab(origin, SEARCH_TAB_SLOT)
+		self.steps.select_creative_tab("itemGroup.search")
 		fields = text_fields(self.harness.getScreen())
 		self.report.check("creative inventory exposes one item search field", len(fields) == 1, len(fields))
 		if not fields:

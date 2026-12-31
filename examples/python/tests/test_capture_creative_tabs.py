@@ -3,9 +3,9 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 
-from capture_creative_tabs import GAME_RULE_COMMANDS, WORLD_NAME
+from capture_creative_tabs import GAME_RULE_COMMANDS, WORLD_NAME, creative_tab_file_name
 from harness_driver import clickable_buttons
-from harness_steps import CREATIVE_TABS, creative_tab_center, gui_origin_from_search_field
+from harness_steps import gui_origin_from_search_field
 from harness_worlds import with_option, world_exists
 
 
@@ -14,40 +14,17 @@ def _button(start_x, start_y, end_x, end_y, clickable=True, class_name="net.mine
     return SimpleNamespace(className=class_name, bounds=bounds, clickable=clickable)
 
 
-class CreativeTabGeometryTest(unittest.TestCase):
-    def test_lists_all_twelve_tabs_with_unique_file_safe_names(self):
-        self.assertEqual(12, len(CREATIVE_TABS))
-        names = [name for _, name in CREATIVE_TABS]
-        self.assertEqual(len(names), len(set(names)))
-        self.assertEqual(list(range(12)), sorted(index for index, _ in CREATIVE_TABS))
-        for name in names:
-            self.assertRegex(name, r"^[a-z0-9_]+$")
+class CreativeTabFileNameTest(unittest.TestCase):
+    def test_uses_a_stable_id_and_replaces_filename_unsafe_characters(self):
+        self.assertEqual("itemgroup_buildingblocks", creative_tab_file_name("itemGroup.buildingBlocks"))
+        self.assertEqual("mod_tab_example", creative_tab_file_name("mod:tab/example"))
 
-    def test_top_row_tabs_sit_above_the_inventory_and_bottom_row_below_it(self):
-        top_x, top_y = creative_tab_center(100, 50, 0)
-        self.assertEqual((114, 50 - 32 + 16), (top_x, top_y))
-        bottom_x, bottom_y = creative_tab_center(100, 50, 6)
-        self.assertEqual((114, 50 + 136 + 16), (bottom_x, bottom_y))
-
-    def test_inner_columns_are_spaced_by_the_tab_width_plus_one_pixel_gap(self):
-        first = creative_tab_center(0, 0, 0)[0]
-        second = creative_tab_center(0, 0, 1)[0]
-        third = creative_tab_center(0, 0, 2)[0]
-        self.assertEqual(14, first)
-        self.assertEqual(28 + 1, second - first)
-        self.assertEqual(28 + 1, third - second)
-
-    def test_saved_hotbars_search_and_survival_inventory_are_aligned_to_the_right_edge(self):
-        self.assertEqual(195 - 2 * 28 + 2 + 14, creative_tab_center(0, 0, 4)[0])
-        self.assertEqual(195 - 28 + 2 + 14, creative_tab_center(0, 0, 5)[0])
-        self.assertEqual(195 - 28 + 2 + 14, creative_tab_center(0, 0, 11)[0])
-
-    def test_bottom_row_column_four_stays_on_the_left(self):
-        self.assertEqual(28 * 4 + 4 + 14, creative_tab_center(0, 0, 10)[0])
-
-    def test_rejects_unknown_tab_index(self):
+    def test_rejects_an_empty_tab_id(self):
         with self.assertRaises(ValueError):
-            creative_tab_center(0, 0, 12)
+            creative_tab_file_name("")
+
+
+class CreativeInventoryGeometryTest(unittest.TestCase):
 
     def test_origin_comes_from_the_search_field(self):
         search = SimpleNamespace(bounds=SimpleNamespace(startX=482, startY=56, endX=562, endY=65))

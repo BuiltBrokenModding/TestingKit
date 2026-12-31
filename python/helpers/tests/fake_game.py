@@ -26,6 +26,20 @@ TEXT_FIELD = "net.minecraft.client.gui.widget.TextFieldWidget"
 IN_WORLD = ""
 GAME_MODES = ("survival", "hardcore", "creative")
 WORLD_TYPES = ("default", "superflat")
+CREATIVE_TAB_SPECS = (
+	("itemGroup.buildingBlocks", "Building Blocks"),
+	("itemGroup.decorations", "Decorations"),
+	("itemGroup.redstone", "Redstone"),
+	("itemGroup.transportation", "Transportation"),
+	("itemGroup.hotbar", "Saved Hotbars"),
+	("itemGroup.search", "Search"),
+	("itemGroup.misc", "Miscellaneous"),
+	("itemGroup.food", "Foodstuffs"),
+	("itemGroup.tools", "Tools"),
+	("itemGroup.combat", "Combat"),
+	("itemGroup.brewing", "Brewing"),
+	("itemGroup.inventory", "Survival Inventory"),
+)
 CREATIVE_LEFT, CREATIVE_TOP = (WIDTH - 195) // 2, (HEIGHT - 136) // 2
 
 
@@ -83,6 +97,7 @@ class FakeGame:
 		self.more_options = False
 		self.current_world = None
 		self.selected_tab = None
+		self.selected_tab_id = "itemGroup.buildingBlocks"
 		self.screenshot_count = 0
 		self.sequences = []
 		self.unfinished_answers = 0
@@ -95,6 +110,16 @@ class FakeGame:
 
 	def getScreen(self):
 		return SimpleNamespace(screen=self.screen_name, elements=self._elements())
+
+	def getCreativeTabs(self):
+		tabs = []
+		for slot, (identifier, name) in enumerate(CREATIVE_TAB_SPECS):
+			bounds = None
+			if self.screen_name == "CreativeScreen":
+				x0, y0, x1, y1 = tab_rectangle(slot)
+				bounds = SimpleNamespace(startX=x0, startY=y0, endX=x1, endY=y1)
+			tabs.append(SimpleNamespace(id=identifier, name=name, page=0, bounds=bounds))
+		return SimpleNamespace(tabs=tabs, selectedTabId=self.selected_tab_id, currentPage=0, pageCount=1)
 
 	def setMousePosition(self, x, y, wait_millis):
 		self.mouse = (x, y)
@@ -236,10 +261,10 @@ class FakeGame:
 	def _click(self, x, y):
 		name = self.screen_name
 		if name == "CreativeScreen":
-			for slot in range(12):
-				x0, y0, x1, y1 = tab_rectangle(slot)
-				if x0 <= x < x1 and y0 <= y < y1:
+			for slot, tab in enumerate(self.getCreativeTabs().tabs):
+				if tab.bounds is not None and self._inside(tab, x, y):
 					self.selected_tab = slot
+					self.selected_tab_id = tab.id
 			return
 		if name == "WorldSelectionScreen" and 50 <= y < 50 + 36 * len(self._filtered()):
 			self.selected = self._filtered()[int((y - 50) // 36)]["name"]

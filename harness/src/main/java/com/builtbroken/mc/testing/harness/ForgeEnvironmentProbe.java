@@ -5,6 +5,7 @@ import com.builtbroken.mc.testing.harness.thrift.BlockPosition;
 import com.builtbroken.mc.testing.harness.thrift.BlockScanRequest;
 import com.builtbroken.mc.testing.harness.thrift.BlockScanResult;
 import com.builtbroken.mc.testing.harness.thrift.ContainerSlots;
+import com.builtbroken.mc.testing.harness.thrift.CreativeTabsInfo;
 import com.builtbroken.mc.testing.harness.thrift.EntityInfo;
 import com.builtbroken.mc.testing.harness.thrift.GameRuleResult;
 import com.builtbroken.mc.testing.harness.thrift.InputResult;
@@ -369,6 +370,15 @@ public class ForgeEnvironmentProbe implements EnvironmentProbe
 	{
 		return DistExecutor.runForDist(() -> () -> ClientLoadCheck.currentScreenUIItems(),
 				() -> () -> Collections.emptyList());
+	}
+
+	@Override
+	public CreativeTabsInfo currentCreativeTabs()
+	{
+		return DistExecutor.runForDist(() -> () -> ClientLoadCheck.currentCreativeTabs(), () -> () ->
+		{
+			throw HarnessErrors.refusal(harnessConstants.ERROR_ENDPOINT_UNSUPPORTED_ENVIRONMENT);
+		});
 	}
 
 	@Override

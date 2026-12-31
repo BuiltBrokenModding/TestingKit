@@ -94,6 +94,10 @@ final class HarnessErrors
 		messages.put(harnessConstants.ERROR_ENTITY_NOT_FOUND,
 				"Call failed because no loaded entity or online player matches");
 		messages.put(harnessConstants.ERROR_SCREEN_NO_CONTAINER, "Call failed because no container screen is open");
+		messages.put(harnessConstants.ERROR_SCREEN_NOT_CREATIVE,
+				"Call failed because the active screen is not a creative screen");
+		messages.put(harnessConstants.ERROR_SCREEN_CREATIVE_TABS_UNAVAILABLE,
+				"Call failed because the creative tab state could not be read");
 		messages.put(harnessConstants.ERROR_GAMERULE_UNKNOWN, "Call failed because the game rule is not registered");
 		messages.put(harnessConstants.ERROR_GAMERULE_INVALID_VALUE,
 				"Call failed because the game rule does not accept the value");

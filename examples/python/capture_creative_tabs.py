@@ -15,6 +15,7 @@ The world and inventory work is done by the reusable steps in `harness_steps`; t
 import argparse
 import contextlib
 import os
+import re
 import sys
 import time
 from pathlib import Path
@@ -28,7 +29,7 @@ import checkout_paths  # noqa: F401
 from compose_recording import compose
 from harness_client import ACTION_WAIT_MILLIS, HarnessClient, require_success
 from harness_driver import HarnessDriver, log
-from harness_steps import CREATIVE_TABS, PEACEFUL_DAY_COMMANDS, HarnessSteps, WorldSettings
+from harness_steps import PEACEFUL_DAY_COMMANDS, HarnessSteps, WorldSettings
 from harness_test_utils import (DEFAULT_CLIENT_PORT, create_test_output_directory, start_client, wait_for_harness)
 from harness_worlds import temporary_options
 from recording_session import RecordingSession, Win32Api, wait_for_window
@@ -41,6 +42,13 @@ WORLD_NAME = "creative tab test"
 
 # Run in this order: force the state first, then freeze it.
 GAME_RULE_COMMANDS = PEACEFUL_DAY_COMMANDS
+
+
+def creative_tab_file_name(tab_id):
+	"""Make a stable creative tab ID safe for use in a screenshot filename."""
+	if not isinstance(tab_id, str) or not tab_id:
+		raise ValueError("Creative tab ID must be a non-empty string")
+	return (re.sub(r"[^a-z0-9_-]+", "_", tab_id.casefold()).strip("_-") or "tab")[:100]
 
 
 class CreativeTabCapture:
@@ -70,11 +78,12 @@ class CreativeTabCapture:
 		self.screenshot("00_world.png")
 
 	def capture_tabs(self):
-		origin = self.steps.open_creative_inventory()
+		self.steps.open_creative_inventory()
+		tabs = self.harness.getCreativeTabs().tabs
 		saved = []
-		for slot, name in CREATIVE_TABS:
-			self.steps.select_creative_tab(origin, slot)
-			saved.append(self.screenshot("{:02d}_{}.png".format(slot + 1, name)))
+		for index, tab in enumerate(tabs, start=1):
+			self.steps.select_creative_tab(tab.id)
+			saved.append(self.screenshot("{:02d}_{}.png".format(index, creative_tab_file_name(tab.id))))
 		self.steps.close_creative_inventory()
 		return saved
 

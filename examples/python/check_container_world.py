@@ -26,14 +26,14 @@ from container_suite import suite_main
 from harness_client import ACTION_WAIT_MILLIS, require_success
 from harness_driver import KEY_BACKSPACE, clickable_buttons, gui_to_pixel, png_has_content, png_size, text_fields
 from harness_steps import (FIRST_ITEM_SLOT, HOTBAR_FIRST_SLOT, IN_WORLD_SCREEN, NEUTRAL_MOUSE_POSITION, SLOT_SIZE,
-		WORLD_LIST_FIRST_ROW_Y, HarnessSteps, WorldSettings, creative_tab_center, slot_center, top_buttons)
+		WORLD_LIST_FIRST_ROW_Y, HarnessSteps, WorldSettings, slot_center, top_buttons)
 from testkit_harness import constants
 from testkit_harness.ttypes import HarnessFailure, OperationState, Vec3d
 
 WORLD_NAME = "container world"
 WORLD_COMMANDS = ("/gamemode creative", "/difficulty peaceful", "/time set day", "/gamerule doDaylightCycle false",
 		"/weather clear")
-CREATIVE_TABS = ((0, "building_blocks"), (8, "tools"), (9, "combat"))
+CREATIVE_TAB_IDS = ("itemGroup.buildingBlocks", "itemGroup.tools", "itemGroup.combat")
 PIG_UUID = "00000000-0000-0001-0000-000000000002"
 TELEPORT_OFFSET = 20
 
@@ -267,13 +267,16 @@ class WorldFlow:
 		driver, report = self.driver, self.report
 		gui_left, gui_top = self.steps.open_creative_inventory()
 
-		tabs = {}
-		for slot, name in CREATIVE_TABS:
-			self.steps.select_creative_tab((gui_left, gui_top), slot)
-			tabs[name] = driver.screenshot("tab_" + name)[1]
-		report.check("tabs show different content", len(set(tabs.values())) == len(tabs))
+		for tab_id in CREATIVE_TAB_IDS:
+			self.steps.select_creative_tab(tab_id)
+			tabs = self.harness.getCreativeTabs()
+			tab = next((tab for tab in tabs.tabs if tab.id == tab_id), None)
+			report.check("creative tab selection matches its stable ID", tabs.selectedTabId == tab_id, tab_id)
+			report.check("selected creative tab exposes clickable bounds", tab is not None and tab.bounds is not None,
+					tab_id)
+			driver.screenshot("tab_" + tab_id.replace(":", "_").replace(".", "_"))
 
-		driver.click_at(*creative_tab_center(gui_left, gui_top, 0))
+		self.steps.select_creative_tab("itemGroup.buildingBlocks")
 		item = slot_center(gui_left, gui_top, FIRST_ITEM_SLOT, 0)
 		slot_a = slot_center(gui_left, gui_top, HOTBAR_FIRST_SLOT, 0)
 		slot_b = slot_center(gui_left, gui_top, HOTBAR_FIRST_SLOT, 3)
