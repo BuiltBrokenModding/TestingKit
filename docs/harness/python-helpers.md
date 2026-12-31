@@ -67,7 +67,7 @@ The wheel version is read from `gradle.properties`; the runtime dependency is re
 
 | Path | Purpose |
 | --- | --- |
-| `harness_client.py`, `harness_action_log.py` | Authenticated Thrift client for the harness |
+| `harness_client.py`, `harness_action_log.py` | Authenticated Thrift client for the harness, with `require_success()` and `run_sequence()`, see [Results and errors](#results-and-errors) |
 | `testkit_harness/` | Generated Thrift bindings |
 | `harness_test_utils.py` | `start_client()` launches `runClient` with a fresh token; `StartedClient` waits for readiness and stops the client; `create_test_output_directory()` |
 | `client_suite.py` | `run_client_check()` and `suite_main()`: start the client, run one check function, save the report, stop the client |
@@ -76,10 +76,11 @@ The wheel version is read from `gradle.properties`; the runtime dependency is re
 | `harness_worlds.py` | File-level helpers: `world_exists`, `list_worlds`, `temporary_options` |
 | `harness_blocks.py` | `HarnessBlocks`: find, place and break blocks, see [Blocks](#blocks) |
 | `harness_sections.py` | `section()` and `highlight_slots()` for [sections](#sections) on any harness object |
-| `examples/check_client_world.py` | A complete check to copy |
+| `examples/check_client_world.py` | A complete check to copy, built from the steps |
+| `examples/check_operations.py` | A check showing how to handle [results and errors](usage.md) of harness calls |
 | `requirements.txt` | The Thrift runtime to install |
 
-In this repository the files are in `python/client` and `python/helpers`, and the example is `examples/python/check_client_world.py`.
+In this repository the files are in `python/client` and `python/helpers`, and the examples are in `examples/python`.
 
 The zip keeps the flat imports. The check example below uses the wheel's `builtbroken_testkit` namespace; change those imports to flat module names (for example, `client_suite`) when using the zip.
 
@@ -115,6 +116,19 @@ if __name__ == "__main__":
 
 `suite_main` adds `--port`, `--game-directory`, `--repository-root`, `--output-root`, `--pause`, `--ready-timeout`, `--gradle-arg` (repeatable) and `--keep-running`, and exits `0` when every check passed. Output goes to `.tests/YYYY_MM_DD/HHMM_<name>/`: `report.json` and the screenshots. For the run, the runner sets `tutorialStep:none` and `pauseOnLostFocus:false` in the game's `options.txt` and then restores the file; pass `options={...}` to `run_client_check()` to change more.
 
+## Results and errors
+
+Calls that change the game return an [`OperationResult`](endpoints/wait-for-operation.md#operation-results), and a failed one throws nothing by itself. `harness_client` has what a check needs to use it; see [Recommended usage](usage.md):
+
+| Name | Purpose |
+| --- | --- |
+| `ACTION_WAIT_MILLIS` | `20000`, the `waitMillis` the helpers pass; it is below the default socket timeout |
+| `require_success(result, endpoint)` | Returns the payload; raises `HarnessFailure` for a failed operation and `TimeoutError` for an unfinished one |
+| `run_sequence(harness, steps)` | Runs [sequence steps](endpoints/run-sequence.md), waits until the sequence is finished and returns its payload; a `HarnessFailure` names the failed step in `endpoint` |
+| `HarnessFailure`, `error_keys` | The exception for refused calls, also raised by `require_success` for failed operations, and the [error key](errors.md) constants |
+
+`run_sequence` allows the timeouts of the wait steps plus `ACTION_WAIT_MILLIS` for each other step and for getting started, then raises `TimeoutError`.
+
 ## Steps
 
 | Step | What it does | What it records |
@@ -128,18 +142,18 @@ if __name__ == "__main__":
 | `select_first_world()` | Clicks the first world row and returns whether a world became selected | None; plain answer |
 | `create_world(WorldSettings)` | Fills in the Create World screen and clicks Create New World | The create screen opened |
 | `play_world(name)` | Searches, selects and plays a listed world; raises `LookupError` when none matches | Play is left of Create |
-| `wait_in_world(timeout)` | Waits for the world view, lets it settle, fakes window focus | A world is showing |
+| `wait_in_world(timeout)` | Waits for the world to load and its view to show, then fakes window focus | A world is showing |
 | `enter_world(settings, create_if_missing)` | Opens the world, creating it first when it does not exist; returns `opened` or `created` | The outcome |
 | `run_chat_commands(commands)` | Opens chat, types and sends each command in order; the default set makes a peaceful, still day | Chat closed again |
-| `turn_off_weather(dimension_id)`, `turn_off_day_cycle(dimension_id)` | Set `doWeatherCycle=false` or `doDaylightCycle=false` on the explicitly named server dimension | Boolean result from `setGameRule` |
+| `turn_off_weather(dimension_id)`, `turn_off_day_cycle(dimension_id)` | Set `doWeatherCycle=false` or `doDaylightCycle=false` on the explicitly named server dimension and return the `GameRuleResult` | None |
 | `save_and_quit()` | Opens the pause menu and uses Save and Quit to Title | Back on the title screen |
 | `open_creative_inventory()`, `select_creative_tab(origin, slot)`, `close_creative_inventory()` | Opens the creative screen, returns its corner, clicks one of the 12 tabs (`CREATIVE_TABS`) | The creative screen opened |
 
 `WorldSettings(name, game_mode="creative", world_type="superflat")` accepts `survival`, `hardcore` or `creative`, and `default` or `superflat`, with a name of at most 32 characters.
 
-The game-rule helpers require `LAN_SERVER` to be active (for example, a single-player client hosting an integrated server), and need the dimension ID explicitly. They return `false` if the dimension is not loaded or the rule update is rejected. Disabling a cycle does not clear active weather or change the current time; see [setGameRule](endpoints/set-game-rule.md).
+The game-rule helpers require `LAN_SERVER` to be active (for example, a single-player client hosting an integrated server), and need the dimension ID explicitly. They raise `HarnessFailure` if the dimension is not loaded or the rule update is rejected. Disabling a cycle does not clear active weather or change the current time; see [setGameRule](endpoints/set-game-rule.md).
 
-Steps raise `TimeoutError` when a screen never arrives, which the runner turns into a failed report with an `after_error` screenshot. Pass no `report` to use the steps without recording.
+Steps raise `TimeoutError` when a screen never arrives, which the runner turns into a failed report with an `after_error` screenshot, and `HarnessFailure` when the harness refuses or fails a call. Several steps wait inside the game with [runSequence](endpoints/run-sequence.md). Pass no `report` to use the steps without recording.
 
 ## Sections
 

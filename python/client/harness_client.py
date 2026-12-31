@@ -11,13 +11,59 @@ from thrift.transport import TSocket, TTransport
 if __package__:
 	from .harness_action_log import ACTION_LOG_ENVIRONMENT_VARIABLE, ActionLog
 	from .testkit_harness import HarnessService
+	from .testkit_harness import constants as error_keys
+	from .testkit_harness.ttypes import HarnessFailure, OperationState, StepOutcome
 else:
 	from harness_action_log import ACTION_LOG_ENVIRONMENT_VARIABLE, ActionLog
 	from testkit_harness import HarnessService
+	from testkit_harness import constants as error_keys
+	from testkit_harness.ttypes import HarnessFailure, OperationState, StepOutcome
 
 
 TOKEN_ENVIRONMENT_VARIABLE = "TESTKIT_HARNESS_TOKEN"
 DEFAULT_TIMEOUT_MS = 30_000
+# How long helpers let an action take; below the socket timeout, so that the harness answers first
+ACTION_WAIT_MILLIS = 20_000
+
+
+def require_success(result, endpoint):
+	"""Returns the `OperationPayload` of a succeeded `OperationResult` of the call `endpoint`.
+
+	Raises `HarnessFailure` when the operation failed, and `TimeoutError` when it is still unfinished.
+	"""
+	if result.state == OperationState.SUCCEEDED:
+		return result.payload
+	if result.state == OperationState.FAILED:
+		raise HarnessFailure(endpoint=endpoint, error=result.error)
+	raise TimeoutError("{} is still unfinished; operation {}".format(endpoint, result.operationId))
+
+
+def run_sequence(harness, steps):
+	"""Runs `SequenceStep`s, waits until the sequence is finished and returns its `OperationPayload`.
+
+	The sequence may take as long as the timeouts of its wait steps plus `ACTION_WAIT_MILLIS` for each other step and
+	for getting started. Raises `HarnessFailure` naming the step that failed, and `TimeoutError` when the sequence is
+	still unfinished after that time.
+	"""
+	steps = list(steps)
+	budget = ACTION_WAIT_MILLIS
+	for step in steps:
+		wait = next((wait for wait in (step.awaitScreen, step.awaitWorldLoaded, step.awaitWorldUnloaded)
+				if wait is not None), None)
+		budget += ACTION_WAIT_MILLIS if wait is None else wait.timeoutMillis
+	deadline = time.monotonic() + budget / 1000.0
+	result = harness.runSequence(steps, ACTION_WAIT_MILLIS)
+	while result.state in (OperationState.QUEUED, OperationState.RUNNING):
+		remaining = int((deadline - time.monotonic()) * 1000)
+		if remaining <= 0:
+			break
+		result = harness.waitForOperation(result.operationId, min(remaining, ACTION_WAIT_MILLIS))
+	endpoint = "runSequence"
+	if result.state == OperationState.FAILED and result.payload is not None:
+		for step in result.payload.sequence.steps:
+			if step.outcome == StepOutcome.FAILED:
+				endpoint = "runSequence step {}".format(step.index)
+	return require_success(result, endpoint)
 
 
 def _print(message):

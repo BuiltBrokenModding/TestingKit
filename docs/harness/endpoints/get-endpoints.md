@@ -5,7 +5,7 @@ Lists every harness endpoint, the environments it works in, and whether it can b
 ## Signature
 
 ```thrift
-EndpointCatalog getEndpoints()
+EndpointCatalog getEndpoints() throws (1: HarnessFailure failure)
 ```
 
 Takes no arguments. It is available in every environment and is never refused, so a test runner can always use it to ask which other calls work. Source: [`harness.thrift`](../../../protocol/harness.thrift).
@@ -43,11 +43,11 @@ A client is always `CLIENT`, and is also `LAN_SERVER` while a world is loaded. A
 
 ## Calling an unavailable endpoint
 
-[`HarnessServiceHandler`](../../../harness/src/main/java/com/builtbroken/mc/testing/harness/HarnessServiceHandler.java) checks the [`EndpointRegistry`](../../../harness/src/main/java/com/builtbroken/mc/testing/harness/EndpointRegistry.java) before running a call. A call the active environments do not support is refused with the Thrift exception `EndpointUnavailable`, which carries the endpoint name and the reason. `isReady`, `getStatus`, `getCurrentPlayerWorld`, `getWorldInfo`, `getWorlds`, `getScreen`, `getMousePosition`, `setMousePosition`, `sendMouseButtonEvent`, `clickMouseButton`, `sendKeyEvent`, `clickKey`, `typeText`, `getWindowFocus`, `setWindowFocus`, `clearWindowFocus`, `takeScreenshot`, and `takeScreenshotRegion` declare it. A call is only gated if its handler method asks the registry, so a new endpoint needs both a registry entry and that check.
+[`HarnessServiceHandler`](../../../harness/src/main/java/com/builtbroken/mc/testing/harness/HarnessServiceHandler.java) checks the [`EndpointRegistry`](../../../harness/src/main/java/com/builtbroken/mc/testing/harness/EndpointRegistry.java) before running a call. A call the active environments do not support is refused with `HarnessFailure` and the key `error.endpoint.unsupported_environment`; the failure carries the endpoint name and the message gives the reason. See [Harness errors](../errors.md). A call is only gated if its handler method asks the registry, so a new endpoint needs both a registry entry and that check.
 
 ## What is covered today
 
-`isReady`, `getStatus`, and `getEndpoints` are supported in all three environments. `getCurrentPlayerWorld` is supported in `CLIENT` (including a client that also has `LAN_SERVER` active). `getWorldInfo` and `getWorlds` are supported in `LAN_SERVER` and `DEDICATED_SERVER`. `getScreen`, `getMousePosition`, `setMousePosition`, `sendMouseButtonEvent`, `clickMouseButton`, `sendKeyEvent`, `clickKey`, `typeText`, `getWindowFocus`, `setWindowFocus`, `clearWindowFocus`, `takeScreenshot`, and `takeScreenshotRegion` are supported only in `CLIENT` and are unavailable on a dedicated server.
+`isReady`, `getStatus`, `getEndpoints`, [`runSequence`](run-sequence.md) and [`waitForOperation`](wait-for-operation.md) are supported in all three environments. `getCurrentPlayerWorld` is supported in `CLIENT` (including a client that also has `LAN_SERVER` active). `getWorldInfo`, `getWorlds` and `setGameRule` are supported in `LAN_SERVER` and `DEDICATED_SERVER`. `getScreen`, `getContainerSlots`, `getMousePosition`, `setMousePosition`, `sendMouseButtonEvent`, `clickMouseButton`, `scrollMouseWheel`, `sendKeyEvent`, `clickKey`, `typeText`, `getWindowFocus`, `setWindowFocus`, `clearWindowFocus`, `takeScreenshot`, and `takeScreenshotRegion` are supported only in `CLIENT` and are unavailable on a dedicated server.
 
 `teleportPlayer` is supported in `LAN_SERVER` and `DEDICATED_SERVER`. `getEntity`, `getPlayer`, `getPlayerAim`, `setPlayerAim`, `aimAt`, `getBlock`, `scanBlocks` and `raytrace` are listed for all three, and also refuse a call whose [argument needs another environment](get-entity.md#choosing-the-entity).
 

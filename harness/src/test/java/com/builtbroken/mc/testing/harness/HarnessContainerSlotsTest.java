@@ -10,10 +10,12 @@ import static org.mockito.Mockito.when;
 import com.builtbroken.mc.testing.harness.thrift.ContainerSlot;
 import com.builtbroken.mc.testing.harness.thrift.ContainerSlots;
 import com.builtbroken.mc.testing.harness.thrift.HarnessService;
-import com.builtbroken.mc.testing.harness.thrift.InvalidContainerRequest;
 import com.builtbroken.mc.testing.harness.thrift.ScreenBounds;
+import com.builtbroken.mc.testing.harness.thrift.harnessConstants;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import net.minecraft.client.gui.screen.inventory.ContainerScreen;
 import net.minecraft.entity.player.PlayerInventory;
@@ -29,6 +31,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
 
 @DisplayName("Harness container slots endpoint")
 @Tag("unit")
@@ -121,8 +124,15 @@ class HarnessContainerSlotsTest
 	@DisplayName("rejects screens without a container")
 	void rejectsRequestsWithoutAnActiveContainerScreen()
 	{
-		assertThrows(InvalidContainerRequest.class, () -> ClientContainerSlotCheck.containerSlots(null),
-				"A missing active container screen must be rejected");
+		final HarnessRefusal refusal = refusalOf(() -> ClientContainerSlotCheck.containerSlots(null));
+		assertEquals(Arrays.asList(harnessConstants.ERROR_SCREEN_NO_CONTAINER, Collections.singletonMap("screen", "")),
+				Arrays.asList(refusal.getError().getKey(), refusal.getError().getDetails()),
+				"The refusal must say there is no container screen, and report no screen name as none is open");
+	}
+
+	private static HarnessRefusal refusalOf(Executable call)
+	{
+		return assertThrows(HarnessRefusal.class, call, "A missing active container screen must be rejected");
 	}
 
 	private static Item registeredItem(String name, Item.Properties properties)

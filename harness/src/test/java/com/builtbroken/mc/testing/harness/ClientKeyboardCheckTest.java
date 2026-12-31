@@ -3,11 +3,12 @@ package com.builtbroken.mc.testing.harness;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.builtbroken.mc.testing.harness.thrift.KeyAction;
+import com.builtbroken.mc.testing.harness.thrift.harnessConstants;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -83,7 +84,7 @@ class ClientKeyboardCheckTest
 	@DisplayName("rejects a missing action")
 	void rejectsMissingAction()
 	{
-		assertThrows(IllegalArgumentException.class,
+		assertRefused(harnessConstants.ERROR_INPUT_INVALID_KEY,
 				() -> ClientKeyboardCheck.performTransition(surface, KEY_E, null, NO_MODIFIERS),
 				"A key transition needs an action");
 	}
@@ -94,9 +95,11 @@ class ClientKeyboardCheckTest
 	@DisplayName("rejects a key outside the GLFW key range")
 	void rejectsKeyOutsideRange(int key)
 	{
-		assertThrows(IllegalArgumentException.class,
+		final HarnessRefusal refusal = assertRefused(harnessConstants.ERROR_INPUT_INVALID_KEY,
 				() -> ClientKeyboardCheck.performTransition(surface, key, KeyAction.PRESS, NO_MODIFIERS),
 				"A key outside the GLFW range must be refused");
+		assertEquals(Collections.singletonMap("key", String.valueOf(key)), refusal.getError().getDetails(),
+				"The refusal must report the rejected key");
 	}
 
 	@ParameterizedTest(name = "modifiers {0}")
@@ -105,9 +108,11 @@ class ClientKeyboardCheckTest
 	@DisplayName("rejects modifier bits outside the GLFW modifier mask")
 	void rejectsModifiersOutsideMask(int modifiers)
 	{
-		assertThrows(IllegalArgumentException.class,
+		final HarnessRefusal refusal = assertRefused(harnessConstants.ERROR_INPUT_INVALID_KEY,
 				() -> ClientKeyboardCheck.performTransition(surface, KEY_E, KeyAction.PRESS, modifiers),
 				"Unknown modifier bits must be refused");
+		assertEquals(Collections.singletonMap("modifiers", String.valueOf(modifiers)), refusal.getError().getDetails(),
+				"The refusal must report the rejected modifiers");
 	}
 
 	@Test
@@ -115,12 +120,12 @@ class ClientKeyboardCheckTest
 	void sendsNothingForRejectedKey()
 	{
 		// Act
-		thrownBy(IllegalArgumentException.class,
-				() -> ClientKeyboardCheck.performTransition(surface, -1, KeyAction.PRESS, NO_MODIFIERS),
-				"A rejected key must be refused");
+		final String key = refusalKey(
+				() -> ClientKeyboardCheck.performTransition(surface, -1, KeyAction.PRESS, NO_MODIFIERS));
 
 		// Assert
-		assertTrue(surface.events.isEmpty(), "A rejected key must never reach Minecraft");
+		assertEquals(Arrays.asList(harnessConstants.ERROR_INPUT_INVALID_KEY, Collections.emptyList()),
+				Arrays.asList(key, surface.events), "A rejected key must be refused and never reach Minecraft");
 	}
 
 	@Test
@@ -140,12 +145,12 @@ class ClientKeyboardCheckTest
 	void clickSendsNothingForRejectedKey()
 	{
 		// Act
-		thrownBy(IllegalArgumentException.class,
-				() -> ClientKeyboardCheck.performClick(surface, GLFW.GLFW_KEY_LAST + 1, NO_MODIFIERS),
-				"A rejected key must be refused");
+		final String key = refusalKey(
+				() -> ClientKeyboardCheck.performClick(surface, GLFW.GLFW_KEY_LAST + 1, NO_MODIFIERS));
 
 		// Assert
-		assertTrue(surface.events.isEmpty(), "A refused click must neither press nor release");
+		assertEquals(Arrays.asList(harnessConstants.ERROR_INPUT_INVALID_KEY, Collections.emptyList()),
+				Arrays.asList(key, surface.events), "A refused click must neither press nor release");
 	}
 
 	@Test
@@ -256,7 +261,7 @@ class ClientKeyboardCheckTest
 	@DisplayName("rejects empty text")
 	void rejectsEmptyText(String text)
 	{
-		assertThrows(IllegalArgumentException.class, () -> ClientKeyboardCheck.performType(surface, text),
+		assertRefused(harnessConstants.ERROR_REQUEST_INVALID, () -> ClientKeyboardCheck.performType(surface, text),
 				"Empty text has nothing to type");
 	}
 
@@ -264,7 +269,7 @@ class ClientKeyboardCheckTest
 	@DisplayName("rejects missing text")
 	void rejectsMissingText()
 	{
-		assertThrows(IllegalArgumentException.class, () -> ClientKeyboardCheck.performType(surface, null),
+		assertRefused(harnessConstants.ERROR_REQUEST_INVALID, () -> ClientKeyboardCheck.performType(surface, null),
 				"Missing text must be refused");
 	}
 
@@ -273,16 +278,44 @@ class ClientKeyboardCheckTest
 	void rejectsUnpairedSurrogateBeforeTyping()
 	{
 		// Act
-		thrownBy(IllegalArgumentException.class, () -> ClientKeyboardCheck.performType(surface, "ab\uD800"),
-				"An unpaired surrogate is not a valid character");
+		final String key = refusalKey(() -> ClientKeyboardCheck.performType(surface, "ab\uD800"));
 
 		// Assert
-		assertTrue(surface.events.isEmpty(), "Invalid text must be refused as a whole, with nothing typed");
+		assertEquals(Arrays.asList(harnessConstants.ERROR_REQUEST_INVALID, Collections.emptyList()),
+				Arrays.asList(key, surface.events), "Invalid text must be refused as a whole, with nothing typed");
+	}
+
+	@Test
+	@DisplayName("refuses to type when nothing would receive the text")
+	void refusesTypingWithoutATarget()
+	{
+		// Arrange
+		surface.hasTextTarget = false;
+
+		// Act
+		final String key = refusalKey(() -> ClientKeyboardCheck.performType(surface, "Hi"));
+
+		// Assert
+		assertEquals(Arrays.asList(harnessConstants.ERROR_INPUT_NO_TARGET, Collections.emptyList()),
+				Arrays.asList(key, surface.events),
+				"Typing with nothing to receive it must be refused and dispatch nothing");
 	}
 
 	private static <T extends Throwable> T thrownBy(Class<T> type, Executable call, String message)
 	{
 		return assertThrows(type, call, message);
+	}
+
+	private static HarnessRefusal assertRefused(String key, Executable call, String message)
+	{
+		final HarnessRefusal refusal = assertThrows(HarnessRefusal.class, call, message);
+		assertEquals(key, refusal.getError().getKey(), message);
+		return refusal;
+	}
+
+	private static String refusalKey(Executable call)
+	{
+		return assertThrows(HarnessRefusal.class, call, "The call must be refused").getError().getKey();
 	}
 
 	private static String down(int key, int modifiers)
@@ -305,6 +338,13 @@ class ClientKeyboardCheckTest
 		private final List<String> events = new ArrayList<>();
 		private RuntimeException pressFailure;
 		private RuntimeException releaseFailure;
+		private boolean hasTextTarget = true;
+
+		@Override
+		public boolean acceptsText()
+		{
+			return hasTextTarget;
+		}
 
 		@Override
 		public void dispatchKey(int key, boolean pressed, int modifiers)

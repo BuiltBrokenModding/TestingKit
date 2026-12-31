@@ -6,23 +6,18 @@
  */
 package com.builtbroken.mc.testing.harness.thrift;
 
-/**
- * Thrown when a requested screenshot rectangle is empty or outside the active framebuffer.
- */
 @SuppressWarnings({"cast", "rawtypes", "serial", "unchecked", "unused"})
-public class InvalidScreenshotRegion extends org.apache.thrift.TException implements org.apache.thrift.TBase<InvalidScreenshotRegion, InvalidScreenshotRegion._Fields>, java.io.Serializable, Cloneable, Comparable<InvalidScreenshotRegion> {
-  private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("InvalidScreenshotRegion");
+public class ClearWindowFocusStep implements org.apache.thrift.TBase<ClearWindowFocusStep, ClearWindowFocusStep._Fields>, java.io.Serializable, Cloneable, Comparable<ClearWindowFocusStep> {
+  private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("ClearWindowFocusStep");
 
-  private static final org.apache.thrift.protocol.TField REASON_FIELD_DESC = new org.apache.thrift.protocol.TField("reason", org.apache.thrift.protocol.TType.STRING, (short)1);
 
-  private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new InvalidScreenshotRegionStandardSchemeFactory();
-  private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new InvalidScreenshotRegionTupleSchemeFactory();
+  private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new ClearWindowFocusStepStandardSchemeFactory();
+  private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new ClearWindowFocusStepTupleSchemeFactory();
 
-  public @org.apache.thrift.annotation.Nullable java.lang.String reason; // required
 
   /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
   public enum _Fields implements org.apache.thrift.TFieldIdEnum {
-    REASON((short)1, "reason");
+;
 
     private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
 
@@ -38,8 +33,6 @@ public class InvalidScreenshotRegion extends org.apache.thrift.TException implem
     @org.apache.thrift.annotation.Nullable
     public static _Fields findByThriftId(int fieldId) {
       switch(fieldId) {
-        case 1: // REASON
-          return REASON;
         default:
           return null;
       }
@@ -81,82 +74,34 @@ public class InvalidScreenshotRegion extends org.apache.thrift.TException implem
       return _fieldName;
     }
   }
-
-  // isset id assignments
   public static final java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> metaDataMap;
   static {
     java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
-    tmpMap.put(_Fields.REASON, new org.apache.thrift.meta_data.FieldMetaData("reason", org.apache.thrift.TFieldRequirementType.DEFAULT, 
-        new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.STRING)));
     metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
-    org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(InvalidScreenshotRegion.class, metaDataMap);
+    org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(ClearWindowFocusStep.class, metaDataMap);
   }
 
-  public InvalidScreenshotRegion() {
-  }
-
-  public InvalidScreenshotRegion(
-    java.lang.String reason)
-  {
-    this();
-    this.reason = reason;
+  public ClearWindowFocusStep() {
   }
 
   /**
    * Performs a deep copy on <i>other</i>.
    */
-  public InvalidScreenshotRegion(InvalidScreenshotRegion other) {
-    if (other.isSetReason()) {
-      this.reason = other.reason;
-    }
+  public ClearWindowFocusStep(ClearWindowFocusStep other) {
   }
 
   @Override
-  public InvalidScreenshotRegion deepCopy() {
-    return new InvalidScreenshotRegion(this);
+  public ClearWindowFocusStep deepCopy() {
+    return new ClearWindowFocusStep(this);
   }
 
   @Override
   public void clear() {
-    this.reason = null;
-  }
-
-  @org.apache.thrift.annotation.Nullable
-  public java.lang.String getReason() {
-    return this.reason;
-  }
-
-  public InvalidScreenshotRegion setReason(@org.apache.thrift.annotation.Nullable java.lang.String reason) {
-    this.reason = reason;
-    return this;
-  }
-
-  public void unsetReason() {
-    this.reason = null;
-  }
-
-  /** Returns true if field reason is set (has been assigned a value) and false otherwise */
-  public boolean isSetReason() {
-    return this.reason != null;
-  }
-
-  public void setReasonIsSet(boolean value) {
-    if (!value) {
-      this.reason = null;
-    }
   }
 
   @Override
   public void setFieldValue(_Fields field, @org.apache.thrift.annotation.Nullable java.lang.Object value) {
     switch (field) {
-    case REASON:
-      if (value == null) {
-        unsetReason();
-      } else {
-        setReason((java.lang.String)value);
-      }
-      break;
-
     }
   }
 
@@ -164,9 +109,6 @@ public class InvalidScreenshotRegion extends org.apache.thrift.TException implem
   @Override
   public java.lang.Object getFieldValue(_Fields field) {
     switch (field) {
-    case REASON:
-      return getReason();
-
     }
     throw new java.lang.IllegalStateException();
   }
@@ -179,33 +121,22 @@ public class InvalidScreenshotRegion extends org.apache.thrift.TException implem
     }
 
     switch (field) {
-    case REASON:
-      return isSetReason();
     }
     throw new java.lang.IllegalStateException();
   }
 
   @Override
   public boolean equals(java.lang.Object that) {
-    if (that instanceof InvalidScreenshotRegion)
-      return this.equals((InvalidScreenshotRegion)that);
+    if (that instanceof ClearWindowFocusStep)
+      return this.equals((ClearWindowFocusStep)that);
     return false;
   }
 
-  public boolean equals(InvalidScreenshotRegion that) {
+  public boolean equals(ClearWindowFocusStep that) {
     if (that == null)
       return false;
     if (this == that)
       return true;
-
-    boolean this_present_reason = true && this.isSetReason();
-    boolean that_present_reason = true && that.isSetReason();
-    if (this_present_reason || that_present_reason) {
-      if (!(this_present_reason && that_present_reason))
-        return false;
-      if (!this.reason.equals(that.reason))
-        return false;
-    }
 
     return true;
   }
@@ -214,31 +145,17 @@ public class InvalidScreenshotRegion extends org.apache.thrift.TException implem
   public int hashCode() {
     int hashCode = 1;
 
-    hashCode = hashCode * 8191 + ((isSetReason()) ? 131071 : 524287);
-    if (isSetReason())
-      hashCode = hashCode * 8191 + reason.hashCode();
-
     return hashCode;
   }
 
   @Override
-  public int compareTo(InvalidScreenshotRegion other) {
+  public int compareTo(ClearWindowFocusStep other) {
     if (!getClass().equals(other.getClass())) {
       return getClass().getName().compareTo(other.getClass().getName());
     }
 
     int lastComparison = 0;
 
-    lastComparison = java.lang.Boolean.compare(isSetReason(), other.isSetReason());
-    if (lastComparison != 0) {
-      return lastComparison;
-    }
-    if (isSetReason()) {
-      lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.reason, other.reason);
-      if (lastComparison != 0) {
-        return lastComparison;
-      }
-    }
     return 0;
   }
 
@@ -260,16 +177,9 @@ public class InvalidScreenshotRegion extends org.apache.thrift.TException implem
 
   @Override
   public java.lang.String toString() {
-    java.lang.StringBuilder sb = new java.lang.StringBuilder("InvalidScreenshotRegion(");
+    java.lang.StringBuilder sb = new java.lang.StringBuilder("ClearWindowFocusStep(");
     boolean first = true;
 
-    sb.append("reason:");
-    if (this.reason == null) {
-      sb.append("null");
-    } else {
-      sb.append(this.reason);
-    }
-    first = false;
     sb.append(")");
     return sb.toString();
   }
@@ -295,17 +205,17 @@ public class InvalidScreenshotRegion extends org.apache.thrift.TException implem
     }
   }
 
-  private static class InvalidScreenshotRegionStandardSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+  private static class ClearWindowFocusStepStandardSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
     @Override
-    public InvalidScreenshotRegionStandardScheme getScheme() {
-      return new InvalidScreenshotRegionStandardScheme();
+    public ClearWindowFocusStepStandardScheme getScheme() {
+      return new ClearWindowFocusStepStandardScheme();
     }
   }
 
-  private static class InvalidScreenshotRegionStandardScheme extends org.apache.thrift.scheme.StandardScheme<InvalidScreenshotRegion> {
+  private static class ClearWindowFocusStepStandardScheme extends org.apache.thrift.scheme.StandardScheme<ClearWindowFocusStep> {
 
     @Override
-    public void read(org.apache.thrift.protocol.TProtocol iprot, InvalidScreenshotRegion struct) throws org.apache.thrift.TException {
+    public void read(org.apache.thrift.protocol.TProtocol iprot, ClearWindowFocusStep struct) throws org.apache.thrift.TException {
       org.apache.thrift.protocol.TField schemeField;
       iprot.readStructBegin();
       while (true)
@@ -315,14 +225,6 @@ public class InvalidScreenshotRegion extends org.apache.thrift.TException implem
           break;
         }
         switch (schemeField.id) {
-          case 1: // REASON
-            if (schemeField.type == org.apache.thrift.protocol.TType.STRING) {
-              struct.reason = iprot.readString();
-              struct.setReasonIsSet(true);
-            } else { 
-              org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
-            }
-            break;
           default:
             org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
         }
@@ -335,51 +237,33 @@ public class InvalidScreenshotRegion extends org.apache.thrift.TException implem
     }
 
     @Override
-    public void write(org.apache.thrift.protocol.TProtocol oprot, InvalidScreenshotRegion struct) throws org.apache.thrift.TException {
+    public void write(org.apache.thrift.protocol.TProtocol oprot, ClearWindowFocusStep struct) throws org.apache.thrift.TException {
       struct.validate();
 
       oprot.writeStructBegin(STRUCT_DESC);
-      if (struct.reason != null) {
-        oprot.writeFieldBegin(REASON_FIELD_DESC);
-        oprot.writeString(struct.reason);
-        oprot.writeFieldEnd();
-      }
       oprot.writeFieldStop();
       oprot.writeStructEnd();
     }
 
   }
 
-  private static class InvalidScreenshotRegionTupleSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+  private static class ClearWindowFocusStepTupleSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
     @Override
-    public InvalidScreenshotRegionTupleScheme getScheme() {
-      return new InvalidScreenshotRegionTupleScheme();
+    public ClearWindowFocusStepTupleScheme getScheme() {
+      return new ClearWindowFocusStepTupleScheme();
     }
   }
 
-  private static class InvalidScreenshotRegionTupleScheme extends org.apache.thrift.scheme.TupleScheme<InvalidScreenshotRegion> {
+  private static class ClearWindowFocusStepTupleScheme extends org.apache.thrift.scheme.TupleScheme<ClearWindowFocusStep> {
 
     @Override
-    public void write(org.apache.thrift.protocol.TProtocol prot, InvalidScreenshotRegion struct) throws org.apache.thrift.TException {
+    public void write(org.apache.thrift.protocol.TProtocol prot, ClearWindowFocusStep struct) throws org.apache.thrift.TException {
       org.apache.thrift.protocol.TTupleProtocol oprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
-      java.util.BitSet optionals = new java.util.BitSet();
-      if (struct.isSetReason()) {
-        optionals.set(0);
-      }
-      oprot.writeBitSet(optionals, 1);
-      if (struct.isSetReason()) {
-        oprot.writeString(struct.reason);
-      }
     }
 
     @Override
-    public void read(org.apache.thrift.protocol.TProtocol prot, InvalidScreenshotRegion struct) throws org.apache.thrift.TException {
+    public void read(org.apache.thrift.protocol.TProtocol prot, ClearWindowFocusStep struct) throws org.apache.thrift.TException {
       org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
-      java.util.BitSet incoming = iprot.readBitSet(1);
-      if (incoming.get(0)) {
-        struct.reason = iprot.readString();
-        struct.setReasonIsSet(true);
-      }
     }
   }
 

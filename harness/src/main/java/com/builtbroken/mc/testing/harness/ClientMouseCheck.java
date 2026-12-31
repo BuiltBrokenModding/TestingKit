@@ -1,18 +1,17 @@
 package com.builtbroken.mc.testing.harness;
 
+import com.builtbroken.mc.testing.harness.thrift.InputResult;
 import com.builtbroken.mc.testing.harness.thrift.MouseButtonAction;
 import com.builtbroken.mc.testing.harness.thrift.MouseButtonResult;
 import com.builtbroken.mc.testing.harness.thrift.MouseButtonTarget;
 import com.builtbroken.mc.testing.harness.thrift.MousePosition;
-import com.builtbroken.mc.testing.harness.thrift.MousePositionMismatch;
 import com.builtbroken.mc.testing.harness.thrift.MouseTargetType;
 import com.builtbroken.mc.testing.harness.thrift.ScreenBounds;
 import com.builtbroken.mc.testing.harness.thrift.ScreenElement;
+import com.builtbroken.mc.testing.harness.thrift.harnessConstants;
 import java.util.List;
-import java.util.concurrent.ExecutionException;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.FutureTask;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
 import java.util.function.Supplier;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
@@ -59,38 +58,37 @@ final class ClientMouseCheck
 				window.getScaledWidth(), window.getScaledHeight());
 	}
 
-	static void setPosition(double x, double y)
+	static CompletableFuture<MousePosition> setPosition(double x, double y)
 	{
 		if (!Double.isFinite(x) || !Double.isFinite(y))
 		{
-			throw new IllegalArgumentException("Mouse coordinates must be finite numbers");
+			throw HarnessErrors.refusal(harnessConstants.ERROR_REQUEST_INVALID,
+					"Mouse coordinates must be finite numbers");
 		}
-		callOnClientThread(() ->
+		return submitToClientThread(() ->
 		{
 			final MainWindow window = mainWindow();
 			Minecraft.getInstance().mouseHelper.cursorPosCallback(window.getHandle(),
 					toWindowCoordinate(x, window.getWidth(), window.getScaledWidth()),
 					toWindowCoordinate(y, window.getHeight(), window.getScaledHeight()));
-			return null;
+			return sampledPosition();
 		});
 	}
 
-	static void scroll(double horizontal, double vertical)
+	static CompletableFuture<InputResult> scroll(double horizontal, double vertical)
 	{
 		validateScroll(horizontal, vertical);
-		callOnClientThread(() ->
-		{
-			final MainWindow window = mainWindow();
-			Minecraft.getInstance().mouseHelper.scrollCallback(window.getHandle(), horizontal, vertical);
-			return null;
-		});
+		return submitInput(() -> Minecraft.getInstance().mouseHelper.scrollCallback(mainWindow().getHandle(),
+				horizontal, vertical));
 	}
 
 	static void validateScroll(double horizontal, double vertical)
 	{
 		if (!Double.isFinite(horizontal) || !Double.isFinite(vertical))
 		{
-			throw new IllegalArgumentException("Mouse scroll offsets must be finite");
+			throw HarnessErrors.refusal(harnessConstants.ERROR_INPUT_INVALID_SCROLL,
+					"Mouse scroll offsets must be finite", "horizontal", String.valueOf(horizontal), "vertical",
+					String.valueOf(vertical));
 		}
 	}
 
@@ -104,29 +102,45 @@ final class ClientMouseCheck
 	 *            the transition to send
 	 * @param expected
 	 *            GUI-scaled position the cursor must be at for a press, or null
-	 * @return the position sampled immediately before the transition
-	 * @throws MousePositionMismatch
-	 *             if a press was refused because the cursor was elsewhere
+	 * @return the position sampled immediately before the transition, or a
+	 *         {@link HarnessRefusal} if a press was refused because the cursor was
+	 *         elsewhere
 	 */
-	static MouseButtonResult sendButton(int button, MouseButtonAction action, MousePosition expected)
-			throws MousePositionMismatch
+	static CompletableFuture<MouseButtonResult> sendButton(int button, MouseButtonAction action, MousePosition expected)
 	{
 		validateButton(button);
-		return onClientThread(() -> performTransition(new ClientSurface(), button, action, expected));
+		return submitToClientThread(() -> performTransition(new ClientSurface(), button, action, expected));
 	}
 
 	/**
 	 * Presses and then releases a mouse button at the game's current cursor
 	 * position, in one client-thread task.
 	 *
-	 * @return the position sampled immediately before the press
-	 * @throws MousePositionMismatch
-	 *             if the press was refused because the cursor was elsewhere
+	 * @return the position sampled immediately before the press, or a
+	 *         {@link HarnessRefusal} if the press was refused because the cursor
+	 *         was elsewhere
 	 */
-	static MouseButtonResult click(int button, MousePosition expected) throws MousePositionMismatch
+	static CompletableFuture<MouseButtonResult> click(int button, MousePosition expected)
 	{
 		validateButton(button);
-		return onClientThread(() -> performClick(new ClientSurface(), button, expected));
+		return submitToClientThread(() -> performClick(new ClientSurface(), button, expected));
+	}
+
+	/** Queues work on the client thread without waiting for it. */
+	static <T> CompletableFuture<T> submitToClientThread(Supplier<T> operation)
+	{
+		return GameThreadTasks.submit(Minecraft.getInstance(), operation);
+	}
+
+	/** Queues an input event and reports the screen before and after it. */
+	static CompletableFuture<InputResult> submitInput(Runnable event)
+	{
+		return submitToClientThread(() ->
+		{
+			final String before = ClientLoadCheck.currentScreenName();
+			event.run();
+			return new InputResult(before, ClientLoadCheck.currentScreenName());
+		});
 	}
 
 	/**
@@ -149,12 +163,12 @@ final class ClientMouseCheck
 	}
 
 	static MouseButtonResult performTransition(MouseSurface surface, int button, MouseButtonAction action,
-			MousePosition expected) throws MousePositionMismatch
+			MousePosition expected)
 	{
 		validateButton(button);
 		if (action == null)
 		{
-			throw new IllegalArgumentException("A mouse button action is required");
+			throw HarnessErrors.refusal(harnessConstants.ERROR_REQUEST_INVALID, "A mouse button action is required");
 		}
 		final boolean press = action == MouseButtonAction.PRESS;
 		final MouseButtonResult result = press ? guardedPress(surface, expected) : sample(surface);
@@ -163,7 +177,6 @@ final class ClientMouseCheck
 	}
 
 	static MouseButtonResult performClick(MouseSurface surface, int button, MousePosition expected)
-			throws MousePositionMismatch
 	{
 		validateButton(button);
 		final MouseButtonResult result = guardedPress(surface, expected);
@@ -209,7 +222,6 @@ final class ClientMouseCheck
 	 * target.
 	 */
 	private static MouseButtonResult guardedPress(MouseSurface surface, MousePosition expected)
-			throws MousePositionMismatch
 	{
 		final MouseButtonResult result = sample(surface);
 		checkExpected(result.getPosition(), expected, result.isCursorGrabbed());
@@ -222,13 +234,12 @@ final class ClientMouseCheck
 	}
 
 	/**
-	 * @throws MousePositionMismatch
+	 * @throws HarnessRefusal
 	 *             if an expectation was given and the cursor is not within
 	 *             {@link #POSITION_TOLERANCE} of it, or the cursor is grabbed so no
 	 *             expectation can be honoured
 	 */
 	static void checkExpected(MousePosition actual, MousePosition expected, boolean cursorGrabbed)
-			throws MousePositionMismatch
 	{
 		if (expected == null)
 		{
@@ -236,11 +247,15 @@ final class ClientMouseCheck
 		}
 		if (!Double.isFinite(expected.getX()) || !Double.isFinite(expected.getY()))
 		{
-			throw new IllegalArgumentException("Expected mouse coordinates must be finite numbers");
+			throw HarnessErrors.refusal(harnessConstants.ERROR_REQUEST_INVALID,
+					"Expected mouse coordinates must be finite numbers");
 		}
 		if (cursorGrabbed || !withinTolerance(actual, expected))
 		{
-			throw new MousePositionMismatch().setExpected(expected).setActual(actual).setCursorGrabbed(cursorGrabbed);
+			throw HarnessErrors.refusal(harnessConstants.ERROR_INPUT_POSITION_MISMATCH, null, "expectedX",
+					String.valueOf(expected.getX()), "expectedY", String.valueOf(expected.getY()), "actualX",
+					String.valueOf(actual.getX()), "actualY", String.valueOf(actual.getY()), "cursorGrabbed",
+					String.valueOf(cursorGrabbed));
 		}
 	}
 
@@ -338,53 +353,12 @@ final class ClientMouseCheck
 		return null;
 	}
 
-	/**
-	 * Carries a position mismatch out of the client-thread task, which cannot throw
-	 * checked exceptions.
-	 */
-	private static final class MismatchSignal extends RuntimeException
-	{
-		private static final long serialVersionUID = 1L;
-		private final transient MousePositionMismatch mismatch;
-
-		MismatchSignal(MousePositionMismatch mismatch)
-		{
-			super(mismatch);
-			this.mismatch = mismatch;
-		}
-	}
-
-	@FunctionalInterface
-	private interface ButtonTask
-	{
-		MouseButtonResult run() throws MousePositionMismatch;
-	}
-
-	private static MouseButtonResult onClientThread(ButtonTask task) throws MousePositionMismatch
-	{
-		try
-		{
-			return callOnClientThread(() ->
-			{
-				try
-				{
-					return task.run();
-				} catch (MousePositionMismatch e)
-				{
-					throw new MismatchSignal(e);
-				}
-			});
-		} catch (MismatchSignal signal)
-		{
-			throw signal.mismatch;
-		}
-	}
-
 	static void validateButton(int button)
 	{
 		if (button < 0 || button > MAX_BUTTON)
 		{
-			throw new IllegalArgumentException("Mouse button must be between 0 and " + MAX_BUTTON);
+			throw HarnessErrors.refusal(harnessConstants.ERROR_INPUT_INVALID_BUTTON,
+					"Mouse button must be between 0 and " + MAX_BUTTON, "button", String.valueOf(button));
 		}
 	}
 
@@ -412,7 +386,8 @@ final class ClientMouseCheck
 		validateDimensions(windowSize, guiSize);
 		if (guiCoordinate < 0 || guiCoordinate > guiSize)
 		{
-			throw new IllegalArgumentException("Mouse coordinate must be within the scaled game window");
+			throw HarnessErrors.refusal(harnessConstants.ERROR_REQUEST_INVALID,
+					"Mouse coordinate must be within the scaled game window");
 		}
 		return guiCoordinate * windowSize / guiSize;
 	}
@@ -422,7 +397,7 @@ final class ClientMouseCheck
 		final MainWindow window = Minecraft.getInstance().mainWindow;
 		if (window == null || window.getHandle() == 0)
 		{
-			throw new IllegalStateException("The Minecraft window is not available");
+			throw HarnessErrors.refusal(harnessConstants.ERROR_WINDOW_UNAVAILABLE);
 		}
 		return window;
 	}
@@ -431,7 +406,7 @@ final class ClientMouseCheck
 	{
 		if (windowSize <= 0 || guiSize <= 0)
 		{
-			throw new IllegalStateException("The Minecraft window dimensions are not available");
+			throw HarnessErrors.refusal(harnessConstants.ERROR_WINDOW_UNAVAILABLE);
 		}
 	}
 
@@ -445,28 +420,6 @@ final class ClientMouseCheck
 		}
 		final FutureTask<T> task = new FutureTask<>(operation::get);
 		minecraft.execute(task);
-		try
-		{
-			return task.get(CLIENT_THREAD_TIMEOUT_SECONDS, TimeUnit.SECONDS);
-		} catch (InterruptedException e)
-		{
-			Thread.currentThread().interrupt();
-			throw new IllegalStateException("Interrupted while waiting for the Minecraft client thread", e);
-		} catch (ExecutionException e)
-		{
-			final Throwable cause = e.getCause();
-			if (cause instanceof RuntimeException)
-			{
-				throw (RuntimeException) cause;
-			}
-			if (cause instanceof Error)
-			{
-				throw (Error) cause;
-			}
-			throw new IllegalStateException("Unable to run the operation on the Minecraft client thread", e);
-		} catch (TimeoutException e)
-		{
-			throw new IllegalStateException("Timed out waiting for the Minecraft client thread", e);
-		}
+		return GameThreadTasks.await(task, CLIENT_THREAD_TIMEOUT_SECONDS, "client");
 	}
 }

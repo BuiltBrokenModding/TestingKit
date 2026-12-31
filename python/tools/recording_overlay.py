@@ -123,7 +123,7 @@ def harness_mouse_events(action_events, window_width, window_height, gui_scale, 
 			continue
 		args = action.get("args") or []
 		method = action.get("method")
-		if method == "setMousePosition" and len(args) == 2:
+		if method == "setMousePosition" and len(args) >= 2:
 			position = convert(args[0], args[1])
 			events.append({"t": action["t"], "type": "mouse_move", "x": position[0], "y": position[1]})
 		elif method == "sendMouseButtonEvent" and len(args) >= 2 and position is not None:

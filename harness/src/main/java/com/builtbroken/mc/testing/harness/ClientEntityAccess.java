@@ -6,6 +6,8 @@ import com.builtbroken.mc.testing.harness.thrift.PlayerInfo;
 import com.builtbroken.mc.testing.harness.thrift.RaytraceRequest;
 import com.builtbroken.mc.testing.harness.thrift.RaytraceResult;
 import com.builtbroken.mc.testing.harness.thrift.Vec3d;
+import com.builtbroken.mc.testing.harness.thrift.harnessConstants;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
 import lombok.AccessLevel;
@@ -13,8 +15,6 @@ import lombok.NoArgsConstructor;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.player.ClientPlayerEntity;
 import net.minecraft.world.World;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
 
 /**
  * Reads the local player as the client sees it. Must only be referenced on the
@@ -23,9 +23,7 @@ import org.apache.logging.log4j.Logger;
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 final class ClientEntityAccess
 {
-	private static final Logger LOGGER = LogManager.getLogger(ClientEntityAccess.class);
 	private static final long ARRIVAL_TIMEOUT_NANOS = TimeUnit.SECONDS.toNanos(5);
-	private static final long ARRIVAL_POLL_MILLIS = 20;
 	private static final double HORIZONTAL_TOLERANCE = 0.5;
 	/** Wider than horizontally, as the player may already be falling. */
 	private static final double VERTICAL_TOLERANCE = 1;
@@ -85,30 +83,14 @@ final class ClientEntityAccess
 	}
 
 	/**
-	 * Waits for the server's teleport to reach the client, so that a following
-	 * client call does not act from the old position. Gives up after a few seconds,
-	 * as the move has already happened on the server.
+	 * @return completed once the server's teleport has reached the client, so that
+	 *         a following client call does not act from the old position
 	 */
-	@SuppressWarnings("PMD.DataflowAnomalyAnalysis")
-	static void awaitArrival(Vec3d position)
+	static CompletableFuture<Void> arrival(Vec3d position)
 	{
-		final long deadline = System.nanoTime() + ARRIVAL_TIMEOUT_NANOS;
-		while (!ClientMouseCheck.callOnClientThread(() -> isAt(position)))
-		{
-			if (System.nanoTime() - deadline > 0)
-			{
-				LOGGER.warn("The client has not moved to the teleport position yet");
-				return;
-			}
-			try
-			{
-				Thread.sleep(ARRIVAL_POLL_MILLIS);
-			} catch (InterruptedException e)
-			{
-				Thread.currentThread().interrupt();
-				return;
-			}
-		}
+		return ClientTickWaits.CONDITIONS.await(() -> isAt(position), ARRIVAL_TIMEOUT_NANOS,
+				() -> HarnessErrors.refusal(harnessConstants.ERROR_OPERATION_TIMEOUT,
+						"the server moved the player, but the client did not follow within 5 seconds"));
 	}
 
 	private static boolean isAt(Vec3d position)

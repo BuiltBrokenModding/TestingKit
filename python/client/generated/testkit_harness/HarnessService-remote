@@ -24,34 +24,36 @@ if len(sys.argv) <= 1 or sys.argv[1] == '--help':
     print('Usage: ' + sys.argv[0] + ' [-h host[:port]] [-u url] [-f[ramed]] [-s[sl]] [-novalidate] [-ca_certs certs] [-keyfile keyfile] [-certfile certfile] function [arg1 [arg2...]]')
     print('')
     print('Functions:')
+    print('  OperationResult runSequence( steps, i32 waitMillis)')
+    print('  OperationResult waitForOperation(string operationId, i32 timeoutMillis)')
     print('  bool isReady()')
     print('  GameStatus getStatus()')
     print('  WorldSnapshot getCurrentPlayerWorld()')
     print('  WorldSnapshot getWorldInfo(string dimensionId)')
     print('   getWorlds()')
-    print('  bool setGameRule(string dimensionId, string ruleName, string value)')
+    print('  OperationResult setGameRule(string dimensionId, string ruleName, string value, i32 waitMillis)')
     print('  EntityInfo getEntity(string entity)')
     print('  PlayerInfo getPlayer(string player)')
-    print('  PlayerInfo teleportPlayer(Vec3d position, string player)')
+    print('  OperationResult teleportPlayer(Vec3d position, string player, i32 waitMillis)')
     print('  PlayerAim getPlayerAim(string player)')
-    print('  PlayerAim setPlayerAim(AimRequest request)')
-    print('  PlayerAim aimAt(AimAtRequest request)')
+    print('  OperationResult setPlayerAim(AimRequest request, i32 waitMillis)')
+    print('  OperationResult aimAt(AimAtRequest request, i32 waitMillis)')
     print('  BlockInfo getBlock(BlockQuery query)')
     print('  BlockScanResult scanBlocks(BlockScanRequest request)')
     print('  RaytraceResult raytrace(RaytraceRequest request)')
     print('  ScreenInfo getScreen()')
     print('  ContainerSlots getContainerSlots()')
     print('  MousePosition getMousePosition()')
-    print('  void setMousePosition(double x, double y)')
-    print('  MouseButtonResult sendMouseButtonEvent(i32 button, MouseButtonAction action, MousePosition expectedPosition)')
-    print('  MouseButtonResult clickMouseButton(i32 button, MousePosition expectedPosition)')
-    print('  void scrollMouseWheel(double horizontal, double vertical)')
-    print('  void sendKeyEvent(i32 key, KeyAction action, i32 modifiers)')
-    print('  void clickKey(i32 key, i32 modifiers)')
-    print('  void typeText(string text)')
+    print('  OperationResult setMousePosition(double x, double y, i32 waitMillis)')
+    print('  OperationResult sendMouseButtonEvent(i32 button, MouseButtonAction action, MousePosition expectedPosition, i32 waitMillis)')
+    print('  OperationResult clickMouseButton(i32 button, MousePosition expectedPosition, i32 waitMillis)')
+    print('  OperationResult scrollMouseWheel(double horizontal, double vertical, i32 waitMillis)')
+    print('  OperationResult sendKeyEvent(i32 key, KeyAction action, i32 modifiers, i32 waitMillis)')
+    print('  OperationResult clickKey(i32 key, i32 modifiers, i32 waitMillis)')
+    print('  OperationResult typeText(string text, i32 waitMillis)')
     print('  WindowFocusState getWindowFocus()')
-    print('  WindowFocusState setWindowFocus(bool focused)')
-    print('  WindowFocusState clearWindowFocus()')
+    print('  OperationResult setWindowFocus(bool focused, i32 waitMillis)')
+    print('  OperationResult clearWindowFocus(i32 waitMillis)')
     print('  string takeScreenshot()')
     print('  string takeScreenshotRegion(i32 startX, i32 startY, i32 endX, i32 endY)')
     print('  EndpointCatalog getEndpoints()')
@@ -134,7 +136,19 @@ protocol = TBinaryProtocol(transport)
 client = HarnessService.Client(protocol)
 transport.open()
 
-if cmd == 'isReady':
+if cmd == 'runSequence':
+    if len(args) != 2:
+        print('runSequence requires 2 args')
+        sys.exit(1)
+    pp.pprint(client.runSequence(eval(args[0]), eval(args[1]),))
+
+elif cmd == 'waitForOperation':
+    if len(args) != 2:
+        print('waitForOperation requires 2 args')
+        sys.exit(1)
+    pp.pprint(client.waitForOperation(args[0], eval(args[1]),))
+
+elif cmd == 'isReady':
     if len(args) != 0:
         print('isReady requires 0 args')
         sys.exit(1)
@@ -165,10 +179,10 @@ elif cmd == 'getWorlds':
     pp.pprint(client.getWorlds())
 
 elif cmd == 'setGameRule':
-    if len(args) != 3:
-        print('setGameRule requires 3 args')
+    if len(args) != 4:
+        print('setGameRule requires 4 args')
         sys.exit(1)
-    pp.pprint(client.setGameRule(args[0], args[1], args[2],))
+    pp.pprint(client.setGameRule(args[0], args[1], args[2], eval(args[3]),))
 
 elif cmd == 'getEntity':
     if len(args) != 1:
@@ -183,10 +197,10 @@ elif cmd == 'getPlayer':
     pp.pprint(client.getPlayer(args[0],))
 
 elif cmd == 'teleportPlayer':
-    if len(args) != 2:
-        print('teleportPlayer requires 2 args')
+    if len(args) != 3:
+        print('teleportPlayer requires 3 args')
         sys.exit(1)
-    pp.pprint(client.teleportPlayer(eval(args[0]), args[1],))
+    pp.pprint(client.teleportPlayer(eval(args[0]), args[1], eval(args[2]),))
 
 elif cmd == 'getPlayerAim':
     if len(args) != 1:
@@ -195,16 +209,16 @@ elif cmd == 'getPlayerAim':
     pp.pprint(client.getPlayerAim(args[0],))
 
 elif cmd == 'setPlayerAim':
-    if len(args) != 1:
-        print('setPlayerAim requires 1 args')
+    if len(args) != 2:
+        print('setPlayerAim requires 2 args')
         sys.exit(1)
-    pp.pprint(client.setPlayerAim(eval(args[0]),))
+    pp.pprint(client.setPlayerAim(eval(args[0]), eval(args[1]),))
 
 elif cmd == 'aimAt':
-    if len(args) != 1:
-        print('aimAt requires 1 args')
+    if len(args) != 2:
+        print('aimAt requires 2 args')
         sys.exit(1)
-    pp.pprint(client.aimAt(eval(args[0]),))
+    pp.pprint(client.aimAt(eval(args[0]), eval(args[1]),))
 
 elif cmd == 'getBlock':
     if len(args) != 1:
@@ -243,46 +257,46 @@ elif cmd == 'getMousePosition':
     pp.pprint(client.getMousePosition())
 
 elif cmd == 'setMousePosition':
-    if len(args) != 2:
-        print('setMousePosition requires 2 args')
+    if len(args) != 3:
+        print('setMousePosition requires 3 args')
         sys.exit(1)
-    pp.pprint(client.setMousePosition(eval(args[0]), eval(args[1]),))
+    pp.pprint(client.setMousePosition(eval(args[0]), eval(args[1]), eval(args[2]),))
 
 elif cmd == 'sendMouseButtonEvent':
-    if len(args) != 3:
-        print('sendMouseButtonEvent requires 3 args')
+    if len(args) != 4:
+        print('sendMouseButtonEvent requires 4 args')
         sys.exit(1)
-    pp.pprint(client.sendMouseButtonEvent(eval(args[0]), eval(args[1]), eval(args[2]),))
+    pp.pprint(client.sendMouseButtonEvent(eval(args[0]), eval(args[1]), eval(args[2]), eval(args[3]),))
 
 elif cmd == 'clickMouseButton':
-    if len(args) != 2:
-        print('clickMouseButton requires 2 args')
+    if len(args) != 3:
+        print('clickMouseButton requires 3 args')
         sys.exit(1)
-    pp.pprint(client.clickMouseButton(eval(args[0]), eval(args[1]),))
+    pp.pprint(client.clickMouseButton(eval(args[0]), eval(args[1]), eval(args[2]),))
 
 elif cmd == 'scrollMouseWheel':
-    if len(args) != 2:
-        print('scrollMouseWheel requires 2 args')
+    if len(args) != 3:
+        print('scrollMouseWheel requires 3 args')
         sys.exit(1)
-    pp.pprint(client.scrollMouseWheel(eval(args[0]), eval(args[1]),))
+    pp.pprint(client.scrollMouseWheel(eval(args[0]), eval(args[1]), eval(args[2]),))
 
 elif cmd == 'sendKeyEvent':
-    if len(args) != 3:
-        print('sendKeyEvent requires 3 args')
+    if len(args) != 4:
+        print('sendKeyEvent requires 4 args')
         sys.exit(1)
-    pp.pprint(client.sendKeyEvent(eval(args[0]), eval(args[1]), eval(args[2]),))
+    pp.pprint(client.sendKeyEvent(eval(args[0]), eval(args[1]), eval(args[2]), eval(args[3]),))
 
 elif cmd == 'clickKey':
-    if len(args) != 2:
-        print('clickKey requires 2 args')
+    if len(args) != 3:
+        print('clickKey requires 3 args')
         sys.exit(1)
-    pp.pprint(client.clickKey(eval(args[0]), eval(args[1]),))
+    pp.pprint(client.clickKey(eval(args[0]), eval(args[1]), eval(args[2]),))
 
 elif cmd == 'typeText':
-    if len(args) != 1:
-        print('typeText requires 1 args')
+    if len(args) != 2:
+        print('typeText requires 2 args')
         sys.exit(1)
-    pp.pprint(client.typeText(args[0],))
+    pp.pprint(client.typeText(args[0], eval(args[1]),))
 
 elif cmd == 'getWindowFocus':
     if len(args) != 0:
@@ -291,16 +305,16 @@ elif cmd == 'getWindowFocus':
     pp.pprint(client.getWindowFocus())
 
 elif cmd == 'setWindowFocus':
-    if len(args) != 1:
-        print('setWindowFocus requires 1 args')
+    if len(args) != 2:
+        print('setWindowFocus requires 2 args')
         sys.exit(1)
-    pp.pprint(client.setWindowFocus(eval(args[0]),))
+    pp.pprint(client.setWindowFocus(eval(args[0]), eval(args[1]),))
 
 elif cmd == 'clearWindowFocus':
-    if len(args) != 0:
-        print('clearWindowFocus requires 0 args')
+    if len(args) != 1:
+        print('clearWindowFocus requires 1 args')
         sys.exit(1)
-    pp.pprint(client.clearWindowFocus())
+    pp.pprint(client.clearWindowFocus(eval(args[0]),))
 
 elif cmd == 'takeScreenshot':
     if len(args) != 0:

@@ -5,7 +5,7 @@ Lists registered server dimensions and whether each one is currently loaded. Bac
 ## Signature
 
 ```thrift
-list<WorldReference> getWorlds() throws (1: EndpointUnavailable unavailable)
+list<WorldReference> getWorlds() throws (1: HarnessFailure failure)
 ```
 
 Takes no arguments. It is available when `LAN_SERVER` or `DEDICATED_SERVER` is active. The list includes registered dimension types even when their server world is not currently loaded, and is sorted by dimension ID. See [getEndpoints](get-endpoints.md).

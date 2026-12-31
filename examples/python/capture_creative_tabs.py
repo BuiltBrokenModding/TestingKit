@@ -26,7 +26,7 @@ sys.path.insert(0, str(SOURCE_ROOT / "python" / "tools"))
 import checkout_paths  # noqa: F401
 
 from compose_recording import compose
-from harness_client import HarnessClient
+from harness_client import ACTION_WAIT_MILLIS, HarnessClient, require_success
 from harness_driver import HarnessDriver, log
 from harness_steps import CREATIVE_TABS, PEACEFUL_DAY_COMMANDS, HarnessSteps, WorldSettings
 from harness_test_utils import (DEFAULT_CLIENT_PORT, create_test_output_directory, start_client, wait_for_harness)
@@ -79,7 +79,7 @@ class CreativeTabCapture:
 		return saved
 
 	def run(self):
-		self.harness.setWindowFocus(True)
+		require_success(self.harness.setWindowFocus(True, ACTION_WAIT_MILLIS), "setWindowFocus")
 		self.enter_world()
 		self.prepare_world()
 		return self.capture_tabs()

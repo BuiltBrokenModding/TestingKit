@@ -6,7 +6,7 @@ Reads the basic state of one entity, including its position. Back to the [harnes
 
 ```thrift
 EntityInfo getEntity(1: string entity)
-    throws (1: EndpointUnavailable unavailable, 2: InvalidWorldRequest invalidRequest)
+    throws (1: HarnessFailure failure)
 ```
 
 ## Choosing the entity
@@ -17,7 +17,7 @@ EntityInfo getEntity(1: string entity)
 | Online player's name | The server | `LAN_SERVER` or `DEDICATED_SERVER` |
 | UUID, with or without dashes | The server: an online player, or an entity loaded in any dimension | `LAN_SERVER` or `DEDICATED_SERVER` |
 
-A missing environment is refused with `EndpointUnavailable`. `InvalidWorldRequest` means no loaded entity or online player matches, or there is no local player because no world is loaded.
+A missing environment is refused with `error.endpoint.unsupported_environment`. `error.entity.not_found` means no loaded entity or online player matches, and `error.world.not_loaded` means there is no local player because no world is loaded. See [Harness errors](../errors.md).
 
 ## EntityInfo fields
 

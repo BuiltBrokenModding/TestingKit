@@ -5,7 +5,7 @@ Reports whether the game treats its window as focused, whether that is faked by 
 ## Signature
 
 ```thrift
-WindowFocusState getWindowFocus() throws (1: EndpointUnavailable unavailable)
+WindowFocusState getWindowFocus() throws (1: HarnessFailure failure)
 ```
 
 Takes no arguments and runs on the Minecraft client thread.
@@ -22,7 +22,7 @@ With OS input blocking on, Windows disables the game window. Live, the game's ow
 
 ## Errors and environments
 
-- `EndpointUnavailable`: not a physical client. Available in a `CLIENT` environment, including a client hosting an integrated server; see [getEndpoints](get-endpoints.md).
+The call throws `HarnessFailure` with `error.endpoint.unsupported_environment` when this is not a physical client, or `error.window.unavailable`; see [Harness errors](../errors.md). Available in a `CLIENT` environment, including a client hosting an integrated server; see [getEndpoints](get-endpoints.md).
 
 ## Example
 

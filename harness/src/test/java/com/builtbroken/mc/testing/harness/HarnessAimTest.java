@@ -6,22 +6,26 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.builtbroken.mc.testing.harness.thrift.AimAtRequest;
 import com.builtbroken.mc.testing.harness.thrift.AimRequest;
-import com.builtbroken.mc.testing.harness.thrift.EndpointUnavailable;
+import com.builtbroken.mc.testing.harness.thrift.HarnessFailure;
 import com.builtbroken.mc.testing.harness.thrift.HitType;
+import com.builtbroken.mc.testing.harness.thrift.OperationResult;
+import com.builtbroken.mc.testing.harness.thrift.OperationState;
 import com.builtbroken.mc.testing.harness.thrift.RaytraceRequest;
 import com.builtbroken.mc.testing.harness.thrift.RaytraceResult;
-import com.builtbroken.mc.testing.harness.thrift.InvalidWorldRequest;
 import com.builtbroken.mc.testing.harness.thrift.PlayerAim;
 import com.builtbroken.mc.testing.harness.thrift.StartupMessage;
 import com.builtbroken.mc.testing.harness.thrift.Vec3d;
+import com.builtbroken.mc.testing.harness.thrift.harnessConstants;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
@@ -31,7 +35,7 @@ class HarnessAimTest
 	private static final String PLAYER_NAME = "Dev";
 
 	private final FakeProbe probe = new FakeProbe();
-	private final HarnessServiceHandler handler = new HarnessServiceHandler(new GameLoadState(), new GamePhaseTracker(),
+	private final HarnessServiceHandler handler = new HarnessServiceHandler(loadedState(), new GamePhaseTracker(),
 			probe);
 
 	@Test
@@ -69,7 +73,8 @@ class HarnessAimTest
 		probe.environments = EnumSet.of(HarnessEnvironment.DEDICATED_SERVER);
 
 		// Act and assert
-		assertThrows(EndpointUnavailable.class, () -> handler.getPlayerAim(""), "The local player needs a client");
+		assertRefused(EndpointRegistry.GET_PLAYER_AIM, harnessConstants.ERROR_ENDPOINT_UNSUPPORTED_ENVIRONMENT,
+				() -> handler.getPlayerAim(""), "The local player needs a client");
 	}
 
 	@Test
@@ -80,11 +85,14 @@ class HarnessAimTest
 		probe.environments = EnumSet.of(HarnessEnvironment.DEDICATED_SERVER);
 
 		// Act
-		handler.setPlayerAim(new AimRequest(45, -30).setPlayer(PLAYER_NAME).setDurationTicks(10));
+		final OperationResult result = handler
+				.setPlayerAim(new AimRequest(45, -30).setPlayer(PLAYER_NAME).setDurationTicks(10), 0);
 
 		// Assert
-		assertEquals(Arrays.asList(new AimAngles(45, -30), 10, PLAYER_NAME),
-				Arrays.asList(probe.angles, probe.durationTicks, probe.requested), "The request must reach the probe");
+		assertEquals(Arrays.asList(new AimAngles(45, -30), 10, PLAYER_NAME, OperationState.SUCCEEDED, probe.aimReply),
+				Arrays.asList(probe.angles, probe.durationTicks, probe.requested, result.getState(),
+						result.getPayload().getAim()),
+				"The request must reach the probe and the new aim must be returned");
 	}
 
 	@ParameterizedTest(name = "yaw {0}, pitch {1}, {2} ticks")
@@ -97,8 +105,8 @@ class HarnessAimTest
 		probe.environments = EnumSet.of(HarnessEnvironment.CLIENT);
 
 		// Act and assert
-		assertThrows(InvalidWorldRequest.class,
-				() -> handler.setPlayerAim(new AimRequest(yaw, pitch).setDurationTicks(durationTicks)),
+		assertRefused(EndpointRegistry.SET_PLAYER_AIM, harnessConstants.ERROR_REQUEST_INVALID,
+				() -> handler.setPlayerAim(new AimRequest(yaw, pitch).setDurationTicks(durationTicks), 0),
 				"The request must be rejected");
 	}
 
@@ -111,11 +119,13 @@ class HarnessAimTest
 		final Vec3d eye = probe.aimReply.getEyePosition();
 
 		// Act
-		handler.aimAt(new AimAtRequest(new Vec3d(eye.getX(), eye.getY(), eye.getZ() + 3)).setPlayer(PLAYER_NAME));
+		final OperationResult result = handler
+				.aimAt(new AimAtRequest(new Vec3d(eye.getX(), eye.getY(), eye.getZ() + 3)).setPlayer(PLAYER_NAME), 0);
 
 		// Assert
-		assertEquals(Arrays.asList(new AimAngles(0, 0), PLAYER_NAME), Arrays.asList(probe.angles, probe.requested),
-				"The player must look south at eye height");
+		assertEquals(Arrays.asList(new AimAngles(0, 0), PLAYER_NAME, OperationState.SUCCEEDED, probe.aimReply),
+				Arrays.asList(probe.angles, probe.requested, result.getState(), result.getPayload().getAim()),
+				"The player must look south at eye height and the new aim must be returned");
 	}
 
 	@Test
@@ -126,8 +136,8 @@ class HarnessAimTest
 		probe.environments = EnumSet.of(HarnessEnvironment.CLIENT);
 
 		// Act and assert
-		assertThrows(InvalidWorldRequest.class, () -> handler.aimAt(new AimAtRequest(new Vec3d(Double.NaN, 0, 0))),
-				"The target must be rejected");
+		assertRefused(EndpointRegistry.AIM_AT, harnessConstants.ERROR_REQUEST_INVALID,
+				() -> handler.aimAt(new AimAtRequest(new Vec3d(Double.NaN, 0, 0)), 0), "The target must be rejected");
 	}
 
 	@Test
@@ -158,7 +168,22 @@ class HarnessAimTest
 		final RaytraceRequest request = new RaytraceRequest().setYaw(yaw).setPitch(pitch).setDistance(distance);
 
 		// Act and assert
-		assertThrows(InvalidWorldRequest.class, () -> handler.raytrace(request), "The request must be rejected");
+		assertRefused(EndpointRegistry.RAYTRACE, harnessConstants.ERROR_REQUEST_INVALID,
+				() -> handler.raytrace(request), "The request must be rejected");
+	}
+
+	private static void assertRefused(String endpoint, String key, Executable call, String message)
+	{
+		final HarnessFailure failure = assertThrows(HarnessFailure.class, call, message);
+		assertEquals(Arrays.asList(endpoint, key), Arrays.asList(failure.getEndpoint(), failure.getError().getKey()),
+				message);
+	}
+
+	private static GameLoadState loadedState()
+	{
+		final GameLoadState state = new GameLoadState();
+		state.markLoaded();
+		return state;
 	}
 
 	private static class FakeProbe implements EnvironmentProbe
@@ -185,12 +210,12 @@ class HarnessAimTest
 		}
 
 		@Override
-		public PlayerAim turnPlayer(Function<Vec3d, AimAngles> target, int ticks, String player)
+		public CompletableFuture<PlayerAim> turnPlayer(Function<Vec3d, AimAngles> target, int ticks, String player)
 		{
 			angles = target.apply(aimReply.getEyePosition());
 			durationTicks = ticks;
 			requested = player;
-			return aimReply;
+			return CompletableFuture.completedFuture(aimReply);
 		}
 
 		@Override

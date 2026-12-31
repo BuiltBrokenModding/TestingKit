@@ -5,10 +5,10 @@ Reports the current client screen and its inspectable child elements. Back to th
 ## Signature
 
 ```thrift
-ScreenInfo getScreen()
+ScreenInfo getScreen() throws (1: HarnessFailure failure)
 ```
 
-Takes no arguments and is available only in a physical `CLIENT` environment. A client hosting an integrated server is also a `CLIENT`, so the endpoint remains available while a world is open. It is refused on a dedicated server with `EndpointUnavailable`; see [getEndpoints](get-endpoints.md).
+Takes no arguments and is available only in a physical `CLIENT` environment. A client hosting an integrated server is also a `CLIENT`, so the endpoint remains available while a world is open. It is refused on a dedicated server with `error.endpoint.unsupported_environment`; see [getEndpoints](get-endpoints.md) and [Harness errors](../errors.md).
 
 ## ScreenInfo fields
 

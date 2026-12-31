@@ -11,8 +11,10 @@ import zlib
 from pathlib import Path
 
 if __package__:
+	from ..client.harness_client import ACTION_WAIT_MILLIS, require_success
 	from ..client.testkit_harness.ttypes import MousePosition
 else:
+	from harness_client import ACTION_WAIT_MILLIS, require_success
 	from testkit_harness.ttypes import MousePosition
 
 
@@ -213,14 +215,19 @@ class HarnessDriver:
 		raise TimeoutError("Never reached {}; the screen is {!r}".format(names, None if screen is None else screen.screen))
 
 	def move_to(self, x, y):
-		self.harness.setMousePosition(x, y)
+		require_success(self.harness.setMousePosition(x, y, ACTION_WAIT_MILLIS), "setMousePosition")
 		time.sleep(0.2)
 
 	def click_at(self, x, y, button=0):
 		self.move_to(x, y)
-		result = self.harness.clickMouseButton(button, MousePosition(x=x, y=y))
+		return self.click(x, y, button)
+
+	def click(self, x, y, button=0):
+		"""Click where the pointer already is, which has to be (x, y); returns the `MouseButtonResult`."""
+		result = self.harness.clickMouseButton(button, MousePosition(x=x, y=y), ACTION_WAIT_MILLIS)
+		payload = require_success(result, "clickMouseButton")
 		time.sleep(self.pause)
-		return result
+		return payload.mouseButton
 
 	def click_element(self, element, button=0):
 		return self.click_at(*element_center(element), button=button)
@@ -233,11 +240,11 @@ class HarnessDriver:
 		return buttons[index].bounds
 
 	def press(self, key, modifiers=0):
-		self.harness.clickKey(key, modifiers)
+		require_success(self.harness.clickKey(key, modifiers, ACTION_WAIT_MILLIS), "clickKey")
 		time.sleep(0.4)
 
 	def type_text(self, text):
-		self.harness.typeText(text)
+		require_success(self.harness.typeText(text, ACTION_WAIT_MILLIS), "typeText")
 		time.sleep(0.4)
 
 	def screenshot(self, image_name, region=None):

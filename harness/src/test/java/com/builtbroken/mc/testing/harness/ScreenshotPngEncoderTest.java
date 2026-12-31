@@ -4,11 +4,16 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import com.builtbroken.mc.testing.harness.thrift.harnessConstants;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
 
 @DisplayName("Screenshot PNG encoding")
 class ScreenshotPngEncoderTest
@@ -85,9 +90,23 @@ class ScreenshotPngEncoderTest
 	void rejectsRegionOutsideImage()
 	{
 		// Arrange
-		// Act and assert
-		assertThrows(IllegalArgumentException.class,
-				() -> ScreenshotPngEncoder.encodeRegion(ScreenshotPngEncoder.toImage(2, 2, new int[4]), 1, 1, 3, 2),
+		final Map<String, String> framebuffer = new HashMap<>();
+		framebuffer.put("framebufferWidth", "2");
+		framebuffer.put("framebufferHeight", "2");
+
+		// Act
+		final HarnessRefusal refusal = refusalOf(
+				() -> ScreenshotPngEncoder.encodeRegion(ScreenshotPngEncoder.toImage(2, 2, new int[4]), 1, 1, 3, 2));
+
+		// Assert
+		assertEquals(Arrays.asList(harnessConstants.ERROR_REQUEST_INVALID, framebuffer),
+				Arrays.asList(refusal.getError().getKey(), refusal.getError().getDetails()),
+				"A region outside the framebuffer is an invalid request that reports the framebuffer size");
+	}
+
+	private static HarnessRefusal refusalOf(Executable call)
+	{
+		return assertThrows(HarnessRefusal.class, call,
 				"A requested screenshot region must fit inside the framebuffer");
 	}
 

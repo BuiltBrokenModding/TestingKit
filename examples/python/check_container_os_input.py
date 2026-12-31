@@ -20,6 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "python" / "tools")
 import checkout_paths  # noqa: F401
 from container_suite import parse_size, run_check
 from container_harness import DEFAULT_IMAGE, DEFAULT_SCREEN
+from harness_client import ACTION_WAIT_MILLIS, require_success
 from harness_driver import KEY_ESCAPE, MAIN_MENU_SCREEN, clickable_buttons, element_center, gui_to_pixel
 
 SINGLEPLAYER_INDEX = 0
@@ -40,7 +41,7 @@ def make_check(blocked):
 		screen = driver.wait_for_screen(MAIN_MENU_SCREEN)
 		singleplayer = element_center(clickable_buttons(screen)[SINGLEPLAYER_INDEX])
 		pixel = gui_to_pixel(*singleplayer, container.window)
-		harness.setMousePosition(*START_POSITION)
+		require_success(harness.setMousePosition(*START_POSITION, ACTION_WAIT_MILLIS), "setMousePosition")
 		time.sleep(0.5)
 
 		container.x11_mouse_move(*pixel)

@@ -59,7 +59,7 @@ try:
     window, region = wait_for_window(api, "Minecraft", timeout=300)
     with RecordingSession(client.output_directory, region, window, api, test_name="test_main_menu"):
         with HarnessClient("127.0.0.1", client.port, client.token) as harness:
-            harness.setMousePosition(120.5, 64.0)  # logged to actions.jsonl
+            harness.setMousePosition(120.5, 64.0, 2000)  # logged to actions.jsonl
 finally:
     client.stop()
 compose(client.output_directory)
@@ -69,7 +69,7 @@ While a `RecordingSession` is running it sets `TESTKIT_HARNESS_ACTION_LOG` in th
 
 ## Log harness calls without recording video
 
-`HarnessClient` logs its calls to a JSON Lines file when given `action_log=ActionLog(path)` (from `harness_action_log`) or when `TESTKIT_HARNESS_ACTION_LOG` names the file. Each record has `method`, `args`, `t` (start, epoch seconds), `duration_ms`, and `result` or `error`. Binary results such as screenshots are logged by length, and the launch token is never logged.
+`HarnessClient` logs its calls to a JSON Lines file when given `action_log=ActionLog(path)` (from `harness_action_log`) or when `TESTKIT_HARNESS_ACTION_LOG` names the file. Each record has `method`, `args`, `t` (start, epoch seconds), `duration_ms`, and `result` or `error`. An [`OperationResult`](endpoints/wait-for-operation.md#operation-results) is logged by its state and payload, and as an `error` when the operation failed. Binary results such as screenshots are logged by length, and the launch token is never logged.
 
 ## Sections and highlights
 
@@ -115,6 +115,7 @@ with harness.section("Watching slots"):
 - **Blocked clients log little OS input.** With [OS input blocking](README.md#blocking-operating-system-input) on (the `start_client` default), the game ignores the real mouse and keyboard. A disabled Windows window cannot take focus, so the poller, which logs only while the game window has focus, normally records nothing and the overlay shows harness calls only.
 - **Other windows can cover the game.** The capture is of a screen region, so any window in front of the game appears in the video. A blocked client cannot take focus, so it can stay behind your editor; a first recording of `capture_creative_tabs.py` filmed the editor instead of the game. `Win32Api.set_topmost` keeps the game window on top, and `capture_creative_tabs.py --record` uses it. A live run with it rendered the game, the harness cursor and the call panel together.
 - **No console output yet.** The right panel shows harness calls only. Console or other live information is a planned extension.
+- **Sequence steps are not drawn.** A [runSequence](endpoints/run-sequence.md) call is one line in the panel, and mouse moves and clicks made by its steps draw no cursor or click ring.
 
 ## Source and tests
 

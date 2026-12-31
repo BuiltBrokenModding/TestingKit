@@ -6,29 +6,23 @@
  */
 package com.builtbroken.mc.testing.harness.thrift;
 
-/**
- * Thrown when mouse wheel offsets are non-finite. No scroll event was sent.
- */
 @SuppressWarnings({"cast", "rawtypes", "serial", "unchecked", "unused"})
-public class InvalidMouseScroll extends org.apache.thrift.TException implements org.apache.thrift.TBase<InvalidMouseScroll, InvalidMouseScroll._Fields>, java.io.Serializable, Cloneable, Comparable<InvalidMouseScroll> {
-  private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("InvalidMouseScroll");
+public class ScrollMouseWheelStep implements org.apache.thrift.TBase<ScrollMouseWheelStep, ScrollMouseWheelStep._Fields>, java.io.Serializable, Cloneable, Comparable<ScrollMouseWheelStep> {
+  private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("ScrollMouseWheelStep");
 
   private static final org.apache.thrift.protocol.TField HORIZONTAL_FIELD_DESC = new org.apache.thrift.protocol.TField("horizontal", org.apache.thrift.protocol.TType.DOUBLE, (short)1);
   private static final org.apache.thrift.protocol.TField VERTICAL_FIELD_DESC = new org.apache.thrift.protocol.TField("vertical", org.apache.thrift.protocol.TType.DOUBLE, (short)2);
-  private static final org.apache.thrift.protocol.TField REASON_FIELD_DESC = new org.apache.thrift.protocol.TField("reason", org.apache.thrift.protocol.TType.STRING, (short)3);
 
-  private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new InvalidMouseScrollStandardSchemeFactory();
-  private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new InvalidMouseScrollTupleSchemeFactory();
+  private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new ScrollMouseWheelStepStandardSchemeFactory();
+  private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new ScrollMouseWheelStepTupleSchemeFactory();
 
   public double horizontal; // required
   public double vertical; // required
-  public @org.apache.thrift.annotation.Nullable java.lang.String reason; // required
 
   /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
   public enum _Fields implements org.apache.thrift.TFieldIdEnum {
     HORIZONTAL((short)1, "horizontal"),
-    VERTICAL((short)2, "vertical"),
-    REASON((short)3, "reason");
+    VERTICAL((short)2, "vertical");
 
     private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
 
@@ -48,8 +42,6 @@ public class InvalidMouseScroll extends org.apache.thrift.TException implements 
           return HORIZONTAL;
         case 2: // VERTICAL
           return VERTICAL;
-        case 3: // REASON
-          return REASON;
         default:
           return null;
       }
@@ -103,43 +95,36 @@ public class InvalidMouseScroll extends org.apache.thrift.TException implements 
         new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.DOUBLE)));
     tmpMap.put(_Fields.VERTICAL, new org.apache.thrift.meta_data.FieldMetaData("vertical", org.apache.thrift.TFieldRequirementType.DEFAULT, 
         new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.DOUBLE)));
-    tmpMap.put(_Fields.REASON, new org.apache.thrift.meta_data.FieldMetaData("reason", org.apache.thrift.TFieldRequirementType.DEFAULT, 
-        new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.STRING)));
     metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
-    org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(InvalidMouseScroll.class, metaDataMap);
+    org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(ScrollMouseWheelStep.class, metaDataMap);
   }
 
-  public InvalidMouseScroll() {
+  public ScrollMouseWheelStep() {
   }
 
-  public InvalidMouseScroll(
+  public ScrollMouseWheelStep(
     double horizontal,
-    double vertical,
-    java.lang.String reason)
+    double vertical)
   {
     this();
     this.horizontal = horizontal;
     setHorizontalIsSet(true);
     this.vertical = vertical;
     setVerticalIsSet(true);
-    this.reason = reason;
   }
 
   /**
    * Performs a deep copy on <i>other</i>.
    */
-  public InvalidMouseScroll(InvalidMouseScroll other) {
+  public ScrollMouseWheelStep(ScrollMouseWheelStep other) {
     __isset_bitfield = other.__isset_bitfield;
     this.horizontal = other.horizontal;
     this.vertical = other.vertical;
-    if (other.isSetReason()) {
-      this.reason = other.reason;
-    }
   }
 
   @Override
-  public InvalidMouseScroll deepCopy() {
-    return new InvalidMouseScroll(this);
+  public ScrollMouseWheelStep deepCopy() {
+    return new ScrollMouseWheelStep(this);
   }
 
   @Override
@@ -148,14 +133,13 @@ public class InvalidMouseScroll extends org.apache.thrift.TException implements 
     this.horizontal = 0.0;
     setVerticalIsSet(false);
     this.vertical = 0.0;
-    this.reason = null;
   }
 
   public double getHorizontal() {
     return this.horizontal;
   }
 
-  public InvalidMouseScroll setHorizontal(double horizontal) {
+  public ScrollMouseWheelStep setHorizontal(double horizontal) {
     this.horizontal = horizontal;
     setHorizontalIsSet(true);
     return this;
@@ -178,7 +162,7 @@ public class InvalidMouseScroll extends org.apache.thrift.TException implements 
     return this.vertical;
   }
 
-  public InvalidMouseScroll setVertical(double vertical) {
+  public ScrollMouseWheelStep setVertical(double vertical) {
     this.vertical = vertical;
     setVerticalIsSet(true);
     return this;
@@ -195,31 +179,6 @@ public class InvalidMouseScroll extends org.apache.thrift.TException implements 
 
   public void setVerticalIsSet(boolean value) {
     __isset_bitfield = org.apache.thrift.EncodingUtils.setBit(__isset_bitfield, __VERTICAL_ISSET_ID, value);
-  }
-
-  @org.apache.thrift.annotation.Nullable
-  public java.lang.String getReason() {
-    return this.reason;
-  }
-
-  public InvalidMouseScroll setReason(@org.apache.thrift.annotation.Nullable java.lang.String reason) {
-    this.reason = reason;
-    return this;
-  }
-
-  public void unsetReason() {
-    this.reason = null;
-  }
-
-  /** Returns true if field reason is set (has been assigned a value) and false otherwise */
-  public boolean isSetReason() {
-    return this.reason != null;
-  }
-
-  public void setReasonIsSet(boolean value) {
-    if (!value) {
-      this.reason = null;
-    }
   }
 
   @Override
@@ -241,14 +200,6 @@ public class InvalidMouseScroll extends org.apache.thrift.TException implements 
       }
       break;
 
-    case REASON:
-      if (value == null) {
-        unsetReason();
-      } else {
-        setReason((java.lang.String)value);
-      }
-      break;
-
     }
   }
 
@@ -261,9 +212,6 @@ public class InvalidMouseScroll extends org.apache.thrift.TException implements 
 
     case VERTICAL:
       return getVertical();
-
-    case REASON:
-      return getReason();
 
     }
     throw new java.lang.IllegalStateException();
@@ -281,20 +229,18 @@ public class InvalidMouseScroll extends org.apache.thrift.TException implements 
       return isSetHorizontal();
     case VERTICAL:
       return isSetVertical();
-    case REASON:
-      return isSetReason();
     }
     throw new java.lang.IllegalStateException();
   }
 
   @Override
   public boolean equals(java.lang.Object that) {
-    if (that instanceof InvalidMouseScroll)
-      return this.equals((InvalidMouseScroll)that);
+    if (that instanceof ScrollMouseWheelStep)
+      return this.equals((ScrollMouseWheelStep)that);
     return false;
   }
 
-  public boolean equals(InvalidMouseScroll that) {
+  public boolean equals(ScrollMouseWheelStep that) {
     if (that == null)
       return false;
     if (this == that)
@@ -318,15 +264,6 @@ public class InvalidMouseScroll extends org.apache.thrift.TException implements 
         return false;
     }
 
-    boolean this_present_reason = true && this.isSetReason();
-    boolean that_present_reason = true && that.isSetReason();
-    if (this_present_reason || that_present_reason) {
-      if (!(this_present_reason && that_present_reason))
-        return false;
-      if (!this.reason.equals(that.reason))
-        return false;
-    }
-
     return true;
   }
 
@@ -338,15 +275,11 @@ public class InvalidMouseScroll extends org.apache.thrift.TException implements 
 
     hashCode = hashCode * 8191 + org.apache.thrift.TBaseHelper.hashCode(vertical);
 
-    hashCode = hashCode * 8191 + ((isSetReason()) ? 131071 : 524287);
-    if (isSetReason())
-      hashCode = hashCode * 8191 + reason.hashCode();
-
     return hashCode;
   }
 
   @Override
-  public int compareTo(InvalidMouseScroll other) {
+  public int compareTo(ScrollMouseWheelStep other) {
     if (!getClass().equals(other.getClass())) {
       return getClass().getName().compareTo(other.getClass().getName());
     }
@@ -373,16 +306,6 @@ public class InvalidMouseScroll extends org.apache.thrift.TException implements 
         return lastComparison;
       }
     }
-    lastComparison = java.lang.Boolean.compare(isSetReason(), other.isSetReason());
-    if (lastComparison != 0) {
-      return lastComparison;
-    }
-    if (isSetReason()) {
-      lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.reason, other.reason);
-      if (lastComparison != 0) {
-        return lastComparison;
-      }
-    }
     return 0;
   }
 
@@ -404,7 +327,7 @@ public class InvalidMouseScroll extends org.apache.thrift.TException implements 
 
   @Override
   public java.lang.String toString() {
-    java.lang.StringBuilder sb = new java.lang.StringBuilder("InvalidMouseScroll(");
+    java.lang.StringBuilder sb = new java.lang.StringBuilder("ScrollMouseWheelStep(");
     boolean first = true;
 
     sb.append("horizontal:");
@@ -413,14 +336,6 @@ public class InvalidMouseScroll extends org.apache.thrift.TException implements 
     if (!first) sb.append(", ");
     sb.append("vertical:");
     sb.append(this.vertical);
-    first = false;
-    if (!first) sb.append(", ");
-    sb.append("reason:");
-    if (this.reason == null) {
-      sb.append("null");
-    } else {
-      sb.append(this.reason);
-    }
     first = false;
     sb.append(")");
     return sb.toString();
@@ -449,17 +364,17 @@ public class InvalidMouseScroll extends org.apache.thrift.TException implements 
     }
   }
 
-  private static class InvalidMouseScrollStandardSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+  private static class ScrollMouseWheelStepStandardSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
     @Override
-    public InvalidMouseScrollStandardScheme getScheme() {
-      return new InvalidMouseScrollStandardScheme();
+    public ScrollMouseWheelStepStandardScheme getScheme() {
+      return new ScrollMouseWheelStepStandardScheme();
     }
   }
 
-  private static class InvalidMouseScrollStandardScheme extends org.apache.thrift.scheme.StandardScheme<InvalidMouseScroll> {
+  private static class ScrollMouseWheelStepStandardScheme extends org.apache.thrift.scheme.StandardScheme<ScrollMouseWheelStep> {
 
     @Override
-    public void read(org.apache.thrift.protocol.TProtocol iprot, InvalidMouseScroll struct) throws org.apache.thrift.TException {
+    public void read(org.apache.thrift.protocol.TProtocol iprot, ScrollMouseWheelStep struct) throws org.apache.thrift.TException {
       org.apache.thrift.protocol.TField schemeField;
       iprot.readStructBegin();
       while (true)
@@ -485,14 +400,6 @@ public class InvalidMouseScroll extends org.apache.thrift.TException implements 
               org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
             }
             break;
-          case 3: // REASON
-            if (schemeField.type == org.apache.thrift.protocol.TType.STRING) {
-              struct.reason = iprot.readString();
-              struct.setReasonIsSet(true);
-            } else { 
-              org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
-            }
-            break;
           default:
             org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
         }
@@ -505,7 +412,7 @@ public class InvalidMouseScroll extends org.apache.thrift.TException implements 
     }
 
     @Override
-    public void write(org.apache.thrift.protocol.TProtocol oprot, InvalidMouseScroll struct) throws org.apache.thrift.TException {
+    public void write(org.apache.thrift.protocol.TProtocol oprot, ScrollMouseWheelStep struct) throws org.apache.thrift.TException {
       struct.validate();
 
       oprot.writeStructBegin(STRUCT_DESC);
@@ -515,28 +422,23 @@ public class InvalidMouseScroll extends org.apache.thrift.TException implements 
       oprot.writeFieldBegin(VERTICAL_FIELD_DESC);
       oprot.writeDouble(struct.vertical);
       oprot.writeFieldEnd();
-      if (struct.reason != null) {
-        oprot.writeFieldBegin(REASON_FIELD_DESC);
-        oprot.writeString(struct.reason);
-        oprot.writeFieldEnd();
-      }
       oprot.writeFieldStop();
       oprot.writeStructEnd();
     }
 
   }
 
-  private static class InvalidMouseScrollTupleSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+  private static class ScrollMouseWheelStepTupleSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
     @Override
-    public InvalidMouseScrollTupleScheme getScheme() {
-      return new InvalidMouseScrollTupleScheme();
+    public ScrollMouseWheelStepTupleScheme getScheme() {
+      return new ScrollMouseWheelStepTupleScheme();
     }
   }
 
-  private static class InvalidMouseScrollTupleScheme extends org.apache.thrift.scheme.TupleScheme<InvalidMouseScroll> {
+  private static class ScrollMouseWheelStepTupleScheme extends org.apache.thrift.scheme.TupleScheme<ScrollMouseWheelStep> {
 
     @Override
-    public void write(org.apache.thrift.protocol.TProtocol prot, InvalidMouseScroll struct) throws org.apache.thrift.TException {
+    public void write(org.apache.thrift.protocol.TProtocol prot, ScrollMouseWheelStep struct) throws org.apache.thrift.TException {
       org.apache.thrift.protocol.TTupleProtocol oprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
       java.util.BitSet optionals = new java.util.BitSet();
       if (struct.isSetHorizontal()) {
@@ -545,25 +447,19 @@ public class InvalidMouseScroll extends org.apache.thrift.TException implements 
       if (struct.isSetVertical()) {
         optionals.set(1);
       }
-      if (struct.isSetReason()) {
-        optionals.set(2);
-      }
-      oprot.writeBitSet(optionals, 3);
+      oprot.writeBitSet(optionals, 2);
       if (struct.isSetHorizontal()) {
         oprot.writeDouble(struct.horizontal);
       }
       if (struct.isSetVertical()) {
         oprot.writeDouble(struct.vertical);
       }
-      if (struct.isSetReason()) {
-        oprot.writeString(struct.reason);
-      }
     }
 
     @Override
-    public void read(org.apache.thrift.protocol.TProtocol prot, InvalidMouseScroll struct) throws org.apache.thrift.TException {
+    public void read(org.apache.thrift.protocol.TProtocol prot, ScrollMouseWheelStep struct) throws org.apache.thrift.TException {
       org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
-      java.util.BitSet incoming = iprot.readBitSet(3);
+      java.util.BitSet incoming = iprot.readBitSet(2);
       if (incoming.get(0)) {
         struct.horizontal = iprot.readDouble();
         struct.setHorizontalIsSet(true);
@@ -571,10 +467,6 @@ public class InvalidMouseScroll extends org.apache.thrift.TException implements 
       if (incoming.get(1)) {
         struct.vertical = iprot.readDouble();
         struct.setVerticalIsSet(true);
-      }
-      if (incoming.get(2)) {
-        struct.reason = iprot.readString();
-        struct.setReasonIsSet(true);
       }
     }
   }

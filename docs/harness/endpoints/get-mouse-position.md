@@ -5,10 +5,10 @@ Reports the current client cursor position in Minecraft GUI-scaled screen coordi
 ## Signature
 
 ```thrift
-MousePosition getMousePosition() throws (1: EndpointUnavailable unavailable)
+MousePosition getMousePosition() throws (1: HarnessFailure failure)
 ```
 
-Takes no arguments and is available only in a physical `CLIENT` environment. A client hosting an integrated server is also a `CLIENT`. It is refused on a dedicated server with `EndpointUnavailable`; see [getEndpoints](get-endpoints.md).
+Takes no arguments and is available only in a physical `CLIENT` environment. A client hosting an integrated server is also a `CLIENT`. It is refused on a dedicated server with `error.endpoint.unsupported_environment`; see [getEndpoints](get-endpoints.md). Without a window it fails with `error.window.unavailable`; see [Harness errors](../errors.md).
 
 ## MousePosition fields
 

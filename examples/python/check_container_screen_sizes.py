@@ -18,6 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "python" / "tools")
 import checkout_paths  # noqa: F401
 from container_suite import parse_size, run_check
 from container_harness import DEFAULT_IMAGE
+from harness_client import ACTION_WAIT_MILLIS, require_success
 from harness_driver import (KEY_ESCAPE, MAIN_MENU_SCREEN, clickable_buttons, clickable_widgets, element_center,
 		expected_gui_scale, expected_gui_size, gui_to_pixel, png_has_content, png_size)
 
@@ -68,7 +69,7 @@ def make_check(screen_size, window_size):
 
 		for fraction_x, fraction_y in ((0.05, 0.05), (0.5, 0.5), (0.95, 0.95), (0.25, 0.75)):
 			x, y = gui_width * fraction_x, gui_height * fraction_y
-			harness.setMousePosition(x, y)
+			require_success(harness.setMousePosition(x, y, ACTION_WAIT_MILLIS), "setMousePosition")
 			position = harness.getMousePosition()
 			report.check("mouse round-trips at {:.0f},{:.0f}".format(x, y),
 					abs(position.x - x) <= MOUSE_TOLERANCE and abs(position.y - y) <= MOUSE_TOLERANCE,

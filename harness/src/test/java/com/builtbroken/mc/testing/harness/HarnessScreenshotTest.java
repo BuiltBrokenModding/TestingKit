@@ -4,14 +4,15 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-import com.builtbroken.mc.testing.harness.thrift.EndpointUnavailable;
+import com.builtbroken.mc.testing.harness.thrift.HarnessFailure;
 import com.builtbroken.mc.testing.harness.thrift.HarnessService;
-import com.builtbroken.mc.testing.harness.thrift.InvalidScreenshotRegion;
 import com.builtbroken.mc.testing.harness.thrift.StartupMessage;
+import com.builtbroken.mc.testing.harness.thrift.harnessConstants;
 import java.net.InetAddress;
 import java.nio.ByteBuffer;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
@@ -23,6 +24,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.api.io.TempDir;
 
 @DisplayName("Harness screenshot endpoint")
@@ -82,7 +84,7 @@ class HarnessScreenshotTest
 		{1};
 
 		// Act and assert
-		assertThrows(EndpointUnavailable.class, () -> handler.takeScreenshot(),
+		assertUnsupported(EndpointRegistry.TAKE_SCREENSHOT, () -> handler.takeScreenshot(),
 				"A dedicated server must not capture a client window");
 	}
 
@@ -94,7 +96,7 @@ class HarnessScreenshotTest
 		probe.environments = EnumSet.of(HarnessEnvironment.DEDICATED_SERVER);
 
 		// Act and assert
-		assertThrows(EndpointUnavailable.class, () -> handler.takeScreenshotRegion(0, 0, 1, 1),
+		assertUnsupported(EndpointRegistry.TAKE_SCREENSHOT_REGION, () -> handler.takeScreenshotRegion(0, 0, 1, 1),
 				"A dedicated server must not capture a client window region");
 	}
 
@@ -221,11 +223,21 @@ class HarnessScreenshotTest
 
 	private static void assertInvalidRegion(HarnessService.Client client) throws Exception
 	{
-		final InvalidScreenshotRegion error = assertThrows(InvalidScreenshotRegion.class,
+		final HarnessFailure failure = assertThrows(HarnessFailure.class,
 				() -> client.takeScreenshotRegion(5, 5, 5, 10),
 				"An empty rectangle must be rejected with a typed exception");
-		assertEquals("Coordinates must define a non-empty rectangle with non-negative origin", error.getReason(),
-				"The exception must explain the invalid bounds");
+		assertEquals(new HarnessFailure(EndpointRegistry.TAKE_SCREENSHOT_REGION,
+				HarnessErrors.error(harnessConstants.ERROR_REQUEST_INVALID,
+						"Coordinates must define a non-empty rectangle with non-negative origin",
+						Collections.emptyMap())),
+				failure, "The exception must explain the invalid bounds");
+	}
+
+	private static void assertUnsupported(String endpoint, Executable call, String message)
+	{
+		final HarnessFailure failure = assertThrows(HarnessFailure.class, call, message);
+		assertEquals(Arrays.asList(endpoint, harnessConstants.ERROR_ENDPOINT_UNSUPPORTED_ENVIRONMENT),
+				Arrays.asList(failure.getEndpoint(), failure.getError().getKey()), message);
 	}
 
 	private static TTransport openTransport(int port) throws TTransportException

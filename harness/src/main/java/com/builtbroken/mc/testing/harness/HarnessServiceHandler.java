@@ -2,6 +2,12 @@ package com.builtbroken.mc.testing.harness;
 
 import com.builtbroken.mc.testing.harness.thrift.AimAtRequest;
 import com.builtbroken.mc.testing.harness.thrift.AimRequest;
+import com.builtbroken.mc.testing.harness.thrift.AwaitScreenStep;
+import com.builtbroken.mc.testing.harness.thrift.InputResult;
+import com.builtbroken.mc.testing.harness.thrift.SendKeyEventStep;
+import com.builtbroken.mc.testing.harness.thrift.SendMouseButtonEventStep;
+import com.builtbroken.mc.testing.harness.thrift.SequenceStep;
+import com.builtbroken.mc.testing.harness.thrift.SetGameRuleStep;
 import com.builtbroken.mc.testing.harness.thrift.BlockInfo;
 import com.builtbroken.mc.testing.harness.thrift.BlockPosition;
 import com.builtbroken.mc.testing.harness.thrift.BlockQuery;
@@ -9,21 +15,16 @@ import com.builtbroken.mc.testing.harness.thrift.BlockScanRequest;
 import com.builtbroken.mc.testing.harness.thrift.BlockScanResult;
 import com.builtbroken.mc.testing.harness.thrift.ContainerSlots;
 import com.builtbroken.mc.testing.harness.thrift.EndpointCatalog;
-import com.builtbroken.mc.testing.harness.thrift.EndpointUnavailable;
 import com.builtbroken.mc.testing.harness.thrift.EntityInfo;
 import com.builtbroken.mc.testing.harness.thrift.GameStatus;
+import com.builtbroken.mc.testing.harness.thrift.HarnessError;
+import com.builtbroken.mc.testing.harness.thrift.HarnessFailure;
 import com.builtbroken.mc.testing.harness.thrift.HarnessService;
-import com.builtbroken.mc.testing.harness.thrift.InvalidContainerRequest;
-import com.builtbroken.mc.testing.harness.thrift.InvalidKeyboardInput;
-import com.builtbroken.mc.testing.harness.thrift.InvalidMouseButton;
-import com.builtbroken.mc.testing.harness.thrift.InvalidMouseScroll;
-import com.builtbroken.mc.testing.harness.thrift.InvalidScreenshotRegion;
-import com.builtbroken.mc.testing.harness.thrift.InvalidWorldRequest;
 import com.builtbroken.mc.testing.harness.thrift.KeyAction;
 import com.builtbroken.mc.testing.harness.thrift.MouseButtonAction;
-import com.builtbroken.mc.testing.harness.thrift.MouseButtonResult;
 import com.builtbroken.mc.testing.harness.thrift.MousePosition;
-import com.builtbroken.mc.testing.harness.thrift.MousePositionMismatch;
+import com.builtbroken.mc.testing.harness.thrift.OperationPayload;
+import com.builtbroken.mc.testing.harness.thrift.OperationResult;
 import com.builtbroken.mc.testing.harness.thrift.PlayerAim;
 import com.builtbroken.mc.testing.harness.thrift.PlayerInfo;
 import com.builtbroken.mc.testing.harness.thrift.RaytraceRequest;
@@ -33,18 +34,28 @@ import com.builtbroken.mc.testing.harness.thrift.Vec3d;
 import com.builtbroken.mc.testing.harness.thrift.WindowFocusState;
 import com.builtbroken.mc.testing.harness.thrift.WorldReference;
 import com.builtbroken.mc.testing.harness.thrift.WorldSnapshot;
+import com.builtbroken.mc.testing.harness.thrift.harnessConstants;
 import java.nio.ByteBuffer;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.Function;
+import java.util.function.Supplier;
+import java.util.stream.Collectors;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 /**
  * Implementation of the {@link HarnessService} Thrift API. Each call is checked
  * against the {@link EndpointRegistry} first, so a call that cannot work in the
- * current environment is refused with {@link EndpointUnavailable}.
+ * current environment is refused. Every failure reaches the caller as a
+ * {@link HarnessFailure} with an error key.
  */
 @SuppressWarnings("PMD.DataflowAnomalyAnalysis") // Reports the final locals used to validate requests
 public class HarnessServiceHandler implements HarnessService.Iface
 {
+	private static final Logger LOGGER = LogManager.getLogger(HarnessServiceHandler.class);
+
 	/** Phase reported before the harness has recorded any. */
 	static final String UNKNOWN_PHASE = "UNKNOWN";
 	/** Largest horizontal coordinate Minecraft allows for an entity. */
@@ -53,9 +64,13 @@ public class HarnessServiceHandler implements HarnessService.Iface
 	private static final double MAX_PITCH = 90;
 	private static final int MAX_SCAN_BLOCKS = 32_768;
 	private static final double MAX_TRACE_DISTANCE = 128;
+	private static final int MAX_SEQUENCE_STEPS = 100;
+	private static final int MAX_STEP_TIMEOUT_MILLIS = 600_000;
 
 	private final GameLoadState loadState;
 	private final GamePhaseTracker phaseTracker;
+	private final HarnessOperationCoordinator operations = new HarnessOperationCoordinator();
+	private final SequenceRunner sequences = new SequenceRunner();
 	private final EnvironmentProbe probe;
 	private final EndpointRegistry registry;
 
@@ -79,165 +94,417 @@ public class HarnessServiceHandler implements HarnessService.Iface
 	}
 
 	@Override
-	public boolean isReady() throws EndpointUnavailable
+	public boolean isReady() throws HarnessFailure
 	{
-		registry.require(EndpointRegistry.IS_READY, probe.activeEnvironments());
-		return loadState.isFullyLoaded();
-	}
-
-	@Override
-	public GameStatus getStatus() throws EndpointUnavailable
-	{
-		registry.require(EndpointRegistry.GET_STATUS, probe.activeEnvironments());
-		final GameStatus status = new GameStatus();
-		status.setReady(loadState.isFullyLoaded());
-		status.setPhase(phaseTracker.current().map(GamePhase::name).orElse(UNKNOWN_PHASE));
-		status.setSide(probe.side());
-		status.setJvmUptimeMillis(phaseTracker.jvmUptimeMillis());
-		status.setPhases(phaseTracker.history());
-		status.setStartupMessages(probe.startupMessages());
-		status.setLoadingFailed(probe.loadingFailed());
-		status.setLoadingWarnings(probe.loadingWarnings());
-		return status;
-	}
-
-	@Override
-	public WorldSnapshot getCurrentPlayerWorld() throws EndpointUnavailable
-	{
-		registry.require(EndpointRegistry.GET_CURRENT_PLAYER_WORLD, probe.activeEnvironments());
-		return probe.currentPlayerWorld();
-	}
-
-	@Override
-	public WorldSnapshot getWorldInfo(String dimensionId) throws EndpointUnavailable
-	{
-		registry.require(EndpointRegistry.GET_WORLD_INFO, probe.activeEnvironments());
-		return probe.worldInfo(dimensionId);
-	}
-
-	@Override
-	public List<WorldReference> getWorlds() throws EndpointUnavailable
-	{
-		registry.require(EndpointRegistry.GET_WORLDS, probe.activeEnvironments());
-		return probe.worlds();
-	}
-
-	@Override
-	public boolean setGameRule(String dimensionId, String ruleName, String value) throws EndpointUnavailable
-	{
-		registry.require(EndpointRegistry.SET_GAME_RULE, probe.activeEnvironments());
-		return probe.setGameRule(dimensionId, ruleName, value);
-	}
-
-	@Override
-	public EntityInfo getEntity(String entity) throws EndpointUnavailable, InvalidWorldRequest
-	{
-		return probe.entity(requireTarget(EndpointRegistry.GET_ENTITY, entity));
-	}
-
-	@Override
-	public PlayerInfo getPlayer(String player) throws EndpointUnavailable, InvalidWorldRequest
-	{
-		return probe.player(requireTarget(EndpointRegistry.GET_PLAYER, player));
-	}
-
-	@Override
-	public PlayerInfo teleportPlayer(Vec3d position, String player) throws EndpointUnavailable, InvalidWorldRequest
-	{
-		final String target = requireTarget(EndpointRegistry.TELEPORT_PLAYER, player);
-		if (position == null || !isInWorld(position))
+		return call(EndpointRegistry.IS_READY, () ->
 		{
-			throw new InvalidWorldRequest("The position must be finite and within " + MAX_HORIZONTAL_COORDINATE
-					+ " blocks of the origin horizontally");
-		}
-		return probe.teleportPlayer(position, target);
+			registry.require(EndpointRegistry.IS_READY, probe.activeEnvironments());
+			return loadState.isFullyLoaded();
+		});
 	}
 
 	@Override
-	public PlayerAim getPlayerAim(String player) throws EndpointUnavailable, InvalidWorldRequest
+	public GameStatus getStatus() throws HarnessFailure
 	{
-		return probe.playerAim(requireTarget(EndpointRegistry.GET_PLAYER_AIM, player));
+		return call(EndpointRegistry.GET_STATUS, () ->
+		{
+			registry.require(EndpointRegistry.GET_STATUS, probe.activeEnvironments());
+			final GameStatus status = new GameStatus();
+			status.setReady(loadState.isFullyLoaded());
+			status.setPhase(phaseTracker.current().map(GamePhase::name).orElse(UNKNOWN_PHASE));
+			status.setSide(probe.side());
+			status.setJvmUptimeMillis(phaseTracker.jvmUptimeMillis());
+			status.setPhases(phaseTracker.history());
+			status.setStartupMessages(probe.startupMessages());
+			status.setLoadingFailed(probe.loadingFailed());
+			status.setLoadingWarnings(probe.loadingWarnings());
+			return status;
+		});
 	}
 
 	@Override
-	public PlayerAim setPlayerAim(AimRequest request) throws EndpointUnavailable, InvalidWorldRequest
+	public WorldSnapshot getCurrentPlayerWorld() throws HarnessFailure
 	{
-		final String player = requireTarget(EndpointRegistry.SET_PLAYER_AIM,
-				request == null ? null : request.getPlayer());
-		if (request == null || !Double.isFinite(request.getYaw()) || !(Math.abs(request.getPitch()) <= MAX_PITCH))
+		return call(EndpointRegistry.GET_CURRENT_PLAYER_WORLD, () ->
 		{
-			throw new InvalidWorldRequest("Yaw must be finite and pitch between -90 and 90");
-		}
-		final AimAngles angles = new AimAngles(request.getYaw(), request.getPitch());
-		return probe.turnPlayer(eye -> angles, requireTurnTicks(request.getDurationTicks()), player);
+			requireEndpoint(EndpointRegistry.GET_CURRENT_PLAYER_WORLD);
+			return probe.currentPlayerWorld();
+		});
 	}
 
 	@Override
-	public PlayerAim aimAt(AimAtRequest request) throws EndpointUnavailable, InvalidWorldRequest
+	public WorldSnapshot getWorldInfo(String dimensionId) throws HarnessFailure
 	{
-		final String player = requireTarget(EndpointRegistry.AIM_AT, request == null ? null : request.getPlayer());
-		if (request == null || request.getTarget() == null || !isInWorld(request.getTarget()))
+		return call(EndpointRegistry.GET_WORLD_INFO, () ->
 		{
-			throw new InvalidWorldRequest("The target must be finite and within " + MAX_HORIZONTAL_COORDINATE
-					+ " blocks of the origin horizontally");
-		}
-		final Vec3d target = request.getTarget();
-		return probe.turnPlayer(eye -> AimAngles.towards(eye, target), requireTurnTicks(request.getDurationTicks()),
-				player);
+			requireEndpoint(EndpointRegistry.GET_WORLD_INFO);
+			requireServer();
+			return probe.worldInfo(dimensionId);
+		});
 	}
 
 	@Override
-	public BlockInfo getBlock(BlockQuery query) throws EndpointUnavailable, InvalidWorldRequest
+	public List<WorldReference> getWorlds() throws HarnessFailure
 	{
-		if (query == null)
+		return call(EndpointRegistry.GET_WORLDS, () ->
 		{
-			throw new InvalidWorldRequest("A query is required");
-		}
-		final WorldTarget target = requireWorld(EndpointRegistry.GET_BLOCK, query.getPlayer(), query.getDimensionId());
-		requireBlockPosition(query.getPosition());
-		return probe.block(query.getPosition(), target);
+			requireEndpoint(EndpointRegistry.GET_WORLDS);
+			requireServer();
+			return probe.worlds();
+		});
 	}
 
 	@Override
-	public BlockScanResult scanBlocks(BlockScanRequest request) throws EndpointUnavailable, InvalidWorldRequest
+	public OperationResult setGameRule(String dimensionId, String ruleName, String value, int waitMillis)
+			throws HarnessFailure
 	{
-		if (request == null)
+		return call(EndpointRegistry.SET_GAME_RULE, () ->
 		{
-			throw new InvalidWorldRequest("A request is required");
-		}
-		final WorldTarget target = requireWorld(EndpointRegistry.SCAN_BLOCKS, request.getPlayer(),
-				request.getDimensionId());
-		requireBlockPosition(request.getStart());
-		requireBlockPosition(request.getEnd());
-		requireScanSize(request.getStart(), request.getEnd());
-		if (request.isSetMaxResults() && (request.getMaxResults() < 1 || request.getMaxResults() > MAX_SCAN_BLOCKS))
-		{
-			throw new InvalidWorldRequest("maxResults must be between 1 and " + MAX_SCAN_BLOCKS);
-		}
-		return probe.scanBlocks(request, target);
+			requireAction(EndpointRegistry.SET_GAME_RULE);
+			requireServer();
+			return operations.submitServer(() -> probe.setGameRule(dimensionId, ruleName, value),
+					OperationPayload::gameRule, waitMillis);
+		});
 	}
 
 	@Override
-	public RaytraceResult raytrace(RaytraceRequest request) throws EndpointUnavailable, InvalidWorldRequest
+	public OperationResult runSequence(List<SequenceStep> steps, int waitMillis) throws HarnessFailure
 	{
-		final String player = requireTarget(EndpointRegistry.RAYTRACE, request == null ? null : request.getPlayer());
-		if (request == null)
+		return call(EndpointRegistry.RUN_SEQUENCE, () ->
 		{
-			throw new InvalidWorldRequest("A request is required");
-		}
-		if (request.isSetYaw() && !Double.isFinite(request.getYaw())
-				|| request.isSetPitch() && !(Math.abs(request.getPitch()) <= MAX_PITCH))
-		{
-			throw new InvalidWorldRequest("Yaw must be finite and pitch between -90 and 90");
-		}
-		if (request.isSetDistance() && !(request.getDistance() > 0 && request.getDistance() <= MAX_TRACE_DISTANCE))
-		{
-			throw new InvalidWorldRequest("distance must be above 0 and at most " + MAX_TRACE_DISTANCE);
-		}
-		return probe.raytrace(request, player);
+			requireAction(EndpointRegistry.RUN_SEQUENCE);
+			if (steps == null || steps.isEmpty() || steps.size() > MAX_SEQUENCE_STEPS)
+			{
+				throw invalidRequest("A sequence needs 1 to " + MAX_SEQUENCE_STEPS + " steps");
+			}
+			// All steps are turned into calls first, so that a malformed one stops the
+			// whole sequence
+			final List<SequenceRunner.Step> calls = steps.stream().map(this::step).collect(Collectors.toList());
+			return operations.submit(() -> sequences.run(calls), Function.identity(), waitMillis);
+		});
 	}
 
-	private static void requireScanSize(BlockPosition start, BlockPosition end) throws InvalidWorldRequest
+	private SequenceRunner.Step step(SequenceStep step)
+	{
+		if (step == null || step.getSetField() == null)
+		{
+			throw invalidRequest("Every step needs exactly one field set");
+		}
+		switch (step.getSetField())
+		{
+			case AWAIT_SCREEN :
+				final AwaitScreenStep screen = step.getAwaitScreen();
+				requireStepTimeout(screen.getTimeoutMillis());
+				return await(() -> probe.awaitScreen(screen.getScreen(), screen.getTimeoutMillis()));
+			case AWAIT_WORLD_LOADED :
+				final int loadTimeout = step.getAwaitWorldLoaded().getTimeoutMillis();
+				requireStepTimeout(loadTimeout);
+				return await(() -> probe.awaitWorld(true, loadTimeout));
+			case AWAIT_WORLD_UNLOADED :
+				final int unloadTimeout = step.getAwaitWorldUnloaded().getTimeoutMillis();
+				requireStepTimeout(unloadTimeout);
+				return await(() -> probe.awaitWorld(false, unloadTimeout));
+			default :
+				return () -> operations.completion(perform(step).getOperationId());
+		}
+	}
+
+	private SequenceRunner.Step await(Supplier<CompletableFuture<InputResult>> wait)
+	{
+		return () -> operations.completion(call(EndpointRegistry.RUN_SEQUENCE, () ->
+		{
+			requireAction(EndpointRegistry.RUN_SEQUENCE);
+			return operations.submit(wait, OperationPayload::input, 0);
+		}).getOperationId());
+	}
+
+	/** Calls the endpoint an action step names, without waiting for it. */
+	private OperationResult perform(SequenceStep step) throws HarnessFailure
+	{
+		switch (step.getSetField())
+		{
+			case SET_GAME_RULE :
+				final SetGameRuleStep rule = step.getSetGameRule();
+				return setGameRule(rule.getDimensionId(), rule.getRuleName(), rule.getValue(), 0);
+			case TELEPORT_PLAYER :
+				return teleportPlayer(step.getTeleportPlayer().getPosition(), step.getTeleportPlayer().getPlayer(), 0);
+			case SET_PLAYER_AIM :
+				return setPlayerAim(step.getSetPlayerAim(), 0);
+			case AIM_AT :
+				return aimAt(step.getAimAt(), 0);
+			case SET_MOUSE_POSITION :
+				return setMousePosition(step.getSetMousePosition().getX(), step.getSetMousePosition().getY(), 0);
+			case SEND_MOUSE_BUTTON_EVENT :
+				final SendMouseButtonEventStep event = step.getSendMouseButtonEvent();
+				return sendMouseButtonEvent(event.getButton(), event.getAction(), event.getExpectedPosition(), 0);
+			case CLICK_MOUSE_BUTTON :
+				return clickMouseButton(step.getClickMouseButton().getButton(),
+						step.getClickMouseButton().getExpectedPosition(), 0);
+			case SCROLL_MOUSE_WHEEL :
+				return scrollMouseWheel(step.getScrollMouseWheel().getHorizontal(),
+						step.getScrollMouseWheel().getVertical(), 0);
+			case SEND_KEY_EVENT :
+				final SendKeyEventStep key = step.getSendKeyEvent();
+				return sendKeyEvent(key.getKey(), key.getAction(), key.getModifiers(), 0);
+			case CLICK_KEY :
+				return clickKey(step.getClickKey().getKey(), step.getClickKey().getModifiers(), 0);
+			case TYPE_TEXT :
+				return typeText(step.getTypeText().getText(), 0);
+			case SET_WINDOW_FOCUS :
+				return setWindowFocus(step.getSetWindowFocus().isFocused(), 0);
+			case CLEAR_WINDOW_FOCUS :
+				return clearWindowFocus(0);
+			default :
+				throw new IllegalArgumentException("Not an action step: " + step.getSetField());
+		}
+	}
+
+	private static void requireStepTimeout(int timeoutMillis)
+	{
+		if (timeoutMillis < 1 || timeoutMillis > MAX_STEP_TIMEOUT_MILLIS)
+		{
+			throw invalidRequest("timeoutMillis must be between 1 and " + MAX_STEP_TIMEOUT_MILLIS);
+		}
+	}
+
+	@Override
+	public OperationResult waitForOperation(String operationId, int timeoutMillis) throws HarnessFailure
+	{
+		return call(EndpointRegistry.WAIT_FOR_OPERATION, () ->
+		{
+			registry.require(EndpointRegistry.WAIT_FOR_OPERATION, probe.activeEnvironments());
+			return operations.await(operationId, timeoutMillis);
+		});
+	}
+
+	@Override
+	public EntityInfo getEntity(String entity) throws HarnessFailure
+	{
+		return call(EndpointRegistry.GET_ENTITY,
+				() -> probe.entity(requireTarget(EndpointRegistry.GET_ENTITY, entity)));
+	}
+
+	@Override
+	public PlayerInfo getPlayer(String player) throws HarnessFailure
+	{
+		return call(EndpointRegistry.GET_PLAYER,
+				() -> probe.player(requireTarget(EndpointRegistry.GET_PLAYER, player)));
+	}
+
+	@Override
+	public OperationResult teleportPlayer(Vec3d position, String player, int waitMillis) throws HarnessFailure
+	{
+		return call(EndpointRegistry.TELEPORT_PLAYER, () ->
+		{
+			final String target = requireTarget(EndpointRegistry.TELEPORT_PLAYER, player);
+			requireReady();
+			// The server moves the player, also the local one
+			requireServer();
+			if (position == null || !isInWorld(position))
+			{
+				throw invalidRequest("The position must be finite and within " + MAX_HORIZONTAL_COORDINATE
+						+ " blocks of the origin horizontally");
+			}
+			return operations.submitServer(() -> probe.teleportPlayer(position, target), OperationPayload::player,
+					waitMillis);
+		});
+	}
+
+	@Override
+	public PlayerAim getPlayerAim(String player) throws HarnessFailure
+	{
+		return call(EndpointRegistry.GET_PLAYER_AIM,
+				() -> probe.playerAim(requireTarget(EndpointRegistry.GET_PLAYER_AIM, player)));
+	}
+
+	@Override
+	public OperationResult setPlayerAim(AimRequest request, int waitMillis) throws HarnessFailure
+	{
+		return call(EndpointRegistry.SET_PLAYER_AIM, () ->
+		{
+			final String player = requireTarget(EndpointRegistry.SET_PLAYER_AIM,
+					request == null ? null : request.getPlayer());
+			requireReady();
+			if (request == null || !Double.isFinite(request.getYaw()) || !(Math.abs(request.getPitch()) <= MAX_PITCH))
+			{
+				throw invalidRequest("Yaw must be finite and pitch between -90 and 90");
+			}
+			final AimAngles angles = new AimAngles(request.getYaw(), request.getPitch());
+			return turn(eye -> angles, requireTurnTicks(request.getDurationTicks()), player, waitMillis);
+		});
+	}
+
+	@Override
+	public OperationResult aimAt(AimAtRequest request, int waitMillis) throws HarnessFailure
+	{
+		return call(EndpointRegistry.AIM_AT, () ->
+		{
+			final String player = requireTarget(EndpointRegistry.AIM_AT, request == null ? null : request.getPlayer());
+			requireReady();
+			if (request == null || request.getTarget() == null || !isInWorld(request.getTarget()))
+			{
+				throw invalidRequest("The target must be finite and within " + MAX_HORIZONTAL_COORDINATE
+						+ " blocks of the origin horizontally");
+			}
+			final Vec3d target = request.getTarget();
+			return turn(eye -> AimAngles.towards(eye, target), requireTurnTicks(request.getDurationTicks()), player,
+					waitMillis);
+		});
+	}
+
+	private OperationResult turn(Function<Vec3d, AimAngles> target, int durationTicks, String player, int waitMillis)
+	{
+		final Supplier<CompletableFuture<PlayerAim>> start = () -> probe.turnPlayer(target, durationTicks, player);
+		// A named player is turned by the server, the local one by the client
+		return player == null
+				? operations.submit(start, OperationPayload::aim, waitMillis)
+				: operations.submitServer(start, OperationPayload::aim, waitMillis);
+	}
+
+	/** Fails the unfinished operations, as the game is shutting down. */
+	void onGameStopping()
+	{
+		operations.failPending(harnessConstants.ERROR_GAME_STOPPING, false);
+	}
+
+	/** Fails the unfinished operations that need the server, as it is stopping. */
+	void onServerStopping()
+	{
+		operations.failPending(harnessConstants.ERROR_SERVER_STOPPING, true);
+	}
+
+	@Override
+	public BlockInfo getBlock(BlockQuery query) throws HarnessFailure
+	{
+		return call(EndpointRegistry.GET_BLOCK, () ->
+		{
+			if (query == null)
+			{
+				throw invalidRequest("A query is required");
+			}
+			final WorldTarget target = requireWorld(EndpointRegistry.GET_BLOCK, query.getPlayer(),
+					query.getDimensionId());
+			requireBlockPosition(query.getPosition());
+			return probe.block(query.getPosition(), target);
+		});
+	}
+
+	@Override
+	public BlockScanResult scanBlocks(BlockScanRequest request) throws HarnessFailure
+	{
+		return call(EndpointRegistry.SCAN_BLOCKS, () ->
+		{
+			if (request == null)
+			{
+				throw invalidRequest("A request is required");
+			}
+			final WorldTarget target = requireWorld(EndpointRegistry.SCAN_BLOCKS, request.getPlayer(),
+					request.getDimensionId());
+			requireBlockPosition(request.getStart());
+			requireBlockPosition(request.getEnd());
+			requireScanSize(request.getStart(), request.getEnd());
+			if (request.isSetMaxResults() && (request.getMaxResults() < 1 || request.getMaxResults() > MAX_SCAN_BLOCKS))
+			{
+				throw invalidRequest("maxResults must be between 1 and " + MAX_SCAN_BLOCKS);
+			}
+			return probe.scanBlocks(request, target);
+		});
+	}
+
+	@Override
+	public RaytraceResult raytrace(RaytraceRequest request) throws HarnessFailure
+	{
+		return call(EndpointRegistry.RAYTRACE, () ->
+		{
+			final String player = requireTarget(EndpointRegistry.RAYTRACE,
+					request == null ? null : request.getPlayer());
+			if (request == null)
+			{
+				throw invalidRequest("A request is required");
+			}
+			if (request.isSetYaw() && !Double.isFinite(request.getYaw())
+					|| request.isSetPitch() && !(Math.abs(request.getPitch()) <= MAX_PITCH))
+			{
+				throw invalidRequest("Yaw must be finite and pitch between -90 and 90");
+			}
+			if (request.isSetDistance() && !(request.getDistance() > 0 && request.getDistance() <= MAX_TRACE_DISTANCE))
+			{
+				throw invalidRequest("distance must be above 0 and at most " + MAX_TRACE_DISTANCE);
+			}
+			return probe.raytrace(request, player);
+		});
+	}
+
+	private <T> T call(String endpoint, Supplier<T> call) throws HarnessFailure
+	{
+		try
+		{
+			return call.get();
+		} catch (HarnessRefusal refusal)
+		{
+			throw failure(endpoint, refusal.getError(), refusal);
+		} catch (RuntimeException e)
+		{
+			LOGGER.error("Unexpected error in harness endpoint {}", endpoint, e);
+			throw failure(endpoint, HarnessErrors.error(harnessConstants.ERROR_INTERNAL), e);
+		}
+	}
+
+	private static HarnessFailure failure(String endpoint, HarnessError error, RuntimeException cause)
+	{
+		final HarnessFailure failure = new HarnessFailure(endpoint, error);
+		failure.initCause(cause);
+		return failure;
+	}
+
+	/** For a call that only reads the game. */
+	private void requireEndpoint(String endpoint)
+	{
+		registry.require(endpoint, probe.activeEnvironments());
+		requireRunning();
+	}
+
+	/** For a call that changes the game. */
+	private void requireAction(String endpoint)
+	{
+		requireEndpoint(endpoint);
+		requireReady();
+	}
+
+	private void requireRunning()
+	{
+		if (loadState.isStopping())
+		{
+			throw HarnessErrors.refusal(harnessConstants.ERROR_GAME_STOPPING);
+		}
+	}
+
+	private void requireReady()
+	{
+		if (probe.loadingFailed())
+		{
+			throw HarnessErrors.refusal(harnessConstants.ERROR_GAME_LOADING_FAILED);
+		}
+		if (!loadState.isFullyLoaded())
+		{
+			throw HarnessErrors.refusal(harnessConstants.ERROR_GAME_NOT_READY);
+		}
+	}
+
+	private void requireServer()
+	{
+		if (loadState.isServerStopping())
+		{
+			throw HarnessErrors.refusal(harnessConstants.ERROR_SERVER_STOPPING);
+		}
+	}
+
+	private static HarnessRefusal invalidRequest(String reason)
+	{
+		return HarnessErrors.refusal(harnessConstants.ERROR_REQUEST_INVALID, reason);
+	}
+
+	private static void requireScanSize(BlockPosition start, BlockPosition end)
 	{
 		// Each side is checked first, so that the product cannot overflow
 		final long width = Math.abs((long) start.getX() - end.getX()) + 1;
@@ -246,12 +513,11 @@ public class HarnessServiceHandler implements HarnessService.Iface
 		if (width > MAX_SCAN_BLOCKS || height > MAX_SCAN_BLOCKS || depth > MAX_SCAN_BLOCKS
 				|| width * height > MAX_SCAN_BLOCKS || width * height * depth > MAX_SCAN_BLOCKS)
 		{
-			throw new InvalidWorldRequest("A scan can cover at most " + MAX_SCAN_BLOCKS + " positions");
+			throw invalidRequest("A scan can cover at most " + MAX_SCAN_BLOCKS + " positions");
 		}
 	}
 
 	private WorldTarget requireWorld(String endpoint, String player, String dimensionId)
-			throws EndpointUnavailable, InvalidWorldRequest
 	{
 		if (isBlank(dimensionId))
 		{
@@ -259,26 +525,26 @@ public class HarnessServiceHandler implements HarnessService.Iface
 		}
 		if (!isBlank(player))
 		{
-			throw new InvalidWorldRequest("Give a player or a dimensionId, not both");
+			throw invalidRequest("Give a player or a dimensionId, not both");
 		}
 		return new WorldTarget(null, requireTarget(endpoint, dimensionId));
 	}
 
-	private static void requireBlockPosition(BlockPosition position) throws InvalidWorldRequest
+	private static void requireBlockPosition(BlockPosition position)
 	{
 		if (position == null || Math.abs((double) position.getX()) > MAX_HORIZONTAL_COORDINATE
 				|| Math.abs((double) position.getZ()) > MAX_HORIZONTAL_COORDINATE)
 		{
-			throw new InvalidWorldRequest("A block position within " + MAX_HORIZONTAL_COORDINATE
+			throw invalidRequest("A block position within " + MAX_HORIZONTAL_COORDINATE
 					+ " blocks of the origin horizontally is required");
 		}
 	}
 
-	private static int requireTurnTicks(int durationTicks) throws InvalidWorldRequest
+	private static int requireTurnTicks(int durationTicks)
 	{
 		if (durationTicks < 0 || durationTicks > MAX_TURN_TICKS)
 		{
-			throw new InvalidWorldRequest("durationTicks must be between 0 and " + MAX_TURN_TICKS);
+			throw invalidRequest("durationTicks must be between 0 and " + MAX_TURN_TICKS);
 		}
 		return durationTicks;
 	}
@@ -295,25 +561,32 @@ public class HarnessServiceHandler implements HarnessService.Iface
 	 *
 	 * @return the target, or null for the local player
 	 */
-	private String requireTarget(String endpoint, String target) throws EndpointUnavailable
+	private String requireTarget(String endpoint, String target)
 	{
 		final Set<HarnessEnvironment> active = probe.activeEnvironments();
 		registry.require(endpoint, active);
+		requireRunning();
 		if (isBlank(target))
 		{
 			if (!active.contains(HarnessEnvironment.CLIENT))
 			{
-				throw new EndpointUnavailable(endpoint,
+				throw unsupported(
 						"Without a player or entity " + endpoint + " reads the local player, which needs a CLIENT");
 			}
 			return null;
 		}
 		if (!active.contains(HarnessEnvironment.LAN_SERVER) && !active.contains(HarnessEnvironment.DEDICATED_SERVER))
 		{
-			throw new EndpointUnavailable(endpoint,
+			throw unsupported(
 					"A named player, entity or dimension is read from the server, which needs a LAN_SERVER or DEDICATED_SERVER");
 		}
+		requireServer();
 		return target.trim();
+	}
+
+	private static HarnessRefusal unsupported(String reason)
+	{
+		return HarnessErrors.refusal(harnessConstants.ERROR_ENDPOINT_UNSUPPORTED_ENVIRONMENT, reason);
 	}
 
 	private static boolean isBlank(String value)
@@ -322,183 +595,164 @@ public class HarnessServiceHandler implements HarnessService.Iface
 	}
 
 	@Override
-	public ScreenInfo getScreen() throws EndpointUnavailable
+	public ScreenInfo getScreen() throws HarnessFailure
 	{
-		registry.require(EndpointRegistry.GET_SCREEN, probe.activeEnvironments());
-		return new ScreenInfo().setScreen(probe.currentScreen()).setElements(probe.currentScreenUIItems());
-	}
-
-	@Override
-	public ContainerSlots getContainerSlots() throws EndpointUnavailable, InvalidContainerRequest
-	{
-		registry.require(EndpointRegistry.GET_CONTAINER_SLOTS, probe.activeEnvironments());
-		return probe.currentContainerSlots();
-	}
-
-	@Override
-	public MousePosition getMousePosition() throws EndpointUnavailable
-	{
-		registry.require(EndpointRegistry.GET_MOUSE_POSITION, probe.activeEnvironments());
-		return probe.currentMousePosition();
-	}
-
-	@Override
-	public void setMousePosition(double x, double y) throws EndpointUnavailable
-	{
-		registry.require(EndpointRegistry.SET_MOUSE_POSITION, probe.activeEnvironments());
-		probe.setMousePosition(x, y);
-	}
-
-	@Override
-	public void scrollMouseWheel(double horizontal, double vertical) throws EndpointUnavailable, InvalidMouseScroll
-	{
-		registry.require(EndpointRegistry.SCROLL_MOUSE_WHEEL, probe.activeEnvironments());
-		if (!Double.isFinite(horizontal) || !Double.isFinite(vertical))
+		return call(EndpointRegistry.GET_SCREEN, () ->
 		{
-			throw invalidMouseScroll(horizontal, vertical);
-		}
-		probe.scrollMouseWheel(horizontal, vertical);
+			requireEndpoint(EndpointRegistry.GET_SCREEN);
+			return new ScreenInfo().setScreen(probe.currentScreen()).setElements(probe.currentScreenUIItems());
+		});
 	}
 
 	@Override
-	public MouseButtonResult sendMouseButtonEvent(int button, MouseButtonAction action, MousePosition expectedPosition)
-			throws EndpointUnavailable, MousePositionMismatch, InvalidMouseButton
+	public ContainerSlots getContainerSlots() throws HarnessFailure
 	{
-		registry.require(EndpointRegistry.SEND_MOUSE_BUTTON_EVENT, probe.activeEnvironments());
-		try
+		return call(EndpointRegistry.GET_CONTAINER_SLOTS, () ->
 		{
-			return probe.sendMouseButtonEvent(button, action, expectedPosition);
-		} catch (IllegalArgumentException e)
-		{
-			throw invalidMouseButton(button, e);
-		}
+			requireEndpoint(EndpointRegistry.GET_CONTAINER_SLOTS);
+			return probe.currentContainerSlots();
+		});
 	}
 
 	@Override
-	public MouseButtonResult clickMouseButton(int button, MousePosition expectedPosition)
-			throws EndpointUnavailable, MousePositionMismatch, InvalidMouseButton
+	public MousePosition getMousePosition() throws HarnessFailure
 	{
-		registry.require(EndpointRegistry.CLICK_MOUSE_BUTTON, probe.activeEnvironments());
-		try
+		return call(EndpointRegistry.GET_MOUSE_POSITION, () ->
 		{
-			return probe.clickMouseButton(button, expectedPosition);
-		} catch (IllegalArgumentException e)
-		{
-			throw invalidMouseButton(button, e);
-		}
+			requireEndpoint(EndpointRegistry.GET_MOUSE_POSITION);
+			return probe.currentMousePosition();
+		});
 	}
 
 	@Override
-	public void sendKeyEvent(int key, KeyAction action, int modifiers) throws EndpointUnavailable, InvalidKeyboardInput
+	public OperationResult setMousePosition(double x, double y, int waitMillis) throws HarnessFailure
 	{
-		registry.require(EndpointRegistry.SEND_KEY_EVENT, probe.activeEnvironments());
-		try
+		return call(EndpointRegistry.SET_MOUSE_POSITION, () ->
 		{
-			probe.sendKeyEvent(key, action, modifiers);
-		} catch (IllegalArgumentException e)
-		{
-			throw invalidKeyboardInput(e);
-		}
+			requireAction(EndpointRegistry.SET_MOUSE_POSITION);
+			return operations.submit(() -> probe.setMousePosition(x, y), OperationPayload::mousePosition, waitMillis);
+		});
 	}
 
 	@Override
-	public void clickKey(int key, int modifiers) throws EndpointUnavailable, InvalidKeyboardInput
+	public OperationResult scrollMouseWheel(double horizontal, double vertical, int waitMillis) throws HarnessFailure
 	{
-		registry.require(EndpointRegistry.CLICK_KEY, probe.activeEnvironments());
-		try
+		return call(EndpointRegistry.SCROLL_MOUSE_WHEEL, () ->
 		{
-			probe.clickKey(key, modifiers);
-		} catch (IllegalArgumentException e)
-		{
-			throw invalidKeyboardInput(e);
-		}
+			requireAction(EndpointRegistry.SCROLL_MOUSE_WHEEL);
+			ClientMouseCheck.validateScroll(horizontal, vertical);
+			return operations.submit(() -> probe.scrollMouseWheel(horizontal, vertical), OperationPayload::input,
+					waitMillis);
+		});
 	}
 
 	@Override
-	public void typeText(String text) throws EndpointUnavailable, InvalidKeyboardInput
+	public OperationResult sendMouseButtonEvent(int button, MouseButtonAction action, MousePosition expectedPosition,
+			int waitMillis) throws HarnessFailure
 	{
-		registry.require(EndpointRegistry.TYPE_TEXT, probe.activeEnvironments());
-		try
+		return call(EndpointRegistry.SEND_MOUSE_BUTTON_EVENT, () ->
 		{
-			probe.typeText(text);
-		} catch (IllegalArgumentException e)
+			requireAction(EndpointRegistry.SEND_MOUSE_BUTTON_EVENT);
+			return operations.submit(() -> probe.sendMouseButtonEvent(button, action, expectedPosition),
+					OperationPayload::mouseButton, waitMillis);
+		});
+	}
+
+	@Override
+	public OperationResult clickMouseButton(int button, MousePosition expectedPosition, int waitMillis)
+			throws HarnessFailure
+	{
+		return call(EndpointRegistry.CLICK_MOUSE_BUTTON, () ->
 		{
-			throw invalidKeyboardInput(e);
-		}
+			requireAction(EndpointRegistry.CLICK_MOUSE_BUTTON);
+			return operations.submit(() -> probe.clickMouseButton(button, expectedPosition),
+					OperationPayload::mouseButton, waitMillis);
+		});
 	}
 
 	@Override
-	public WindowFocusState getWindowFocus() throws EndpointUnavailable
+	public OperationResult sendKeyEvent(int key, KeyAction action, int modifiers, int waitMillis) throws HarnessFailure
 	{
-		registry.require(EndpointRegistry.GET_WINDOW_FOCUS, probe.activeEnvironments());
-		return probe.windowFocus();
-	}
-
-	@Override
-	public WindowFocusState setWindowFocus(boolean focused) throws EndpointUnavailable
-	{
-		registry.require(EndpointRegistry.SET_WINDOW_FOCUS, probe.activeEnvironments());
-		return probe.setWindowFocus(focused);
-	}
-
-	@Override
-	public WindowFocusState clearWindowFocus() throws EndpointUnavailable
-	{
-		registry.require(EndpointRegistry.CLEAR_WINDOW_FOCUS, probe.activeEnvironments());
-		return probe.clearWindowFocus();
-	}
-
-	private static InvalidMouseButton invalidMouseButton(int button, IllegalArgumentException cause)
-	{
-		final InvalidMouseButton invalidButton = new InvalidMouseButton().setButton(button)
-				.setReason(cause.getMessage());
-		invalidButton.initCause(cause);
-		return invalidButton;
-	}
-
-	private static InvalidMouseScroll invalidMouseScroll(double horizontal, double vertical)
-	{
-		return new InvalidMouseScroll().setHorizontal(horizontal).setVertical(vertical)
-				.setReason("Mouse scroll offsets must be finite");
-	}
-
-	private static InvalidKeyboardInput invalidKeyboardInput(IllegalArgumentException cause)
-	{
-		final InvalidKeyboardInput invalidInput = new InvalidKeyboardInput().setReason(cause.getMessage());
-		invalidInput.initCause(cause);
-		return invalidInput;
-	}
-
-	@Override
-	public ByteBuffer takeScreenshot() throws EndpointUnavailable
-	{
-		registry.require(EndpointRegistry.TAKE_SCREENSHOT, probe.activeEnvironments());
-		return ByteBuffer.wrap(probe.takeScreenshot());
-	}
-
-	@Override
-	public ByteBuffer takeScreenshotRegion(int startX, int startY, int endX, int endY)
-			throws EndpointUnavailable, InvalidScreenshotRegion
-	{
-		registry.require(EndpointRegistry.TAKE_SCREENSHOT_REGION, probe.activeEnvironments());
-		if (startX < 0 || startY < 0 || endX <= startX || endY <= startY)
+		return call(EndpointRegistry.SEND_KEY_EVENT, () ->
 		{
-			throw invalidScreenshotRegion("Coordinates must define a non-empty rectangle with non-negative origin");
-		}
-		try
+			requireAction(EndpointRegistry.SEND_KEY_EVENT);
+			return operations.submit(() -> probe.sendKeyEvent(key, action, modifiers), OperationPayload::input,
+					waitMillis);
+		});
+	}
+
+	@Override
+	public OperationResult clickKey(int key, int modifiers, int waitMillis) throws HarnessFailure
+	{
+		return call(EndpointRegistry.CLICK_KEY, () ->
 		{
+			requireAction(EndpointRegistry.CLICK_KEY);
+			return operations.submit(() -> probe.clickKey(key, modifiers), OperationPayload::input, waitMillis);
+		});
+	}
+
+	@Override
+	public OperationResult typeText(String text, int waitMillis) throws HarnessFailure
+	{
+		return call(EndpointRegistry.TYPE_TEXT, () ->
+		{
+			requireAction(EndpointRegistry.TYPE_TEXT);
+			return operations.submit(() -> probe.typeText(text), OperationPayload::input, waitMillis);
+		});
+	}
+
+	@Override
+	public WindowFocusState getWindowFocus() throws HarnessFailure
+	{
+		return call(EndpointRegistry.GET_WINDOW_FOCUS, () ->
+		{
+			requireEndpoint(EndpointRegistry.GET_WINDOW_FOCUS);
+			return probe.windowFocus();
+		});
+	}
+
+	@Override
+	public OperationResult setWindowFocus(boolean focused, int waitMillis) throws HarnessFailure
+	{
+		return call(EndpointRegistry.SET_WINDOW_FOCUS, () ->
+		{
+			requireAction(EndpointRegistry.SET_WINDOW_FOCUS);
+			return operations.submit(() -> probe.setWindowFocus(focused), OperationPayload::windowFocus, waitMillis);
+		});
+	}
+
+	@Override
+	public OperationResult clearWindowFocus(int waitMillis) throws HarnessFailure
+	{
+		return call(EndpointRegistry.CLEAR_WINDOW_FOCUS, () ->
+		{
+			requireAction(EndpointRegistry.CLEAR_WINDOW_FOCUS);
+			return operations.submit(probe::clearWindowFocus, OperationPayload::windowFocus, waitMillis);
+		});
+	}
+
+	@Override
+	public ByteBuffer takeScreenshot() throws HarnessFailure
+	{
+		return call(EndpointRegistry.TAKE_SCREENSHOT, () ->
+		{
+			requireEndpoint(EndpointRegistry.TAKE_SCREENSHOT);
+			return ByteBuffer.wrap(probe.takeScreenshot());
+		});
+	}
+
+	@Override
+	public ByteBuffer takeScreenshotRegion(int startX, int startY, int endX, int endY) throws HarnessFailure
+	{
+		return call(EndpointRegistry.TAKE_SCREENSHOT_REGION, () ->
+		{
+			requireEndpoint(EndpointRegistry.TAKE_SCREENSHOT_REGION);
+			if (startX < 0 || startY < 0 || endX <= startX || endY <= startY)
+			{
+				throw invalidRequest("Coordinates must define a non-empty rectangle with non-negative origin");
+			}
 			return ByteBuffer.wrap(probe.takeScreenshotRegion(startX, startY, endX, endY));
-		} catch (IllegalArgumentException e)
-		{
-			final InvalidScreenshotRegion invalidRegion = invalidScreenshotRegion(e.getMessage());
-			invalidRegion.initCause(e);
-			throw invalidRegion;
-		}
-	}
-
-	private static InvalidScreenshotRegion invalidScreenshotRegion(String reason)
-	{
-		return new InvalidScreenshotRegion().setReason(reason);
+		});
 	}
 
 	/**

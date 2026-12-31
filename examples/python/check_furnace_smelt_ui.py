@@ -15,6 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "python" / "tools")
 import checkout_paths  # noqa: F401
 from container_suite import suite_main
 from harness_blocks import HarnessBlocks
+from harness_client import ACTION_WAIT_MILLIS, require_success
 from harness_driver import KEY_BACKSPACE, gui_to_pixel, text_fields
 from harness_sections import highlight_slots, section
 from harness_steps import (FIRST_ITEM_SLOT, HOTBAR_FIRST_SLOT, IN_WORLD_SCREEN, NEUTRAL_MOUSE_POSITION,
@@ -86,7 +87,8 @@ class FurnaceSmeltFlow:
 	def enter_world(self):
 		outcome = self.steps.enter_world(WorldSettings(WORLD_NAME))
 		self.report.note("worldSetup", outcome)
-		player = self.harness.teleportPlayer(Vec3d(0.5, 4.0, 0.5), "")
+		result = self.harness.teleportPlayer(Vec3d(0.5, 4.0, 0.5), "", ACTION_WAIT_MILLIS)
+		player = require_success(result, "teleportPlayer").player
 		self.report.check("teleportPlayer positions the creative player at the test site",
 				player.entity.position == Vec3d(0.5, 4.0, 0.5), repr(player.entity.position))
 
@@ -97,7 +99,8 @@ class FurnaceSmeltFlow:
 		return int(round(start[0])), int(round(start[1])), int(round(end[0])), int(round(end[1]))
 
 	def slot_image(self, name, center):
-		self.harness.setMousePosition(*NEUTRAL_MOUSE_POSITION)
+		result = self.harness.setMousePosition(*NEUTRAL_MOUSE_POSITION, ACTION_WAIT_MILLIS)
+		require_success(result, "setMousePosition")
 		time.sleep(0.3)
 		return self.driver.screenshot(name, region=self.slot_region(center))[1]
 
@@ -114,7 +117,7 @@ class FurnaceSmeltFlow:
 		for query, expected_key, hotbar_column, result_column, result_button in CREATIVE_ITEMS:
 			self.driver.click_element(search_field)
 			for _ in range(len(previous_query)):
-				self.harness.clickKey(KEY_BACKSPACE, 0)
+				self.click_key(KEY_BACKSPACE)
 			self.driver.type_text(query)
 			time.sleep(0.5)
 			self.driver.screenshot("creative_search_" + query.replace(" ", "_"))
@@ -133,8 +136,15 @@ class FurnaceSmeltFlow:
 		self.report.check("creative item selection returns to the world", self.driver.screen_name() == IN_WORLD_SCREEN,
 				self.driver.screen_name())
 
+	def click_key(self, key):
+		require_success(self.harness.clickKey(key, 0, ACTION_WAIT_MILLIS), "clickKey")
+
+	def shift(self, action):
+		result = self.harness.sendKeyEvent(KEY_LEFT_SHIFT, action, 0, ACTION_WAIT_MILLIS)
+		require_success(result, "sendKeyEvent")
+
 	def place_and_open_furnace(self):
-		self.harness.clickKey(KEY_1, 0)
+		self.click_key(KEY_1)
 		time.sleep(0.5)
 		placed = self.blocks.place_block(FURNACE_POSITION)
 		self.report.check("right-click block placement places a furnace", placed.key == "minecraft:furnace", repr(placed))
@@ -146,7 +156,7 @@ class FurnaceSmeltFlow:
 
 		hit = self.blocks.look_at(found.position)
 		self.report.check("aim helper targets the discovered furnace", hit.block.position == found.position, repr(hit))
-		self.harness.clickMouseButton(RIGHT_BUTTON, None)
+		require_success(self.harness.clickMouseButton(RIGHT_BUTTON, None, ACTION_WAIT_MILLIS), "clickMouseButton")
 		screen = self.driver.wait_for_screen("FurnaceScreen", timeout=15)
 		self.report.check("right-click opens the furnace screen", screen.screen == "FurnaceScreen", screen.screen)
 		snapshot = self.harness.getContainerSlots()
@@ -186,11 +196,11 @@ class FurnaceSmeltFlow:
 			return self._transfer_item(snapshot, source_index, target_index, item_key, name, target_before)
 
 	def _transfer_item(self, snapshot, source_index, target_index, item_key, name, target_before):
-		self.harness.sendKeyEvent(KEY_LEFT_SHIFT, KeyAction.PRESS, 0)
+		self.shift(KeyAction.PRESS)
 		try:
 			self.click_slot(snapshot, source_index)
 		finally:
-			self.harness.sendKeyEvent(KEY_LEFT_SHIFT, KeyAction.RELEASE, 0)
+			self.shift(KeyAction.RELEASE)
 		after = self.harness.getContainerSlots()
 		after_contents = slot_contents(after)
 		landed = after_contents.get(target_index)

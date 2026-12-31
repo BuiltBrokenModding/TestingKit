@@ -6,13 +6,12 @@ import com.builtbroken.mc.testing.harness.thrift.BlockScanRequest;
 import com.builtbroken.mc.testing.harness.thrift.BlockScanResult;
 import com.builtbroken.mc.testing.harness.thrift.ContainerSlots;
 import com.builtbroken.mc.testing.harness.thrift.EntityInfo;
-import com.builtbroken.mc.testing.harness.thrift.InvalidContainerRequest;
-import com.builtbroken.mc.testing.harness.thrift.InvalidWorldRequest;
+import com.builtbroken.mc.testing.harness.thrift.GameRuleResult;
+import com.builtbroken.mc.testing.harness.thrift.InputResult;
 import com.builtbroken.mc.testing.harness.thrift.KeyAction;
 import com.builtbroken.mc.testing.harness.thrift.MouseButtonAction;
 import com.builtbroken.mc.testing.harness.thrift.MouseButtonResult;
 import com.builtbroken.mc.testing.harness.thrift.MousePosition;
-import com.builtbroken.mc.testing.harness.thrift.MousePositionMismatch;
 import com.builtbroken.mc.testing.harness.thrift.PlayerAim;
 import com.builtbroken.mc.testing.harness.thrift.PlayerInfo;
 import com.builtbroken.mc.testing.harness.thrift.RaytraceRequest;
@@ -23,10 +22,12 @@ import com.builtbroken.mc.testing.harness.thrift.Vec3d;
 import com.builtbroken.mc.testing.harness.thrift.WindowFocusState;
 import com.builtbroken.mc.testing.harness.thrift.WorldReference;
 import com.builtbroken.mc.testing.harness.thrift.WorldSnapshot;
+import com.builtbroken.mc.testing.harness.thrift.harnessConstants;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
 
 /**
@@ -134,11 +135,14 @@ public interface EnvironmentProbe
 	 *            name of a registered game rule
 	 * @param value
 	 *            value encoded as a string
-	 * @return true when the rule accepted the value and it was applied
+	 * @return completed once the server thread has set the rule, or failed with a
+	 *         {@link HarnessRefusal} saying why it could not
+	 * @throws HarnessRefusal
+	 *             if there is no server to do it
 	 */
-	default boolean setGameRule(String dimensionId, String ruleName, String value)
+	default CompletableFuture<GameRuleResult> setGameRule(String dimensionId, String ruleName, String value)
 	{
-		return false;
+		throw HarnessErrors.refusal(harnessConstants.ERROR_SERVER_NOT_RUNNING);
 	}
 
 	/**
@@ -146,12 +150,12 @@ public interface EnvironmentProbe
 	 *            UUID or player name read from the server, or null for the local
 	 *            client player
 	 * @return the entity's basic state
-	 * @throws InvalidWorldRequest
+	 * @throws HarnessRefusal
 	 *             if there is no such entity
 	 */
-	default EntityInfo entity(String entity) throws InvalidWorldRequest
+	default EntityInfo entity(String entity)
 	{
-		throw new InvalidWorldRequest("No live game to read entities from");
+		throw HarnessErrors.refusal(harnessConstants.ERROR_WORLD_NOT_LOADED);
 	}
 
 	/**
@@ -159,12 +163,12 @@ public interface EnvironmentProbe
 	 *            UUID or name of a player on the server, or null for the local
 	 *            client player
 	 * @return the player's state
-	 * @throws InvalidWorldRequest
+	 * @throws HarnessRefusal
 	 *             if there is no such player
 	 */
-	default PlayerInfo player(String player) throws InvalidWorldRequest
+	default PlayerInfo player(String player)
 	{
-		throw new InvalidWorldRequest("No live game to read players from");
+		throw HarnessErrors.refusal(harnessConstants.ERROR_WORLD_NOT_LOADED);
 	}
 
 	/**
@@ -175,13 +179,13 @@ public interface EnvironmentProbe
 	 * @param player
 	 *            UUID or name of a player on the server, or null for the local
 	 *            client player
-	 * @return the player's state after the move
-	 * @throws InvalidWorldRequest
-	 *             if there is no such player
+	 * @return completed with the player's state once the player has moved
+	 * @throws HarnessRefusal
+	 *             if the move cannot be started
 	 */
-	default PlayerInfo teleportPlayer(Vec3d position, String player) throws InvalidWorldRequest
+	default CompletableFuture<PlayerInfo> teleportPlayer(Vec3d position, String player)
 	{
-		throw new InvalidWorldRequest("No live game to teleport players in");
+		throw HarnessErrors.refusal(harnessConstants.ERROR_WORLD_NOT_LOADED);
 	}
 
 	/**
@@ -189,16 +193,16 @@ public interface EnvironmentProbe
 	 *            UUID or name of a player on the server, or null for the local
 	 *            client player
 	 * @return where the player is looking
-	 * @throws InvalidWorldRequest
+	 * @throws HarnessRefusal
 	 *             if there is no such player
 	 */
-	default PlayerAim playerAim(String player) throws InvalidWorldRequest
+	default PlayerAim playerAim(String player)
 	{
-		throw new InvalidWorldRequest("No live game to read a player's aim from");
+		throw HarnessErrors.refusal(harnessConstants.ERROR_WORLD_NOT_LOADED);
 	}
 
 	/**
-	 * Turns a player's view and waits until the game has applied it.
+	 * Turns a player's view.
 	 *
 	 * @param target
 	 *            gives the angles to end on from the player's eye position
@@ -207,36 +211,35 @@ public interface EnvironmentProbe
 	 * @param player
 	 *            UUID or name of a player on the server, or null for the local
 	 *            client player
-	 * @return the player's aim after the turn
-	 * @throws InvalidWorldRequest
-	 *             if there is no such player or the turn was cancelled
+	 * @return completed with the player's aim once the game has applied the turn
+	 * @throws HarnessRefusal
+	 *             if the turn cannot be started
 	 */
-	default PlayerAim turnPlayer(Function<Vec3d, AimAngles> target, int durationTicks, String player)
-			throws InvalidWorldRequest
+	default CompletableFuture<PlayerAim> turnPlayer(Function<Vec3d, AimAngles> target, int durationTicks, String player)
 	{
-		throw new InvalidWorldRequest("No live game to turn a player in");
+		throw HarnessErrors.refusal(harnessConstants.ERROR_WORLD_NOT_LOADED);
 	}
 
 	/**
 	 * @return the block at the position in the target world
-	 * @throws InvalidWorldRequest
+	 * @throws HarnessRefusal
 	 *             if the target has no loaded world
 	 */
-	default BlockInfo block(BlockPosition position, WorldTarget target) throws InvalidWorldRequest
+	default BlockInfo block(BlockPosition position, WorldTarget target)
 	{
-		throw new InvalidWorldRequest("No live game to read blocks from");
+		throw HarnessErrors.refusal(harnessConstants.ERROR_WORLD_NOT_LOADED);
 	}
 
 	/**
 	 * @param request
 	 *            an area within the size limits
 	 * @return the matching blocks in the target world
-	 * @throws InvalidWorldRequest
+	 * @throws HarnessRefusal
 	 *             if the target has no loaded world
 	 */
-	default BlockScanResult scanBlocks(BlockScanRequest request, WorldTarget target) throws InvalidWorldRequest
+	default BlockScanResult scanBlocks(BlockScanRequest request, WorldTarget target)
 	{
-		throw new InvalidWorldRequest("No live game to scan blocks in");
+		throw HarnessErrors.refusal(harnessConstants.ERROR_WORLD_NOT_LOADED);
 	}
 
 	/**
@@ -246,12 +249,12 @@ public interface EnvironmentProbe
 	 *            UUID or name of a player on the server, or null for the local
 	 *            client player
 	 * @return what the player's line of sight meets
-	 * @throws InvalidWorldRequest
+	 * @throws HarnessRefusal
 	 *             if there is no such player
 	 */
-	default RaytraceResult raytrace(RaytraceRequest request, String player) throws InvalidWorldRequest
+	default RaytraceResult raytrace(RaytraceRequest request, String player)
 	{
-		throw new InvalidWorldRequest("No live game to trace in");
+		throw HarnessErrors.refusal(harnessConstants.ERROR_WORLD_NOT_LOADED);
 	}
 
 	/**
@@ -265,12 +268,12 @@ public interface EnvironmentProbe
 
 	/**
 	 * @return every slot in the active client container screen's menu
-	 * @throws InvalidContainerRequest
+	 * @throws HarnessRefusal
 	 *             if no active container screen can be inspected
 	 */
-	default ContainerSlots currentContainerSlots() throws InvalidContainerRequest
+	default ContainerSlots currentContainerSlots()
 	{
-		throw new InvalidContainerRequest("No active client container screen is available");
+		throw HarnessErrors.refusal(harnessConstants.ERROR_SCREEN_NO_CONTAINER);
 	}
 
 	/**
@@ -283,37 +286,37 @@ public interface EnvironmentProbe
 
 	/**
 	 * Moves the game's cursor to Minecraft GUI-scaled screen coordinates without
-	 * moving the operating system cursor. Probes without a live client ignore the
-	 * request.
+	 * moving the operating system cursor. Probes without a live client refuse, as
+	 * do the other input methods.
 	 *
 	 * @param x
 	 *            horizontal coordinate
 	 * @param y
 	 *            vertical coordinate
+	 * @return completed with the cursor position after the move
 	 */
-	default void setMousePosition(double x, double y)
+	default CompletableFuture<MousePosition> setMousePosition(double x, double y)
 	{
-		// No live client is available in the default probe.
+		throw HarnessErrors.refusal(harnessConstants.ERROR_ENDPOINT_UNSUPPORTED_ENVIRONMENT);
 	}
 
 	/**
-	 * Scrolls the game's mouse wheel without sending operating system input. Probes
-	 * without a live client ignore the request.
+	 * Scrolls the game's mouse wheel without sending operating system input.
 	 *
 	 * @param horizontal
 	 *            horizontal GLFW scroll offset
 	 * @param vertical
 	 *            vertical GLFW scroll offset
+	 * @return completed once the client has processed the event
 	 */
-	default void scrollMouseWheel(double horizontal, double vertical)
+	default CompletableFuture<InputResult> scrollMouseWheel(double horizontal, double vertical)
 	{
-		// No live client is available in the default probe.
+		throw HarnessErrors.refusal(harnessConstants.ERROR_ENDPOINT_UNSUPPORTED_ENVIRONMENT);
 	}
 
 	/**
 	 * Presses or releases a mouse button inside the game without sending operating
-	 * system input. Probes without a live client ignore the request and report the
-	 * current cursor position.
+	 * system input.
 	 *
 	 * @param button
 	 *            GLFW button number
@@ -322,41 +325,39 @@ public interface EnvironmentProbe
 	 * @param expected
 	 *            GUI-scaled position the cursor must be at for a press, or null for
 	 *            no check
-	 * @return the position sampled before the transition and the observed target
-	 * @throws MousePositionMismatch
-	 *             if a press was refused because the cursor was elsewhere
-	 * @throws IllegalArgumentException
+	 * @return completed with the position sampled before the transition and the
+	 *         observed target; fails if a press was refused because the cursor was
+	 *         elsewhere
+	 * @throws HarnessRefusal
 	 *             if the button is not supported
 	 */
-	default MouseButtonResult sendMouseButtonEvent(int button, MouseButtonAction action, MousePosition expected)
-			throws MousePositionMismatch
+	default CompletableFuture<MouseButtonResult> sendMouseButtonEvent(int button, MouseButtonAction action,
+			MousePosition expected)
 	{
-		return new MouseButtonResult().setPosition(currentMousePosition());
+		throw HarnessErrors.refusal(harnessConstants.ERROR_ENDPOINT_UNSUPPORTED_ENVIRONMENT);
 	}
 
 	/**
 	 * Presses and releases a mouse button inside the game without sending operating
-	 * system input. Probes without a live client ignore the request and report the
-	 * current cursor position.
+	 * system input.
 	 *
 	 * @param button
 	 *            GLFW button number
 	 * @param expected
 	 *            GUI-scaled position the cursor must be at, or null for no check
-	 * @return the press position and the observed target
-	 * @throws MousePositionMismatch
-	 *             if the press was refused because the cursor was elsewhere
-	 * @throws IllegalArgumentException
+	 * @return completed with the press position and the observed target; fails if
+	 *         the press was refused because the cursor was elsewhere
+	 * @throws HarnessRefusal
 	 *             if the button is not supported
 	 */
-	default MouseButtonResult clickMouseButton(int button, MousePosition expected) throws MousePositionMismatch
+	default CompletableFuture<MouseButtonResult> clickMouseButton(int button, MousePosition expected)
 	{
-		return new MouseButtonResult().setPosition(currentMousePosition());
+		throw HarnessErrors.refusal(harnessConstants.ERROR_ENDPOINT_UNSUPPORTED_ENVIRONMENT);
 	}
 
 	/**
 	 * Presses or releases a keyboard key inside the game without sending operating
-	 * system input. Probes without a live client ignore the request.
+	 * system input.
 	 *
 	 * @param key
 	 *            GLFW key code
@@ -364,42 +365,69 @@ public interface EnvironmentProbe
 	 *            the transition to send
 	 * @param modifiers
 	 *            GLFW modifier bits
-	 * @throws IllegalArgumentException
+	 * @return completed once the client has processed the event
+	 * @throws HarnessRefusal
 	 *             if the key, action or modifiers are not supported
 	 */
-	default void sendKeyEvent(int key, KeyAction action, int modifiers)
+	default CompletableFuture<InputResult> sendKeyEvent(int key, KeyAction action, int modifiers)
 	{
-		// No live client is available in the default probe.
+		throw HarnessErrors.refusal(harnessConstants.ERROR_ENDPOINT_UNSUPPORTED_ENVIRONMENT);
 	}
 
 	/**
 	 * Presses and releases a keyboard key inside the game without sending operating
-	 * system input. Probes without a live client ignore the request.
+	 * system input.
 	 *
 	 * @param key
 	 *            GLFW key code
 	 * @param modifiers
 	 *            GLFW modifier bits
-	 * @throws IllegalArgumentException
+	 * @return completed once the client has processed the events
+	 * @throws HarnessRefusal
 	 *             if the key or modifiers are not supported
 	 */
-	default void clickKey(int key, int modifiers)
+	default CompletableFuture<InputResult> clickKey(int key, int modifiers)
 	{
-		// No live client is available in the default probe.
+		throw HarnessErrors.refusal(harnessConstants.ERROR_ENDPOINT_UNSUPPORTED_ENVIRONMENT);
 	}
 
 	/**
 	 * Types text into the game, one code point at a time, without pressing keys.
-	 * Probes without a live client ignore the request.
 	 *
 	 * @param text
 	 *            the text to type
-	 * @throws IllegalArgumentException
+	 * @return completed once the client has processed the text; fails when nothing
+	 *         is there to receive it
+	 * @throws HarnessRefusal
 	 *             if the text is empty or not valid
 	 */
-	default void typeText(String text)
+	default CompletableFuture<InputResult> typeText(String text)
 	{
-		// No live client is available in the default probe.
+		throw HarnessErrors.refusal(harnessConstants.ERROR_ENDPOINT_UNSUPPORTED_ENVIRONMENT);
+	}
+
+	/**
+	 * @param screen
+	 *            simple class name of the screen to wait for, empty for none
+	 * @param timeoutMillis
+	 *            how long it may take
+	 * @return completed with the screen at the start and the awaited one
+	 */
+	default CompletableFuture<InputResult> awaitScreen(String screen, long timeoutMillis)
+	{
+		throw HarnessErrors.refusal(harnessConstants.ERROR_ENDPOINT_UNSUPPORTED_ENVIRONMENT);
+	}
+
+	/**
+	 * @param loaded
+	 *            true to wait for a world with a local player, false for no world
+	 * @param timeoutMillis
+	 *            how long it may take
+	 * @return completed with the screen at the start and at the end
+	 */
+	default CompletableFuture<InputResult> awaitWorld(boolean loaded, long timeoutMillis)
+	{
+		throw HarnessErrors.refusal(harnessConstants.ERROR_ENDPOINT_UNSUPPORTED_ENVIRONMENT);
 	}
 
 	/**
@@ -418,21 +446,21 @@ public interface EnvironmentProbe
 	 *
 	 * @param focused
 	 *            the focus state the game should see
-	 * @return the state after the change
+	 * @return completed with the state after the change
 	 */
-	default WindowFocusState setWindowFocus(boolean focused)
+	default CompletableFuture<WindowFocusState> setWindowFocus(boolean focused)
 	{
-		return windowFocus();
+		throw HarnessErrors.refusal(harnessConstants.ERROR_ENDPOINT_UNSUPPORTED_ENVIRONMENT);
 	}
 
 	/**
 	 * Stops faking the window focus and returns to the real operating system focus.
 	 *
-	 * @return the state after the change
+	 * @return completed with the state after the change
 	 */
-	default WindowFocusState clearWindowFocus()
+	default CompletableFuture<WindowFocusState> clearWindowFocus()
 	{
-		return windowFocus();
+		throw HarnessErrors.refusal(harnessConstants.ERROR_ENDPOINT_UNSUPPORTED_ENVIRONMENT);
 	}
 
 	/**

@@ -4,19 +4,22 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-import com.builtbroken.mc.testing.harness.thrift.EndpointUnavailable;
 import com.builtbroken.mc.testing.harness.thrift.EntityInfo;
+import com.builtbroken.mc.testing.harness.thrift.HarnessFailure;
 import com.builtbroken.mc.testing.harness.thrift.HarnessService;
-import com.builtbroken.mc.testing.harness.thrift.InvalidWorldRequest;
+import com.builtbroken.mc.testing.harness.thrift.OperationResult;
+import com.builtbroken.mc.testing.harness.thrift.OperationState;
 import com.builtbroken.mc.testing.harness.thrift.PlayerInfo;
 import com.builtbroken.mc.testing.harness.thrift.StartupMessage;
 import com.builtbroken.mc.testing.harness.thrift.Vec3d;
+import com.builtbroken.mc.testing.harness.thrift.harnessConstants;
 import java.net.InetAddress;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import org.apache.thrift.TException;
 import org.apache.thrift.transport.TSocket;
 import org.apache.thrift.transport.TTransport;
@@ -44,7 +47,7 @@ class HarnessPlayerTest
 			EndpointRegistry.GET_PLAYER, EndpointRegistry.TELEPORT_PLAYER);
 
 	private final FakeProbe probe = new FakeProbe();
-	private final HarnessServiceHandler handler = new HarnessServiceHandler(new GameLoadState(), new GamePhaseTracker(),
+	private final HarnessServiceHandler handler = new HarnessServiceHandler(loadedState(), new GamePhaseTracker(),
 			probe);
 
 	@ParameterizedTest(name = "\"{0}\"")
@@ -91,18 +94,19 @@ class HarnessPlayerTest
 	}
 
 	@Test
-	@DisplayName("teleportPlayer passes the position and player to the probe")
+	@DisplayName("teleportPlayer passes the position and player to the probe and returns the moved player")
 	void teleportPassesPositionAndPlayer() throws Exception
 	{
 		// Arrange
 		probe.environments = DEDICATED;
 
 		// Act
-		handler.teleportPlayer(TARGET, PLAYER_NAME);
+		final OperationResult result = handler.teleportPlayer(TARGET, PLAYER_NAME, 0);
 
 		// Assert
-		assertEquals(Arrays.asList(TARGET, PLAYER_NAME), Arrays.asList(probe.teleportedTo, probe.requested),
-				"The probe must move the named player to the position");
+		assertEquals(Arrays.asList(TARGET, PLAYER_NAME, OperationState.SUCCEEDED, probe.playerReply),
+				Arrays.asList(probe.teleportedTo, probe.requested, result.getState(), result.getPayload().getPlayer()),
+				"The probe must move the named player to the position and the moved player must be returned");
 	}
 
 	@Test
@@ -114,7 +118,7 @@ class HarnessPlayerTest
 
 		// Act
 		final List<String> refused = Arrays.asList(refusedCall(() -> handler.getEntity("")),
-				refusedCall(() -> handler.getPlayer("")), refusedCall(() -> handler.teleportPlayer(TARGET, "")));
+				refusedCall(() -> handler.getPlayer("")), refusedCall(() -> handler.teleportPlayer(TARGET, "", 0)));
 
 		// Assert
 		assertEquals(ALL_CALLS, refused, "Each call needs a client for the local player");
@@ -130,7 +134,7 @@ class HarnessPlayerTest
 		// Act
 		final List<String> refused = Arrays.asList(refusedCall(() -> handler.getEntity(PLAYER_NAME)),
 				refusedCall(() -> handler.getPlayer(PLAYER_NAME)),
-				refusedCall(() -> handler.teleportPlayer(TARGET, "")));
+				refusedCall(() -> handler.teleportPlayer(TARGET, "", 0)));
 
 		// Assert
 		assertEquals(ALL_CALLS, refused, "Each call needs a server");
@@ -144,7 +148,7 @@ class HarnessPlayerTest
 		probe.environments = HOSTING_CLIENT;
 
 		// Act
-		handler.teleportPlayer(TARGET, "");
+		handler.teleportPlayer(TARGET, "", 0);
 
 		// Assert
 		assertEquals(Arrays.asList(TARGET, null), Arrays.asList(probe.teleportedTo, probe.requested),
@@ -161,7 +165,7 @@ class HarnessPlayerTest
 		probe.environments = DEDICATED;
 
 		// Act and assert
-		assertThrows(InvalidWorldRequest.class, () -> handler.teleportPlayer(new Vec3d(x, y, z), PLAYER_NAME),
+		assertInvalidTeleport(() -> handler.teleportPlayer(new Vec3d(x, y, z), PLAYER_NAME, 0),
 				"The position must be rejected");
 	}
 
@@ -173,13 +177,29 @@ class HarnessPlayerTest
 		probe.environments = DEDICATED;
 
 		// Act and assert
-		assertThrows(InvalidWorldRequest.class, () -> handler.teleportPlayer(null, PLAYER_NAME),
-				"A position is required");
+		assertInvalidTeleport(() -> handler.teleportPlayer(null, PLAYER_NAME, 0), "A position is required");
 	}
 
 	private static String refusedCall(Executable call)
 	{
-		return assertThrows(EndpointUnavailable.class, call, "The call must be refused").getEndpoint();
+		final HarnessFailure failure = assertThrows(HarnessFailure.class, call, "The call must be refused");
+		assertEquals(harnessConstants.ERROR_ENDPOINT_UNSUPPORTED_ENVIRONMENT, failure.getError().getKey(),
+				"The call must be refused for its environment");
+		return failure.getEndpoint();
+	}
+
+	private static void assertInvalidTeleport(Executable call, String message)
+	{
+		final HarnessFailure failure = assertThrows(HarnessFailure.class, call, message);
+		assertEquals(Arrays.asList(EndpointRegistry.TELEPORT_PLAYER, harnessConstants.ERROR_REQUEST_INVALID),
+				Arrays.asList(failure.getEndpoint(), failure.getError().getKey()), message);
+	}
+
+	private static GameLoadState loadedState()
+	{
+		final GameLoadState state = new GameLoadState();
+		state.markLoaded();
+		return state;
 	}
 
 	@Nested
@@ -213,7 +233,7 @@ class HarnessPlayerTest
 		void playerSurvivesARoundTrip() throws TException
 		{
 			// Act
-			final PlayerInfo teleported = client.teleportPlayer(TARGET, PLAYER_NAME);
+			final PlayerInfo teleported = client.teleportPlayer(TARGET, PLAYER_NAME, 1000).getPayload().getPlayer();
 
 			// Assert
 			assertEquals(probe.playerReply, teleported, "The whole player must survive a round trip");
@@ -223,9 +243,8 @@ class HarnessPlayerTest
 		@DisplayName("reports an invalid request")
 		void invalidRequestTravelsOverTheWire()
 		{
-			assertThrows(InvalidWorldRequest.class,
-					() -> client.teleportPlayer(new Vec3d(Double.NaN, 0, 0), PLAYER_NAME),
-					"The refusal must reach the client as InvalidWorldRequest");
+			assertInvalidTeleport(() -> client.teleportPlayer(new Vec3d(Double.NaN, 0, 0), PLAYER_NAME, 1000),
+					"The refusal must reach the client as an invalid request");
 		}
 	}
 
@@ -263,11 +282,11 @@ class HarnessPlayerTest
 		}
 
 		@Override
-		public PlayerInfo teleportPlayer(Vec3d position, String identifier)
+		public CompletableFuture<PlayerInfo> teleportPlayer(Vec3d position, String identifier)
 		{
 			teleportedTo = position;
 			requested = identifier;
-			return playerReply;
+			return CompletableFuture.completedFuture(playerReply);
 		}
 
 		@Override

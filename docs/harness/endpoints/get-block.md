@@ -6,7 +6,7 @@ Reads one block. Back to the [harness overview](../README.md).
 
 ```thrift
 BlockInfo getBlock(1: BlockQuery query)
-    throws (1: EndpointUnavailable unavailable, 2: InvalidWorldRequest invalidRequest)
+    throws (1: HarnessFailure failure)
 ```
 
 ## BlockQuery fields
@@ -17,7 +17,16 @@ BlockInfo getBlock(1: BlockQuery query)
 | `player` | `string`, optional | Name or UUID; reads the server world that player is in |
 | `dimensionId` | `string`, optional | Loaded server dimension, such as `minecraft:overworld` |
 
-With neither `player` nor `dimensionId` the local client's world is read, which needs `CLIENT`. Either of them needs a server. Setting both is an `InvalidWorldRequest`.
+With neither `player` nor `dimensionId` the local client's world is read, which needs `CLIENT`. Either of them needs a server. Setting both is refused with `error.request.invalid`.
+
+## Errors
+
+The call throws `HarnessFailure`, see [Harness errors](../errors.md):
+
+- `error.request.invalid`: both `player` and `dimensionId` are set, or the position is missing or out of range
+- `error.world.not_loaded`: the local world is read and there is none
+- `error.player.not_found`, `error.dimension.unknown` or `error.dimension.not_loaded`
+- `error.endpoint.unsupported_environment`, `error.server.not_running`, `error.server.stopping` or `error.game.stopping`
 
 ## BlockInfo fields
 
@@ -40,11 +49,12 @@ Match on `key` rather than `name`, which depends on the language. `aimPoint` is 
 ## Example
 
 ```python
+from harness_client import ACTION_WAIT_MILLIS, require_success
 from testkit_harness.ttypes import AimAtRequest, BlockPosition, BlockQuery
 
 block = harness.getBlock(BlockQuery(position=BlockPosition(2, 4, 2)))
 if block.loaded and not block.isAir:
-    harness.aimAt(AimAtRequest(target=block.aimPoint))
+    require_success(harness.aimAt(AimAtRequest(target=block.aimPoint), ACTION_WAIT_MILLIS), "aimAt")
 ```
 
 ## Source and tests

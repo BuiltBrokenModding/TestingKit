@@ -2,7 +2,7 @@ package com.builtbroken.mc.testing.harness;
 
 import com.builtbroken.mc.testing.harness.thrift.EndpointCatalog;
 import com.builtbroken.mc.testing.harness.thrift.EndpointInfo;
-import com.builtbroken.mc.testing.harness.thrift.EndpointUnavailable;
+import com.builtbroken.mc.testing.harness.thrift.harnessConstants;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -50,6 +50,8 @@ public final class EndpointRegistry
 	public static final String TAKE_SCREENSHOT = "takeScreenshot";
 	public static final String TAKE_SCREENSHOT_REGION = "takeScreenshotRegion";
 	public static final String GET_ENDPOINTS = "getEndpoints";
+	public static final String WAIT_FOR_OPERATION = "waitForOperation";
+	public static final String RUN_SEQUENCE = "runSequence";
 
 	private final List<EndpointDefinition> definitions;
 
@@ -104,6 +106,8 @@ public final class EndpointRegistry
 				new EndpointDefinition(TAKE_SCREENSHOT, "Captures the client window as a PNG image", client),
 				new EndpointDefinition(TAKE_SCREENSHOT_REGION, "Captures a client framebuffer region as a PNG image",
 						client),
+				new EndpointDefinition(RUN_SEQUENCE, "Runs actions and waits in order", everywhere),
+				new EndpointDefinition(WAIT_FOR_OPERATION, "Waits for an operation to finish", everywhere),
 				new EndpointDefinition(GET_ENDPOINTS,
 						"Lists every endpoint and whether it can be called in the current environment", everywhere)));
 	}
@@ -130,12 +134,12 @@ public final class EndpointRegistry
 	 *            endpoint being called
 	 * @param active
 	 *            environments the game is running in right now
-	 * @throws EndpointUnavailable
+	 * @throws HarnessRefusal
 	 *             if the endpoint does not work in any of them
 	 * @throws IllegalArgumentException
 	 *             if no endpoint has that name
 	 */
-	public void require(String name, Set<HarnessEnvironment> active) throws EndpointUnavailable
+	public void require(String name, Set<HarnessEnvironment> active)
 	{
 		for (EndpointDefinition definition : definitions)
 		{
@@ -143,7 +147,8 @@ public final class EndpointRegistry
 			{
 				if (!definition.isUsableIn(active))
 				{
-					throw new EndpointUnavailable(name, reason(definition, active));
+					throw HarnessErrors.refusal(harnessConstants.ERROR_ENDPOINT_UNSUPPORTED_ENVIRONMENT,
+							reason(definition, active));
 				}
 				return;
 			}

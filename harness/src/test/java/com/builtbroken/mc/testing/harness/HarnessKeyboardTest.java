@@ -3,10 +3,14 @@ package com.builtbroken.mc.testing.harness;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import com.builtbroken.mc.testing.harness.thrift.HarnessFailure;
 import com.builtbroken.mc.testing.harness.thrift.HarnessService;
-import com.builtbroken.mc.testing.harness.thrift.InvalidKeyboardInput;
+import com.builtbroken.mc.testing.harness.thrift.InputResult;
 import com.builtbroken.mc.testing.harness.thrift.KeyAction;
+import com.builtbroken.mc.testing.harness.thrift.OperationResult;
+import com.builtbroken.mc.testing.harness.thrift.OperationState;
 import com.builtbroken.mc.testing.harness.thrift.StartupMessage;
+import com.builtbroken.mc.testing.harness.thrift.harnessConstants;
 import java.net.InetAddress;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -14,6 +18,7 @@ import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import org.apache.thrift.transport.TSocket;
 import org.apache.thrift.transport.TTransport;
 import org.apache.thrift.transport.TTransportException;
@@ -38,7 +43,9 @@ class HarnessKeyboardTest
 	void setUp()
 	{
 		probe = new FakeProbe();
-		handler = new HarnessServiceHandler(new GameLoadState(), new GamePhaseTracker(), probe);
+		final GameLoadState loadState = new GameLoadState();
+		loadState.markLoaded();
+		handler = new HarnessServiceHandler(loadState, new GamePhaseTracker(), probe);
 	}
 
 	@Test
@@ -46,10 +53,10 @@ class HarnessKeyboardTest
 	void pressesKey() throws Exception
 	{
 		// Act
-		handler.sendKeyEvent(KEY_E, KeyAction.PRESS, MOD_SHIFT);
+		final OperationResult result = handler.sendKeyEvent(KEY_E, KeyAction.PRESS, MOD_SHIFT, 0);
 
 		// Assert
-		assertEquals(Arrays.asList("69:PRESS:1"), probe.events,
+		assertInput(Arrays.asList("69:PRESS:1"), result,
 				"The endpoint must pass the key, its action and the modifiers to the probe");
 	}
 
@@ -58,8 +65,8 @@ class HarnessKeyboardTest
 	void keepsTransitionOrder() throws Exception
 	{
 		// Act
-		handler.sendKeyEvent(KEY_E, KeyAction.PRESS, 0);
-		handler.sendKeyEvent(KEY_E, KeyAction.RELEASE, 0);
+		handler.sendKeyEvent(KEY_E, KeyAction.PRESS, 0, 0);
+		handler.sendKeyEvent(KEY_E, KeyAction.RELEASE, 0, 0);
 
 		// Assert
 		assertEquals(Arrays.asList("69:PRESS:0", "69:RELEASE:0"), probe.events,
@@ -71,10 +78,10 @@ class HarnessKeyboardTest
 	void clicksKey() throws Exception
 	{
 		// Act
-		handler.clickKey(KEY_E, MOD_SHIFT);
+		final OperationResult result = handler.clickKey(KEY_E, MOD_SHIFT, 0);
 
 		// Assert
-		assertEquals(Arrays.asList("69:CLICK:1"), probe.events, "A click must reach the probe as one operation");
+		assertInput(Arrays.asList("69:CLICK:1"), result, "A click must reach the probe as one operation");
 	}
 
 	@Test
@@ -82,55 +89,71 @@ class HarnessKeyboardTest
 	void typesText() throws Exception
 	{
 		// Act
-		handler.typeText("/help");
+		final OperationResult result = handler.typeText("/help", 0);
 
 		// Assert
-		assertEquals(Arrays.asList("TYPE:/help"), probe.events, "The text must reach the probe unchanged");
+		assertInput(Arrays.asList("TYPE:/help"), result, "The text must reach the probe unchanged");
 	}
 
 	@Test
-	@DisplayName("maps invalid key input on a transition to InvalidKeyboardInput")
+	@DisplayName("reports typing that failed on the client as a failed operation")
+	void reportsFailedTyping() throws Exception
+	{
+		// Arrange
+		probe.asyncFailure = HarnessErrors.refusal(harnessConstants.ERROR_INPUT_NO_TARGET, "No screen is open");
+
+		// Act
+		final OperationResult result = handler.typeText("text", 1000);
+
+		// Assert
+		assertEquals(Arrays.asList(OperationState.FAILED, probe.asyncFailure.getError()),
+				Arrays.asList(result.getState(), result.getError()), "The failure must be reported with its error");
+	}
+
+	@Test
+	@DisplayName("maps invalid key input on a transition to the invalid key error")
 	void rejectsInvalidTransition()
 	{
 		// Arrange
-		probe.failure = new IllegalArgumentException(KEY_RANGE_MESSAGE);
+		probe.failure = HarnessErrors.refusal(harnessConstants.ERROR_INPUT_INVALID_KEY, KEY_RANGE_MESSAGE, "key", "-1");
 
 		// Act
-		final InvalidKeyboardInput thrown = thrownBy(InvalidKeyboardInput.class,
-				() -> handler.sendKeyEvent(-1, KeyAction.PRESS, 0));
+		final HarnessFailure thrown = thrownBy(HarnessFailure.class,
+				() -> handler.sendKeyEvent(-1, KeyAction.PRESS, 0, 0));
 
 		// Assert
-		assertEquals(new InvalidKeyboardInput().setReason(KEY_RANGE_MESSAGE), thrown,
-				"The probe's argument error must become the typed exception with its reason");
+		assertEquals(new HarnessFailure(EndpointRegistry.SEND_KEY_EVENT, probe.failure.getError()), thrown,
+				"The probe's refusal must become the typed exception with its reason");
 	}
 
 	@Test
-	@DisplayName("maps invalid key input on a click to InvalidKeyboardInput")
+	@DisplayName("maps invalid key input on a click to the invalid key error")
 	void rejectsInvalidClick()
 	{
 		// Arrange
-		probe.failure = new IllegalArgumentException(KEY_RANGE_MESSAGE);
+		probe.failure = HarnessErrors.refusal(harnessConstants.ERROR_INPUT_INVALID_KEY, KEY_RANGE_MESSAGE, "key",
+				"999");
 
 		// Act
-		final InvalidKeyboardInput thrown = thrownBy(InvalidKeyboardInput.class, () -> handler.clickKey(999, 0));
+		final HarnessFailure thrown = thrownBy(HarnessFailure.class, () -> handler.clickKey(999, 0, 0));
 
 		// Assert
-		assertEquals(new InvalidKeyboardInput().setReason(KEY_RANGE_MESSAGE), thrown,
+		assertEquals(new HarnessFailure(EndpointRegistry.CLICK_KEY, probe.failure.getError()), thrown,
 				"A click must report invalid input the same way as a transition");
 	}
 
 	@Test
-	@DisplayName("maps invalid text to InvalidKeyboardInput")
+	@DisplayName("maps invalid text to the invalid request error")
 	void rejectsInvalidText()
 	{
 		// Arrange
-		probe.failure = new IllegalArgumentException("Text must not be empty");
+		probe.failure = HarnessErrors.refusal(harnessConstants.ERROR_REQUEST_INVALID, "Text must not be empty");
 
 		// Act
-		final InvalidKeyboardInput thrown = thrownBy(InvalidKeyboardInput.class, () -> handler.typeText(""));
+		final HarnessFailure thrown = thrownBy(HarnessFailure.class, () -> handler.typeText("", 0));
 
 		// Assert
-		assertEquals(new InvalidKeyboardInput().setReason("Text must not be empty"), thrown,
+		assertEquals(new HarnessFailure(EndpointRegistry.TYPE_TEXT, probe.failure.getError()), thrown,
 				"Typing must report invalid text with the typed exception");
 	}
 
@@ -142,10 +165,10 @@ class HarnessKeyboardTest
 		// Act
 		overThrift(client ->
 		{
-			client.sendKeyEvent(KEY_E, KeyAction.PRESS, MOD_SHIFT);
-			client.sendKeyEvent(KEY_E, KeyAction.RELEASE, MOD_SHIFT);
-			client.clickKey(256, 0);
-			client.typeText("h\u00E9llo \uD83D\uDE00");
+			client.sendKeyEvent(KEY_E, KeyAction.PRESS, MOD_SHIFT, 1000);
+			client.sendKeyEvent(KEY_E, KeyAction.RELEASE, MOD_SHIFT, 1000);
+			client.clickKey(256, 0, 1000);
+			client.typeText("h\u00E9llo \uD83D\uDE00", 1000);
 			return null;
 		});
 
@@ -160,15 +183,21 @@ class HarnessKeyboardTest
 	void invalidInputSurvivesAThriftRoundTrip() throws Exception
 	{
 		// Arrange
-		probe.failure = new IllegalArgumentException("bad key");
+		probe.failure = HarnessErrors.refusal(harnessConstants.ERROR_INPUT_INVALID_KEY, "bad key", "key", "42000");
 
 		// Act
-		final InvalidKeyboardInput thrown = overThrift(
-				client -> thrownBy(InvalidKeyboardInput.class, () -> client.sendKeyEvent(42000, KeyAction.PRESS, 0)));
+		final HarnessFailure thrown = overThrift(
+				client -> thrownBy(HarnessFailure.class, () -> client.sendKeyEvent(42000, KeyAction.PRESS, 0, 1000)));
 
 		// Assert
-		assertEquals(new InvalidKeyboardInput().setReason("bad key"), thrown,
+		assertEquals(new HarnessFailure(EndpointRegistry.SEND_KEY_EVENT, probe.failure.getError()), thrown,
 				"The typed invalid-input error must survive the Thrift wire");
+	}
+
+	private void assertInput(List<String> events, OperationResult result, String message)
+	{
+		assertEquals(Arrays.asList(events, OperationState.SUCCEEDED, new InputResult("before", "after")),
+				Arrays.asList(probe.events, result.getState(), result.getPayload().getInput()), message);
 	}
 
 	private static <T extends Exception> T thrownBy(Class<T> type, Executable call)
@@ -206,7 +235,8 @@ class HarnessKeyboardTest
 	private static class FakeProbe implements EnvironmentProbe
 	{
 		private final List<String> events = new ArrayList<>();
-		private IllegalArgumentException failure;
+		private HarnessRefusal failure;
+		private HarnessRefusal asyncFailure;
 
 		@Override
 		public Set<HarnessEnvironment> activeEnvironments()
@@ -227,30 +257,38 @@ class HarnessKeyboardTest
 		}
 
 		@Override
-		public void sendKeyEvent(int key, KeyAction action, int modifiers)
+		public CompletableFuture<InputResult> sendKeyEvent(int key, KeyAction action, int modifiers)
 		{
-			record(key + ":" + action + ":" + modifiers);
+			return record(key + ":" + action + ":" + modifiers);
 		}
 
 		@Override
-		public void clickKey(int key, int modifiers)
+		public CompletableFuture<InputResult> clickKey(int key, int modifiers)
 		{
-			record(key + ":CLICK:" + modifiers);
+			return record(key + ":CLICK:" + modifiers);
 		}
 
 		@Override
-		public void typeText(String text)
+		public CompletableFuture<InputResult> typeText(String text)
 		{
-			record("TYPE:" + text);
+			return record("TYPE:" + text);
 		}
 
-		private void record(String event)
+		private CompletableFuture<InputResult> record(String event)
 		{
 			if (failure != null)
 			{
 				throw failure;
 			}
+			final CompletableFuture<InputResult> result = new CompletableFuture<>();
+			if (asyncFailure != null)
+			{
+				result.completeExceptionally(asyncFailure);
+				return result;
+			}
 			events.add(event);
+			result.complete(new InputResult("before", "after"));
+			return result;
 		}
 
 		@Override

@@ -12,23 +12,44 @@ public class HarnessService {
   public interface Iface {
 
     /**
+     * Runs up to 100 steps in order, each after the one before has succeeded. The first step that fails ends the
+     * sequence; later steps are SKIPPED. Each action is checked when its turn comes, like a call of that endpoint.
+     * The wait steps only work in a physical client and fail with error.operation.timeout. The payload is sequence.
+     * Waits for at most waitMillis (0 returns at once, capped at 60000); use waitForOperation for longer sequences.
+     * 
+     * @param steps
+     * @param waitMillis
+     */
+    public OperationResult runSequence(java.util.List<SequenceStep> steps, int waitMillis) throws HarnessFailure, org.apache.thrift.TException;
+
+    /**
+     * Waits for an operation to finish, for at most timeoutMillis (0 to read its state now, capped at 60000).
+     * An operation that is still unfinished is returned as QUEUED or RUNNING and continues. Finished operations are
+     * kept for 5 minutes, at most 256 operations in all; an unknown id fails with error.operation.unknown.
+     * 
+     * @param operationId
+     * @param timeoutMillis
+     */
+    public OperationResult waitForOperation(java.lang.String operationId, int timeoutMillis) throws HarnessFailure, org.apache.thrift.TException;
+
+    /**
      * Reports whether the game is fully loaded.
      * 
      * Returns false while Forge is still loading mods (and, on the client, while the loading
      * overlay is still shown) and true once loading has completed.
      */
-    public boolean isReady() throws EndpointUnavailable, org.apache.thrift.TException;
+    public boolean isReady() throws HarnessFailure, org.apache.thrift.TException;
 
     /**
      * Reports how far the game has got in starting up: the current lifecycle phase, a timeline of phase
      * changes, and Forge's own startup messages. Can be called as soon as the harness mod has been constructed.
      */
-    public GameStatus getStatus() throws EndpointUnavailable, org.apache.thrift.TException;
+    public GameStatus getStatus() throws HarnessFailure, org.apache.thrift.TException;
 
     /**
      * Reports the local player's world and its current settings and game rules. Only works in a physical client.
      */
-    public WorldSnapshot getCurrentPlayerWorld() throws EndpointUnavailable, org.apache.thrift.TException;
+    public WorldSnapshot getCurrentPlayerWorld() throws HarnessFailure, org.apache.thrift.TException;
 
     /**
      * Reports the specified server dimension's settings and current game rules. The dimensionId is its registry name.
@@ -36,23 +57,25 @@ public class HarnessService {
      * 
      * @param dimensionId
      */
-    public WorldSnapshot getWorldInfo(java.lang.String dimensionId) throws EndpointUnavailable, org.apache.thrift.TException;
+    public WorldSnapshot getWorldInfo(java.lang.String dimensionId) throws HarnessFailure, org.apache.thrift.TException;
 
     /**
      * Lists all registered server dimensions, including those that are not currently loaded.
      */
-    public java.util.List<WorldReference> getWorlds() throws EndpointUnavailable, org.apache.thrift.TException;
+    public java.util.List<WorldReference> getWorlds() throws HarnessFailure, org.apache.thrift.TException;
 
     /**
-     * Sets one registered game rule on a loaded server dimension. The value is supplied as its game-rule string;
-     * returns false when the dimension is not loaded, the rule is unknown, or the value is invalid. Only works on an
+     * Sets one registered game rule on a loaded server dimension. The value is supplied as its game-rule string. An
+     * unknown or unloaded dimension, an unknown rule or an invalid value fails the operation and changes nothing.
+     * The payload is gameRule. Waits for at most waitMillis (0 returns at once, capped at 60000). Only works on an
      * integrated or dedicated server.
      * 
      * @param dimensionId
      * @param ruleName
      * @param value
+     * @param waitMillis
      */
-    public boolean setGameRule(java.lang.String dimensionId, java.lang.String ruleName, java.lang.String value) throws EndpointUnavailable, org.apache.thrift.TException;
+    public OperationResult setGameRule(java.lang.String dimensionId, java.lang.String ruleName, java.lang.String value, int waitMillis) throws HarnessFailure, org.apache.thrift.TException;
 
     /**
      * Reports the basic state of one entity. The entity is a UUID, with or without dashes, or the name of an online
@@ -61,7 +84,7 @@ public class HarnessService {
      * 
      * @param entity
      */
-    public EntityInfo getEntity(java.lang.String entity) throws EndpointUnavailable, InvalidWorldRequest, org.apache.thrift.TException;
+    public EntityInfo getEntity(java.lang.String entity) throws HarnessFailure, org.apache.thrift.TException;
 
     /**
      * Reports the state of one player: the same as getEntity plus player-only details. The player is a name or UUID,
@@ -69,19 +92,21 @@ public class HarnessService {
      * 
      * @param player
      */
-    public PlayerInfo getPlayer(java.lang.String player) throws EndpointUnavailable, InvalidWorldRequest, org.apache.thrift.TException;
+    public PlayerInfo getPlayer(java.lang.String player) throws HarnessFailure, org.apache.thrift.TException;
 
     /**
      * Moves a player to the position of their feet within their current dimension, keeping their look angles. The
      * player is a name or UUID; leave it empty for the local player of a client hosting an integrated server. Works
      * on an integrated or dedicated server, not on a client connected to another server without a player name.
-     * Returns the player as the server sees them after the move. For the local player it also waits, for up to 5
-     * seconds, until the client has moved.
+     * The payload is player, as the server sees them after the move. For the local player the operation succeeds only
+     * once the client has moved too, and fails with error.operation.timeout if that takes over 5 seconds, although
+     * the server has moved the player. Waits for at most waitMillis (0 returns at once, capped at 60000).
      * 
      * @param position
      * @param player
+     * @param waitMillis
      */
-    public PlayerInfo teleportPlayer(Vec3d position, java.lang.String player) throws EndpointUnavailable, InvalidWorldRequest, org.apache.thrift.TException;
+    public OperationResult teleportPlayer(Vec3d position, java.lang.String player, int waitMillis) throws HarnessFailure, org.apache.thrift.TException;
 
     /**
      * Where a player is looking. An empty player reads the local client player (CLIENT only); a player name or UUID
@@ -89,100 +114,109 @@ public class HarnessService {
      * 
      * @param player
      */
-    public PlayerAim getPlayerAim(java.lang.String player) throws EndpointUnavailable, InvalidWorldRequest, org.apache.thrift.TException;
+    public PlayerAim getPlayerAim(java.lang.String player) throws HarnessFailure, org.apache.thrift.TException;
 
     /**
-     * Turns a player's view, taking the shortest way round, and returns once the game has applied it. A newer
-     * request for the same player cancels an unfinished one, which gets InvalidWorldRequest.
+     * Turns a player's view, taking the shortest way round; the operation succeeds once the game has applied it, with
+     * the payload aim. A newer request for the same player cancels an unfinished one, which fails with
+     * error.operation.cancelled. Waits for at most waitMillis (0 returns at once, capped at 60000).
      * 
      * @param request
+     * @param waitMillis
      */
-    public PlayerAim setPlayerAim(AimRequest request) throws EndpointUnavailable, InvalidWorldRequest, org.apache.thrift.TException;
+    public OperationResult setPlayerAim(AimRequest request, int waitMillis) throws HarnessFailure, org.apache.thrift.TException;
 
     /**
      * Turns a player to look from their eyes at a point; otherwise behaves like setPlayerAim.
      * 
      * @param request
+     * @param waitMillis
      */
-    public PlayerAim aimAt(AimAtRequest request) throws EndpointUnavailable, InvalidWorldRequest, org.apache.thrift.TException;
+    public OperationResult aimAt(AimAtRequest request, int waitMillis) throws HarnessFailure, org.apache.thrift.TException;
 
     /**
      * Reads one block from the local client's world or from a server world.
      * 
      * @param query
      */
-    public BlockInfo getBlock(BlockQuery query) throws EndpointUnavailable, InvalidWorldRequest, org.apache.thrift.TException;
+    public BlockInfo getBlock(BlockQuery query) throws HarnessFailure, org.apache.thrift.TException;
 
     /**
      * Finds blocks in an area of the local client's world or of a server world.
      * 
      * @param request
      */
-    public BlockScanResult scanBlocks(BlockScanRequest request) throws EndpointUnavailable, InvalidWorldRequest, org.apache.thrift.TException;
+    public BlockScanResult scanBlocks(BlockScanRequest request) throws HarnessFailure, org.apache.thrift.TException;
 
     /**
      * What a player's line of sight meets, without moving their view. The line stops at chunks that are not loaded.
      * 
      * @param request
      */
-    public RaytraceResult raytrace(RaytraceRequest request) throws EndpointUnavailable, InvalidWorldRequest, org.apache.thrift.TException;
+    public RaytraceResult raytrace(RaytraceRequest request) throws HarnessFailure, org.apache.thrift.TException;
 
     /**
      * Reports the active client screen and its inspectable child UI items. Only works in a physical client.
      */
-    public ScreenInfo getScreen() throws EndpointUnavailable, org.apache.thrift.TException;
+    public ScreenInfo getScreen() throws HarnessFailure, org.apache.thrift.TException;
 
     /**
      * Reports every slot in the active container screen's menu. Only works in a physical client.
      */
-    public ContainerSlots getContainerSlots() throws EndpointUnavailable, InvalidContainerRequest, org.apache.thrift.TException;
+    public ContainerSlots getContainerSlots() throws HarnessFailure, org.apache.thrift.TException;
 
     /**
      * Reports the mouse cursor position in Minecraft GUI-scaled screen coordinates. Only works in a physical client.
      */
-    public MousePosition getMousePosition() throws EndpointUnavailable, org.apache.thrift.TException;
+    public MousePosition getMousePosition() throws HarnessFailure, org.apache.thrift.TException;
 
     /**
      * Moves the game's mouse cursor to the given Minecraft GUI-scaled screen coordinates. The move is delivered to
-     * the game's own mouse handler, so the operating system cursor does not move. Only works in a physical client.
+     * the game's own mouse handler, so the operating system cursor does not move. The payload is mousePosition. Waits
+     * for at most waitMillis (0 returns at once, capped at 60000). Only works in a physical client.
      * 
      * @param x
      * @param y
+     * @param waitMillis
      */
-    public void setMousePosition(double x, double y) throws EndpointUnavailable, org.apache.thrift.TException;
+    public OperationResult setMousePosition(double x, double y, int waitMillis) throws HarnessFailure, org.apache.thrift.TException;
 
     /**
      * Presses or releases a mouse button at the game's current cursor position, using GLFW button numbers (0 left,
      * 1 right, 2 middle, up to 7). The event is delivered to the game's own mouse handler, so no operating system
-     * input is sent. Returns the cursor position sampled immediately before the transition and, for a press, the
+     * input is sent. The payload mouseButton has the cursor position sampled immediately before the transition and, for a press, the
      * target observed at that moment. When expectedPosition is set on a PRESS, the cursor must be within one
-     * GUI-scaled pixel of it, or nothing is pressed and MousePositionMismatch is thrown; a RELEASE is never blocked.
-     * expectedPosition may be left unset to skip the check. Only works in a physical client.
+     * GUI-scaled pixel of it, or nothing is pressed and the call fails with error.input.position_mismatch; a RELEASE
+     * is never blocked. expectedPosition may be left unset to skip the check. Waits for at most waitMillis (0 returns
+     * at once, capped at 60000). Only works in a physical client.
      * 
      * @param button
      * @param action
      * @param expectedPosition
+     * @param waitMillis
      */
-    public MouseButtonResult sendMouseButtonEvent(int button, MouseButtonAction action, MousePosition expectedPosition) throws EndpointUnavailable, MousePositionMismatch, InvalidMouseButton, org.apache.thrift.TException;
+    public OperationResult sendMouseButtonEvent(int button, MouseButtonAction action, MousePosition expectedPosition, int waitMillis) throws HarnessFailure, org.apache.thrift.TException;
 
     /**
      * Presses and then releases a mouse button at the game's current cursor position. The release is attempted even
-     * if the press fails. Returns the press position and target. expectedPosition is checked like a PRESS in
-     * sendMouseButtonEvent. Only works in a physical client.
+     * if the press fails. The payload mouseButton has the press position and target. expectedPosition is checked like
+     * a PRESS in sendMouseButtonEvent. Only works in a physical client.
      * 
      * @param button
      * @param expectedPosition
+     * @param waitMillis
      */
-    public MouseButtonResult clickMouseButton(int button, MousePosition expectedPosition) throws EndpointUnavailable, MousePositionMismatch, InvalidMouseButton, org.apache.thrift.TException;
+    public OperationResult clickMouseButton(int button, MousePosition expectedPosition, int waitMillis) throws HarnessFailure, org.apache.thrift.TException;
 
     /**
      * Scrolls the mouse wheel by the given GLFW horizontal and vertical offsets. The event is delivered to the game's
-     * own mouse handler, so no operating system input is sent. Only works in a physical client.
+     * own mouse handler, so no operating system input is sent. The payload is input. Only works in a physical client.
      * 
      * @param horizontal
      * @param vertical
+     * @param waitMillis
      */
-    public void scrollMouseWheel(double horizontal, double vertical) throws EndpointUnavailable, InvalidMouseScroll, org.apache.thrift.TException;
+    public OperationResult scrollMouseWheel(double horizontal, double vertical, int waitMillis) throws HarnessFailure, org.apache.thrift.TException;
 
     /**
      * Presses or releases a keyboard key, using GLFW key codes (for example 69 for E, 256 for Escape, 340 for left
@@ -190,14 +224,15 @@ public class HarnessService {
      * The event is delivered to the game's own keyboard handler, so no operating system input is sent and the key
      * binding or screen reacts as it would to a real key. The modifiers are passed to the handler as given; they are
      * not tracked or held for later calls. Minecraft 1.14.4 reads Control, Shift and similar keys for shortcuts such as
-     * Ctrl+A by polling the real keyboard, so a modifier here does not make those shortcuts work. Only works in a
-     * physical client.
+     * Ctrl+A by polling the real keyboard, so a modifier here does not make those shortcuts work. The payload is
+     * input; success means the client processed the event. Only works in a physical client.
      * 
      * @param key
      * @param action
      * @param modifiers
+     * @param waitMillis
      */
-    public void sendKeyEvent(int key, KeyAction action, int modifiers) throws EndpointUnavailable, InvalidKeyboardInput, org.apache.thrift.TException;
+    public OperationResult sendKeyEvent(int key, KeyAction action, int modifiers, int waitMillis) throws HarnessFailure, org.apache.thrift.TException;
 
     /**
      * Presses and then releases a keyboard key in one call. The release is attempted even if the press fails.
@@ -205,46 +240,51 @@ public class HarnessService {
      * 
      * @param key
      * @param modifiers
+     * @param waitMillis
      */
-    public void clickKey(int key, int modifiers) throws EndpointUnavailable, InvalidKeyboardInput, org.apache.thrift.TException;
+    public OperationResult clickKey(int key, int modifiers, int waitMillis) throws HarnessFailure, org.apache.thrift.TException;
 
     /**
      * Types text into whatever the game currently accepts typed characters in, such as the chat box or a text field
      * on the open screen, one Unicode code point at a time through the game's own character handler. This is separate
-     * from key presses: it does not press any key. Text the game is not accepting characters for is dropped by the
-     * game. Only works in a physical client.
+     * from key presses: it does not press any key. With no screen open it fails with error.input.no_target; a screen
+     * with no focused text field still drops the text. The payload is input. Only works in a physical client.
      * 
      * @param text
+     * @param waitMillis
      */
-    public void typeText(java.lang.String text) throws EndpointUnavailable, InvalidKeyboardInput, org.apache.thrift.TException;
+    public OperationResult typeText(java.lang.String text, int waitMillis) throws HarnessFailure, org.apache.thrift.TException;
 
     /**
      * Reports whether the game treats its window as focused, whether that is faked, and the real operating system focus. Only works in a physical client.
      */
-    public WindowFocusState getWindowFocus() throws EndpointUnavailable, org.apache.thrift.TException;
+    public WindowFocusState getWindowFocus() throws HarnessFailure, org.apache.thrift.TException;
 
     /**
      * Makes the game treat its window as focused (true) or unfocused (false) regardless of the operating system, so a
      * window that is in the background or has its operating system input blocked keeps behaving as focused: it does
      * not pause on lost focus and can capture the cursor. The game's own window focus events are ignored until
-     * clearWindowFocus is called. Calling it again only changes the faked value. Returns the resulting state. Only
-     * works in a physical client.
+     * clearWindowFocus is called. Calling it again only changes the faked value. The payload is windowFocus, the
+     * resulting state. Only works in a physical client.
      * 
      * @param focused
+     * @param waitMillis
      */
-    public WindowFocusState setWindowFocus(boolean focused) throws EndpointUnavailable, org.apache.thrift.TException;
+    public OperationResult setWindowFocus(boolean focused, int waitMillis) throws HarnessFailure, org.apache.thrift.TException;
 
     /**
      * Stops faking the window focus: the game's own focus events are restored and the game takes the real operating
-     * system focus again. Does nothing when focus is not faked. Returns the resulting state. Only works in a physical
-     * client.
+     * system focus again. Does nothing when focus is not faked. The payload is windowFocus, the resulting state. Only
+     * works in a physical client.
+     * 
+     * @param waitMillis
      */
-    public WindowFocusState clearWindowFocus() throws EndpointUnavailable, org.apache.thrift.TException;
+    public OperationResult clearWindowFocus(int waitMillis) throws HarnessFailure, org.apache.thrift.TException;
 
     /**
      * Captures the current client window as PNG bytes. Only works in a physical client.
      */
-    public java.nio.ByteBuffer takeScreenshot() throws EndpointUnavailable, org.apache.thrift.TException;
+    public java.nio.ByteBuffer takeScreenshot() throws HarnessFailure, org.apache.thrift.TException;
 
     /**
      * Captures a framebuffer-pixel rectangle as PNG bytes; end coordinates are exclusive. Only works in a client.
@@ -254,17 +294,21 @@ public class HarnessService {
      * @param endX
      * @param endY
      */
-    public java.nio.ByteBuffer takeScreenshotRegion(int startX, int startY, int endX, int endY) throws EndpointUnavailable, InvalidScreenshotRegion, org.apache.thrift.TException;
+    public java.nio.ByteBuffer takeScreenshotRegion(int startX, int startY, int endX, int endY) throws HarnessFailure, org.apache.thrift.TException;
 
     /**
      * Lists every endpoint with the environments it supports and whether it can be called right now, so a test
      * runner can skip calls that cannot work. Always available.
      */
-    public EndpointCatalog getEndpoints() throws org.apache.thrift.TException;
+    public EndpointCatalog getEndpoints() throws HarnessFailure, org.apache.thrift.TException;
 
   }
 
   public interface AsyncIface {
+
+    public void runSequence(java.util.List<SequenceStep> steps, int waitMillis, org.apache.thrift.async.AsyncMethodCallback<OperationResult> resultHandler) throws org.apache.thrift.TException;
+
+    public void waitForOperation(java.lang.String operationId, int timeoutMillis, org.apache.thrift.async.AsyncMethodCallback<OperationResult> resultHandler) throws org.apache.thrift.TException;
 
     public void isReady(org.apache.thrift.async.AsyncMethodCallback<java.lang.Boolean> resultHandler) throws org.apache.thrift.TException;
 
@@ -276,19 +320,19 @@ public class HarnessService {
 
     public void getWorlds(org.apache.thrift.async.AsyncMethodCallback<java.util.List<WorldReference>> resultHandler) throws org.apache.thrift.TException;
 
-    public void setGameRule(java.lang.String dimensionId, java.lang.String ruleName, java.lang.String value, org.apache.thrift.async.AsyncMethodCallback<java.lang.Boolean> resultHandler) throws org.apache.thrift.TException;
+    public void setGameRule(java.lang.String dimensionId, java.lang.String ruleName, java.lang.String value, int waitMillis, org.apache.thrift.async.AsyncMethodCallback<OperationResult> resultHandler) throws org.apache.thrift.TException;
 
     public void getEntity(java.lang.String entity, org.apache.thrift.async.AsyncMethodCallback<EntityInfo> resultHandler) throws org.apache.thrift.TException;
 
     public void getPlayer(java.lang.String player, org.apache.thrift.async.AsyncMethodCallback<PlayerInfo> resultHandler) throws org.apache.thrift.TException;
 
-    public void teleportPlayer(Vec3d position, java.lang.String player, org.apache.thrift.async.AsyncMethodCallback<PlayerInfo> resultHandler) throws org.apache.thrift.TException;
+    public void teleportPlayer(Vec3d position, java.lang.String player, int waitMillis, org.apache.thrift.async.AsyncMethodCallback<OperationResult> resultHandler) throws org.apache.thrift.TException;
 
     public void getPlayerAim(java.lang.String player, org.apache.thrift.async.AsyncMethodCallback<PlayerAim> resultHandler) throws org.apache.thrift.TException;
 
-    public void setPlayerAim(AimRequest request, org.apache.thrift.async.AsyncMethodCallback<PlayerAim> resultHandler) throws org.apache.thrift.TException;
+    public void setPlayerAim(AimRequest request, int waitMillis, org.apache.thrift.async.AsyncMethodCallback<OperationResult> resultHandler) throws org.apache.thrift.TException;
 
-    public void aimAt(AimAtRequest request, org.apache.thrift.async.AsyncMethodCallback<PlayerAim> resultHandler) throws org.apache.thrift.TException;
+    public void aimAt(AimAtRequest request, int waitMillis, org.apache.thrift.async.AsyncMethodCallback<OperationResult> resultHandler) throws org.apache.thrift.TException;
 
     public void getBlock(BlockQuery query, org.apache.thrift.async.AsyncMethodCallback<BlockInfo> resultHandler) throws org.apache.thrift.TException;
 
@@ -302,25 +346,25 @@ public class HarnessService {
 
     public void getMousePosition(org.apache.thrift.async.AsyncMethodCallback<MousePosition> resultHandler) throws org.apache.thrift.TException;
 
-    public void setMousePosition(double x, double y, org.apache.thrift.async.AsyncMethodCallback<Void> resultHandler) throws org.apache.thrift.TException;
+    public void setMousePosition(double x, double y, int waitMillis, org.apache.thrift.async.AsyncMethodCallback<OperationResult> resultHandler) throws org.apache.thrift.TException;
 
-    public void sendMouseButtonEvent(int button, MouseButtonAction action, MousePosition expectedPosition, org.apache.thrift.async.AsyncMethodCallback<MouseButtonResult> resultHandler) throws org.apache.thrift.TException;
+    public void sendMouseButtonEvent(int button, MouseButtonAction action, MousePosition expectedPosition, int waitMillis, org.apache.thrift.async.AsyncMethodCallback<OperationResult> resultHandler) throws org.apache.thrift.TException;
 
-    public void clickMouseButton(int button, MousePosition expectedPosition, org.apache.thrift.async.AsyncMethodCallback<MouseButtonResult> resultHandler) throws org.apache.thrift.TException;
+    public void clickMouseButton(int button, MousePosition expectedPosition, int waitMillis, org.apache.thrift.async.AsyncMethodCallback<OperationResult> resultHandler) throws org.apache.thrift.TException;
 
-    public void scrollMouseWheel(double horizontal, double vertical, org.apache.thrift.async.AsyncMethodCallback<Void> resultHandler) throws org.apache.thrift.TException;
+    public void scrollMouseWheel(double horizontal, double vertical, int waitMillis, org.apache.thrift.async.AsyncMethodCallback<OperationResult> resultHandler) throws org.apache.thrift.TException;
 
-    public void sendKeyEvent(int key, KeyAction action, int modifiers, org.apache.thrift.async.AsyncMethodCallback<Void> resultHandler) throws org.apache.thrift.TException;
+    public void sendKeyEvent(int key, KeyAction action, int modifiers, int waitMillis, org.apache.thrift.async.AsyncMethodCallback<OperationResult> resultHandler) throws org.apache.thrift.TException;
 
-    public void clickKey(int key, int modifiers, org.apache.thrift.async.AsyncMethodCallback<Void> resultHandler) throws org.apache.thrift.TException;
+    public void clickKey(int key, int modifiers, int waitMillis, org.apache.thrift.async.AsyncMethodCallback<OperationResult> resultHandler) throws org.apache.thrift.TException;
 
-    public void typeText(java.lang.String text, org.apache.thrift.async.AsyncMethodCallback<Void> resultHandler) throws org.apache.thrift.TException;
+    public void typeText(java.lang.String text, int waitMillis, org.apache.thrift.async.AsyncMethodCallback<OperationResult> resultHandler) throws org.apache.thrift.TException;
 
     public void getWindowFocus(org.apache.thrift.async.AsyncMethodCallback<WindowFocusState> resultHandler) throws org.apache.thrift.TException;
 
-    public void setWindowFocus(boolean focused, org.apache.thrift.async.AsyncMethodCallback<WindowFocusState> resultHandler) throws org.apache.thrift.TException;
+    public void setWindowFocus(boolean focused, int waitMillis, org.apache.thrift.async.AsyncMethodCallback<OperationResult> resultHandler) throws org.apache.thrift.TException;
 
-    public void clearWindowFocus(org.apache.thrift.async.AsyncMethodCallback<WindowFocusState> resultHandler) throws org.apache.thrift.TException;
+    public void clearWindowFocus(int waitMillis, org.apache.thrift.async.AsyncMethodCallback<OperationResult> resultHandler) throws org.apache.thrift.TException;
 
     public void takeScreenshot(org.apache.thrift.async.AsyncMethodCallback<java.nio.ByteBuffer> resultHandler) throws org.apache.thrift.TException;
 
@@ -353,7 +397,63 @@ public class HarnessService {
     }
 
     @Override
-    public boolean isReady() throws EndpointUnavailable, org.apache.thrift.TException
+    public OperationResult runSequence(java.util.List<SequenceStep> steps, int waitMillis) throws HarnessFailure, org.apache.thrift.TException
+    {
+      send_runSequence(steps, waitMillis);
+      return recv_runSequence();
+    }
+
+    public void send_runSequence(java.util.List<SequenceStep> steps, int waitMillis) throws org.apache.thrift.TException
+    {
+      runSequence_args args = new runSequence_args();
+      args.setSteps(steps);
+      args.setWaitMillis(waitMillis);
+      sendBase("runSequence", args);
+    }
+
+    public OperationResult recv_runSequence() throws HarnessFailure, org.apache.thrift.TException
+    {
+      runSequence_result result = new runSequence_result();
+      receiveBase(result, "runSequence");
+      if (result.isSetSuccess()) {
+        return result.success;
+      }
+      if (result.failure != null) {
+        throw result.failure;
+      }
+      throw new org.apache.thrift.TApplicationException(org.apache.thrift.TApplicationException.MISSING_RESULT, "runSequence failed: unknown result");
+    }
+
+    @Override
+    public OperationResult waitForOperation(java.lang.String operationId, int timeoutMillis) throws HarnessFailure, org.apache.thrift.TException
+    {
+      send_waitForOperation(operationId, timeoutMillis);
+      return recv_waitForOperation();
+    }
+
+    public void send_waitForOperation(java.lang.String operationId, int timeoutMillis) throws org.apache.thrift.TException
+    {
+      waitForOperation_args args = new waitForOperation_args();
+      args.setOperationId(operationId);
+      args.setTimeoutMillis(timeoutMillis);
+      sendBase("waitForOperation", args);
+    }
+
+    public OperationResult recv_waitForOperation() throws HarnessFailure, org.apache.thrift.TException
+    {
+      waitForOperation_result result = new waitForOperation_result();
+      receiveBase(result, "waitForOperation");
+      if (result.isSetSuccess()) {
+        return result.success;
+      }
+      if (result.failure != null) {
+        throw result.failure;
+      }
+      throw new org.apache.thrift.TApplicationException(org.apache.thrift.TApplicationException.MISSING_RESULT, "waitForOperation failed: unknown result");
+    }
+
+    @Override
+    public boolean isReady() throws HarnessFailure, org.apache.thrift.TException
     {
       send_isReady();
       return recv_isReady();
@@ -365,21 +465,21 @@ public class HarnessService {
       sendBase("isReady", args);
     }
 
-    public boolean recv_isReady() throws EndpointUnavailable, org.apache.thrift.TException
+    public boolean recv_isReady() throws HarnessFailure, org.apache.thrift.TException
     {
       isReady_result result = new isReady_result();
       receiveBase(result, "isReady");
       if (result.isSetSuccess()) {
         return result.success;
       }
-      if (result.unavailable != null) {
-        throw result.unavailable;
+      if (result.failure != null) {
+        throw result.failure;
       }
       throw new org.apache.thrift.TApplicationException(org.apache.thrift.TApplicationException.MISSING_RESULT, "isReady failed: unknown result");
     }
 
     @Override
-    public GameStatus getStatus() throws EndpointUnavailable, org.apache.thrift.TException
+    public GameStatus getStatus() throws HarnessFailure, org.apache.thrift.TException
     {
       send_getStatus();
       return recv_getStatus();
@@ -391,21 +491,21 @@ public class HarnessService {
       sendBase("getStatus", args);
     }
 
-    public GameStatus recv_getStatus() throws EndpointUnavailable, org.apache.thrift.TException
+    public GameStatus recv_getStatus() throws HarnessFailure, org.apache.thrift.TException
     {
       getStatus_result result = new getStatus_result();
       receiveBase(result, "getStatus");
       if (result.isSetSuccess()) {
         return result.success;
       }
-      if (result.unavailable != null) {
-        throw result.unavailable;
+      if (result.failure != null) {
+        throw result.failure;
       }
       throw new org.apache.thrift.TApplicationException(org.apache.thrift.TApplicationException.MISSING_RESULT, "getStatus failed: unknown result");
     }
 
     @Override
-    public WorldSnapshot getCurrentPlayerWorld() throws EndpointUnavailable, org.apache.thrift.TException
+    public WorldSnapshot getCurrentPlayerWorld() throws HarnessFailure, org.apache.thrift.TException
     {
       send_getCurrentPlayerWorld();
       return recv_getCurrentPlayerWorld();
@@ -417,21 +517,21 @@ public class HarnessService {
       sendBase("getCurrentPlayerWorld", args);
     }
 
-    public WorldSnapshot recv_getCurrentPlayerWorld() throws EndpointUnavailable, org.apache.thrift.TException
+    public WorldSnapshot recv_getCurrentPlayerWorld() throws HarnessFailure, org.apache.thrift.TException
     {
       getCurrentPlayerWorld_result result = new getCurrentPlayerWorld_result();
       receiveBase(result, "getCurrentPlayerWorld");
       if (result.isSetSuccess()) {
         return result.success;
       }
-      if (result.unavailable != null) {
-        throw result.unavailable;
+      if (result.failure != null) {
+        throw result.failure;
       }
       throw new org.apache.thrift.TApplicationException(org.apache.thrift.TApplicationException.MISSING_RESULT, "getCurrentPlayerWorld failed: unknown result");
     }
 
     @Override
-    public WorldSnapshot getWorldInfo(java.lang.String dimensionId) throws EndpointUnavailable, org.apache.thrift.TException
+    public WorldSnapshot getWorldInfo(java.lang.String dimensionId) throws HarnessFailure, org.apache.thrift.TException
     {
       send_getWorldInfo(dimensionId);
       return recv_getWorldInfo();
@@ -444,21 +544,21 @@ public class HarnessService {
       sendBase("getWorldInfo", args);
     }
 
-    public WorldSnapshot recv_getWorldInfo() throws EndpointUnavailable, org.apache.thrift.TException
+    public WorldSnapshot recv_getWorldInfo() throws HarnessFailure, org.apache.thrift.TException
     {
       getWorldInfo_result result = new getWorldInfo_result();
       receiveBase(result, "getWorldInfo");
       if (result.isSetSuccess()) {
         return result.success;
       }
-      if (result.unavailable != null) {
-        throw result.unavailable;
+      if (result.failure != null) {
+        throw result.failure;
       }
       throw new org.apache.thrift.TApplicationException(org.apache.thrift.TApplicationException.MISSING_RESULT, "getWorldInfo failed: unknown result");
     }
 
     @Override
-    public java.util.List<WorldReference> getWorlds() throws EndpointUnavailable, org.apache.thrift.TException
+    public java.util.List<WorldReference> getWorlds() throws HarnessFailure, org.apache.thrift.TException
     {
       send_getWorlds();
       return recv_getWorlds();
@@ -470,50 +570,51 @@ public class HarnessService {
       sendBase("getWorlds", args);
     }
 
-    public java.util.List<WorldReference> recv_getWorlds() throws EndpointUnavailable, org.apache.thrift.TException
+    public java.util.List<WorldReference> recv_getWorlds() throws HarnessFailure, org.apache.thrift.TException
     {
       getWorlds_result result = new getWorlds_result();
       receiveBase(result, "getWorlds");
       if (result.isSetSuccess()) {
         return result.success;
       }
-      if (result.unavailable != null) {
-        throw result.unavailable;
+      if (result.failure != null) {
+        throw result.failure;
       }
       throw new org.apache.thrift.TApplicationException(org.apache.thrift.TApplicationException.MISSING_RESULT, "getWorlds failed: unknown result");
     }
 
     @Override
-    public boolean setGameRule(java.lang.String dimensionId, java.lang.String ruleName, java.lang.String value) throws EndpointUnavailable, org.apache.thrift.TException
+    public OperationResult setGameRule(java.lang.String dimensionId, java.lang.String ruleName, java.lang.String value, int waitMillis) throws HarnessFailure, org.apache.thrift.TException
     {
-      send_setGameRule(dimensionId, ruleName, value);
+      send_setGameRule(dimensionId, ruleName, value, waitMillis);
       return recv_setGameRule();
     }
 
-    public void send_setGameRule(java.lang.String dimensionId, java.lang.String ruleName, java.lang.String value) throws org.apache.thrift.TException
+    public void send_setGameRule(java.lang.String dimensionId, java.lang.String ruleName, java.lang.String value, int waitMillis) throws org.apache.thrift.TException
     {
       setGameRule_args args = new setGameRule_args();
       args.setDimensionId(dimensionId);
       args.setRuleName(ruleName);
       args.setValue(value);
+      args.setWaitMillis(waitMillis);
       sendBase("setGameRule", args);
     }
 
-    public boolean recv_setGameRule() throws EndpointUnavailable, org.apache.thrift.TException
+    public OperationResult recv_setGameRule() throws HarnessFailure, org.apache.thrift.TException
     {
       setGameRule_result result = new setGameRule_result();
       receiveBase(result, "setGameRule");
       if (result.isSetSuccess()) {
         return result.success;
       }
-      if (result.unavailable != null) {
-        throw result.unavailable;
+      if (result.failure != null) {
+        throw result.failure;
       }
       throw new org.apache.thrift.TApplicationException(org.apache.thrift.TApplicationException.MISSING_RESULT, "setGameRule failed: unknown result");
     }
 
     @Override
-    public EntityInfo getEntity(java.lang.String entity) throws EndpointUnavailable, InvalidWorldRequest, org.apache.thrift.TException
+    public EntityInfo getEntity(java.lang.String entity) throws HarnessFailure, org.apache.thrift.TException
     {
       send_getEntity(entity);
       return recv_getEntity();
@@ -526,24 +627,21 @@ public class HarnessService {
       sendBase("getEntity", args);
     }
 
-    public EntityInfo recv_getEntity() throws EndpointUnavailable, InvalidWorldRequest, org.apache.thrift.TException
+    public EntityInfo recv_getEntity() throws HarnessFailure, org.apache.thrift.TException
     {
       getEntity_result result = new getEntity_result();
       receiveBase(result, "getEntity");
       if (result.isSetSuccess()) {
         return result.success;
       }
-      if (result.unavailable != null) {
-        throw result.unavailable;
-      }
-      if (result.invalidRequest != null) {
-        throw result.invalidRequest;
+      if (result.failure != null) {
+        throw result.failure;
       }
       throw new org.apache.thrift.TApplicationException(org.apache.thrift.TApplicationException.MISSING_RESULT, "getEntity failed: unknown result");
     }
 
     @Override
-    public PlayerInfo getPlayer(java.lang.String player) throws EndpointUnavailable, InvalidWorldRequest, org.apache.thrift.TException
+    public PlayerInfo getPlayer(java.lang.String player) throws HarnessFailure, org.apache.thrift.TException
     {
       send_getPlayer(player);
       return recv_getPlayer();
@@ -556,55 +654,50 @@ public class HarnessService {
       sendBase("getPlayer", args);
     }
 
-    public PlayerInfo recv_getPlayer() throws EndpointUnavailable, InvalidWorldRequest, org.apache.thrift.TException
+    public PlayerInfo recv_getPlayer() throws HarnessFailure, org.apache.thrift.TException
     {
       getPlayer_result result = new getPlayer_result();
       receiveBase(result, "getPlayer");
       if (result.isSetSuccess()) {
         return result.success;
       }
-      if (result.unavailable != null) {
-        throw result.unavailable;
-      }
-      if (result.invalidRequest != null) {
-        throw result.invalidRequest;
+      if (result.failure != null) {
+        throw result.failure;
       }
       throw new org.apache.thrift.TApplicationException(org.apache.thrift.TApplicationException.MISSING_RESULT, "getPlayer failed: unknown result");
     }
 
     @Override
-    public PlayerInfo teleportPlayer(Vec3d position, java.lang.String player) throws EndpointUnavailable, InvalidWorldRequest, org.apache.thrift.TException
+    public OperationResult teleportPlayer(Vec3d position, java.lang.String player, int waitMillis) throws HarnessFailure, org.apache.thrift.TException
     {
-      send_teleportPlayer(position, player);
+      send_teleportPlayer(position, player, waitMillis);
       return recv_teleportPlayer();
     }
 
-    public void send_teleportPlayer(Vec3d position, java.lang.String player) throws org.apache.thrift.TException
+    public void send_teleportPlayer(Vec3d position, java.lang.String player, int waitMillis) throws org.apache.thrift.TException
     {
       teleportPlayer_args args = new teleportPlayer_args();
       args.setPosition(position);
       args.setPlayer(player);
+      args.setWaitMillis(waitMillis);
       sendBase("teleportPlayer", args);
     }
 
-    public PlayerInfo recv_teleportPlayer() throws EndpointUnavailable, InvalidWorldRequest, org.apache.thrift.TException
+    public OperationResult recv_teleportPlayer() throws HarnessFailure, org.apache.thrift.TException
     {
       teleportPlayer_result result = new teleportPlayer_result();
       receiveBase(result, "teleportPlayer");
       if (result.isSetSuccess()) {
         return result.success;
       }
-      if (result.unavailable != null) {
-        throw result.unavailable;
-      }
-      if (result.invalidRequest != null) {
-        throw result.invalidRequest;
+      if (result.failure != null) {
+        throw result.failure;
       }
       throw new org.apache.thrift.TApplicationException(org.apache.thrift.TApplicationException.MISSING_RESULT, "teleportPlayer failed: unknown result");
     }
 
     @Override
-    public PlayerAim getPlayerAim(java.lang.String player) throws EndpointUnavailable, InvalidWorldRequest, org.apache.thrift.TException
+    public PlayerAim getPlayerAim(java.lang.String player) throws HarnessFailure, org.apache.thrift.TException
     {
       send_getPlayerAim(player);
       return recv_getPlayerAim();
@@ -617,84 +710,77 @@ public class HarnessService {
       sendBase("getPlayerAim", args);
     }
 
-    public PlayerAim recv_getPlayerAim() throws EndpointUnavailable, InvalidWorldRequest, org.apache.thrift.TException
+    public PlayerAim recv_getPlayerAim() throws HarnessFailure, org.apache.thrift.TException
     {
       getPlayerAim_result result = new getPlayerAim_result();
       receiveBase(result, "getPlayerAim");
       if (result.isSetSuccess()) {
         return result.success;
       }
-      if (result.unavailable != null) {
-        throw result.unavailable;
-      }
-      if (result.invalidRequest != null) {
-        throw result.invalidRequest;
+      if (result.failure != null) {
+        throw result.failure;
       }
       throw new org.apache.thrift.TApplicationException(org.apache.thrift.TApplicationException.MISSING_RESULT, "getPlayerAim failed: unknown result");
     }
 
     @Override
-    public PlayerAim setPlayerAim(AimRequest request) throws EndpointUnavailable, InvalidWorldRequest, org.apache.thrift.TException
+    public OperationResult setPlayerAim(AimRequest request, int waitMillis) throws HarnessFailure, org.apache.thrift.TException
     {
-      send_setPlayerAim(request);
+      send_setPlayerAim(request, waitMillis);
       return recv_setPlayerAim();
     }
 
-    public void send_setPlayerAim(AimRequest request) throws org.apache.thrift.TException
+    public void send_setPlayerAim(AimRequest request, int waitMillis) throws org.apache.thrift.TException
     {
       setPlayerAim_args args = new setPlayerAim_args();
       args.setRequest(request);
+      args.setWaitMillis(waitMillis);
       sendBase("setPlayerAim", args);
     }
 
-    public PlayerAim recv_setPlayerAim() throws EndpointUnavailable, InvalidWorldRequest, org.apache.thrift.TException
+    public OperationResult recv_setPlayerAim() throws HarnessFailure, org.apache.thrift.TException
     {
       setPlayerAim_result result = new setPlayerAim_result();
       receiveBase(result, "setPlayerAim");
       if (result.isSetSuccess()) {
         return result.success;
       }
-      if (result.unavailable != null) {
-        throw result.unavailable;
-      }
-      if (result.invalidRequest != null) {
-        throw result.invalidRequest;
+      if (result.failure != null) {
+        throw result.failure;
       }
       throw new org.apache.thrift.TApplicationException(org.apache.thrift.TApplicationException.MISSING_RESULT, "setPlayerAim failed: unknown result");
     }
 
     @Override
-    public PlayerAim aimAt(AimAtRequest request) throws EndpointUnavailable, InvalidWorldRequest, org.apache.thrift.TException
+    public OperationResult aimAt(AimAtRequest request, int waitMillis) throws HarnessFailure, org.apache.thrift.TException
     {
-      send_aimAt(request);
+      send_aimAt(request, waitMillis);
       return recv_aimAt();
     }
 
-    public void send_aimAt(AimAtRequest request) throws org.apache.thrift.TException
+    public void send_aimAt(AimAtRequest request, int waitMillis) throws org.apache.thrift.TException
     {
       aimAt_args args = new aimAt_args();
       args.setRequest(request);
+      args.setWaitMillis(waitMillis);
       sendBase("aimAt", args);
     }
 
-    public PlayerAim recv_aimAt() throws EndpointUnavailable, InvalidWorldRequest, org.apache.thrift.TException
+    public OperationResult recv_aimAt() throws HarnessFailure, org.apache.thrift.TException
     {
       aimAt_result result = new aimAt_result();
       receiveBase(result, "aimAt");
       if (result.isSetSuccess()) {
         return result.success;
       }
-      if (result.unavailable != null) {
-        throw result.unavailable;
-      }
-      if (result.invalidRequest != null) {
-        throw result.invalidRequest;
+      if (result.failure != null) {
+        throw result.failure;
       }
       throw new org.apache.thrift.TApplicationException(org.apache.thrift.TApplicationException.MISSING_RESULT, "aimAt failed: unknown result");
     }
 
     @Override
-    public BlockInfo getBlock(BlockQuery query) throws EndpointUnavailable, InvalidWorldRequest, org.apache.thrift.TException
+    public BlockInfo getBlock(BlockQuery query) throws HarnessFailure, org.apache.thrift.TException
     {
       send_getBlock(query);
       return recv_getBlock();
@@ -707,24 +793,21 @@ public class HarnessService {
       sendBase("getBlock", args);
     }
 
-    public BlockInfo recv_getBlock() throws EndpointUnavailable, InvalidWorldRequest, org.apache.thrift.TException
+    public BlockInfo recv_getBlock() throws HarnessFailure, org.apache.thrift.TException
     {
       getBlock_result result = new getBlock_result();
       receiveBase(result, "getBlock");
       if (result.isSetSuccess()) {
         return result.success;
       }
-      if (result.unavailable != null) {
-        throw result.unavailable;
-      }
-      if (result.invalidRequest != null) {
-        throw result.invalidRequest;
+      if (result.failure != null) {
+        throw result.failure;
       }
       throw new org.apache.thrift.TApplicationException(org.apache.thrift.TApplicationException.MISSING_RESULT, "getBlock failed: unknown result");
     }
 
     @Override
-    public BlockScanResult scanBlocks(BlockScanRequest request) throws EndpointUnavailable, InvalidWorldRequest, org.apache.thrift.TException
+    public BlockScanResult scanBlocks(BlockScanRequest request) throws HarnessFailure, org.apache.thrift.TException
     {
       send_scanBlocks(request);
       return recv_scanBlocks();
@@ -737,24 +820,21 @@ public class HarnessService {
       sendBase("scanBlocks", args);
     }
 
-    public BlockScanResult recv_scanBlocks() throws EndpointUnavailable, InvalidWorldRequest, org.apache.thrift.TException
+    public BlockScanResult recv_scanBlocks() throws HarnessFailure, org.apache.thrift.TException
     {
       scanBlocks_result result = new scanBlocks_result();
       receiveBase(result, "scanBlocks");
       if (result.isSetSuccess()) {
         return result.success;
       }
-      if (result.unavailable != null) {
-        throw result.unavailable;
-      }
-      if (result.invalidRequest != null) {
-        throw result.invalidRequest;
+      if (result.failure != null) {
+        throw result.failure;
       }
       throw new org.apache.thrift.TApplicationException(org.apache.thrift.TApplicationException.MISSING_RESULT, "scanBlocks failed: unknown result");
     }
 
     @Override
-    public RaytraceResult raytrace(RaytraceRequest request) throws EndpointUnavailable, InvalidWorldRequest, org.apache.thrift.TException
+    public RaytraceResult raytrace(RaytraceRequest request) throws HarnessFailure, org.apache.thrift.TException
     {
       send_raytrace(request);
       return recv_raytrace();
@@ -767,24 +847,21 @@ public class HarnessService {
       sendBase("raytrace", args);
     }
 
-    public RaytraceResult recv_raytrace() throws EndpointUnavailable, InvalidWorldRequest, org.apache.thrift.TException
+    public RaytraceResult recv_raytrace() throws HarnessFailure, org.apache.thrift.TException
     {
       raytrace_result result = new raytrace_result();
       receiveBase(result, "raytrace");
       if (result.isSetSuccess()) {
         return result.success;
       }
-      if (result.unavailable != null) {
-        throw result.unavailable;
-      }
-      if (result.invalidRequest != null) {
-        throw result.invalidRequest;
+      if (result.failure != null) {
+        throw result.failure;
       }
       throw new org.apache.thrift.TApplicationException(org.apache.thrift.TApplicationException.MISSING_RESULT, "raytrace failed: unknown result");
     }
 
     @Override
-    public ScreenInfo getScreen() throws EndpointUnavailable, org.apache.thrift.TException
+    public ScreenInfo getScreen() throws HarnessFailure, org.apache.thrift.TException
     {
       send_getScreen();
       return recv_getScreen();
@@ -796,21 +873,21 @@ public class HarnessService {
       sendBase("getScreen", args);
     }
 
-    public ScreenInfo recv_getScreen() throws EndpointUnavailable, org.apache.thrift.TException
+    public ScreenInfo recv_getScreen() throws HarnessFailure, org.apache.thrift.TException
     {
       getScreen_result result = new getScreen_result();
       receiveBase(result, "getScreen");
       if (result.isSetSuccess()) {
         return result.success;
       }
-      if (result.unavailable != null) {
-        throw result.unavailable;
+      if (result.failure != null) {
+        throw result.failure;
       }
       throw new org.apache.thrift.TApplicationException(org.apache.thrift.TApplicationException.MISSING_RESULT, "getScreen failed: unknown result");
     }
 
     @Override
-    public ContainerSlots getContainerSlots() throws EndpointUnavailable, InvalidContainerRequest, org.apache.thrift.TException
+    public ContainerSlots getContainerSlots() throws HarnessFailure, org.apache.thrift.TException
     {
       send_getContainerSlots();
       return recv_getContainerSlots();
@@ -822,24 +899,21 @@ public class HarnessService {
       sendBase("getContainerSlots", args);
     }
 
-    public ContainerSlots recv_getContainerSlots() throws EndpointUnavailable, InvalidContainerRequest, org.apache.thrift.TException
+    public ContainerSlots recv_getContainerSlots() throws HarnessFailure, org.apache.thrift.TException
     {
       getContainerSlots_result result = new getContainerSlots_result();
       receiveBase(result, "getContainerSlots");
       if (result.isSetSuccess()) {
         return result.success;
       }
-      if (result.unavailable != null) {
-        throw result.unavailable;
-      }
-      if (result.invalidRequest != null) {
-        throw result.invalidRequest;
+      if (result.failure != null) {
+        throw result.failure;
       }
       throw new org.apache.thrift.TApplicationException(org.apache.thrift.TApplicationException.MISSING_RESULT, "getContainerSlots failed: unknown result");
     }
 
     @Override
-    public MousePosition getMousePosition() throws EndpointUnavailable, org.apache.thrift.TException
+    public MousePosition getMousePosition() throws HarnessFailure, org.apache.thrift.TException
     {
       send_getMousePosition();
       return recv_getMousePosition();
@@ -851,227 +925,225 @@ public class HarnessService {
       sendBase("getMousePosition", args);
     }
 
-    public MousePosition recv_getMousePosition() throws EndpointUnavailable, org.apache.thrift.TException
+    public MousePosition recv_getMousePosition() throws HarnessFailure, org.apache.thrift.TException
     {
       getMousePosition_result result = new getMousePosition_result();
       receiveBase(result, "getMousePosition");
       if (result.isSetSuccess()) {
         return result.success;
       }
-      if (result.unavailable != null) {
-        throw result.unavailable;
+      if (result.failure != null) {
+        throw result.failure;
       }
       throw new org.apache.thrift.TApplicationException(org.apache.thrift.TApplicationException.MISSING_RESULT, "getMousePosition failed: unknown result");
     }
 
     @Override
-    public void setMousePosition(double x, double y) throws EndpointUnavailable, org.apache.thrift.TException
+    public OperationResult setMousePosition(double x, double y, int waitMillis) throws HarnessFailure, org.apache.thrift.TException
     {
-      send_setMousePosition(x, y);
-      recv_setMousePosition();
+      send_setMousePosition(x, y, waitMillis);
+      return recv_setMousePosition();
     }
 
-    public void send_setMousePosition(double x, double y) throws org.apache.thrift.TException
+    public void send_setMousePosition(double x, double y, int waitMillis) throws org.apache.thrift.TException
     {
       setMousePosition_args args = new setMousePosition_args();
       args.setX(x);
       args.setY(y);
+      args.setWaitMillis(waitMillis);
       sendBase("setMousePosition", args);
     }
 
-    public void recv_setMousePosition() throws EndpointUnavailable, org.apache.thrift.TException
+    public OperationResult recv_setMousePosition() throws HarnessFailure, org.apache.thrift.TException
     {
       setMousePosition_result result = new setMousePosition_result();
       receiveBase(result, "setMousePosition");
-      if (result.unavailable != null) {
-        throw result.unavailable;
+      if (result.isSetSuccess()) {
+        return result.success;
       }
-      return;
+      if (result.failure != null) {
+        throw result.failure;
+      }
+      throw new org.apache.thrift.TApplicationException(org.apache.thrift.TApplicationException.MISSING_RESULT, "setMousePosition failed: unknown result");
     }
 
     @Override
-    public MouseButtonResult sendMouseButtonEvent(int button, MouseButtonAction action, MousePosition expectedPosition) throws EndpointUnavailable, MousePositionMismatch, InvalidMouseButton, org.apache.thrift.TException
+    public OperationResult sendMouseButtonEvent(int button, MouseButtonAction action, MousePosition expectedPosition, int waitMillis) throws HarnessFailure, org.apache.thrift.TException
     {
-      send_sendMouseButtonEvent(button, action, expectedPosition);
+      send_sendMouseButtonEvent(button, action, expectedPosition, waitMillis);
       return recv_sendMouseButtonEvent();
     }
 
-    public void send_sendMouseButtonEvent(int button, MouseButtonAction action, MousePosition expectedPosition) throws org.apache.thrift.TException
+    public void send_sendMouseButtonEvent(int button, MouseButtonAction action, MousePosition expectedPosition, int waitMillis) throws org.apache.thrift.TException
     {
       sendMouseButtonEvent_args args = new sendMouseButtonEvent_args();
       args.setButton(button);
       args.setAction(action);
       args.setExpectedPosition(expectedPosition);
+      args.setWaitMillis(waitMillis);
       sendBase("sendMouseButtonEvent", args);
     }
 
-    public MouseButtonResult recv_sendMouseButtonEvent() throws EndpointUnavailable, MousePositionMismatch, InvalidMouseButton, org.apache.thrift.TException
+    public OperationResult recv_sendMouseButtonEvent() throws HarnessFailure, org.apache.thrift.TException
     {
       sendMouseButtonEvent_result result = new sendMouseButtonEvent_result();
       receiveBase(result, "sendMouseButtonEvent");
       if (result.isSetSuccess()) {
         return result.success;
       }
-      if (result.unavailable != null) {
-        throw result.unavailable;
-      }
-      if (result.positionMismatch != null) {
-        throw result.positionMismatch;
-      }
-      if (result.invalidButton != null) {
-        throw result.invalidButton;
+      if (result.failure != null) {
+        throw result.failure;
       }
       throw new org.apache.thrift.TApplicationException(org.apache.thrift.TApplicationException.MISSING_RESULT, "sendMouseButtonEvent failed: unknown result");
     }
 
     @Override
-    public MouseButtonResult clickMouseButton(int button, MousePosition expectedPosition) throws EndpointUnavailable, MousePositionMismatch, InvalidMouseButton, org.apache.thrift.TException
+    public OperationResult clickMouseButton(int button, MousePosition expectedPosition, int waitMillis) throws HarnessFailure, org.apache.thrift.TException
     {
-      send_clickMouseButton(button, expectedPosition);
+      send_clickMouseButton(button, expectedPosition, waitMillis);
       return recv_clickMouseButton();
     }
 
-    public void send_clickMouseButton(int button, MousePosition expectedPosition) throws org.apache.thrift.TException
+    public void send_clickMouseButton(int button, MousePosition expectedPosition, int waitMillis) throws org.apache.thrift.TException
     {
       clickMouseButton_args args = new clickMouseButton_args();
       args.setButton(button);
       args.setExpectedPosition(expectedPosition);
+      args.setWaitMillis(waitMillis);
       sendBase("clickMouseButton", args);
     }
 
-    public MouseButtonResult recv_clickMouseButton() throws EndpointUnavailable, MousePositionMismatch, InvalidMouseButton, org.apache.thrift.TException
+    public OperationResult recv_clickMouseButton() throws HarnessFailure, org.apache.thrift.TException
     {
       clickMouseButton_result result = new clickMouseButton_result();
       receiveBase(result, "clickMouseButton");
       if (result.isSetSuccess()) {
         return result.success;
       }
-      if (result.unavailable != null) {
-        throw result.unavailable;
-      }
-      if (result.positionMismatch != null) {
-        throw result.positionMismatch;
-      }
-      if (result.invalidButton != null) {
-        throw result.invalidButton;
+      if (result.failure != null) {
+        throw result.failure;
       }
       throw new org.apache.thrift.TApplicationException(org.apache.thrift.TApplicationException.MISSING_RESULT, "clickMouseButton failed: unknown result");
     }
 
     @Override
-    public void scrollMouseWheel(double horizontal, double vertical) throws EndpointUnavailable, InvalidMouseScroll, org.apache.thrift.TException
+    public OperationResult scrollMouseWheel(double horizontal, double vertical, int waitMillis) throws HarnessFailure, org.apache.thrift.TException
     {
-      send_scrollMouseWheel(horizontal, vertical);
-      recv_scrollMouseWheel();
+      send_scrollMouseWheel(horizontal, vertical, waitMillis);
+      return recv_scrollMouseWheel();
     }
 
-    public void send_scrollMouseWheel(double horizontal, double vertical) throws org.apache.thrift.TException
+    public void send_scrollMouseWheel(double horizontal, double vertical, int waitMillis) throws org.apache.thrift.TException
     {
       scrollMouseWheel_args args = new scrollMouseWheel_args();
       args.setHorizontal(horizontal);
       args.setVertical(vertical);
+      args.setWaitMillis(waitMillis);
       sendBase("scrollMouseWheel", args);
     }
 
-    public void recv_scrollMouseWheel() throws EndpointUnavailable, InvalidMouseScroll, org.apache.thrift.TException
+    public OperationResult recv_scrollMouseWheel() throws HarnessFailure, org.apache.thrift.TException
     {
       scrollMouseWheel_result result = new scrollMouseWheel_result();
       receiveBase(result, "scrollMouseWheel");
-      if (result.unavailable != null) {
-        throw result.unavailable;
+      if (result.isSetSuccess()) {
+        return result.success;
       }
-      if (result.invalidScroll != null) {
-        throw result.invalidScroll;
+      if (result.failure != null) {
+        throw result.failure;
       }
-      return;
+      throw new org.apache.thrift.TApplicationException(org.apache.thrift.TApplicationException.MISSING_RESULT, "scrollMouseWheel failed: unknown result");
     }
 
     @Override
-    public void sendKeyEvent(int key, KeyAction action, int modifiers) throws EndpointUnavailable, InvalidKeyboardInput, org.apache.thrift.TException
+    public OperationResult sendKeyEvent(int key, KeyAction action, int modifiers, int waitMillis) throws HarnessFailure, org.apache.thrift.TException
     {
-      send_sendKeyEvent(key, action, modifiers);
-      recv_sendKeyEvent();
+      send_sendKeyEvent(key, action, modifiers, waitMillis);
+      return recv_sendKeyEvent();
     }
 
-    public void send_sendKeyEvent(int key, KeyAction action, int modifiers) throws org.apache.thrift.TException
+    public void send_sendKeyEvent(int key, KeyAction action, int modifiers, int waitMillis) throws org.apache.thrift.TException
     {
       sendKeyEvent_args args = new sendKeyEvent_args();
       args.setKey(key);
       args.setAction(action);
       args.setModifiers(modifiers);
+      args.setWaitMillis(waitMillis);
       sendBase("sendKeyEvent", args);
     }
 
-    public void recv_sendKeyEvent() throws EndpointUnavailable, InvalidKeyboardInput, org.apache.thrift.TException
+    public OperationResult recv_sendKeyEvent() throws HarnessFailure, org.apache.thrift.TException
     {
       sendKeyEvent_result result = new sendKeyEvent_result();
       receiveBase(result, "sendKeyEvent");
-      if (result.unavailable != null) {
-        throw result.unavailable;
+      if (result.isSetSuccess()) {
+        return result.success;
       }
-      if (result.invalidInput != null) {
-        throw result.invalidInput;
+      if (result.failure != null) {
+        throw result.failure;
       }
-      return;
+      throw new org.apache.thrift.TApplicationException(org.apache.thrift.TApplicationException.MISSING_RESULT, "sendKeyEvent failed: unknown result");
     }
 
     @Override
-    public void clickKey(int key, int modifiers) throws EndpointUnavailable, InvalidKeyboardInput, org.apache.thrift.TException
+    public OperationResult clickKey(int key, int modifiers, int waitMillis) throws HarnessFailure, org.apache.thrift.TException
     {
-      send_clickKey(key, modifiers);
-      recv_clickKey();
+      send_clickKey(key, modifiers, waitMillis);
+      return recv_clickKey();
     }
 
-    public void send_clickKey(int key, int modifiers) throws org.apache.thrift.TException
+    public void send_clickKey(int key, int modifiers, int waitMillis) throws org.apache.thrift.TException
     {
       clickKey_args args = new clickKey_args();
       args.setKey(key);
       args.setModifiers(modifiers);
+      args.setWaitMillis(waitMillis);
       sendBase("clickKey", args);
     }
 
-    public void recv_clickKey() throws EndpointUnavailable, InvalidKeyboardInput, org.apache.thrift.TException
+    public OperationResult recv_clickKey() throws HarnessFailure, org.apache.thrift.TException
     {
       clickKey_result result = new clickKey_result();
       receiveBase(result, "clickKey");
-      if (result.unavailable != null) {
-        throw result.unavailable;
+      if (result.isSetSuccess()) {
+        return result.success;
       }
-      if (result.invalidInput != null) {
-        throw result.invalidInput;
+      if (result.failure != null) {
+        throw result.failure;
       }
-      return;
+      throw new org.apache.thrift.TApplicationException(org.apache.thrift.TApplicationException.MISSING_RESULT, "clickKey failed: unknown result");
     }
 
     @Override
-    public void typeText(java.lang.String text) throws EndpointUnavailable, InvalidKeyboardInput, org.apache.thrift.TException
+    public OperationResult typeText(java.lang.String text, int waitMillis) throws HarnessFailure, org.apache.thrift.TException
     {
-      send_typeText(text);
-      recv_typeText();
+      send_typeText(text, waitMillis);
+      return recv_typeText();
     }
 
-    public void send_typeText(java.lang.String text) throws org.apache.thrift.TException
+    public void send_typeText(java.lang.String text, int waitMillis) throws org.apache.thrift.TException
     {
       typeText_args args = new typeText_args();
       args.setText(text);
+      args.setWaitMillis(waitMillis);
       sendBase("typeText", args);
     }
 
-    public void recv_typeText() throws EndpointUnavailable, InvalidKeyboardInput, org.apache.thrift.TException
+    public OperationResult recv_typeText() throws HarnessFailure, org.apache.thrift.TException
     {
       typeText_result result = new typeText_result();
       receiveBase(result, "typeText");
-      if (result.unavailable != null) {
-        throw result.unavailable;
+      if (result.isSetSuccess()) {
+        return result.success;
       }
-      if (result.invalidInput != null) {
-        throw result.invalidInput;
+      if (result.failure != null) {
+        throw result.failure;
       }
-      return;
+      throw new org.apache.thrift.TApplicationException(org.apache.thrift.TApplicationException.MISSING_RESULT, "typeText failed: unknown result");
     }
 
     @Override
-    public WindowFocusState getWindowFocus() throws EndpointUnavailable, org.apache.thrift.TException
+    public WindowFocusState getWindowFocus() throws HarnessFailure, org.apache.thrift.TException
     {
       send_getWindowFocus();
       return recv_getWindowFocus();
@@ -1083,74 +1155,76 @@ public class HarnessService {
       sendBase("getWindowFocus", args);
     }
 
-    public WindowFocusState recv_getWindowFocus() throws EndpointUnavailable, org.apache.thrift.TException
+    public WindowFocusState recv_getWindowFocus() throws HarnessFailure, org.apache.thrift.TException
     {
       getWindowFocus_result result = new getWindowFocus_result();
       receiveBase(result, "getWindowFocus");
       if (result.isSetSuccess()) {
         return result.success;
       }
-      if (result.unavailable != null) {
-        throw result.unavailable;
+      if (result.failure != null) {
+        throw result.failure;
       }
       throw new org.apache.thrift.TApplicationException(org.apache.thrift.TApplicationException.MISSING_RESULT, "getWindowFocus failed: unknown result");
     }
 
     @Override
-    public WindowFocusState setWindowFocus(boolean focused) throws EndpointUnavailable, org.apache.thrift.TException
+    public OperationResult setWindowFocus(boolean focused, int waitMillis) throws HarnessFailure, org.apache.thrift.TException
     {
-      send_setWindowFocus(focused);
+      send_setWindowFocus(focused, waitMillis);
       return recv_setWindowFocus();
     }
 
-    public void send_setWindowFocus(boolean focused) throws org.apache.thrift.TException
+    public void send_setWindowFocus(boolean focused, int waitMillis) throws org.apache.thrift.TException
     {
       setWindowFocus_args args = new setWindowFocus_args();
       args.setFocused(focused);
+      args.setWaitMillis(waitMillis);
       sendBase("setWindowFocus", args);
     }
 
-    public WindowFocusState recv_setWindowFocus() throws EndpointUnavailable, org.apache.thrift.TException
+    public OperationResult recv_setWindowFocus() throws HarnessFailure, org.apache.thrift.TException
     {
       setWindowFocus_result result = new setWindowFocus_result();
       receiveBase(result, "setWindowFocus");
       if (result.isSetSuccess()) {
         return result.success;
       }
-      if (result.unavailable != null) {
-        throw result.unavailable;
+      if (result.failure != null) {
+        throw result.failure;
       }
       throw new org.apache.thrift.TApplicationException(org.apache.thrift.TApplicationException.MISSING_RESULT, "setWindowFocus failed: unknown result");
     }
 
     @Override
-    public WindowFocusState clearWindowFocus() throws EndpointUnavailable, org.apache.thrift.TException
+    public OperationResult clearWindowFocus(int waitMillis) throws HarnessFailure, org.apache.thrift.TException
     {
-      send_clearWindowFocus();
+      send_clearWindowFocus(waitMillis);
       return recv_clearWindowFocus();
     }
 
-    public void send_clearWindowFocus() throws org.apache.thrift.TException
+    public void send_clearWindowFocus(int waitMillis) throws org.apache.thrift.TException
     {
       clearWindowFocus_args args = new clearWindowFocus_args();
+      args.setWaitMillis(waitMillis);
       sendBase("clearWindowFocus", args);
     }
 
-    public WindowFocusState recv_clearWindowFocus() throws EndpointUnavailable, org.apache.thrift.TException
+    public OperationResult recv_clearWindowFocus() throws HarnessFailure, org.apache.thrift.TException
     {
       clearWindowFocus_result result = new clearWindowFocus_result();
       receiveBase(result, "clearWindowFocus");
       if (result.isSetSuccess()) {
         return result.success;
       }
-      if (result.unavailable != null) {
-        throw result.unavailable;
+      if (result.failure != null) {
+        throw result.failure;
       }
       throw new org.apache.thrift.TApplicationException(org.apache.thrift.TApplicationException.MISSING_RESULT, "clearWindowFocus failed: unknown result");
     }
 
     @Override
-    public java.nio.ByteBuffer takeScreenshot() throws EndpointUnavailable, org.apache.thrift.TException
+    public java.nio.ByteBuffer takeScreenshot() throws HarnessFailure, org.apache.thrift.TException
     {
       send_takeScreenshot();
       return recv_takeScreenshot();
@@ -1162,21 +1236,21 @@ public class HarnessService {
       sendBase("takeScreenshot", args);
     }
 
-    public java.nio.ByteBuffer recv_takeScreenshot() throws EndpointUnavailable, org.apache.thrift.TException
+    public java.nio.ByteBuffer recv_takeScreenshot() throws HarnessFailure, org.apache.thrift.TException
     {
       takeScreenshot_result result = new takeScreenshot_result();
       receiveBase(result, "takeScreenshot");
       if (result.isSetSuccess()) {
         return result.success;
       }
-      if (result.unavailable != null) {
-        throw result.unavailable;
+      if (result.failure != null) {
+        throw result.failure;
       }
       throw new org.apache.thrift.TApplicationException(org.apache.thrift.TApplicationException.MISSING_RESULT, "takeScreenshot failed: unknown result");
     }
 
     @Override
-    public java.nio.ByteBuffer takeScreenshotRegion(int startX, int startY, int endX, int endY) throws EndpointUnavailable, InvalidScreenshotRegion, org.apache.thrift.TException
+    public java.nio.ByteBuffer takeScreenshotRegion(int startX, int startY, int endX, int endY) throws HarnessFailure, org.apache.thrift.TException
     {
       send_takeScreenshotRegion(startX, startY, endX, endY);
       return recv_takeScreenshotRegion();
@@ -1192,24 +1266,21 @@ public class HarnessService {
       sendBase("takeScreenshotRegion", args);
     }
 
-    public java.nio.ByteBuffer recv_takeScreenshotRegion() throws EndpointUnavailable, InvalidScreenshotRegion, org.apache.thrift.TException
+    public java.nio.ByteBuffer recv_takeScreenshotRegion() throws HarnessFailure, org.apache.thrift.TException
     {
       takeScreenshotRegion_result result = new takeScreenshotRegion_result();
       receiveBase(result, "takeScreenshotRegion");
       if (result.isSetSuccess()) {
         return result.success;
       }
-      if (result.unavailable != null) {
-        throw result.unavailable;
-      }
-      if (result.invalidRegion != null) {
-        throw result.invalidRegion;
+      if (result.failure != null) {
+        throw result.failure;
       }
       throw new org.apache.thrift.TApplicationException(org.apache.thrift.TApplicationException.MISSING_RESULT, "takeScreenshotRegion failed: unknown result");
     }
 
     @Override
-    public EndpointCatalog getEndpoints() throws org.apache.thrift.TException
+    public EndpointCatalog getEndpoints() throws HarnessFailure, org.apache.thrift.TException
     {
       send_getEndpoints();
       return recv_getEndpoints();
@@ -1221,12 +1292,15 @@ public class HarnessService {
       sendBase("getEndpoints", args);
     }
 
-    public EndpointCatalog recv_getEndpoints() throws org.apache.thrift.TException
+    public EndpointCatalog recv_getEndpoints() throws HarnessFailure, org.apache.thrift.TException
     {
       getEndpoints_result result = new getEndpoints_result();
       receiveBase(result, "getEndpoints");
       if (result.isSetSuccess()) {
         return result.success;
+      }
+      if (result.failure != null) {
+        throw result.failure;
       }
       throw new org.apache.thrift.TApplicationException(org.apache.thrift.TApplicationException.MISSING_RESULT, "getEndpoints failed: unknown result");
     }
@@ -1251,6 +1325,82 @@ public class HarnessService {
     }
 
     @Override
+    public void runSequence(java.util.List<SequenceStep> steps, int waitMillis, org.apache.thrift.async.AsyncMethodCallback<OperationResult> resultHandler) throws org.apache.thrift.TException {
+      checkReady();
+      runSequence_call method_call = new runSequence_call(steps, waitMillis, resultHandler, this, ___protocolFactory, ___transport);
+      this.___currentMethod = method_call;
+      ___manager.call(method_call);
+    }
+
+    public static class runSequence_call extends org.apache.thrift.async.TAsyncMethodCall<OperationResult> {
+      private java.util.List<SequenceStep> steps;
+      private int waitMillis;
+      public runSequence_call(java.util.List<SequenceStep> steps, int waitMillis, org.apache.thrift.async.AsyncMethodCallback<OperationResult> resultHandler, org.apache.thrift.async.TAsyncClient client, org.apache.thrift.protocol.TProtocolFactory protocolFactory, org.apache.thrift.transport.TNonblockingTransport transport) throws org.apache.thrift.TException {
+        super(client, protocolFactory, transport, resultHandler, false);
+        this.steps = steps;
+        this.waitMillis = waitMillis;
+      }
+
+      @Override
+      public void write_args(org.apache.thrift.protocol.TProtocol prot) throws org.apache.thrift.TException {
+        prot.writeMessageBegin(new org.apache.thrift.protocol.TMessage("runSequence", org.apache.thrift.protocol.TMessageType.CALL, 0));
+        runSequence_args args = new runSequence_args();
+        args.setSteps(steps);
+        args.setWaitMillis(waitMillis);
+        args.write(prot);
+        prot.writeMessageEnd();
+      }
+
+      @Override
+      public OperationResult getResult() throws HarnessFailure, org.apache.thrift.TException {
+        if (getState() != org.apache.thrift.async.TAsyncMethodCall.State.RESPONSE_READ) {
+          throw new java.lang.IllegalStateException("Method call not finished!");
+        }
+        org.apache.thrift.transport.TMemoryInputTransport memoryTransport = new org.apache.thrift.transport.TMemoryInputTransport(getFrameBuffer().array());
+        org.apache.thrift.protocol.TProtocol prot = client.getProtocolFactory().getProtocol(memoryTransport);
+        return (new Client(prot)).recv_runSequence();
+      }
+    }
+
+    @Override
+    public void waitForOperation(java.lang.String operationId, int timeoutMillis, org.apache.thrift.async.AsyncMethodCallback<OperationResult> resultHandler) throws org.apache.thrift.TException {
+      checkReady();
+      waitForOperation_call method_call = new waitForOperation_call(operationId, timeoutMillis, resultHandler, this, ___protocolFactory, ___transport);
+      this.___currentMethod = method_call;
+      ___manager.call(method_call);
+    }
+
+    public static class waitForOperation_call extends org.apache.thrift.async.TAsyncMethodCall<OperationResult> {
+      private java.lang.String operationId;
+      private int timeoutMillis;
+      public waitForOperation_call(java.lang.String operationId, int timeoutMillis, org.apache.thrift.async.AsyncMethodCallback<OperationResult> resultHandler, org.apache.thrift.async.TAsyncClient client, org.apache.thrift.protocol.TProtocolFactory protocolFactory, org.apache.thrift.transport.TNonblockingTransport transport) throws org.apache.thrift.TException {
+        super(client, protocolFactory, transport, resultHandler, false);
+        this.operationId = operationId;
+        this.timeoutMillis = timeoutMillis;
+      }
+
+      @Override
+      public void write_args(org.apache.thrift.protocol.TProtocol prot) throws org.apache.thrift.TException {
+        prot.writeMessageBegin(new org.apache.thrift.protocol.TMessage("waitForOperation", org.apache.thrift.protocol.TMessageType.CALL, 0));
+        waitForOperation_args args = new waitForOperation_args();
+        args.setOperationId(operationId);
+        args.setTimeoutMillis(timeoutMillis);
+        args.write(prot);
+        prot.writeMessageEnd();
+      }
+
+      @Override
+      public OperationResult getResult() throws HarnessFailure, org.apache.thrift.TException {
+        if (getState() != org.apache.thrift.async.TAsyncMethodCall.State.RESPONSE_READ) {
+          throw new java.lang.IllegalStateException("Method call not finished!");
+        }
+        org.apache.thrift.transport.TMemoryInputTransport memoryTransport = new org.apache.thrift.transport.TMemoryInputTransport(getFrameBuffer().array());
+        org.apache.thrift.protocol.TProtocol prot = client.getProtocolFactory().getProtocol(memoryTransport);
+        return (new Client(prot)).recv_waitForOperation();
+      }
+    }
+
+    @Override
     public void isReady(org.apache.thrift.async.AsyncMethodCallback<java.lang.Boolean> resultHandler) throws org.apache.thrift.TException {
       checkReady();
       isReady_call method_call = new isReady_call(resultHandler, this, ___protocolFactory, ___transport);
@@ -1272,7 +1422,7 @@ public class HarnessService {
       }
 
       @Override
-      public java.lang.Boolean getResult() throws EndpointUnavailable, org.apache.thrift.TException {
+      public java.lang.Boolean getResult() throws HarnessFailure, org.apache.thrift.TException {
         if (getState() != org.apache.thrift.async.TAsyncMethodCall.State.RESPONSE_READ) {
           throw new java.lang.IllegalStateException("Method call not finished!");
         }
@@ -1304,7 +1454,7 @@ public class HarnessService {
       }
 
       @Override
-      public GameStatus getResult() throws EndpointUnavailable, org.apache.thrift.TException {
+      public GameStatus getResult() throws HarnessFailure, org.apache.thrift.TException {
         if (getState() != org.apache.thrift.async.TAsyncMethodCall.State.RESPONSE_READ) {
           throw new java.lang.IllegalStateException("Method call not finished!");
         }
@@ -1336,7 +1486,7 @@ public class HarnessService {
       }
 
       @Override
-      public WorldSnapshot getResult() throws EndpointUnavailable, org.apache.thrift.TException {
+      public WorldSnapshot getResult() throws HarnessFailure, org.apache.thrift.TException {
         if (getState() != org.apache.thrift.async.TAsyncMethodCall.State.RESPONSE_READ) {
           throw new java.lang.IllegalStateException("Method call not finished!");
         }
@@ -1371,7 +1521,7 @@ public class HarnessService {
       }
 
       @Override
-      public WorldSnapshot getResult() throws EndpointUnavailable, org.apache.thrift.TException {
+      public WorldSnapshot getResult() throws HarnessFailure, org.apache.thrift.TException {
         if (getState() != org.apache.thrift.async.TAsyncMethodCall.State.RESPONSE_READ) {
           throw new java.lang.IllegalStateException("Method call not finished!");
         }
@@ -1403,7 +1553,7 @@ public class HarnessService {
       }
 
       @Override
-      public java.util.List<WorldReference> getResult() throws EndpointUnavailable, org.apache.thrift.TException {
+      public java.util.List<WorldReference> getResult() throws HarnessFailure, org.apache.thrift.TException {
         if (getState() != org.apache.thrift.async.TAsyncMethodCall.State.RESPONSE_READ) {
           throw new java.lang.IllegalStateException("Method call not finished!");
         }
@@ -1414,22 +1564,24 @@ public class HarnessService {
     }
 
     @Override
-    public void setGameRule(java.lang.String dimensionId, java.lang.String ruleName, java.lang.String value, org.apache.thrift.async.AsyncMethodCallback<java.lang.Boolean> resultHandler) throws org.apache.thrift.TException {
+    public void setGameRule(java.lang.String dimensionId, java.lang.String ruleName, java.lang.String value, int waitMillis, org.apache.thrift.async.AsyncMethodCallback<OperationResult> resultHandler) throws org.apache.thrift.TException {
       checkReady();
-      setGameRule_call method_call = new setGameRule_call(dimensionId, ruleName, value, resultHandler, this, ___protocolFactory, ___transport);
+      setGameRule_call method_call = new setGameRule_call(dimensionId, ruleName, value, waitMillis, resultHandler, this, ___protocolFactory, ___transport);
       this.___currentMethod = method_call;
       ___manager.call(method_call);
     }
 
-    public static class setGameRule_call extends org.apache.thrift.async.TAsyncMethodCall<java.lang.Boolean> {
+    public static class setGameRule_call extends org.apache.thrift.async.TAsyncMethodCall<OperationResult> {
       private java.lang.String dimensionId;
       private java.lang.String ruleName;
       private java.lang.String value;
-      public setGameRule_call(java.lang.String dimensionId, java.lang.String ruleName, java.lang.String value, org.apache.thrift.async.AsyncMethodCallback<java.lang.Boolean> resultHandler, org.apache.thrift.async.TAsyncClient client, org.apache.thrift.protocol.TProtocolFactory protocolFactory, org.apache.thrift.transport.TNonblockingTransport transport) throws org.apache.thrift.TException {
+      private int waitMillis;
+      public setGameRule_call(java.lang.String dimensionId, java.lang.String ruleName, java.lang.String value, int waitMillis, org.apache.thrift.async.AsyncMethodCallback<OperationResult> resultHandler, org.apache.thrift.async.TAsyncClient client, org.apache.thrift.protocol.TProtocolFactory protocolFactory, org.apache.thrift.transport.TNonblockingTransport transport) throws org.apache.thrift.TException {
         super(client, protocolFactory, transport, resultHandler, false);
         this.dimensionId = dimensionId;
         this.ruleName = ruleName;
         this.value = value;
+        this.waitMillis = waitMillis;
       }
 
       @Override
@@ -1439,12 +1591,13 @@ public class HarnessService {
         args.setDimensionId(dimensionId);
         args.setRuleName(ruleName);
         args.setValue(value);
+        args.setWaitMillis(waitMillis);
         args.write(prot);
         prot.writeMessageEnd();
       }
 
       @Override
-      public java.lang.Boolean getResult() throws EndpointUnavailable, org.apache.thrift.TException {
+      public OperationResult getResult() throws HarnessFailure, org.apache.thrift.TException {
         if (getState() != org.apache.thrift.async.TAsyncMethodCall.State.RESPONSE_READ) {
           throw new java.lang.IllegalStateException("Method call not finished!");
         }
@@ -1479,7 +1632,7 @@ public class HarnessService {
       }
 
       @Override
-      public EntityInfo getResult() throws EndpointUnavailable, InvalidWorldRequest, org.apache.thrift.TException {
+      public EntityInfo getResult() throws HarnessFailure, org.apache.thrift.TException {
         if (getState() != org.apache.thrift.async.TAsyncMethodCall.State.RESPONSE_READ) {
           throw new java.lang.IllegalStateException("Method call not finished!");
         }
@@ -1514,7 +1667,7 @@ public class HarnessService {
       }
 
       @Override
-      public PlayerInfo getResult() throws EndpointUnavailable, InvalidWorldRequest, org.apache.thrift.TException {
+      public PlayerInfo getResult() throws HarnessFailure, org.apache.thrift.TException {
         if (getState() != org.apache.thrift.async.TAsyncMethodCall.State.RESPONSE_READ) {
           throw new java.lang.IllegalStateException("Method call not finished!");
         }
@@ -1525,20 +1678,22 @@ public class HarnessService {
     }
 
     @Override
-    public void teleportPlayer(Vec3d position, java.lang.String player, org.apache.thrift.async.AsyncMethodCallback<PlayerInfo> resultHandler) throws org.apache.thrift.TException {
+    public void teleportPlayer(Vec3d position, java.lang.String player, int waitMillis, org.apache.thrift.async.AsyncMethodCallback<OperationResult> resultHandler) throws org.apache.thrift.TException {
       checkReady();
-      teleportPlayer_call method_call = new teleportPlayer_call(position, player, resultHandler, this, ___protocolFactory, ___transport);
+      teleportPlayer_call method_call = new teleportPlayer_call(position, player, waitMillis, resultHandler, this, ___protocolFactory, ___transport);
       this.___currentMethod = method_call;
       ___manager.call(method_call);
     }
 
-    public static class teleportPlayer_call extends org.apache.thrift.async.TAsyncMethodCall<PlayerInfo> {
+    public static class teleportPlayer_call extends org.apache.thrift.async.TAsyncMethodCall<OperationResult> {
       private Vec3d position;
       private java.lang.String player;
-      public teleportPlayer_call(Vec3d position, java.lang.String player, org.apache.thrift.async.AsyncMethodCallback<PlayerInfo> resultHandler, org.apache.thrift.async.TAsyncClient client, org.apache.thrift.protocol.TProtocolFactory protocolFactory, org.apache.thrift.transport.TNonblockingTransport transport) throws org.apache.thrift.TException {
+      private int waitMillis;
+      public teleportPlayer_call(Vec3d position, java.lang.String player, int waitMillis, org.apache.thrift.async.AsyncMethodCallback<OperationResult> resultHandler, org.apache.thrift.async.TAsyncClient client, org.apache.thrift.protocol.TProtocolFactory protocolFactory, org.apache.thrift.transport.TNonblockingTransport transport) throws org.apache.thrift.TException {
         super(client, protocolFactory, transport, resultHandler, false);
         this.position = position;
         this.player = player;
+        this.waitMillis = waitMillis;
       }
 
       @Override
@@ -1547,12 +1702,13 @@ public class HarnessService {
         teleportPlayer_args args = new teleportPlayer_args();
         args.setPosition(position);
         args.setPlayer(player);
+        args.setWaitMillis(waitMillis);
         args.write(prot);
         prot.writeMessageEnd();
       }
 
       @Override
-      public PlayerInfo getResult() throws EndpointUnavailable, InvalidWorldRequest, org.apache.thrift.TException {
+      public OperationResult getResult() throws HarnessFailure, org.apache.thrift.TException {
         if (getState() != org.apache.thrift.async.TAsyncMethodCall.State.RESPONSE_READ) {
           throw new java.lang.IllegalStateException("Method call not finished!");
         }
@@ -1587,7 +1743,7 @@ public class HarnessService {
       }
 
       @Override
-      public PlayerAim getResult() throws EndpointUnavailable, InvalidWorldRequest, org.apache.thrift.TException {
+      public PlayerAim getResult() throws HarnessFailure, org.apache.thrift.TException {
         if (getState() != org.apache.thrift.async.TAsyncMethodCall.State.RESPONSE_READ) {
           throw new java.lang.IllegalStateException("Method call not finished!");
         }
@@ -1598,18 +1754,20 @@ public class HarnessService {
     }
 
     @Override
-    public void setPlayerAim(AimRequest request, org.apache.thrift.async.AsyncMethodCallback<PlayerAim> resultHandler) throws org.apache.thrift.TException {
+    public void setPlayerAim(AimRequest request, int waitMillis, org.apache.thrift.async.AsyncMethodCallback<OperationResult> resultHandler) throws org.apache.thrift.TException {
       checkReady();
-      setPlayerAim_call method_call = new setPlayerAim_call(request, resultHandler, this, ___protocolFactory, ___transport);
+      setPlayerAim_call method_call = new setPlayerAim_call(request, waitMillis, resultHandler, this, ___protocolFactory, ___transport);
       this.___currentMethod = method_call;
       ___manager.call(method_call);
     }
 
-    public static class setPlayerAim_call extends org.apache.thrift.async.TAsyncMethodCall<PlayerAim> {
+    public static class setPlayerAim_call extends org.apache.thrift.async.TAsyncMethodCall<OperationResult> {
       private AimRequest request;
-      public setPlayerAim_call(AimRequest request, org.apache.thrift.async.AsyncMethodCallback<PlayerAim> resultHandler, org.apache.thrift.async.TAsyncClient client, org.apache.thrift.protocol.TProtocolFactory protocolFactory, org.apache.thrift.transport.TNonblockingTransport transport) throws org.apache.thrift.TException {
+      private int waitMillis;
+      public setPlayerAim_call(AimRequest request, int waitMillis, org.apache.thrift.async.AsyncMethodCallback<OperationResult> resultHandler, org.apache.thrift.async.TAsyncClient client, org.apache.thrift.protocol.TProtocolFactory protocolFactory, org.apache.thrift.transport.TNonblockingTransport transport) throws org.apache.thrift.TException {
         super(client, protocolFactory, transport, resultHandler, false);
         this.request = request;
+        this.waitMillis = waitMillis;
       }
 
       @Override
@@ -1617,12 +1775,13 @@ public class HarnessService {
         prot.writeMessageBegin(new org.apache.thrift.protocol.TMessage("setPlayerAim", org.apache.thrift.protocol.TMessageType.CALL, 0));
         setPlayerAim_args args = new setPlayerAim_args();
         args.setRequest(request);
+        args.setWaitMillis(waitMillis);
         args.write(prot);
         prot.writeMessageEnd();
       }
 
       @Override
-      public PlayerAim getResult() throws EndpointUnavailable, InvalidWorldRequest, org.apache.thrift.TException {
+      public OperationResult getResult() throws HarnessFailure, org.apache.thrift.TException {
         if (getState() != org.apache.thrift.async.TAsyncMethodCall.State.RESPONSE_READ) {
           throw new java.lang.IllegalStateException("Method call not finished!");
         }
@@ -1633,18 +1792,20 @@ public class HarnessService {
     }
 
     @Override
-    public void aimAt(AimAtRequest request, org.apache.thrift.async.AsyncMethodCallback<PlayerAim> resultHandler) throws org.apache.thrift.TException {
+    public void aimAt(AimAtRequest request, int waitMillis, org.apache.thrift.async.AsyncMethodCallback<OperationResult> resultHandler) throws org.apache.thrift.TException {
       checkReady();
-      aimAt_call method_call = new aimAt_call(request, resultHandler, this, ___protocolFactory, ___transport);
+      aimAt_call method_call = new aimAt_call(request, waitMillis, resultHandler, this, ___protocolFactory, ___transport);
       this.___currentMethod = method_call;
       ___manager.call(method_call);
     }
 
-    public static class aimAt_call extends org.apache.thrift.async.TAsyncMethodCall<PlayerAim> {
+    public static class aimAt_call extends org.apache.thrift.async.TAsyncMethodCall<OperationResult> {
       private AimAtRequest request;
-      public aimAt_call(AimAtRequest request, org.apache.thrift.async.AsyncMethodCallback<PlayerAim> resultHandler, org.apache.thrift.async.TAsyncClient client, org.apache.thrift.protocol.TProtocolFactory protocolFactory, org.apache.thrift.transport.TNonblockingTransport transport) throws org.apache.thrift.TException {
+      private int waitMillis;
+      public aimAt_call(AimAtRequest request, int waitMillis, org.apache.thrift.async.AsyncMethodCallback<OperationResult> resultHandler, org.apache.thrift.async.TAsyncClient client, org.apache.thrift.protocol.TProtocolFactory protocolFactory, org.apache.thrift.transport.TNonblockingTransport transport) throws org.apache.thrift.TException {
         super(client, protocolFactory, transport, resultHandler, false);
         this.request = request;
+        this.waitMillis = waitMillis;
       }
 
       @Override
@@ -1652,12 +1813,13 @@ public class HarnessService {
         prot.writeMessageBegin(new org.apache.thrift.protocol.TMessage("aimAt", org.apache.thrift.protocol.TMessageType.CALL, 0));
         aimAt_args args = new aimAt_args();
         args.setRequest(request);
+        args.setWaitMillis(waitMillis);
         args.write(prot);
         prot.writeMessageEnd();
       }
 
       @Override
-      public PlayerAim getResult() throws EndpointUnavailable, InvalidWorldRequest, org.apache.thrift.TException {
+      public OperationResult getResult() throws HarnessFailure, org.apache.thrift.TException {
         if (getState() != org.apache.thrift.async.TAsyncMethodCall.State.RESPONSE_READ) {
           throw new java.lang.IllegalStateException("Method call not finished!");
         }
@@ -1692,7 +1854,7 @@ public class HarnessService {
       }
 
       @Override
-      public BlockInfo getResult() throws EndpointUnavailable, InvalidWorldRequest, org.apache.thrift.TException {
+      public BlockInfo getResult() throws HarnessFailure, org.apache.thrift.TException {
         if (getState() != org.apache.thrift.async.TAsyncMethodCall.State.RESPONSE_READ) {
           throw new java.lang.IllegalStateException("Method call not finished!");
         }
@@ -1727,7 +1889,7 @@ public class HarnessService {
       }
 
       @Override
-      public BlockScanResult getResult() throws EndpointUnavailable, InvalidWorldRequest, org.apache.thrift.TException {
+      public BlockScanResult getResult() throws HarnessFailure, org.apache.thrift.TException {
         if (getState() != org.apache.thrift.async.TAsyncMethodCall.State.RESPONSE_READ) {
           throw new java.lang.IllegalStateException("Method call not finished!");
         }
@@ -1762,7 +1924,7 @@ public class HarnessService {
       }
 
       @Override
-      public RaytraceResult getResult() throws EndpointUnavailable, InvalidWorldRequest, org.apache.thrift.TException {
+      public RaytraceResult getResult() throws HarnessFailure, org.apache.thrift.TException {
         if (getState() != org.apache.thrift.async.TAsyncMethodCall.State.RESPONSE_READ) {
           throw new java.lang.IllegalStateException("Method call not finished!");
         }
@@ -1794,7 +1956,7 @@ public class HarnessService {
       }
 
       @Override
-      public ScreenInfo getResult() throws EndpointUnavailable, org.apache.thrift.TException {
+      public ScreenInfo getResult() throws HarnessFailure, org.apache.thrift.TException {
         if (getState() != org.apache.thrift.async.TAsyncMethodCall.State.RESPONSE_READ) {
           throw new java.lang.IllegalStateException("Method call not finished!");
         }
@@ -1826,7 +1988,7 @@ public class HarnessService {
       }
 
       @Override
-      public ContainerSlots getResult() throws EndpointUnavailable, InvalidContainerRequest, org.apache.thrift.TException {
+      public ContainerSlots getResult() throws HarnessFailure, org.apache.thrift.TException {
         if (getState() != org.apache.thrift.async.TAsyncMethodCall.State.RESPONSE_READ) {
           throw new java.lang.IllegalStateException("Method call not finished!");
         }
@@ -1858,7 +2020,7 @@ public class HarnessService {
       }
 
       @Override
-      public MousePosition getResult() throws EndpointUnavailable, org.apache.thrift.TException {
+      public MousePosition getResult() throws HarnessFailure, org.apache.thrift.TException {
         if (getState() != org.apache.thrift.async.TAsyncMethodCall.State.RESPONSE_READ) {
           throw new java.lang.IllegalStateException("Method call not finished!");
         }
@@ -1869,20 +2031,22 @@ public class HarnessService {
     }
 
     @Override
-    public void setMousePosition(double x, double y, org.apache.thrift.async.AsyncMethodCallback<Void> resultHandler) throws org.apache.thrift.TException {
+    public void setMousePosition(double x, double y, int waitMillis, org.apache.thrift.async.AsyncMethodCallback<OperationResult> resultHandler) throws org.apache.thrift.TException {
       checkReady();
-      setMousePosition_call method_call = new setMousePosition_call(x, y, resultHandler, this, ___protocolFactory, ___transport);
+      setMousePosition_call method_call = new setMousePosition_call(x, y, waitMillis, resultHandler, this, ___protocolFactory, ___transport);
       this.___currentMethod = method_call;
       ___manager.call(method_call);
     }
 
-    public static class setMousePosition_call extends org.apache.thrift.async.TAsyncMethodCall<Void> {
+    public static class setMousePosition_call extends org.apache.thrift.async.TAsyncMethodCall<OperationResult> {
       private double x;
       private double y;
-      public setMousePosition_call(double x, double y, org.apache.thrift.async.AsyncMethodCallback<Void> resultHandler, org.apache.thrift.async.TAsyncClient client, org.apache.thrift.protocol.TProtocolFactory protocolFactory, org.apache.thrift.transport.TNonblockingTransport transport) throws org.apache.thrift.TException {
+      private int waitMillis;
+      public setMousePosition_call(double x, double y, int waitMillis, org.apache.thrift.async.AsyncMethodCallback<OperationResult> resultHandler, org.apache.thrift.async.TAsyncClient client, org.apache.thrift.protocol.TProtocolFactory protocolFactory, org.apache.thrift.transport.TNonblockingTransport transport) throws org.apache.thrift.TException {
         super(client, protocolFactory, transport, resultHandler, false);
         this.x = x;
         this.y = y;
+        this.waitMillis = waitMillis;
       }
 
       @Override
@@ -1891,39 +2055,41 @@ public class HarnessService {
         setMousePosition_args args = new setMousePosition_args();
         args.setX(x);
         args.setY(y);
+        args.setWaitMillis(waitMillis);
         args.write(prot);
         prot.writeMessageEnd();
       }
 
       @Override
-      public Void getResult() throws EndpointUnavailable, org.apache.thrift.TException {
+      public OperationResult getResult() throws HarnessFailure, org.apache.thrift.TException {
         if (getState() != org.apache.thrift.async.TAsyncMethodCall.State.RESPONSE_READ) {
           throw new java.lang.IllegalStateException("Method call not finished!");
         }
         org.apache.thrift.transport.TMemoryInputTransport memoryTransport = new org.apache.thrift.transport.TMemoryInputTransport(getFrameBuffer().array());
         org.apache.thrift.protocol.TProtocol prot = client.getProtocolFactory().getProtocol(memoryTransport);
-        (new Client(prot)).recv_setMousePosition();
-        return null;
+        return (new Client(prot)).recv_setMousePosition();
       }
     }
 
     @Override
-    public void sendMouseButtonEvent(int button, MouseButtonAction action, MousePosition expectedPosition, org.apache.thrift.async.AsyncMethodCallback<MouseButtonResult> resultHandler) throws org.apache.thrift.TException {
+    public void sendMouseButtonEvent(int button, MouseButtonAction action, MousePosition expectedPosition, int waitMillis, org.apache.thrift.async.AsyncMethodCallback<OperationResult> resultHandler) throws org.apache.thrift.TException {
       checkReady();
-      sendMouseButtonEvent_call method_call = new sendMouseButtonEvent_call(button, action, expectedPosition, resultHandler, this, ___protocolFactory, ___transport);
+      sendMouseButtonEvent_call method_call = new sendMouseButtonEvent_call(button, action, expectedPosition, waitMillis, resultHandler, this, ___protocolFactory, ___transport);
       this.___currentMethod = method_call;
       ___manager.call(method_call);
     }
 
-    public static class sendMouseButtonEvent_call extends org.apache.thrift.async.TAsyncMethodCall<MouseButtonResult> {
+    public static class sendMouseButtonEvent_call extends org.apache.thrift.async.TAsyncMethodCall<OperationResult> {
       private int button;
       private MouseButtonAction action;
       private MousePosition expectedPosition;
-      public sendMouseButtonEvent_call(int button, MouseButtonAction action, MousePosition expectedPosition, org.apache.thrift.async.AsyncMethodCallback<MouseButtonResult> resultHandler, org.apache.thrift.async.TAsyncClient client, org.apache.thrift.protocol.TProtocolFactory protocolFactory, org.apache.thrift.transport.TNonblockingTransport transport) throws org.apache.thrift.TException {
+      private int waitMillis;
+      public sendMouseButtonEvent_call(int button, MouseButtonAction action, MousePosition expectedPosition, int waitMillis, org.apache.thrift.async.AsyncMethodCallback<OperationResult> resultHandler, org.apache.thrift.async.TAsyncClient client, org.apache.thrift.protocol.TProtocolFactory protocolFactory, org.apache.thrift.transport.TNonblockingTransport transport) throws org.apache.thrift.TException {
         super(client, protocolFactory, transport, resultHandler, false);
         this.button = button;
         this.action = action;
         this.expectedPosition = expectedPosition;
+        this.waitMillis = waitMillis;
       }
 
       @Override
@@ -1933,12 +2099,13 @@ public class HarnessService {
         args.setButton(button);
         args.setAction(action);
         args.setExpectedPosition(expectedPosition);
+        args.setWaitMillis(waitMillis);
         args.write(prot);
         prot.writeMessageEnd();
       }
 
       @Override
-      public MouseButtonResult getResult() throws EndpointUnavailable, MousePositionMismatch, InvalidMouseButton, org.apache.thrift.TException {
+      public OperationResult getResult() throws HarnessFailure, org.apache.thrift.TException {
         if (getState() != org.apache.thrift.async.TAsyncMethodCall.State.RESPONSE_READ) {
           throw new java.lang.IllegalStateException("Method call not finished!");
         }
@@ -1949,20 +2116,22 @@ public class HarnessService {
     }
 
     @Override
-    public void clickMouseButton(int button, MousePosition expectedPosition, org.apache.thrift.async.AsyncMethodCallback<MouseButtonResult> resultHandler) throws org.apache.thrift.TException {
+    public void clickMouseButton(int button, MousePosition expectedPosition, int waitMillis, org.apache.thrift.async.AsyncMethodCallback<OperationResult> resultHandler) throws org.apache.thrift.TException {
       checkReady();
-      clickMouseButton_call method_call = new clickMouseButton_call(button, expectedPosition, resultHandler, this, ___protocolFactory, ___transport);
+      clickMouseButton_call method_call = new clickMouseButton_call(button, expectedPosition, waitMillis, resultHandler, this, ___protocolFactory, ___transport);
       this.___currentMethod = method_call;
       ___manager.call(method_call);
     }
 
-    public static class clickMouseButton_call extends org.apache.thrift.async.TAsyncMethodCall<MouseButtonResult> {
+    public static class clickMouseButton_call extends org.apache.thrift.async.TAsyncMethodCall<OperationResult> {
       private int button;
       private MousePosition expectedPosition;
-      public clickMouseButton_call(int button, MousePosition expectedPosition, org.apache.thrift.async.AsyncMethodCallback<MouseButtonResult> resultHandler, org.apache.thrift.async.TAsyncClient client, org.apache.thrift.protocol.TProtocolFactory protocolFactory, org.apache.thrift.transport.TNonblockingTransport transport) throws org.apache.thrift.TException {
+      private int waitMillis;
+      public clickMouseButton_call(int button, MousePosition expectedPosition, int waitMillis, org.apache.thrift.async.AsyncMethodCallback<OperationResult> resultHandler, org.apache.thrift.async.TAsyncClient client, org.apache.thrift.protocol.TProtocolFactory protocolFactory, org.apache.thrift.transport.TNonblockingTransport transport) throws org.apache.thrift.TException {
         super(client, protocolFactory, transport, resultHandler, false);
         this.button = button;
         this.expectedPosition = expectedPosition;
+        this.waitMillis = waitMillis;
       }
 
       @Override
@@ -1971,12 +2140,13 @@ public class HarnessService {
         clickMouseButton_args args = new clickMouseButton_args();
         args.setButton(button);
         args.setExpectedPosition(expectedPosition);
+        args.setWaitMillis(waitMillis);
         args.write(prot);
         prot.writeMessageEnd();
       }
 
       @Override
-      public MouseButtonResult getResult() throws EndpointUnavailable, MousePositionMismatch, InvalidMouseButton, org.apache.thrift.TException {
+      public OperationResult getResult() throws HarnessFailure, org.apache.thrift.TException {
         if (getState() != org.apache.thrift.async.TAsyncMethodCall.State.RESPONSE_READ) {
           throw new java.lang.IllegalStateException("Method call not finished!");
         }
@@ -1987,20 +2157,22 @@ public class HarnessService {
     }
 
     @Override
-    public void scrollMouseWheel(double horizontal, double vertical, org.apache.thrift.async.AsyncMethodCallback<Void> resultHandler) throws org.apache.thrift.TException {
+    public void scrollMouseWheel(double horizontal, double vertical, int waitMillis, org.apache.thrift.async.AsyncMethodCallback<OperationResult> resultHandler) throws org.apache.thrift.TException {
       checkReady();
-      scrollMouseWheel_call method_call = new scrollMouseWheel_call(horizontal, vertical, resultHandler, this, ___protocolFactory, ___transport);
+      scrollMouseWheel_call method_call = new scrollMouseWheel_call(horizontal, vertical, waitMillis, resultHandler, this, ___protocolFactory, ___transport);
       this.___currentMethod = method_call;
       ___manager.call(method_call);
     }
 
-    public static class scrollMouseWheel_call extends org.apache.thrift.async.TAsyncMethodCall<Void> {
+    public static class scrollMouseWheel_call extends org.apache.thrift.async.TAsyncMethodCall<OperationResult> {
       private double horizontal;
       private double vertical;
-      public scrollMouseWheel_call(double horizontal, double vertical, org.apache.thrift.async.AsyncMethodCallback<Void> resultHandler, org.apache.thrift.async.TAsyncClient client, org.apache.thrift.protocol.TProtocolFactory protocolFactory, org.apache.thrift.transport.TNonblockingTransport transport) throws org.apache.thrift.TException {
+      private int waitMillis;
+      public scrollMouseWheel_call(double horizontal, double vertical, int waitMillis, org.apache.thrift.async.AsyncMethodCallback<OperationResult> resultHandler, org.apache.thrift.async.TAsyncClient client, org.apache.thrift.protocol.TProtocolFactory protocolFactory, org.apache.thrift.transport.TNonblockingTransport transport) throws org.apache.thrift.TException {
         super(client, protocolFactory, transport, resultHandler, false);
         this.horizontal = horizontal;
         this.vertical = vertical;
+        this.waitMillis = waitMillis;
       }
 
       @Override
@@ -2009,39 +2181,41 @@ public class HarnessService {
         scrollMouseWheel_args args = new scrollMouseWheel_args();
         args.setHorizontal(horizontal);
         args.setVertical(vertical);
+        args.setWaitMillis(waitMillis);
         args.write(prot);
         prot.writeMessageEnd();
       }
 
       @Override
-      public Void getResult() throws EndpointUnavailable, InvalidMouseScroll, org.apache.thrift.TException {
+      public OperationResult getResult() throws HarnessFailure, org.apache.thrift.TException {
         if (getState() != org.apache.thrift.async.TAsyncMethodCall.State.RESPONSE_READ) {
           throw new java.lang.IllegalStateException("Method call not finished!");
         }
         org.apache.thrift.transport.TMemoryInputTransport memoryTransport = new org.apache.thrift.transport.TMemoryInputTransport(getFrameBuffer().array());
         org.apache.thrift.protocol.TProtocol prot = client.getProtocolFactory().getProtocol(memoryTransport);
-        (new Client(prot)).recv_scrollMouseWheel();
-        return null;
+        return (new Client(prot)).recv_scrollMouseWheel();
       }
     }
 
     @Override
-    public void sendKeyEvent(int key, KeyAction action, int modifiers, org.apache.thrift.async.AsyncMethodCallback<Void> resultHandler) throws org.apache.thrift.TException {
+    public void sendKeyEvent(int key, KeyAction action, int modifiers, int waitMillis, org.apache.thrift.async.AsyncMethodCallback<OperationResult> resultHandler) throws org.apache.thrift.TException {
       checkReady();
-      sendKeyEvent_call method_call = new sendKeyEvent_call(key, action, modifiers, resultHandler, this, ___protocolFactory, ___transport);
+      sendKeyEvent_call method_call = new sendKeyEvent_call(key, action, modifiers, waitMillis, resultHandler, this, ___protocolFactory, ___transport);
       this.___currentMethod = method_call;
       ___manager.call(method_call);
     }
 
-    public static class sendKeyEvent_call extends org.apache.thrift.async.TAsyncMethodCall<Void> {
+    public static class sendKeyEvent_call extends org.apache.thrift.async.TAsyncMethodCall<OperationResult> {
       private int key;
       private KeyAction action;
       private int modifiers;
-      public sendKeyEvent_call(int key, KeyAction action, int modifiers, org.apache.thrift.async.AsyncMethodCallback<Void> resultHandler, org.apache.thrift.async.TAsyncClient client, org.apache.thrift.protocol.TProtocolFactory protocolFactory, org.apache.thrift.transport.TNonblockingTransport transport) throws org.apache.thrift.TException {
+      private int waitMillis;
+      public sendKeyEvent_call(int key, KeyAction action, int modifiers, int waitMillis, org.apache.thrift.async.AsyncMethodCallback<OperationResult> resultHandler, org.apache.thrift.async.TAsyncClient client, org.apache.thrift.protocol.TProtocolFactory protocolFactory, org.apache.thrift.transport.TNonblockingTransport transport) throws org.apache.thrift.TException {
         super(client, protocolFactory, transport, resultHandler, false);
         this.key = key;
         this.action = action;
         this.modifiers = modifiers;
+        this.waitMillis = waitMillis;
       }
 
       @Override
@@ -2051,37 +2225,39 @@ public class HarnessService {
         args.setKey(key);
         args.setAction(action);
         args.setModifiers(modifiers);
+        args.setWaitMillis(waitMillis);
         args.write(prot);
         prot.writeMessageEnd();
       }
 
       @Override
-      public Void getResult() throws EndpointUnavailable, InvalidKeyboardInput, org.apache.thrift.TException {
+      public OperationResult getResult() throws HarnessFailure, org.apache.thrift.TException {
         if (getState() != org.apache.thrift.async.TAsyncMethodCall.State.RESPONSE_READ) {
           throw new java.lang.IllegalStateException("Method call not finished!");
         }
         org.apache.thrift.transport.TMemoryInputTransport memoryTransport = new org.apache.thrift.transport.TMemoryInputTransport(getFrameBuffer().array());
         org.apache.thrift.protocol.TProtocol prot = client.getProtocolFactory().getProtocol(memoryTransport);
-        (new Client(prot)).recv_sendKeyEvent();
-        return null;
+        return (new Client(prot)).recv_sendKeyEvent();
       }
     }
 
     @Override
-    public void clickKey(int key, int modifiers, org.apache.thrift.async.AsyncMethodCallback<Void> resultHandler) throws org.apache.thrift.TException {
+    public void clickKey(int key, int modifiers, int waitMillis, org.apache.thrift.async.AsyncMethodCallback<OperationResult> resultHandler) throws org.apache.thrift.TException {
       checkReady();
-      clickKey_call method_call = new clickKey_call(key, modifiers, resultHandler, this, ___protocolFactory, ___transport);
+      clickKey_call method_call = new clickKey_call(key, modifiers, waitMillis, resultHandler, this, ___protocolFactory, ___transport);
       this.___currentMethod = method_call;
       ___manager.call(method_call);
     }
 
-    public static class clickKey_call extends org.apache.thrift.async.TAsyncMethodCall<Void> {
+    public static class clickKey_call extends org.apache.thrift.async.TAsyncMethodCall<OperationResult> {
       private int key;
       private int modifiers;
-      public clickKey_call(int key, int modifiers, org.apache.thrift.async.AsyncMethodCallback<Void> resultHandler, org.apache.thrift.async.TAsyncClient client, org.apache.thrift.protocol.TProtocolFactory protocolFactory, org.apache.thrift.transport.TNonblockingTransport transport) throws org.apache.thrift.TException {
+      private int waitMillis;
+      public clickKey_call(int key, int modifiers, int waitMillis, org.apache.thrift.async.AsyncMethodCallback<OperationResult> resultHandler, org.apache.thrift.async.TAsyncClient client, org.apache.thrift.protocol.TProtocolFactory protocolFactory, org.apache.thrift.transport.TNonblockingTransport transport) throws org.apache.thrift.TException {
         super(client, protocolFactory, transport, resultHandler, false);
         this.key = key;
         this.modifiers = modifiers;
+        this.waitMillis = waitMillis;
       }
 
       @Override
@@ -2090,35 +2266,37 @@ public class HarnessService {
         clickKey_args args = new clickKey_args();
         args.setKey(key);
         args.setModifiers(modifiers);
+        args.setWaitMillis(waitMillis);
         args.write(prot);
         prot.writeMessageEnd();
       }
 
       @Override
-      public Void getResult() throws EndpointUnavailable, InvalidKeyboardInput, org.apache.thrift.TException {
+      public OperationResult getResult() throws HarnessFailure, org.apache.thrift.TException {
         if (getState() != org.apache.thrift.async.TAsyncMethodCall.State.RESPONSE_READ) {
           throw new java.lang.IllegalStateException("Method call not finished!");
         }
         org.apache.thrift.transport.TMemoryInputTransport memoryTransport = new org.apache.thrift.transport.TMemoryInputTransport(getFrameBuffer().array());
         org.apache.thrift.protocol.TProtocol prot = client.getProtocolFactory().getProtocol(memoryTransport);
-        (new Client(prot)).recv_clickKey();
-        return null;
+        return (new Client(prot)).recv_clickKey();
       }
     }
 
     @Override
-    public void typeText(java.lang.String text, org.apache.thrift.async.AsyncMethodCallback<Void> resultHandler) throws org.apache.thrift.TException {
+    public void typeText(java.lang.String text, int waitMillis, org.apache.thrift.async.AsyncMethodCallback<OperationResult> resultHandler) throws org.apache.thrift.TException {
       checkReady();
-      typeText_call method_call = new typeText_call(text, resultHandler, this, ___protocolFactory, ___transport);
+      typeText_call method_call = new typeText_call(text, waitMillis, resultHandler, this, ___protocolFactory, ___transport);
       this.___currentMethod = method_call;
       ___manager.call(method_call);
     }
 
-    public static class typeText_call extends org.apache.thrift.async.TAsyncMethodCall<Void> {
+    public static class typeText_call extends org.apache.thrift.async.TAsyncMethodCall<OperationResult> {
       private java.lang.String text;
-      public typeText_call(java.lang.String text, org.apache.thrift.async.AsyncMethodCallback<Void> resultHandler, org.apache.thrift.async.TAsyncClient client, org.apache.thrift.protocol.TProtocolFactory protocolFactory, org.apache.thrift.transport.TNonblockingTransport transport) throws org.apache.thrift.TException {
+      private int waitMillis;
+      public typeText_call(java.lang.String text, int waitMillis, org.apache.thrift.async.AsyncMethodCallback<OperationResult> resultHandler, org.apache.thrift.async.TAsyncClient client, org.apache.thrift.protocol.TProtocolFactory protocolFactory, org.apache.thrift.transport.TNonblockingTransport transport) throws org.apache.thrift.TException {
         super(client, protocolFactory, transport, resultHandler, false);
         this.text = text;
+        this.waitMillis = waitMillis;
       }
 
       @Override
@@ -2126,19 +2304,19 @@ public class HarnessService {
         prot.writeMessageBegin(new org.apache.thrift.protocol.TMessage("typeText", org.apache.thrift.protocol.TMessageType.CALL, 0));
         typeText_args args = new typeText_args();
         args.setText(text);
+        args.setWaitMillis(waitMillis);
         args.write(prot);
         prot.writeMessageEnd();
       }
 
       @Override
-      public Void getResult() throws EndpointUnavailable, InvalidKeyboardInput, org.apache.thrift.TException {
+      public OperationResult getResult() throws HarnessFailure, org.apache.thrift.TException {
         if (getState() != org.apache.thrift.async.TAsyncMethodCall.State.RESPONSE_READ) {
           throw new java.lang.IllegalStateException("Method call not finished!");
         }
         org.apache.thrift.transport.TMemoryInputTransport memoryTransport = new org.apache.thrift.transport.TMemoryInputTransport(getFrameBuffer().array());
         org.apache.thrift.protocol.TProtocol prot = client.getProtocolFactory().getProtocol(memoryTransport);
-        (new Client(prot)).recv_typeText();
-        return null;
+        return (new Client(prot)).recv_typeText();
       }
     }
 
@@ -2164,7 +2342,7 @@ public class HarnessService {
       }
 
       @Override
-      public WindowFocusState getResult() throws EndpointUnavailable, org.apache.thrift.TException {
+      public WindowFocusState getResult() throws HarnessFailure, org.apache.thrift.TException {
         if (getState() != org.apache.thrift.async.TAsyncMethodCall.State.RESPONSE_READ) {
           throw new java.lang.IllegalStateException("Method call not finished!");
         }
@@ -2175,18 +2353,20 @@ public class HarnessService {
     }
 
     @Override
-    public void setWindowFocus(boolean focused, org.apache.thrift.async.AsyncMethodCallback<WindowFocusState> resultHandler) throws org.apache.thrift.TException {
+    public void setWindowFocus(boolean focused, int waitMillis, org.apache.thrift.async.AsyncMethodCallback<OperationResult> resultHandler) throws org.apache.thrift.TException {
       checkReady();
-      setWindowFocus_call method_call = new setWindowFocus_call(focused, resultHandler, this, ___protocolFactory, ___transport);
+      setWindowFocus_call method_call = new setWindowFocus_call(focused, waitMillis, resultHandler, this, ___protocolFactory, ___transport);
       this.___currentMethod = method_call;
       ___manager.call(method_call);
     }
 
-    public static class setWindowFocus_call extends org.apache.thrift.async.TAsyncMethodCall<WindowFocusState> {
+    public static class setWindowFocus_call extends org.apache.thrift.async.TAsyncMethodCall<OperationResult> {
       private boolean focused;
-      public setWindowFocus_call(boolean focused, org.apache.thrift.async.AsyncMethodCallback<WindowFocusState> resultHandler, org.apache.thrift.async.TAsyncClient client, org.apache.thrift.protocol.TProtocolFactory protocolFactory, org.apache.thrift.transport.TNonblockingTransport transport) throws org.apache.thrift.TException {
+      private int waitMillis;
+      public setWindowFocus_call(boolean focused, int waitMillis, org.apache.thrift.async.AsyncMethodCallback<OperationResult> resultHandler, org.apache.thrift.async.TAsyncClient client, org.apache.thrift.protocol.TProtocolFactory protocolFactory, org.apache.thrift.transport.TNonblockingTransport transport) throws org.apache.thrift.TException {
         super(client, protocolFactory, transport, resultHandler, false);
         this.focused = focused;
+        this.waitMillis = waitMillis;
       }
 
       @Override
@@ -2194,12 +2374,13 @@ public class HarnessService {
         prot.writeMessageBegin(new org.apache.thrift.protocol.TMessage("setWindowFocus", org.apache.thrift.protocol.TMessageType.CALL, 0));
         setWindowFocus_args args = new setWindowFocus_args();
         args.setFocused(focused);
+        args.setWaitMillis(waitMillis);
         args.write(prot);
         prot.writeMessageEnd();
       }
 
       @Override
-      public WindowFocusState getResult() throws EndpointUnavailable, org.apache.thrift.TException {
+      public OperationResult getResult() throws HarnessFailure, org.apache.thrift.TException {
         if (getState() != org.apache.thrift.async.TAsyncMethodCall.State.RESPONSE_READ) {
           throw new java.lang.IllegalStateException("Method call not finished!");
         }
@@ -2210,28 +2391,31 @@ public class HarnessService {
     }
 
     @Override
-    public void clearWindowFocus(org.apache.thrift.async.AsyncMethodCallback<WindowFocusState> resultHandler) throws org.apache.thrift.TException {
+    public void clearWindowFocus(int waitMillis, org.apache.thrift.async.AsyncMethodCallback<OperationResult> resultHandler) throws org.apache.thrift.TException {
       checkReady();
-      clearWindowFocus_call method_call = new clearWindowFocus_call(resultHandler, this, ___protocolFactory, ___transport);
+      clearWindowFocus_call method_call = new clearWindowFocus_call(waitMillis, resultHandler, this, ___protocolFactory, ___transport);
       this.___currentMethod = method_call;
       ___manager.call(method_call);
     }
 
-    public static class clearWindowFocus_call extends org.apache.thrift.async.TAsyncMethodCall<WindowFocusState> {
-      public clearWindowFocus_call(org.apache.thrift.async.AsyncMethodCallback<WindowFocusState> resultHandler, org.apache.thrift.async.TAsyncClient client, org.apache.thrift.protocol.TProtocolFactory protocolFactory, org.apache.thrift.transport.TNonblockingTransport transport) throws org.apache.thrift.TException {
+    public static class clearWindowFocus_call extends org.apache.thrift.async.TAsyncMethodCall<OperationResult> {
+      private int waitMillis;
+      public clearWindowFocus_call(int waitMillis, org.apache.thrift.async.AsyncMethodCallback<OperationResult> resultHandler, org.apache.thrift.async.TAsyncClient client, org.apache.thrift.protocol.TProtocolFactory protocolFactory, org.apache.thrift.transport.TNonblockingTransport transport) throws org.apache.thrift.TException {
         super(client, protocolFactory, transport, resultHandler, false);
+        this.waitMillis = waitMillis;
       }
 
       @Override
       public void write_args(org.apache.thrift.protocol.TProtocol prot) throws org.apache.thrift.TException {
         prot.writeMessageBegin(new org.apache.thrift.protocol.TMessage("clearWindowFocus", org.apache.thrift.protocol.TMessageType.CALL, 0));
         clearWindowFocus_args args = new clearWindowFocus_args();
+        args.setWaitMillis(waitMillis);
         args.write(prot);
         prot.writeMessageEnd();
       }
 
       @Override
-      public WindowFocusState getResult() throws EndpointUnavailable, org.apache.thrift.TException {
+      public OperationResult getResult() throws HarnessFailure, org.apache.thrift.TException {
         if (getState() != org.apache.thrift.async.TAsyncMethodCall.State.RESPONSE_READ) {
           throw new java.lang.IllegalStateException("Method call not finished!");
         }
@@ -2263,7 +2447,7 @@ public class HarnessService {
       }
 
       @Override
-      public java.nio.ByteBuffer getResult() throws EndpointUnavailable, org.apache.thrift.TException {
+      public java.nio.ByteBuffer getResult() throws HarnessFailure, org.apache.thrift.TException {
         if (getState() != org.apache.thrift.async.TAsyncMethodCall.State.RESPONSE_READ) {
           throw new java.lang.IllegalStateException("Method call not finished!");
         }
@@ -2307,7 +2491,7 @@ public class HarnessService {
       }
 
       @Override
-      public java.nio.ByteBuffer getResult() throws EndpointUnavailable, InvalidScreenshotRegion, org.apache.thrift.TException {
+      public java.nio.ByteBuffer getResult() throws HarnessFailure, org.apache.thrift.TException {
         if (getState() != org.apache.thrift.async.TAsyncMethodCall.State.RESPONSE_READ) {
           throw new java.lang.IllegalStateException("Method call not finished!");
         }
@@ -2339,7 +2523,7 @@ public class HarnessService {
       }
 
       @Override
-      public EndpointCatalog getResult() throws org.apache.thrift.TException {
+      public EndpointCatalog getResult() throws HarnessFailure, org.apache.thrift.TException {
         if (getState() != org.apache.thrift.async.TAsyncMethodCall.State.RESPONSE_READ) {
           throw new java.lang.IllegalStateException("Method call not finished!");
         }
@@ -2362,6 +2546,8 @@ public class HarnessService {
     }
 
     private static <I extends Iface> java.util.Map<java.lang.String,  org.apache.thrift.ProcessFunction<I, ? extends org.apache.thrift.TBase>> getProcessMap(java.util.Map<java.lang.String, org.apache.thrift.ProcessFunction<I, ? extends  org.apache.thrift.TBase>> processMap) {
+      processMap.put("runSequence", new runSequence());
+      processMap.put("waitForOperation", new waitForOperation());
       processMap.put("isReady", new isReady());
       processMap.put("getStatus", new getStatus());
       processMap.put("getCurrentPlayerWorld", new getCurrentPlayerWorld());
@@ -2396,6 +2582,70 @@ public class HarnessService {
       return processMap;
     }
 
+    public static class runSequence<I extends Iface> extends org.apache.thrift.ProcessFunction<I, runSequence_args> {
+      public runSequence() {
+        super("runSequence");
+      }
+
+      @Override
+      public runSequence_args getEmptyArgsInstance() {
+        return new runSequence_args();
+      }
+
+      @Override
+      protected boolean isOneway() {
+        return false;
+      }
+
+      @Override
+      protected boolean rethrowUnhandledExceptions() {
+        return false;
+      }
+
+      @Override
+      public runSequence_result getResult(I iface, runSequence_args args) throws org.apache.thrift.TException {
+        runSequence_result result = new runSequence_result();
+        try {
+          result.success = iface.runSequence(args.steps, args.waitMillis);
+        } catch (HarnessFailure failure) {
+          result.failure = failure;
+        }
+        return result;
+      }
+    }
+
+    public static class waitForOperation<I extends Iface> extends org.apache.thrift.ProcessFunction<I, waitForOperation_args> {
+      public waitForOperation() {
+        super("waitForOperation");
+      }
+
+      @Override
+      public waitForOperation_args getEmptyArgsInstance() {
+        return new waitForOperation_args();
+      }
+
+      @Override
+      protected boolean isOneway() {
+        return false;
+      }
+
+      @Override
+      protected boolean rethrowUnhandledExceptions() {
+        return false;
+      }
+
+      @Override
+      public waitForOperation_result getResult(I iface, waitForOperation_args args) throws org.apache.thrift.TException {
+        waitForOperation_result result = new waitForOperation_result();
+        try {
+          result.success = iface.waitForOperation(args.operationId, args.timeoutMillis);
+        } catch (HarnessFailure failure) {
+          result.failure = failure;
+        }
+        return result;
+      }
+    }
+
     public static class isReady<I extends Iface> extends org.apache.thrift.ProcessFunction<I, isReady_args> {
       public isReady() {
         super("isReady");
@@ -2422,8 +2672,8 @@ public class HarnessService {
         try {
           result.success = iface.isReady();
           result.setSuccessIsSet(true);
-        } catch (EndpointUnavailable unavailable) {
-          result.unavailable = unavailable;
+        } catch (HarnessFailure failure) {
+          result.failure = failure;
         }
         return result;
       }
@@ -2454,8 +2704,8 @@ public class HarnessService {
         getStatus_result result = new getStatus_result();
         try {
           result.success = iface.getStatus();
-        } catch (EndpointUnavailable unavailable) {
-          result.unavailable = unavailable;
+        } catch (HarnessFailure failure) {
+          result.failure = failure;
         }
         return result;
       }
@@ -2486,8 +2736,8 @@ public class HarnessService {
         getCurrentPlayerWorld_result result = new getCurrentPlayerWorld_result();
         try {
           result.success = iface.getCurrentPlayerWorld();
-        } catch (EndpointUnavailable unavailable) {
-          result.unavailable = unavailable;
+        } catch (HarnessFailure failure) {
+          result.failure = failure;
         }
         return result;
       }
@@ -2518,8 +2768,8 @@ public class HarnessService {
         getWorldInfo_result result = new getWorldInfo_result();
         try {
           result.success = iface.getWorldInfo(args.dimensionId);
-        } catch (EndpointUnavailable unavailable) {
-          result.unavailable = unavailable;
+        } catch (HarnessFailure failure) {
+          result.failure = failure;
         }
         return result;
       }
@@ -2550,8 +2800,8 @@ public class HarnessService {
         getWorlds_result result = new getWorlds_result();
         try {
           result.success = iface.getWorlds();
-        } catch (EndpointUnavailable unavailable) {
-          result.unavailable = unavailable;
+        } catch (HarnessFailure failure) {
+          result.failure = failure;
         }
         return result;
       }
@@ -2581,10 +2831,9 @@ public class HarnessService {
       public setGameRule_result getResult(I iface, setGameRule_args args) throws org.apache.thrift.TException {
         setGameRule_result result = new setGameRule_result();
         try {
-          result.success = iface.setGameRule(args.dimensionId, args.ruleName, args.value);
-          result.setSuccessIsSet(true);
-        } catch (EndpointUnavailable unavailable) {
-          result.unavailable = unavailable;
+          result.success = iface.setGameRule(args.dimensionId, args.ruleName, args.value, args.waitMillis);
+        } catch (HarnessFailure failure) {
+          result.failure = failure;
         }
         return result;
       }
@@ -2615,10 +2864,8 @@ public class HarnessService {
         getEntity_result result = new getEntity_result();
         try {
           result.success = iface.getEntity(args.entity);
-        } catch (EndpointUnavailable unavailable) {
-          result.unavailable = unavailable;
-        } catch (InvalidWorldRequest invalidRequest) {
-          result.invalidRequest = invalidRequest;
+        } catch (HarnessFailure failure) {
+          result.failure = failure;
         }
         return result;
       }
@@ -2649,10 +2896,8 @@ public class HarnessService {
         getPlayer_result result = new getPlayer_result();
         try {
           result.success = iface.getPlayer(args.player);
-        } catch (EndpointUnavailable unavailable) {
-          result.unavailable = unavailable;
-        } catch (InvalidWorldRequest invalidRequest) {
-          result.invalidRequest = invalidRequest;
+        } catch (HarnessFailure failure) {
+          result.failure = failure;
         }
         return result;
       }
@@ -2682,11 +2927,9 @@ public class HarnessService {
       public teleportPlayer_result getResult(I iface, teleportPlayer_args args) throws org.apache.thrift.TException {
         teleportPlayer_result result = new teleportPlayer_result();
         try {
-          result.success = iface.teleportPlayer(args.position, args.player);
-        } catch (EndpointUnavailable unavailable) {
-          result.unavailable = unavailable;
-        } catch (InvalidWorldRequest invalidRequest) {
-          result.invalidRequest = invalidRequest;
+          result.success = iface.teleportPlayer(args.position, args.player, args.waitMillis);
+        } catch (HarnessFailure failure) {
+          result.failure = failure;
         }
         return result;
       }
@@ -2717,10 +2960,8 @@ public class HarnessService {
         getPlayerAim_result result = new getPlayerAim_result();
         try {
           result.success = iface.getPlayerAim(args.player);
-        } catch (EndpointUnavailable unavailable) {
-          result.unavailable = unavailable;
-        } catch (InvalidWorldRequest invalidRequest) {
-          result.invalidRequest = invalidRequest;
+        } catch (HarnessFailure failure) {
+          result.failure = failure;
         }
         return result;
       }
@@ -2750,11 +2991,9 @@ public class HarnessService {
       public setPlayerAim_result getResult(I iface, setPlayerAim_args args) throws org.apache.thrift.TException {
         setPlayerAim_result result = new setPlayerAim_result();
         try {
-          result.success = iface.setPlayerAim(args.request);
-        } catch (EndpointUnavailable unavailable) {
-          result.unavailable = unavailable;
-        } catch (InvalidWorldRequest invalidRequest) {
-          result.invalidRequest = invalidRequest;
+          result.success = iface.setPlayerAim(args.request, args.waitMillis);
+        } catch (HarnessFailure failure) {
+          result.failure = failure;
         }
         return result;
       }
@@ -2784,11 +3023,9 @@ public class HarnessService {
       public aimAt_result getResult(I iface, aimAt_args args) throws org.apache.thrift.TException {
         aimAt_result result = new aimAt_result();
         try {
-          result.success = iface.aimAt(args.request);
-        } catch (EndpointUnavailable unavailable) {
-          result.unavailable = unavailable;
-        } catch (InvalidWorldRequest invalidRequest) {
-          result.invalidRequest = invalidRequest;
+          result.success = iface.aimAt(args.request, args.waitMillis);
+        } catch (HarnessFailure failure) {
+          result.failure = failure;
         }
         return result;
       }
@@ -2819,10 +3056,8 @@ public class HarnessService {
         getBlock_result result = new getBlock_result();
         try {
           result.success = iface.getBlock(args.query);
-        } catch (EndpointUnavailable unavailable) {
-          result.unavailable = unavailable;
-        } catch (InvalidWorldRequest invalidRequest) {
-          result.invalidRequest = invalidRequest;
+        } catch (HarnessFailure failure) {
+          result.failure = failure;
         }
         return result;
       }
@@ -2853,10 +3088,8 @@ public class HarnessService {
         scanBlocks_result result = new scanBlocks_result();
         try {
           result.success = iface.scanBlocks(args.request);
-        } catch (EndpointUnavailable unavailable) {
-          result.unavailable = unavailable;
-        } catch (InvalidWorldRequest invalidRequest) {
-          result.invalidRequest = invalidRequest;
+        } catch (HarnessFailure failure) {
+          result.failure = failure;
         }
         return result;
       }
@@ -2887,10 +3120,8 @@ public class HarnessService {
         raytrace_result result = new raytrace_result();
         try {
           result.success = iface.raytrace(args.request);
-        } catch (EndpointUnavailable unavailable) {
-          result.unavailable = unavailable;
-        } catch (InvalidWorldRequest invalidRequest) {
-          result.invalidRequest = invalidRequest;
+        } catch (HarnessFailure failure) {
+          result.failure = failure;
         }
         return result;
       }
@@ -2921,8 +3152,8 @@ public class HarnessService {
         getScreen_result result = new getScreen_result();
         try {
           result.success = iface.getScreen();
-        } catch (EndpointUnavailable unavailable) {
-          result.unavailable = unavailable;
+        } catch (HarnessFailure failure) {
+          result.failure = failure;
         }
         return result;
       }
@@ -2953,10 +3184,8 @@ public class HarnessService {
         getContainerSlots_result result = new getContainerSlots_result();
         try {
           result.success = iface.getContainerSlots();
-        } catch (EndpointUnavailable unavailable) {
-          result.unavailable = unavailable;
-        } catch (InvalidContainerRequest invalidRequest) {
-          result.invalidRequest = invalidRequest;
+        } catch (HarnessFailure failure) {
+          result.failure = failure;
         }
         return result;
       }
@@ -2987,8 +3216,8 @@ public class HarnessService {
         getMousePosition_result result = new getMousePosition_result();
         try {
           result.success = iface.getMousePosition();
-        } catch (EndpointUnavailable unavailable) {
-          result.unavailable = unavailable;
+        } catch (HarnessFailure failure) {
+          result.failure = failure;
         }
         return result;
       }
@@ -3018,9 +3247,9 @@ public class HarnessService {
       public setMousePosition_result getResult(I iface, setMousePosition_args args) throws org.apache.thrift.TException {
         setMousePosition_result result = new setMousePosition_result();
         try {
-          iface.setMousePosition(args.x, args.y);
-        } catch (EndpointUnavailable unavailable) {
-          result.unavailable = unavailable;
+          result.success = iface.setMousePosition(args.x, args.y, args.waitMillis);
+        } catch (HarnessFailure failure) {
+          result.failure = failure;
         }
         return result;
       }
@@ -3050,13 +3279,9 @@ public class HarnessService {
       public sendMouseButtonEvent_result getResult(I iface, sendMouseButtonEvent_args args) throws org.apache.thrift.TException {
         sendMouseButtonEvent_result result = new sendMouseButtonEvent_result();
         try {
-          result.success = iface.sendMouseButtonEvent(args.button, args.action, args.expectedPosition);
-        } catch (EndpointUnavailable unavailable) {
-          result.unavailable = unavailable;
-        } catch (MousePositionMismatch positionMismatch) {
-          result.positionMismatch = positionMismatch;
-        } catch (InvalidMouseButton invalidButton) {
-          result.invalidButton = invalidButton;
+          result.success = iface.sendMouseButtonEvent(args.button, args.action, args.expectedPosition, args.waitMillis);
+        } catch (HarnessFailure failure) {
+          result.failure = failure;
         }
         return result;
       }
@@ -3086,13 +3311,9 @@ public class HarnessService {
       public clickMouseButton_result getResult(I iface, clickMouseButton_args args) throws org.apache.thrift.TException {
         clickMouseButton_result result = new clickMouseButton_result();
         try {
-          result.success = iface.clickMouseButton(args.button, args.expectedPosition);
-        } catch (EndpointUnavailable unavailable) {
-          result.unavailable = unavailable;
-        } catch (MousePositionMismatch positionMismatch) {
-          result.positionMismatch = positionMismatch;
-        } catch (InvalidMouseButton invalidButton) {
-          result.invalidButton = invalidButton;
+          result.success = iface.clickMouseButton(args.button, args.expectedPosition, args.waitMillis);
+        } catch (HarnessFailure failure) {
+          result.failure = failure;
         }
         return result;
       }
@@ -3122,11 +3343,9 @@ public class HarnessService {
       public scrollMouseWheel_result getResult(I iface, scrollMouseWheel_args args) throws org.apache.thrift.TException {
         scrollMouseWheel_result result = new scrollMouseWheel_result();
         try {
-          iface.scrollMouseWheel(args.horizontal, args.vertical);
-        } catch (EndpointUnavailable unavailable) {
-          result.unavailable = unavailable;
-        } catch (InvalidMouseScroll invalidScroll) {
-          result.invalidScroll = invalidScroll;
+          result.success = iface.scrollMouseWheel(args.horizontal, args.vertical, args.waitMillis);
+        } catch (HarnessFailure failure) {
+          result.failure = failure;
         }
         return result;
       }
@@ -3156,11 +3375,9 @@ public class HarnessService {
       public sendKeyEvent_result getResult(I iface, sendKeyEvent_args args) throws org.apache.thrift.TException {
         sendKeyEvent_result result = new sendKeyEvent_result();
         try {
-          iface.sendKeyEvent(args.key, args.action, args.modifiers);
-        } catch (EndpointUnavailable unavailable) {
-          result.unavailable = unavailable;
-        } catch (InvalidKeyboardInput invalidInput) {
-          result.invalidInput = invalidInput;
+          result.success = iface.sendKeyEvent(args.key, args.action, args.modifiers, args.waitMillis);
+        } catch (HarnessFailure failure) {
+          result.failure = failure;
         }
         return result;
       }
@@ -3190,11 +3407,9 @@ public class HarnessService {
       public clickKey_result getResult(I iface, clickKey_args args) throws org.apache.thrift.TException {
         clickKey_result result = new clickKey_result();
         try {
-          iface.clickKey(args.key, args.modifiers);
-        } catch (EndpointUnavailable unavailable) {
-          result.unavailable = unavailable;
-        } catch (InvalidKeyboardInput invalidInput) {
-          result.invalidInput = invalidInput;
+          result.success = iface.clickKey(args.key, args.modifiers, args.waitMillis);
+        } catch (HarnessFailure failure) {
+          result.failure = failure;
         }
         return result;
       }
@@ -3224,11 +3439,9 @@ public class HarnessService {
       public typeText_result getResult(I iface, typeText_args args) throws org.apache.thrift.TException {
         typeText_result result = new typeText_result();
         try {
-          iface.typeText(args.text);
-        } catch (EndpointUnavailable unavailable) {
-          result.unavailable = unavailable;
-        } catch (InvalidKeyboardInput invalidInput) {
-          result.invalidInput = invalidInput;
+          result.success = iface.typeText(args.text, args.waitMillis);
+        } catch (HarnessFailure failure) {
+          result.failure = failure;
         }
         return result;
       }
@@ -3259,8 +3472,8 @@ public class HarnessService {
         getWindowFocus_result result = new getWindowFocus_result();
         try {
           result.success = iface.getWindowFocus();
-        } catch (EndpointUnavailable unavailable) {
-          result.unavailable = unavailable;
+        } catch (HarnessFailure failure) {
+          result.failure = failure;
         }
         return result;
       }
@@ -3290,9 +3503,9 @@ public class HarnessService {
       public setWindowFocus_result getResult(I iface, setWindowFocus_args args) throws org.apache.thrift.TException {
         setWindowFocus_result result = new setWindowFocus_result();
         try {
-          result.success = iface.setWindowFocus(args.focused);
-        } catch (EndpointUnavailable unavailable) {
-          result.unavailable = unavailable;
+          result.success = iface.setWindowFocus(args.focused, args.waitMillis);
+        } catch (HarnessFailure failure) {
+          result.failure = failure;
         }
         return result;
       }
@@ -3322,9 +3535,9 @@ public class HarnessService {
       public clearWindowFocus_result getResult(I iface, clearWindowFocus_args args) throws org.apache.thrift.TException {
         clearWindowFocus_result result = new clearWindowFocus_result();
         try {
-          result.success = iface.clearWindowFocus();
-        } catch (EndpointUnavailable unavailable) {
-          result.unavailable = unavailable;
+          result.success = iface.clearWindowFocus(args.waitMillis);
+        } catch (HarnessFailure failure) {
+          result.failure = failure;
         }
         return result;
       }
@@ -3355,8 +3568,8 @@ public class HarnessService {
         takeScreenshot_result result = new takeScreenshot_result();
         try {
           result.success = iface.takeScreenshot();
-        } catch (EndpointUnavailable unavailable) {
-          result.unavailable = unavailable;
+        } catch (HarnessFailure failure) {
+          result.failure = failure;
         }
         return result;
       }
@@ -3387,10 +3600,8 @@ public class HarnessService {
         takeScreenshotRegion_result result = new takeScreenshotRegion_result();
         try {
           result.success = iface.takeScreenshotRegion(args.startX, args.startY, args.endX, args.endY);
-        } catch (EndpointUnavailable unavailable) {
-          result.unavailable = unavailable;
-        } catch (InvalidScreenshotRegion invalidRegion) {
-          result.invalidRegion = invalidRegion;
+        } catch (HarnessFailure failure) {
+          result.failure = failure;
         }
         return result;
       }
@@ -3419,7 +3630,11 @@ public class HarnessService {
       @Override
       public getEndpoints_result getResult(I iface, getEndpoints_args args) throws org.apache.thrift.TException {
         getEndpoints_result result = new getEndpoints_result();
-        result.success = iface.getEndpoints();
+        try {
+          result.success = iface.getEndpoints();
+        } catch (HarnessFailure failure) {
+          result.failure = failure;
+        }
         return result;
       }
     }
@@ -3437,6 +3652,8 @@ public class HarnessService {
     }
 
     private static <I extends AsyncIface> java.util.Map<java.lang.String,  org.apache.thrift.AsyncProcessFunction<I, ? extends  org.apache.thrift.TBase,?>> getProcessMap(java.util.Map<java.lang.String,  org.apache.thrift.AsyncProcessFunction<I, ? extends  org.apache.thrift.TBase, ?>> processMap) {
+      processMap.put("runSequence", new runSequence());
+      processMap.put("waitForOperation", new waitForOperation());
       processMap.put("isReady", new isReady());
       processMap.put("getStatus", new getStatus());
       processMap.put("getCurrentPlayerWorld", new getCurrentPlayerWorld());
@@ -3469,6 +3686,148 @@ public class HarnessService {
       processMap.put("takeScreenshotRegion", new takeScreenshotRegion());
       processMap.put("getEndpoints", new getEndpoints());
       return processMap;
+    }
+
+    public static class runSequence<I extends AsyncIface> extends org.apache.thrift.AsyncProcessFunction<I, runSequence_args, OperationResult> {
+      public runSequence() {
+        super("runSequence");
+      }
+
+      @Override
+      public runSequence_args getEmptyArgsInstance() {
+        return new runSequence_args();
+      }
+
+      @Override
+      public org.apache.thrift.async.AsyncMethodCallback<OperationResult> getResultHandler(final org.apache.thrift.server.AbstractNonblockingServer.AsyncFrameBuffer fb, final int seqid) {
+        final org.apache.thrift.AsyncProcessFunction fcall = this;
+        return new org.apache.thrift.async.AsyncMethodCallback<OperationResult>() { 
+          @Override
+          public void onComplete(OperationResult o) {
+            runSequence_result result = new runSequence_result();
+            result.success = o;
+            try {
+              fcall.sendResponse(fb, result, org.apache.thrift.protocol.TMessageType.REPLY,seqid);
+            } catch (org.apache.thrift.transport.TTransportException e) {
+              _LOGGER.error("TTransportException writing to internal frame buffer", e);
+              fb.close();
+            } catch (java.lang.Exception e) {
+              _LOGGER.error("Exception writing to internal frame buffer", e);
+              onError(e);
+            }
+          }
+          @Override
+          public void onError(java.lang.Exception e) {
+            byte msgType = org.apache.thrift.protocol.TMessageType.REPLY;
+            org.apache.thrift.TSerializable msg;
+            runSequence_result result = new runSequence_result();
+            if (e instanceof HarnessFailure) {
+              result.failure = (HarnessFailure) e;
+              result.setFailureIsSet(true);
+              msg = result;
+            } else if (e instanceof org.apache.thrift.transport.TTransportException) {
+              _LOGGER.error("TTransportException inside handler", e);
+              fb.close();
+              return;
+            } else if (e instanceof org.apache.thrift.TApplicationException) {
+              _LOGGER.error("TApplicationException inside handler", e);
+              msgType = org.apache.thrift.protocol.TMessageType.EXCEPTION;
+              msg = (org.apache.thrift.TApplicationException)e;
+            } else {
+              _LOGGER.error("Exception inside handler", e);
+              msgType = org.apache.thrift.protocol.TMessageType.EXCEPTION;
+              msg = new org.apache.thrift.TApplicationException(org.apache.thrift.TApplicationException.INTERNAL_ERROR, e.getMessage());
+            }
+            try {
+              fcall.sendResponse(fb,msg,msgType,seqid);
+            } catch (java.lang.Exception ex) {
+              _LOGGER.error("Exception writing to internal frame buffer", ex);
+              fb.close();
+            }
+          }
+        };
+      }
+
+      @Override
+      protected boolean isOneway() {
+        return false;
+      }
+
+      @Override
+      public void start(I iface, runSequence_args args, org.apache.thrift.async.AsyncMethodCallback<OperationResult> resultHandler) throws org.apache.thrift.TException {
+        iface.runSequence(args.steps, args.waitMillis,resultHandler);
+      }
+    }
+
+    public static class waitForOperation<I extends AsyncIface> extends org.apache.thrift.AsyncProcessFunction<I, waitForOperation_args, OperationResult> {
+      public waitForOperation() {
+        super("waitForOperation");
+      }
+
+      @Override
+      public waitForOperation_args getEmptyArgsInstance() {
+        return new waitForOperation_args();
+      }
+
+      @Override
+      public org.apache.thrift.async.AsyncMethodCallback<OperationResult> getResultHandler(final org.apache.thrift.server.AbstractNonblockingServer.AsyncFrameBuffer fb, final int seqid) {
+        final org.apache.thrift.AsyncProcessFunction fcall = this;
+        return new org.apache.thrift.async.AsyncMethodCallback<OperationResult>() { 
+          @Override
+          public void onComplete(OperationResult o) {
+            waitForOperation_result result = new waitForOperation_result();
+            result.success = o;
+            try {
+              fcall.sendResponse(fb, result, org.apache.thrift.protocol.TMessageType.REPLY,seqid);
+            } catch (org.apache.thrift.transport.TTransportException e) {
+              _LOGGER.error("TTransportException writing to internal frame buffer", e);
+              fb.close();
+            } catch (java.lang.Exception e) {
+              _LOGGER.error("Exception writing to internal frame buffer", e);
+              onError(e);
+            }
+          }
+          @Override
+          public void onError(java.lang.Exception e) {
+            byte msgType = org.apache.thrift.protocol.TMessageType.REPLY;
+            org.apache.thrift.TSerializable msg;
+            waitForOperation_result result = new waitForOperation_result();
+            if (e instanceof HarnessFailure) {
+              result.failure = (HarnessFailure) e;
+              result.setFailureIsSet(true);
+              msg = result;
+            } else if (e instanceof org.apache.thrift.transport.TTransportException) {
+              _LOGGER.error("TTransportException inside handler", e);
+              fb.close();
+              return;
+            } else if (e instanceof org.apache.thrift.TApplicationException) {
+              _LOGGER.error("TApplicationException inside handler", e);
+              msgType = org.apache.thrift.protocol.TMessageType.EXCEPTION;
+              msg = (org.apache.thrift.TApplicationException)e;
+            } else {
+              _LOGGER.error("Exception inside handler", e);
+              msgType = org.apache.thrift.protocol.TMessageType.EXCEPTION;
+              msg = new org.apache.thrift.TApplicationException(org.apache.thrift.TApplicationException.INTERNAL_ERROR, e.getMessage());
+            }
+            try {
+              fcall.sendResponse(fb,msg,msgType,seqid);
+            } catch (java.lang.Exception ex) {
+              _LOGGER.error("Exception writing to internal frame buffer", ex);
+              fb.close();
+            }
+          }
+        };
+      }
+
+      @Override
+      protected boolean isOneway() {
+        return false;
+      }
+
+      @Override
+      public void start(I iface, waitForOperation_args args, org.apache.thrift.async.AsyncMethodCallback<OperationResult> resultHandler) throws org.apache.thrift.TException {
+        iface.waitForOperation(args.operationId, args.timeoutMillis,resultHandler);
+      }
     }
 
     public static class isReady<I extends AsyncIface> extends org.apache.thrift.AsyncProcessFunction<I, isReady_args, java.lang.Boolean> {
@@ -3505,9 +3864,9 @@ public class HarnessService {
             byte msgType = org.apache.thrift.protocol.TMessageType.REPLY;
             org.apache.thrift.TSerializable msg;
             isReady_result result = new isReady_result();
-            if (e instanceof EndpointUnavailable) {
-              result.unavailable = (EndpointUnavailable) e;
-              result.setUnavailableIsSet(true);
+            if (e instanceof HarnessFailure) {
+              result.failure = (HarnessFailure) e;
+              result.setFailureIsSet(true);
               msg = result;
             } else if (e instanceof org.apache.thrift.transport.TTransportException) {
               _LOGGER.error("TTransportException inside handler", e);
@@ -3576,9 +3935,9 @@ public class HarnessService {
             byte msgType = org.apache.thrift.protocol.TMessageType.REPLY;
             org.apache.thrift.TSerializable msg;
             getStatus_result result = new getStatus_result();
-            if (e instanceof EndpointUnavailable) {
-              result.unavailable = (EndpointUnavailable) e;
-              result.setUnavailableIsSet(true);
+            if (e instanceof HarnessFailure) {
+              result.failure = (HarnessFailure) e;
+              result.setFailureIsSet(true);
               msg = result;
             } else if (e instanceof org.apache.thrift.transport.TTransportException) {
               _LOGGER.error("TTransportException inside handler", e);
@@ -3647,9 +4006,9 @@ public class HarnessService {
             byte msgType = org.apache.thrift.protocol.TMessageType.REPLY;
             org.apache.thrift.TSerializable msg;
             getCurrentPlayerWorld_result result = new getCurrentPlayerWorld_result();
-            if (e instanceof EndpointUnavailable) {
-              result.unavailable = (EndpointUnavailable) e;
-              result.setUnavailableIsSet(true);
+            if (e instanceof HarnessFailure) {
+              result.failure = (HarnessFailure) e;
+              result.setFailureIsSet(true);
               msg = result;
             } else if (e instanceof org.apache.thrift.transport.TTransportException) {
               _LOGGER.error("TTransportException inside handler", e);
@@ -3718,9 +4077,9 @@ public class HarnessService {
             byte msgType = org.apache.thrift.protocol.TMessageType.REPLY;
             org.apache.thrift.TSerializable msg;
             getWorldInfo_result result = new getWorldInfo_result();
-            if (e instanceof EndpointUnavailable) {
-              result.unavailable = (EndpointUnavailable) e;
-              result.setUnavailableIsSet(true);
+            if (e instanceof HarnessFailure) {
+              result.failure = (HarnessFailure) e;
+              result.setFailureIsSet(true);
               msg = result;
             } else if (e instanceof org.apache.thrift.transport.TTransportException) {
               _LOGGER.error("TTransportException inside handler", e);
@@ -3789,9 +4148,9 @@ public class HarnessService {
             byte msgType = org.apache.thrift.protocol.TMessageType.REPLY;
             org.apache.thrift.TSerializable msg;
             getWorlds_result result = new getWorlds_result();
-            if (e instanceof EndpointUnavailable) {
-              result.unavailable = (EndpointUnavailable) e;
-              result.setUnavailableIsSet(true);
+            if (e instanceof HarnessFailure) {
+              result.failure = (HarnessFailure) e;
+              result.setFailureIsSet(true);
               msg = result;
             } else if (e instanceof org.apache.thrift.transport.TTransportException) {
               _LOGGER.error("TTransportException inside handler", e);
@@ -3827,7 +4186,7 @@ public class HarnessService {
       }
     }
 
-    public static class setGameRule<I extends AsyncIface> extends org.apache.thrift.AsyncProcessFunction<I, setGameRule_args, java.lang.Boolean> {
+    public static class setGameRule<I extends AsyncIface> extends org.apache.thrift.AsyncProcessFunction<I, setGameRule_args, OperationResult> {
       public setGameRule() {
         super("setGameRule");
       }
@@ -3838,14 +4197,13 @@ public class HarnessService {
       }
 
       @Override
-      public org.apache.thrift.async.AsyncMethodCallback<java.lang.Boolean> getResultHandler(final org.apache.thrift.server.AbstractNonblockingServer.AsyncFrameBuffer fb, final int seqid) {
+      public org.apache.thrift.async.AsyncMethodCallback<OperationResult> getResultHandler(final org.apache.thrift.server.AbstractNonblockingServer.AsyncFrameBuffer fb, final int seqid) {
         final org.apache.thrift.AsyncProcessFunction fcall = this;
-        return new org.apache.thrift.async.AsyncMethodCallback<java.lang.Boolean>() { 
+        return new org.apache.thrift.async.AsyncMethodCallback<OperationResult>() { 
           @Override
-          public void onComplete(java.lang.Boolean o) {
+          public void onComplete(OperationResult o) {
             setGameRule_result result = new setGameRule_result();
             result.success = o;
-            result.setSuccessIsSet(true);
             try {
               fcall.sendResponse(fb, result, org.apache.thrift.protocol.TMessageType.REPLY,seqid);
             } catch (org.apache.thrift.transport.TTransportException e) {
@@ -3861,9 +4219,9 @@ public class HarnessService {
             byte msgType = org.apache.thrift.protocol.TMessageType.REPLY;
             org.apache.thrift.TSerializable msg;
             setGameRule_result result = new setGameRule_result();
-            if (e instanceof EndpointUnavailable) {
-              result.unavailable = (EndpointUnavailable) e;
-              result.setUnavailableIsSet(true);
+            if (e instanceof HarnessFailure) {
+              result.failure = (HarnessFailure) e;
+              result.setFailureIsSet(true);
               msg = result;
             } else if (e instanceof org.apache.thrift.transport.TTransportException) {
               _LOGGER.error("TTransportException inside handler", e);
@@ -3894,8 +4252,8 @@ public class HarnessService {
       }
 
       @Override
-      public void start(I iface, setGameRule_args args, org.apache.thrift.async.AsyncMethodCallback<java.lang.Boolean> resultHandler) throws org.apache.thrift.TException {
-        iface.setGameRule(args.dimensionId, args.ruleName, args.value,resultHandler);
+      public void start(I iface, setGameRule_args args, org.apache.thrift.async.AsyncMethodCallback<OperationResult> resultHandler) throws org.apache.thrift.TException {
+        iface.setGameRule(args.dimensionId, args.ruleName, args.value, args.waitMillis,resultHandler);
       }
     }
 
@@ -3932,13 +4290,9 @@ public class HarnessService {
             byte msgType = org.apache.thrift.protocol.TMessageType.REPLY;
             org.apache.thrift.TSerializable msg;
             getEntity_result result = new getEntity_result();
-            if (e instanceof EndpointUnavailable) {
-              result.unavailable = (EndpointUnavailable) e;
-              result.setUnavailableIsSet(true);
-              msg = result;
-            } else if (e instanceof InvalidWorldRequest) {
-              result.invalidRequest = (InvalidWorldRequest) e;
-              result.setInvalidRequestIsSet(true);
+            if (e instanceof HarnessFailure) {
+              result.failure = (HarnessFailure) e;
+              result.setFailureIsSet(true);
               msg = result;
             } else if (e instanceof org.apache.thrift.transport.TTransportException) {
               _LOGGER.error("TTransportException inside handler", e);
@@ -4007,13 +4361,9 @@ public class HarnessService {
             byte msgType = org.apache.thrift.protocol.TMessageType.REPLY;
             org.apache.thrift.TSerializable msg;
             getPlayer_result result = new getPlayer_result();
-            if (e instanceof EndpointUnavailable) {
-              result.unavailable = (EndpointUnavailable) e;
-              result.setUnavailableIsSet(true);
-              msg = result;
-            } else if (e instanceof InvalidWorldRequest) {
-              result.invalidRequest = (InvalidWorldRequest) e;
-              result.setInvalidRequestIsSet(true);
+            if (e instanceof HarnessFailure) {
+              result.failure = (HarnessFailure) e;
+              result.setFailureIsSet(true);
               msg = result;
             } else if (e instanceof org.apache.thrift.transport.TTransportException) {
               _LOGGER.error("TTransportException inside handler", e);
@@ -4049,7 +4399,7 @@ public class HarnessService {
       }
     }
 
-    public static class teleportPlayer<I extends AsyncIface> extends org.apache.thrift.AsyncProcessFunction<I, teleportPlayer_args, PlayerInfo> {
+    public static class teleportPlayer<I extends AsyncIface> extends org.apache.thrift.AsyncProcessFunction<I, teleportPlayer_args, OperationResult> {
       public teleportPlayer() {
         super("teleportPlayer");
       }
@@ -4060,11 +4410,11 @@ public class HarnessService {
       }
 
       @Override
-      public org.apache.thrift.async.AsyncMethodCallback<PlayerInfo> getResultHandler(final org.apache.thrift.server.AbstractNonblockingServer.AsyncFrameBuffer fb, final int seqid) {
+      public org.apache.thrift.async.AsyncMethodCallback<OperationResult> getResultHandler(final org.apache.thrift.server.AbstractNonblockingServer.AsyncFrameBuffer fb, final int seqid) {
         final org.apache.thrift.AsyncProcessFunction fcall = this;
-        return new org.apache.thrift.async.AsyncMethodCallback<PlayerInfo>() { 
+        return new org.apache.thrift.async.AsyncMethodCallback<OperationResult>() { 
           @Override
-          public void onComplete(PlayerInfo o) {
+          public void onComplete(OperationResult o) {
             teleportPlayer_result result = new teleportPlayer_result();
             result.success = o;
             try {
@@ -4082,13 +4432,9 @@ public class HarnessService {
             byte msgType = org.apache.thrift.protocol.TMessageType.REPLY;
             org.apache.thrift.TSerializable msg;
             teleportPlayer_result result = new teleportPlayer_result();
-            if (e instanceof EndpointUnavailable) {
-              result.unavailable = (EndpointUnavailable) e;
-              result.setUnavailableIsSet(true);
-              msg = result;
-            } else if (e instanceof InvalidWorldRequest) {
-              result.invalidRequest = (InvalidWorldRequest) e;
-              result.setInvalidRequestIsSet(true);
+            if (e instanceof HarnessFailure) {
+              result.failure = (HarnessFailure) e;
+              result.setFailureIsSet(true);
               msg = result;
             } else if (e instanceof org.apache.thrift.transport.TTransportException) {
               _LOGGER.error("TTransportException inside handler", e);
@@ -4119,8 +4465,8 @@ public class HarnessService {
       }
 
       @Override
-      public void start(I iface, teleportPlayer_args args, org.apache.thrift.async.AsyncMethodCallback<PlayerInfo> resultHandler) throws org.apache.thrift.TException {
-        iface.teleportPlayer(args.position, args.player,resultHandler);
+      public void start(I iface, teleportPlayer_args args, org.apache.thrift.async.AsyncMethodCallback<OperationResult> resultHandler) throws org.apache.thrift.TException {
+        iface.teleportPlayer(args.position, args.player, args.waitMillis,resultHandler);
       }
     }
 
@@ -4157,13 +4503,9 @@ public class HarnessService {
             byte msgType = org.apache.thrift.protocol.TMessageType.REPLY;
             org.apache.thrift.TSerializable msg;
             getPlayerAim_result result = new getPlayerAim_result();
-            if (e instanceof EndpointUnavailable) {
-              result.unavailable = (EndpointUnavailable) e;
-              result.setUnavailableIsSet(true);
-              msg = result;
-            } else if (e instanceof InvalidWorldRequest) {
-              result.invalidRequest = (InvalidWorldRequest) e;
-              result.setInvalidRequestIsSet(true);
+            if (e instanceof HarnessFailure) {
+              result.failure = (HarnessFailure) e;
+              result.setFailureIsSet(true);
               msg = result;
             } else if (e instanceof org.apache.thrift.transport.TTransportException) {
               _LOGGER.error("TTransportException inside handler", e);
@@ -4199,7 +4541,7 @@ public class HarnessService {
       }
     }
 
-    public static class setPlayerAim<I extends AsyncIface> extends org.apache.thrift.AsyncProcessFunction<I, setPlayerAim_args, PlayerAim> {
+    public static class setPlayerAim<I extends AsyncIface> extends org.apache.thrift.AsyncProcessFunction<I, setPlayerAim_args, OperationResult> {
       public setPlayerAim() {
         super("setPlayerAim");
       }
@@ -4210,11 +4552,11 @@ public class HarnessService {
       }
 
       @Override
-      public org.apache.thrift.async.AsyncMethodCallback<PlayerAim> getResultHandler(final org.apache.thrift.server.AbstractNonblockingServer.AsyncFrameBuffer fb, final int seqid) {
+      public org.apache.thrift.async.AsyncMethodCallback<OperationResult> getResultHandler(final org.apache.thrift.server.AbstractNonblockingServer.AsyncFrameBuffer fb, final int seqid) {
         final org.apache.thrift.AsyncProcessFunction fcall = this;
-        return new org.apache.thrift.async.AsyncMethodCallback<PlayerAim>() { 
+        return new org.apache.thrift.async.AsyncMethodCallback<OperationResult>() { 
           @Override
-          public void onComplete(PlayerAim o) {
+          public void onComplete(OperationResult o) {
             setPlayerAim_result result = new setPlayerAim_result();
             result.success = o;
             try {
@@ -4232,13 +4574,9 @@ public class HarnessService {
             byte msgType = org.apache.thrift.protocol.TMessageType.REPLY;
             org.apache.thrift.TSerializable msg;
             setPlayerAim_result result = new setPlayerAim_result();
-            if (e instanceof EndpointUnavailable) {
-              result.unavailable = (EndpointUnavailable) e;
-              result.setUnavailableIsSet(true);
-              msg = result;
-            } else if (e instanceof InvalidWorldRequest) {
-              result.invalidRequest = (InvalidWorldRequest) e;
-              result.setInvalidRequestIsSet(true);
+            if (e instanceof HarnessFailure) {
+              result.failure = (HarnessFailure) e;
+              result.setFailureIsSet(true);
               msg = result;
             } else if (e instanceof org.apache.thrift.transport.TTransportException) {
               _LOGGER.error("TTransportException inside handler", e);
@@ -4269,12 +4607,12 @@ public class HarnessService {
       }
 
       @Override
-      public void start(I iface, setPlayerAim_args args, org.apache.thrift.async.AsyncMethodCallback<PlayerAim> resultHandler) throws org.apache.thrift.TException {
-        iface.setPlayerAim(args.request,resultHandler);
+      public void start(I iface, setPlayerAim_args args, org.apache.thrift.async.AsyncMethodCallback<OperationResult> resultHandler) throws org.apache.thrift.TException {
+        iface.setPlayerAim(args.request, args.waitMillis,resultHandler);
       }
     }
 
-    public static class aimAt<I extends AsyncIface> extends org.apache.thrift.AsyncProcessFunction<I, aimAt_args, PlayerAim> {
+    public static class aimAt<I extends AsyncIface> extends org.apache.thrift.AsyncProcessFunction<I, aimAt_args, OperationResult> {
       public aimAt() {
         super("aimAt");
       }
@@ -4285,11 +4623,11 @@ public class HarnessService {
       }
 
       @Override
-      public org.apache.thrift.async.AsyncMethodCallback<PlayerAim> getResultHandler(final org.apache.thrift.server.AbstractNonblockingServer.AsyncFrameBuffer fb, final int seqid) {
+      public org.apache.thrift.async.AsyncMethodCallback<OperationResult> getResultHandler(final org.apache.thrift.server.AbstractNonblockingServer.AsyncFrameBuffer fb, final int seqid) {
         final org.apache.thrift.AsyncProcessFunction fcall = this;
-        return new org.apache.thrift.async.AsyncMethodCallback<PlayerAim>() { 
+        return new org.apache.thrift.async.AsyncMethodCallback<OperationResult>() { 
           @Override
-          public void onComplete(PlayerAim o) {
+          public void onComplete(OperationResult o) {
             aimAt_result result = new aimAt_result();
             result.success = o;
             try {
@@ -4307,13 +4645,9 @@ public class HarnessService {
             byte msgType = org.apache.thrift.protocol.TMessageType.REPLY;
             org.apache.thrift.TSerializable msg;
             aimAt_result result = new aimAt_result();
-            if (e instanceof EndpointUnavailable) {
-              result.unavailable = (EndpointUnavailable) e;
-              result.setUnavailableIsSet(true);
-              msg = result;
-            } else if (e instanceof InvalidWorldRequest) {
-              result.invalidRequest = (InvalidWorldRequest) e;
-              result.setInvalidRequestIsSet(true);
+            if (e instanceof HarnessFailure) {
+              result.failure = (HarnessFailure) e;
+              result.setFailureIsSet(true);
               msg = result;
             } else if (e instanceof org.apache.thrift.transport.TTransportException) {
               _LOGGER.error("TTransportException inside handler", e);
@@ -4344,8 +4678,8 @@ public class HarnessService {
       }
 
       @Override
-      public void start(I iface, aimAt_args args, org.apache.thrift.async.AsyncMethodCallback<PlayerAim> resultHandler) throws org.apache.thrift.TException {
-        iface.aimAt(args.request,resultHandler);
+      public void start(I iface, aimAt_args args, org.apache.thrift.async.AsyncMethodCallback<OperationResult> resultHandler) throws org.apache.thrift.TException {
+        iface.aimAt(args.request, args.waitMillis,resultHandler);
       }
     }
 
@@ -4382,13 +4716,9 @@ public class HarnessService {
             byte msgType = org.apache.thrift.protocol.TMessageType.REPLY;
             org.apache.thrift.TSerializable msg;
             getBlock_result result = new getBlock_result();
-            if (e instanceof EndpointUnavailable) {
-              result.unavailable = (EndpointUnavailable) e;
-              result.setUnavailableIsSet(true);
-              msg = result;
-            } else if (e instanceof InvalidWorldRequest) {
-              result.invalidRequest = (InvalidWorldRequest) e;
-              result.setInvalidRequestIsSet(true);
+            if (e instanceof HarnessFailure) {
+              result.failure = (HarnessFailure) e;
+              result.setFailureIsSet(true);
               msg = result;
             } else if (e instanceof org.apache.thrift.transport.TTransportException) {
               _LOGGER.error("TTransportException inside handler", e);
@@ -4457,13 +4787,9 @@ public class HarnessService {
             byte msgType = org.apache.thrift.protocol.TMessageType.REPLY;
             org.apache.thrift.TSerializable msg;
             scanBlocks_result result = new scanBlocks_result();
-            if (e instanceof EndpointUnavailable) {
-              result.unavailable = (EndpointUnavailable) e;
-              result.setUnavailableIsSet(true);
-              msg = result;
-            } else if (e instanceof InvalidWorldRequest) {
-              result.invalidRequest = (InvalidWorldRequest) e;
-              result.setInvalidRequestIsSet(true);
+            if (e instanceof HarnessFailure) {
+              result.failure = (HarnessFailure) e;
+              result.setFailureIsSet(true);
               msg = result;
             } else if (e instanceof org.apache.thrift.transport.TTransportException) {
               _LOGGER.error("TTransportException inside handler", e);
@@ -4532,13 +4858,9 @@ public class HarnessService {
             byte msgType = org.apache.thrift.protocol.TMessageType.REPLY;
             org.apache.thrift.TSerializable msg;
             raytrace_result result = new raytrace_result();
-            if (e instanceof EndpointUnavailable) {
-              result.unavailable = (EndpointUnavailable) e;
-              result.setUnavailableIsSet(true);
-              msg = result;
-            } else if (e instanceof InvalidWorldRequest) {
-              result.invalidRequest = (InvalidWorldRequest) e;
-              result.setInvalidRequestIsSet(true);
+            if (e instanceof HarnessFailure) {
+              result.failure = (HarnessFailure) e;
+              result.setFailureIsSet(true);
               msg = result;
             } else if (e instanceof org.apache.thrift.transport.TTransportException) {
               _LOGGER.error("TTransportException inside handler", e);
@@ -4607,9 +4929,9 @@ public class HarnessService {
             byte msgType = org.apache.thrift.protocol.TMessageType.REPLY;
             org.apache.thrift.TSerializable msg;
             getScreen_result result = new getScreen_result();
-            if (e instanceof EndpointUnavailable) {
-              result.unavailable = (EndpointUnavailable) e;
-              result.setUnavailableIsSet(true);
+            if (e instanceof HarnessFailure) {
+              result.failure = (HarnessFailure) e;
+              result.setFailureIsSet(true);
               msg = result;
             } else if (e instanceof org.apache.thrift.transport.TTransportException) {
               _LOGGER.error("TTransportException inside handler", e);
@@ -4678,13 +5000,9 @@ public class HarnessService {
             byte msgType = org.apache.thrift.protocol.TMessageType.REPLY;
             org.apache.thrift.TSerializable msg;
             getContainerSlots_result result = new getContainerSlots_result();
-            if (e instanceof EndpointUnavailable) {
-              result.unavailable = (EndpointUnavailable) e;
-              result.setUnavailableIsSet(true);
-              msg = result;
-            } else if (e instanceof InvalidContainerRequest) {
-              result.invalidRequest = (InvalidContainerRequest) e;
-              result.setInvalidRequestIsSet(true);
+            if (e instanceof HarnessFailure) {
+              result.failure = (HarnessFailure) e;
+              result.setFailureIsSet(true);
               msg = result;
             } else if (e instanceof org.apache.thrift.transport.TTransportException) {
               _LOGGER.error("TTransportException inside handler", e);
@@ -4753,9 +5071,9 @@ public class HarnessService {
             byte msgType = org.apache.thrift.protocol.TMessageType.REPLY;
             org.apache.thrift.TSerializable msg;
             getMousePosition_result result = new getMousePosition_result();
-            if (e instanceof EndpointUnavailable) {
-              result.unavailable = (EndpointUnavailable) e;
-              result.setUnavailableIsSet(true);
+            if (e instanceof HarnessFailure) {
+              result.failure = (HarnessFailure) e;
+              result.setFailureIsSet(true);
               msg = result;
             } else if (e instanceof org.apache.thrift.transport.TTransportException) {
               _LOGGER.error("TTransportException inside handler", e);
@@ -4791,7 +5109,7 @@ public class HarnessService {
       }
     }
 
-    public static class setMousePosition<I extends AsyncIface> extends org.apache.thrift.AsyncProcessFunction<I, setMousePosition_args, Void> {
+    public static class setMousePosition<I extends AsyncIface> extends org.apache.thrift.AsyncProcessFunction<I, setMousePosition_args, OperationResult> {
       public setMousePosition() {
         super("setMousePosition");
       }
@@ -4802,12 +5120,13 @@ public class HarnessService {
       }
 
       @Override
-      public org.apache.thrift.async.AsyncMethodCallback<Void> getResultHandler(final org.apache.thrift.server.AbstractNonblockingServer.AsyncFrameBuffer fb, final int seqid) {
+      public org.apache.thrift.async.AsyncMethodCallback<OperationResult> getResultHandler(final org.apache.thrift.server.AbstractNonblockingServer.AsyncFrameBuffer fb, final int seqid) {
         final org.apache.thrift.AsyncProcessFunction fcall = this;
-        return new org.apache.thrift.async.AsyncMethodCallback<Void>() { 
+        return new org.apache.thrift.async.AsyncMethodCallback<OperationResult>() { 
           @Override
-          public void onComplete(Void o) {
+          public void onComplete(OperationResult o) {
             setMousePosition_result result = new setMousePosition_result();
+            result.success = o;
             try {
               fcall.sendResponse(fb, result, org.apache.thrift.protocol.TMessageType.REPLY,seqid);
             } catch (org.apache.thrift.transport.TTransportException e) {
@@ -4823,9 +5142,9 @@ public class HarnessService {
             byte msgType = org.apache.thrift.protocol.TMessageType.REPLY;
             org.apache.thrift.TSerializable msg;
             setMousePosition_result result = new setMousePosition_result();
-            if (e instanceof EndpointUnavailable) {
-              result.unavailable = (EndpointUnavailable) e;
-              result.setUnavailableIsSet(true);
+            if (e instanceof HarnessFailure) {
+              result.failure = (HarnessFailure) e;
+              result.setFailureIsSet(true);
               msg = result;
             } else if (e instanceof org.apache.thrift.transport.TTransportException) {
               _LOGGER.error("TTransportException inside handler", e);
@@ -4856,12 +5175,12 @@ public class HarnessService {
       }
 
       @Override
-      public void start(I iface, setMousePosition_args args, org.apache.thrift.async.AsyncMethodCallback<Void> resultHandler) throws org.apache.thrift.TException {
-        iface.setMousePosition(args.x, args.y,resultHandler);
+      public void start(I iface, setMousePosition_args args, org.apache.thrift.async.AsyncMethodCallback<OperationResult> resultHandler) throws org.apache.thrift.TException {
+        iface.setMousePosition(args.x, args.y, args.waitMillis,resultHandler);
       }
     }
 
-    public static class sendMouseButtonEvent<I extends AsyncIface> extends org.apache.thrift.AsyncProcessFunction<I, sendMouseButtonEvent_args, MouseButtonResult> {
+    public static class sendMouseButtonEvent<I extends AsyncIface> extends org.apache.thrift.AsyncProcessFunction<I, sendMouseButtonEvent_args, OperationResult> {
       public sendMouseButtonEvent() {
         super("sendMouseButtonEvent");
       }
@@ -4872,11 +5191,11 @@ public class HarnessService {
       }
 
       @Override
-      public org.apache.thrift.async.AsyncMethodCallback<MouseButtonResult> getResultHandler(final org.apache.thrift.server.AbstractNonblockingServer.AsyncFrameBuffer fb, final int seqid) {
+      public org.apache.thrift.async.AsyncMethodCallback<OperationResult> getResultHandler(final org.apache.thrift.server.AbstractNonblockingServer.AsyncFrameBuffer fb, final int seqid) {
         final org.apache.thrift.AsyncProcessFunction fcall = this;
-        return new org.apache.thrift.async.AsyncMethodCallback<MouseButtonResult>() { 
+        return new org.apache.thrift.async.AsyncMethodCallback<OperationResult>() { 
           @Override
-          public void onComplete(MouseButtonResult o) {
+          public void onComplete(OperationResult o) {
             sendMouseButtonEvent_result result = new sendMouseButtonEvent_result();
             result.success = o;
             try {
@@ -4894,17 +5213,9 @@ public class HarnessService {
             byte msgType = org.apache.thrift.protocol.TMessageType.REPLY;
             org.apache.thrift.TSerializable msg;
             sendMouseButtonEvent_result result = new sendMouseButtonEvent_result();
-            if (e instanceof EndpointUnavailable) {
-              result.unavailable = (EndpointUnavailable) e;
-              result.setUnavailableIsSet(true);
-              msg = result;
-            } else if (e instanceof MousePositionMismatch) {
-              result.positionMismatch = (MousePositionMismatch) e;
-              result.setPositionMismatchIsSet(true);
-              msg = result;
-            } else if (e instanceof InvalidMouseButton) {
-              result.invalidButton = (InvalidMouseButton) e;
-              result.setInvalidButtonIsSet(true);
+            if (e instanceof HarnessFailure) {
+              result.failure = (HarnessFailure) e;
+              result.setFailureIsSet(true);
               msg = result;
             } else if (e instanceof org.apache.thrift.transport.TTransportException) {
               _LOGGER.error("TTransportException inside handler", e);
@@ -4935,12 +5246,12 @@ public class HarnessService {
       }
 
       @Override
-      public void start(I iface, sendMouseButtonEvent_args args, org.apache.thrift.async.AsyncMethodCallback<MouseButtonResult> resultHandler) throws org.apache.thrift.TException {
-        iface.sendMouseButtonEvent(args.button, args.action, args.expectedPosition,resultHandler);
+      public void start(I iface, sendMouseButtonEvent_args args, org.apache.thrift.async.AsyncMethodCallback<OperationResult> resultHandler) throws org.apache.thrift.TException {
+        iface.sendMouseButtonEvent(args.button, args.action, args.expectedPosition, args.waitMillis,resultHandler);
       }
     }
 
-    public static class clickMouseButton<I extends AsyncIface> extends org.apache.thrift.AsyncProcessFunction<I, clickMouseButton_args, MouseButtonResult> {
+    public static class clickMouseButton<I extends AsyncIface> extends org.apache.thrift.AsyncProcessFunction<I, clickMouseButton_args, OperationResult> {
       public clickMouseButton() {
         super("clickMouseButton");
       }
@@ -4951,11 +5262,11 @@ public class HarnessService {
       }
 
       @Override
-      public org.apache.thrift.async.AsyncMethodCallback<MouseButtonResult> getResultHandler(final org.apache.thrift.server.AbstractNonblockingServer.AsyncFrameBuffer fb, final int seqid) {
+      public org.apache.thrift.async.AsyncMethodCallback<OperationResult> getResultHandler(final org.apache.thrift.server.AbstractNonblockingServer.AsyncFrameBuffer fb, final int seqid) {
         final org.apache.thrift.AsyncProcessFunction fcall = this;
-        return new org.apache.thrift.async.AsyncMethodCallback<MouseButtonResult>() { 
+        return new org.apache.thrift.async.AsyncMethodCallback<OperationResult>() { 
           @Override
-          public void onComplete(MouseButtonResult o) {
+          public void onComplete(OperationResult o) {
             clickMouseButton_result result = new clickMouseButton_result();
             result.success = o;
             try {
@@ -4973,17 +5284,9 @@ public class HarnessService {
             byte msgType = org.apache.thrift.protocol.TMessageType.REPLY;
             org.apache.thrift.TSerializable msg;
             clickMouseButton_result result = new clickMouseButton_result();
-            if (e instanceof EndpointUnavailable) {
-              result.unavailable = (EndpointUnavailable) e;
-              result.setUnavailableIsSet(true);
-              msg = result;
-            } else if (e instanceof MousePositionMismatch) {
-              result.positionMismatch = (MousePositionMismatch) e;
-              result.setPositionMismatchIsSet(true);
-              msg = result;
-            } else if (e instanceof InvalidMouseButton) {
-              result.invalidButton = (InvalidMouseButton) e;
-              result.setInvalidButtonIsSet(true);
+            if (e instanceof HarnessFailure) {
+              result.failure = (HarnessFailure) e;
+              result.setFailureIsSet(true);
               msg = result;
             } else if (e instanceof org.apache.thrift.transport.TTransportException) {
               _LOGGER.error("TTransportException inside handler", e);
@@ -5014,12 +5317,12 @@ public class HarnessService {
       }
 
       @Override
-      public void start(I iface, clickMouseButton_args args, org.apache.thrift.async.AsyncMethodCallback<MouseButtonResult> resultHandler) throws org.apache.thrift.TException {
-        iface.clickMouseButton(args.button, args.expectedPosition,resultHandler);
+      public void start(I iface, clickMouseButton_args args, org.apache.thrift.async.AsyncMethodCallback<OperationResult> resultHandler) throws org.apache.thrift.TException {
+        iface.clickMouseButton(args.button, args.expectedPosition, args.waitMillis,resultHandler);
       }
     }
 
-    public static class scrollMouseWheel<I extends AsyncIface> extends org.apache.thrift.AsyncProcessFunction<I, scrollMouseWheel_args, Void> {
+    public static class scrollMouseWheel<I extends AsyncIface> extends org.apache.thrift.AsyncProcessFunction<I, scrollMouseWheel_args, OperationResult> {
       public scrollMouseWheel() {
         super("scrollMouseWheel");
       }
@@ -5030,12 +5333,13 @@ public class HarnessService {
       }
 
       @Override
-      public org.apache.thrift.async.AsyncMethodCallback<Void> getResultHandler(final org.apache.thrift.server.AbstractNonblockingServer.AsyncFrameBuffer fb, final int seqid) {
+      public org.apache.thrift.async.AsyncMethodCallback<OperationResult> getResultHandler(final org.apache.thrift.server.AbstractNonblockingServer.AsyncFrameBuffer fb, final int seqid) {
         final org.apache.thrift.AsyncProcessFunction fcall = this;
-        return new org.apache.thrift.async.AsyncMethodCallback<Void>() { 
+        return new org.apache.thrift.async.AsyncMethodCallback<OperationResult>() { 
           @Override
-          public void onComplete(Void o) {
+          public void onComplete(OperationResult o) {
             scrollMouseWheel_result result = new scrollMouseWheel_result();
+            result.success = o;
             try {
               fcall.sendResponse(fb, result, org.apache.thrift.protocol.TMessageType.REPLY,seqid);
             } catch (org.apache.thrift.transport.TTransportException e) {
@@ -5051,13 +5355,9 @@ public class HarnessService {
             byte msgType = org.apache.thrift.protocol.TMessageType.REPLY;
             org.apache.thrift.TSerializable msg;
             scrollMouseWheel_result result = new scrollMouseWheel_result();
-            if (e instanceof EndpointUnavailable) {
-              result.unavailable = (EndpointUnavailable) e;
-              result.setUnavailableIsSet(true);
-              msg = result;
-            } else if (e instanceof InvalidMouseScroll) {
-              result.invalidScroll = (InvalidMouseScroll) e;
-              result.setInvalidScrollIsSet(true);
+            if (e instanceof HarnessFailure) {
+              result.failure = (HarnessFailure) e;
+              result.setFailureIsSet(true);
               msg = result;
             } else if (e instanceof org.apache.thrift.transport.TTransportException) {
               _LOGGER.error("TTransportException inside handler", e);
@@ -5088,12 +5388,12 @@ public class HarnessService {
       }
 
       @Override
-      public void start(I iface, scrollMouseWheel_args args, org.apache.thrift.async.AsyncMethodCallback<Void> resultHandler) throws org.apache.thrift.TException {
-        iface.scrollMouseWheel(args.horizontal, args.vertical,resultHandler);
+      public void start(I iface, scrollMouseWheel_args args, org.apache.thrift.async.AsyncMethodCallback<OperationResult> resultHandler) throws org.apache.thrift.TException {
+        iface.scrollMouseWheel(args.horizontal, args.vertical, args.waitMillis,resultHandler);
       }
     }
 
-    public static class sendKeyEvent<I extends AsyncIface> extends org.apache.thrift.AsyncProcessFunction<I, sendKeyEvent_args, Void> {
+    public static class sendKeyEvent<I extends AsyncIface> extends org.apache.thrift.AsyncProcessFunction<I, sendKeyEvent_args, OperationResult> {
       public sendKeyEvent() {
         super("sendKeyEvent");
       }
@@ -5104,12 +5404,13 @@ public class HarnessService {
       }
 
       @Override
-      public org.apache.thrift.async.AsyncMethodCallback<Void> getResultHandler(final org.apache.thrift.server.AbstractNonblockingServer.AsyncFrameBuffer fb, final int seqid) {
+      public org.apache.thrift.async.AsyncMethodCallback<OperationResult> getResultHandler(final org.apache.thrift.server.AbstractNonblockingServer.AsyncFrameBuffer fb, final int seqid) {
         final org.apache.thrift.AsyncProcessFunction fcall = this;
-        return new org.apache.thrift.async.AsyncMethodCallback<Void>() { 
+        return new org.apache.thrift.async.AsyncMethodCallback<OperationResult>() { 
           @Override
-          public void onComplete(Void o) {
+          public void onComplete(OperationResult o) {
             sendKeyEvent_result result = new sendKeyEvent_result();
+            result.success = o;
             try {
               fcall.sendResponse(fb, result, org.apache.thrift.protocol.TMessageType.REPLY,seqid);
             } catch (org.apache.thrift.transport.TTransportException e) {
@@ -5125,13 +5426,9 @@ public class HarnessService {
             byte msgType = org.apache.thrift.protocol.TMessageType.REPLY;
             org.apache.thrift.TSerializable msg;
             sendKeyEvent_result result = new sendKeyEvent_result();
-            if (e instanceof EndpointUnavailable) {
-              result.unavailable = (EndpointUnavailable) e;
-              result.setUnavailableIsSet(true);
-              msg = result;
-            } else if (e instanceof InvalidKeyboardInput) {
-              result.invalidInput = (InvalidKeyboardInput) e;
-              result.setInvalidInputIsSet(true);
+            if (e instanceof HarnessFailure) {
+              result.failure = (HarnessFailure) e;
+              result.setFailureIsSet(true);
               msg = result;
             } else if (e instanceof org.apache.thrift.transport.TTransportException) {
               _LOGGER.error("TTransportException inside handler", e);
@@ -5162,12 +5459,12 @@ public class HarnessService {
       }
 
       @Override
-      public void start(I iface, sendKeyEvent_args args, org.apache.thrift.async.AsyncMethodCallback<Void> resultHandler) throws org.apache.thrift.TException {
-        iface.sendKeyEvent(args.key, args.action, args.modifiers,resultHandler);
+      public void start(I iface, sendKeyEvent_args args, org.apache.thrift.async.AsyncMethodCallback<OperationResult> resultHandler) throws org.apache.thrift.TException {
+        iface.sendKeyEvent(args.key, args.action, args.modifiers, args.waitMillis,resultHandler);
       }
     }
 
-    public static class clickKey<I extends AsyncIface> extends org.apache.thrift.AsyncProcessFunction<I, clickKey_args, Void> {
+    public static class clickKey<I extends AsyncIface> extends org.apache.thrift.AsyncProcessFunction<I, clickKey_args, OperationResult> {
       public clickKey() {
         super("clickKey");
       }
@@ -5178,12 +5475,13 @@ public class HarnessService {
       }
 
       @Override
-      public org.apache.thrift.async.AsyncMethodCallback<Void> getResultHandler(final org.apache.thrift.server.AbstractNonblockingServer.AsyncFrameBuffer fb, final int seqid) {
+      public org.apache.thrift.async.AsyncMethodCallback<OperationResult> getResultHandler(final org.apache.thrift.server.AbstractNonblockingServer.AsyncFrameBuffer fb, final int seqid) {
         final org.apache.thrift.AsyncProcessFunction fcall = this;
-        return new org.apache.thrift.async.AsyncMethodCallback<Void>() { 
+        return new org.apache.thrift.async.AsyncMethodCallback<OperationResult>() { 
           @Override
-          public void onComplete(Void o) {
+          public void onComplete(OperationResult o) {
             clickKey_result result = new clickKey_result();
+            result.success = o;
             try {
               fcall.sendResponse(fb, result, org.apache.thrift.protocol.TMessageType.REPLY,seqid);
             } catch (org.apache.thrift.transport.TTransportException e) {
@@ -5199,13 +5497,9 @@ public class HarnessService {
             byte msgType = org.apache.thrift.protocol.TMessageType.REPLY;
             org.apache.thrift.TSerializable msg;
             clickKey_result result = new clickKey_result();
-            if (e instanceof EndpointUnavailable) {
-              result.unavailable = (EndpointUnavailable) e;
-              result.setUnavailableIsSet(true);
-              msg = result;
-            } else if (e instanceof InvalidKeyboardInput) {
-              result.invalidInput = (InvalidKeyboardInput) e;
-              result.setInvalidInputIsSet(true);
+            if (e instanceof HarnessFailure) {
+              result.failure = (HarnessFailure) e;
+              result.setFailureIsSet(true);
               msg = result;
             } else if (e instanceof org.apache.thrift.transport.TTransportException) {
               _LOGGER.error("TTransportException inside handler", e);
@@ -5236,12 +5530,12 @@ public class HarnessService {
       }
 
       @Override
-      public void start(I iface, clickKey_args args, org.apache.thrift.async.AsyncMethodCallback<Void> resultHandler) throws org.apache.thrift.TException {
-        iface.clickKey(args.key, args.modifiers,resultHandler);
+      public void start(I iface, clickKey_args args, org.apache.thrift.async.AsyncMethodCallback<OperationResult> resultHandler) throws org.apache.thrift.TException {
+        iface.clickKey(args.key, args.modifiers, args.waitMillis,resultHandler);
       }
     }
 
-    public static class typeText<I extends AsyncIface> extends org.apache.thrift.AsyncProcessFunction<I, typeText_args, Void> {
+    public static class typeText<I extends AsyncIface> extends org.apache.thrift.AsyncProcessFunction<I, typeText_args, OperationResult> {
       public typeText() {
         super("typeText");
       }
@@ -5252,12 +5546,13 @@ public class HarnessService {
       }
 
       @Override
-      public org.apache.thrift.async.AsyncMethodCallback<Void> getResultHandler(final org.apache.thrift.server.AbstractNonblockingServer.AsyncFrameBuffer fb, final int seqid) {
+      public org.apache.thrift.async.AsyncMethodCallback<OperationResult> getResultHandler(final org.apache.thrift.server.AbstractNonblockingServer.AsyncFrameBuffer fb, final int seqid) {
         final org.apache.thrift.AsyncProcessFunction fcall = this;
-        return new org.apache.thrift.async.AsyncMethodCallback<Void>() { 
+        return new org.apache.thrift.async.AsyncMethodCallback<OperationResult>() { 
           @Override
-          public void onComplete(Void o) {
+          public void onComplete(OperationResult o) {
             typeText_result result = new typeText_result();
+            result.success = o;
             try {
               fcall.sendResponse(fb, result, org.apache.thrift.protocol.TMessageType.REPLY,seqid);
             } catch (org.apache.thrift.transport.TTransportException e) {
@@ -5273,13 +5568,9 @@ public class HarnessService {
             byte msgType = org.apache.thrift.protocol.TMessageType.REPLY;
             org.apache.thrift.TSerializable msg;
             typeText_result result = new typeText_result();
-            if (e instanceof EndpointUnavailable) {
-              result.unavailable = (EndpointUnavailable) e;
-              result.setUnavailableIsSet(true);
-              msg = result;
-            } else if (e instanceof InvalidKeyboardInput) {
-              result.invalidInput = (InvalidKeyboardInput) e;
-              result.setInvalidInputIsSet(true);
+            if (e instanceof HarnessFailure) {
+              result.failure = (HarnessFailure) e;
+              result.setFailureIsSet(true);
               msg = result;
             } else if (e instanceof org.apache.thrift.transport.TTransportException) {
               _LOGGER.error("TTransportException inside handler", e);
@@ -5310,8 +5601,8 @@ public class HarnessService {
       }
 
       @Override
-      public void start(I iface, typeText_args args, org.apache.thrift.async.AsyncMethodCallback<Void> resultHandler) throws org.apache.thrift.TException {
-        iface.typeText(args.text,resultHandler);
+      public void start(I iface, typeText_args args, org.apache.thrift.async.AsyncMethodCallback<OperationResult> resultHandler) throws org.apache.thrift.TException {
+        iface.typeText(args.text, args.waitMillis,resultHandler);
       }
     }
 
@@ -5348,9 +5639,9 @@ public class HarnessService {
             byte msgType = org.apache.thrift.protocol.TMessageType.REPLY;
             org.apache.thrift.TSerializable msg;
             getWindowFocus_result result = new getWindowFocus_result();
-            if (e instanceof EndpointUnavailable) {
-              result.unavailable = (EndpointUnavailable) e;
-              result.setUnavailableIsSet(true);
+            if (e instanceof HarnessFailure) {
+              result.failure = (HarnessFailure) e;
+              result.setFailureIsSet(true);
               msg = result;
             } else if (e instanceof org.apache.thrift.transport.TTransportException) {
               _LOGGER.error("TTransportException inside handler", e);
@@ -5386,7 +5677,7 @@ public class HarnessService {
       }
     }
 
-    public static class setWindowFocus<I extends AsyncIface> extends org.apache.thrift.AsyncProcessFunction<I, setWindowFocus_args, WindowFocusState> {
+    public static class setWindowFocus<I extends AsyncIface> extends org.apache.thrift.AsyncProcessFunction<I, setWindowFocus_args, OperationResult> {
       public setWindowFocus() {
         super("setWindowFocus");
       }
@@ -5397,11 +5688,11 @@ public class HarnessService {
       }
 
       @Override
-      public org.apache.thrift.async.AsyncMethodCallback<WindowFocusState> getResultHandler(final org.apache.thrift.server.AbstractNonblockingServer.AsyncFrameBuffer fb, final int seqid) {
+      public org.apache.thrift.async.AsyncMethodCallback<OperationResult> getResultHandler(final org.apache.thrift.server.AbstractNonblockingServer.AsyncFrameBuffer fb, final int seqid) {
         final org.apache.thrift.AsyncProcessFunction fcall = this;
-        return new org.apache.thrift.async.AsyncMethodCallback<WindowFocusState>() { 
+        return new org.apache.thrift.async.AsyncMethodCallback<OperationResult>() { 
           @Override
-          public void onComplete(WindowFocusState o) {
+          public void onComplete(OperationResult o) {
             setWindowFocus_result result = new setWindowFocus_result();
             result.success = o;
             try {
@@ -5419,9 +5710,9 @@ public class HarnessService {
             byte msgType = org.apache.thrift.protocol.TMessageType.REPLY;
             org.apache.thrift.TSerializable msg;
             setWindowFocus_result result = new setWindowFocus_result();
-            if (e instanceof EndpointUnavailable) {
-              result.unavailable = (EndpointUnavailable) e;
-              result.setUnavailableIsSet(true);
+            if (e instanceof HarnessFailure) {
+              result.failure = (HarnessFailure) e;
+              result.setFailureIsSet(true);
               msg = result;
             } else if (e instanceof org.apache.thrift.transport.TTransportException) {
               _LOGGER.error("TTransportException inside handler", e);
@@ -5452,12 +5743,12 @@ public class HarnessService {
       }
 
       @Override
-      public void start(I iface, setWindowFocus_args args, org.apache.thrift.async.AsyncMethodCallback<WindowFocusState> resultHandler) throws org.apache.thrift.TException {
-        iface.setWindowFocus(args.focused,resultHandler);
+      public void start(I iface, setWindowFocus_args args, org.apache.thrift.async.AsyncMethodCallback<OperationResult> resultHandler) throws org.apache.thrift.TException {
+        iface.setWindowFocus(args.focused, args.waitMillis,resultHandler);
       }
     }
 
-    public static class clearWindowFocus<I extends AsyncIface> extends org.apache.thrift.AsyncProcessFunction<I, clearWindowFocus_args, WindowFocusState> {
+    public static class clearWindowFocus<I extends AsyncIface> extends org.apache.thrift.AsyncProcessFunction<I, clearWindowFocus_args, OperationResult> {
       public clearWindowFocus() {
         super("clearWindowFocus");
       }
@@ -5468,11 +5759,11 @@ public class HarnessService {
       }
 
       @Override
-      public org.apache.thrift.async.AsyncMethodCallback<WindowFocusState> getResultHandler(final org.apache.thrift.server.AbstractNonblockingServer.AsyncFrameBuffer fb, final int seqid) {
+      public org.apache.thrift.async.AsyncMethodCallback<OperationResult> getResultHandler(final org.apache.thrift.server.AbstractNonblockingServer.AsyncFrameBuffer fb, final int seqid) {
         final org.apache.thrift.AsyncProcessFunction fcall = this;
-        return new org.apache.thrift.async.AsyncMethodCallback<WindowFocusState>() { 
+        return new org.apache.thrift.async.AsyncMethodCallback<OperationResult>() { 
           @Override
-          public void onComplete(WindowFocusState o) {
+          public void onComplete(OperationResult o) {
             clearWindowFocus_result result = new clearWindowFocus_result();
             result.success = o;
             try {
@@ -5490,9 +5781,9 @@ public class HarnessService {
             byte msgType = org.apache.thrift.protocol.TMessageType.REPLY;
             org.apache.thrift.TSerializable msg;
             clearWindowFocus_result result = new clearWindowFocus_result();
-            if (e instanceof EndpointUnavailable) {
-              result.unavailable = (EndpointUnavailable) e;
-              result.setUnavailableIsSet(true);
+            if (e instanceof HarnessFailure) {
+              result.failure = (HarnessFailure) e;
+              result.setFailureIsSet(true);
               msg = result;
             } else if (e instanceof org.apache.thrift.transport.TTransportException) {
               _LOGGER.error("TTransportException inside handler", e);
@@ -5523,8 +5814,8 @@ public class HarnessService {
       }
 
       @Override
-      public void start(I iface, clearWindowFocus_args args, org.apache.thrift.async.AsyncMethodCallback<WindowFocusState> resultHandler) throws org.apache.thrift.TException {
-        iface.clearWindowFocus(resultHandler);
+      public void start(I iface, clearWindowFocus_args args, org.apache.thrift.async.AsyncMethodCallback<OperationResult> resultHandler) throws org.apache.thrift.TException {
+        iface.clearWindowFocus(args.waitMillis,resultHandler);
       }
     }
 
@@ -5561,9 +5852,9 @@ public class HarnessService {
             byte msgType = org.apache.thrift.protocol.TMessageType.REPLY;
             org.apache.thrift.TSerializable msg;
             takeScreenshot_result result = new takeScreenshot_result();
-            if (e instanceof EndpointUnavailable) {
-              result.unavailable = (EndpointUnavailable) e;
-              result.setUnavailableIsSet(true);
+            if (e instanceof HarnessFailure) {
+              result.failure = (HarnessFailure) e;
+              result.setFailureIsSet(true);
               msg = result;
             } else if (e instanceof org.apache.thrift.transport.TTransportException) {
               _LOGGER.error("TTransportException inside handler", e);
@@ -5632,13 +5923,9 @@ public class HarnessService {
             byte msgType = org.apache.thrift.protocol.TMessageType.REPLY;
             org.apache.thrift.TSerializable msg;
             takeScreenshotRegion_result result = new takeScreenshotRegion_result();
-            if (e instanceof EndpointUnavailable) {
-              result.unavailable = (EndpointUnavailable) e;
-              result.setUnavailableIsSet(true);
-              msg = result;
-            } else if (e instanceof InvalidScreenshotRegion) {
-              result.invalidRegion = (InvalidScreenshotRegion) e;
-              result.setInvalidRegionIsSet(true);
+            if (e instanceof HarnessFailure) {
+              result.failure = (HarnessFailure) e;
+              result.setFailureIsSet(true);
               msg = result;
             } else if (e instanceof org.apache.thrift.transport.TTransportException) {
               _LOGGER.error("TTransportException inside handler", e);
@@ -5707,7 +5994,11 @@ public class HarnessService {
             byte msgType = org.apache.thrift.protocol.TMessageType.REPLY;
             org.apache.thrift.TSerializable msg;
             getEndpoints_result result = new getEndpoints_result();
-            if (e instanceof org.apache.thrift.transport.TTransportException) {
+            if (e instanceof HarnessFailure) {
+              result.failure = (HarnessFailure) e;
+              result.setFailureIsSet(true);
+              msg = result;
+            } else if (e instanceof org.apache.thrift.transport.TTransportException) {
               _LOGGER.error("TTransportException inside handler", e);
               fb.close();
               return;
@@ -5741,6 +6032,1999 @@ public class HarnessService {
       }
     }
 
+  }
+
+  @SuppressWarnings({"cast", "rawtypes", "serial", "unchecked", "unused"})
+  public static class runSequence_args implements org.apache.thrift.TBase<runSequence_args, runSequence_args._Fields>, java.io.Serializable, Cloneable, Comparable<runSequence_args>   {
+    private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("runSequence_args");
+
+    private static final org.apache.thrift.protocol.TField STEPS_FIELD_DESC = new org.apache.thrift.protocol.TField("steps", org.apache.thrift.protocol.TType.LIST, (short)1);
+    private static final org.apache.thrift.protocol.TField WAIT_MILLIS_FIELD_DESC = new org.apache.thrift.protocol.TField("waitMillis", org.apache.thrift.protocol.TType.I32, (short)2);
+
+    private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new runSequence_argsStandardSchemeFactory();
+    private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new runSequence_argsTupleSchemeFactory();
+
+    public @org.apache.thrift.annotation.Nullable java.util.List<SequenceStep> steps; // required
+    public int waitMillis; // required
+
+    /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
+    public enum _Fields implements org.apache.thrift.TFieldIdEnum {
+      STEPS((short)1, "steps"),
+      WAIT_MILLIS((short)2, "waitMillis");
+
+      private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
+
+      static {
+        for (_Fields field : java.util.EnumSet.allOf(_Fields.class)) {
+          byName.put(field.getFieldName(), field);
+        }
+      }
+
+      /**
+       * Find the _Fields constant that matches fieldId, or null if its not found.
+       */
+      @org.apache.thrift.annotation.Nullable
+      public static _Fields findByThriftId(int fieldId) {
+        switch(fieldId) {
+          case 1: // STEPS
+            return STEPS;
+          case 2: // WAIT_MILLIS
+            return WAIT_MILLIS;
+          default:
+            return null;
+        }
+      }
+
+      /**
+       * Find the _Fields constant that matches fieldId, throwing an exception
+       * if it is not found.
+       */
+      public static _Fields findByThriftIdOrThrow(int fieldId) {
+        _Fields fields = findByThriftId(fieldId);
+        if (fields == null) throw new java.lang.IllegalArgumentException("Field " + fieldId + " doesn't exist!");
+        return fields;
+      }
+
+      /**
+       * Find the _Fields constant that matches name, or null if its not found.
+       */
+      @org.apache.thrift.annotation.Nullable
+      public static _Fields findByName(java.lang.String name) {
+        return byName.get(name);
+      }
+
+      private final short _thriftId;
+      private final java.lang.String _fieldName;
+
+      _Fields(short thriftId, java.lang.String fieldName) {
+        _thriftId = thriftId;
+        _fieldName = fieldName;
+      }
+
+      @Override
+      public short getThriftFieldId() {
+        return _thriftId;
+      }
+
+      @Override
+      public java.lang.String getFieldName() {
+        return _fieldName;
+      }
+    }
+
+    // isset id assignments
+    private static final int __WAITMILLIS_ISSET_ID = 0;
+    private byte __isset_bitfield = 0;
+    public static final java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> metaDataMap;
+    static {
+      java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
+      tmpMap.put(_Fields.STEPS, new org.apache.thrift.meta_data.FieldMetaData("steps", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.ListMetaData(org.apache.thrift.protocol.TType.LIST, 
+              new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, SequenceStep.class))));
+      tmpMap.put(_Fields.WAIT_MILLIS, new org.apache.thrift.meta_data.FieldMetaData("waitMillis", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.I32)));
+      metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
+      org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(runSequence_args.class, metaDataMap);
+    }
+
+    public runSequence_args() {
+    }
+
+    public runSequence_args(
+      java.util.List<SequenceStep> steps,
+      int waitMillis)
+    {
+      this();
+      this.steps = steps;
+      this.waitMillis = waitMillis;
+      setWaitMillisIsSet(true);
+    }
+
+    /**
+     * Performs a deep copy on <i>other</i>.
+     */
+    public runSequence_args(runSequence_args other) {
+      __isset_bitfield = other.__isset_bitfield;
+      if (other.isSetSteps()) {
+        java.util.List<SequenceStep> __this__steps = new java.util.ArrayList<SequenceStep>(other.steps.size());
+        for (SequenceStep other_element : other.steps) {
+          __this__steps.add(new SequenceStep(other_element));
+        }
+        this.steps = __this__steps;
+      }
+      this.waitMillis = other.waitMillis;
+    }
+
+    @Override
+    public runSequence_args deepCopy() {
+      return new runSequence_args(this);
+    }
+
+    @Override
+    public void clear() {
+      this.steps = null;
+      setWaitMillisIsSet(false);
+      this.waitMillis = 0;
+    }
+
+    public int getStepsSize() {
+      return (this.steps == null) ? 0 : this.steps.size();
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    public java.util.Iterator<SequenceStep> getStepsIterator() {
+      return (this.steps == null) ? null : this.steps.iterator();
+    }
+
+    public void addToSteps(SequenceStep elem) {
+      if (this.steps == null) {
+        this.steps = new java.util.ArrayList<SequenceStep>();
+      }
+      this.steps.add(elem);
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    public java.util.List<SequenceStep> getSteps() {
+      return this.steps;
+    }
+
+    public runSequence_args setSteps(@org.apache.thrift.annotation.Nullable java.util.List<SequenceStep> steps) {
+      this.steps = steps;
+      return this;
+    }
+
+    public void unsetSteps() {
+      this.steps = null;
+    }
+
+    /** Returns true if field steps is set (has been assigned a value) and false otherwise */
+    public boolean isSetSteps() {
+      return this.steps != null;
+    }
+
+    public void setStepsIsSet(boolean value) {
+      if (!value) {
+        this.steps = null;
+      }
+    }
+
+    public int getWaitMillis() {
+      return this.waitMillis;
+    }
+
+    public runSequence_args setWaitMillis(int waitMillis) {
+      this.waitMillis = waitMillis;
+      setWaitMillisIsSet(true);
+      return this;
+    }
+
+    public void unsetWaitMillis() {
+      __isset_bitfield = org.apache.thrift.EncodingUtils.clearBit(__isset_bitfield, __WAITMILLIS_ISSET_ID);
+    }
+
+    /** Returns true if field waitMillis is set (has been assigned a value) and false otherwise */
+    public boolean isSetWaitMillis() {
+      return org.apache.thrift.EncodingUtils.testBit(__isset_bitfield, __WAITMILLIS_ISSET_ID);
+    }
+
+    public void setWaitMillisIsSet(boolean value) {
+      __isset_bitfield = org.apache.thrift.EncodingUtils.setBit(__isset_bitfield, __WAITMILLIS_ISSET_ID, value);
+    }
+
+    @Override
+    public void setFieldValue(_Fields field, @org.apache.thrift.annotation.Nullable java.lang.Object value) {
+      switch (field) {
+      case STEPS:
+        if (value == null) {
+          unsetSteps();
+        } else {
+          setSteps((java.util.List<SequenceStep>)value);
+        }
+        break;
+
+      case WAIT_MILLIS:
+        if (value == null) {
+          unsetWaitMillis();
+        } else {
+          setWaitMillis((java.lang.Integer)value);
+        }
+        break;
+
+      }
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    @Override
+    public java.lang.Object getFieldValue(_Fields field) {
+      switch (field) {
+      case STEPS:
+        return getSteps();
+
+      case WAIT_MILLIS:
+        return getWaitMillis();
+
+      }
+      throw new java.lang.IllegalStateException();
+    }
+
+    /** Returns true if field corresponding to fieldID is set (has been assigned a value) and false otherwise */
+    @Override
+    public boolean isSet(_Fields field) {
+      if (field == null) {
+        throw new java.lang.IllegalArgumentException();
+      }
+
+      switch (field) {
+      case STEPS:
+        return isSetSteps();
+      case WAIT_MILLIS:
+        return isSetWaitMillis();
+      }
+      throw new java.lang.IllegalStateException();
+    }
+
+    @Override
+    public boolean equals(java.lang.Object that) {
+      if (that instanceof runSequence_args)
+        return this.equals((runSequence_args)that);
+      return false;
+    }
+
+    public boolean equals(runSequence_args that) {
+      if (that == null)
+        return false;
+      if (this == that)
+        return true;
+
+      boolean this_present_steps = true && this.isSetSteps();
+      boolean that_present_steps = true && that.isSetSteps();
+      if (this_present_steps || that_present_steps) {
+        if (!(this_present_steps && that_present_steps))
+          return false;
+        if (!this.steps.equals(that.steps))
+          return false;
+      }
+
+      boolean this_present_waitMillis = true;
+      boolean that_present_waitMillis = true;
+      if (this_present_waitMillis || that_present_waitMillis) {
+        if (!(this_present_waitMillis && that_present_waitMillis))
+          return false;
+        if (this.waitMillis != that.waitMillis)
+          return false;
+      }
+
+      return true;
+    }
+
+    @Override
+    public int hashCode() {
+      int hashCode = 1;
+
+      hashCode = hashCode * 8191 + ((isSetSteps()) ? 131071 : 524287);
+      if (isSetSteps())
+        hashCode = hashCode * 8191 + steps.hashCode();
+
+      hashCode = hashCode * 8191 + waitMillis;
+
+      return hashCode;
+    }
+
+    @Override
+    public int compareTo(runSequence_args other) {
+      if (!getClass().equals(other.getClass())) {
+        return getClass().getName().compareTo(other.getClass().getName());
+      }
+
+      int lastComparison = 0;
+
+      lastComparison = java.lang.Boolean.compare(isSetSteps(), other.isSetSteps());
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+      if (isSetSteps()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.steps, other.steps);
+        if (lastComparison != 0) {
+          return lastComparison;
+        }
+      }
+      lastComparison = java.lang.Boolean.compare(isSetWaitMillis(), other.isSetWaitMillis());
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+      if (isSetWaitMillis()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.waitMillis, other.waitMillis);
+        if (lastComparison != 0) {
+          return lastComparison;
+        }
+      }
+      return 0;
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    @Override
+    public _Fields fieldForId(int fieldId) {
+      return _Fields.findByThriftId(fieldId);
+    }
+
+    @Override
+    public void read(org.apache.thrift.protocol.TProtocol iprot) throws org.apache.thrift.TException {
+      scheme(iprot).read(iprot, this);
+    }
+
+    @Override
+    public void write(org.apache.thrift.protocol.TProtocol oprot) throws org.apache.thrift.TException {
+      scheme(oprot).write(oprot, this);
+    }
+
+    @Override
+    public java.lang.String toString() {
+      java.lang.StringBuilder sb = new java.lang.StringBuilder("runSequence_args(");
+      boolean first = true;
+
+      sb.append("steps:");
+      if (this.steps == null) {
+        sb.append("null");
+      } else {
+        sb.append(this.steps);
+      }
+      first = false;
+      if (!first) sb.append(", ");
+      sb.append("waitMillis:");
+      sb.append(this.waitMillis);
+      first = false;
+      sb.append(")");
+      return sb.toString();
+    }
+
+    public void validate() throws org.apache.thrift.TException {
+      // check for required fields
+      // check for sub-struct validity
+    }
+
+    private void writeObject(java.io.ObjectOutputStream out) throws java.io.IOException {
+      try {
+        write(new org.apache.thrift.protocol.TCompactProtocol(new org.apache.thrift.transport.TIOStreamTransport(out)));
+      } catch (org.apache.thrift.TException te) {
+        throw new java.io.IOException(te);
+      }
+    }
+
+    private void readObject(java.io.ObjectInputStream in) throws java.io.IOException, java.lang.ClassNotFoundException {
+      try {
+        // it doesn't seem like you should have to do this, but java serialization is wacky, and doesn't call the default constructor.
+        __isset_bitfield = 0;
+        read(new org.apache.thrift.protocol.TCompactProtocol(new org.apache.thrift.transport.TIOStreamTransport(in)));
+      } catch (org.apache.thrift.TException te) {
+        throw new java.io.IOException(te);
+      }
+    }
+
+    private static class runSequence_argsStandardSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+      @Override
+      public runSequence_argsStandardScheme getScheme() {
+        return new runSequence_argsStandardScheme();
+      }
+    }
+
+    private static class runSequence_argsStandardScheme extends org.apache.thrift.scheme.StandardScheme<runSequence_args> {
+
+      @Override
+      public void read(org.apache.thrift.protocol.TProtocol iprot, runSequence_args struct) throws org.apache.thrift.TException {
+        org.apache.thrift.protocol.TField schemeField;
+        iprot.readStructBegin();
+        while (true)
+        {
+          schemeField = iprot.readFieldBegin();
+          if (schemeField.type == org.apache.thrift.protocol.TType.STOP) { 
+            break;
+          }
+          switch (schemeField.id) {
+            case 1: // STEPS
+              if (schemeField.type == org.apache.thrift.protocol.TType.LIST) {
+                {
+                  org.apache.thrift.protocol.TList _list148 = iprot.readListBegin();
+                  struct.steps = new java.util.ArrayList<SequenceStep>(_list148.size);
+                  @org.apache.thrift.annotation.Nullable SequenceStep _elem149;
+                  for (int _i150 = 0; _i150 < _list148.size; ++_i150)
+                  {
+                    _elem149 = new SequenceStep();
+                    _elem149.read(iprot);
+                    struct.steps.add(_elem149);
+                  }
+                  iprot.readListEnd();
+                }
+                struct.setStepsIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
+            case 2: // WAIT_MILLIS
+              if (schemeField.type == org.apache.thrift.protocol.TType.I32) {
+                struct.waitMillis = iprot.readI32();
+                struct.setWaitMillisIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
+            default:
+              org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+          }
+          iprot.readFieldEnd();
+        }
+        iprot.readStructEnd();
+
+        // check for required fields of primitive type, which can't be checked in the validate method
+        struct.validate();
+      }
+
+      @Override
+      public void write(org.apache.thrift.protocol.TProtocol oprot, runSequence_args struct) throws org.apache.thrift.TException {
+        struct.validate();
+
+        oprot.writeStructBegin(STRUCT_DESC);
+        if (struct.steps != null) {
+          oprot.writeFieldBegin(STEPS_FIELD_DESC);
+          {
+            oprot.writeListBegin(new org.apache.thrift.protocol.TList(org.apache.thrift.protocol.TType.STRUCT, struct.steps.size()));
+            for (SequenceStep _iter151 : struct.steps)
+            {
+              _iter151.write(oprot);
+            }
+            oprot.writeListEnd();
+          }
+          oprot.writeFieldEnd();
+        }
+        oprot.writeFieldBegin(WAIT_MILLIS_FIELD_DESC);
+        oprot.writeI32(struct.waitMillis);
+        oprot.writeFieldEnd();
+        oprot.writeFieldStop();
+        oprot.writeStructEnd();
+      }
+
+    }
+
+    private static class runSequence_argsTupleSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+      @Override
+      public runSequence_argsTupleScheme getScheme() {
+        return new runSequence_argsTupleScheme();
+      }
+    }
+
+    private static class runSequence_argsTupleScheme extends org.apache.thrift.scheme.TupleScheme<runSequence_args> {
+
+      @Override
+      public void write(org.apache.thrift.protocol.TProtocol prot, runSequence_args struct) throws org.apache.thrift.TException {
+        org.apache.thrift.protocol.TTupleProtocol oprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
+        java.util.BitSet optionals = new java.util.BitSet();
+        if (struct.isSetSteps()) {
+          optionals.set(0);
+        }
+        if (struct.isSetWaitMillis()) {
+          optionals.set(1);
+        }
+        oprot.writeBitSet(optionals, 2);
+        if (struct.isSetSteps()) {
+          {
+            oprot.writeI32(struct.steps.size());
+            for (SequenceStep _iter152 : struct.steps)
+            {
+              _iter152.write(oprot);
+            }
+          }
+        }
+        if (struct.isSetWaitMillis()) {
+          oprot.writeI32(struct.waitMillis);
+        }
+      }
+
+      @Override
+      public void read(org.apache.thrift.protocol.TProtocol prot, runSequence_args struct) throws org.apache.thrift.TException {
+        org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
+        java.util.BitSet incoming = iprot.readBitSet(2);
+        if (incoming.get(0)) {
+          {
+            org.apache.thrift.protocol.TList _list153 = iprot.readListBegin(org.apache.thrift.protocol.TType.STRUCT);
+            struct.steps = new java.util.ArrayList<SequenceStep>(_list153.size);
+            @org.apache.thrift.annotation.Nullable SequenceStep _elem154;
+            for (int _i155 = 0; _i155 < _list153.size; ++_i155)
+            {
+              _elem154 = new SequenceStep();
+              _elem154.read(iprot);
+              struct.steps.add(_elem154);
+            }
+          }
+          struct.setStepsIsSet(true);
+        }
+        if (incoming.get(1)) {
+          struct.waitMillis = iprot.readI32();
+          struct.setWaitMillisIsSet(true);
+        }
+      }
+    }
+
+    private static <S extends org.apache.thrift.scheme.IScheme> S scheme(org.apache.thrift.protocol.TProtocol proto) {
+      return (org.apache.thrift.scheme.StandardScheme.class.equals(proto.getScheme()) ? STANDARD_SCHEME_FACTORY : TUPLE_SCHEME_FACTORY).getScheme();
+    }
+  }
+
+  @SuppressWarnings({"cast", "rawtypes", "serial", "unchecked", "unused"})
+  public static class runSequence_result implements org.apache.thrift.TBase<runSequence_result, runSequence_result._Fields>, java.io.Serializable, Cloneable, Comparable<runSequence_result>   {
+    private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("runSequence_result");
+
+    private static final org.apache.thrift.protocol.TField SUCCESS_FIELD_DESC = new org.apache.thrift.protocol.TField("success", org.apache.thrift.protocol.TType.STRUCT, (short)0);
+    private static final org.apache.thrift.protocol.TField FAILURE_FIELD_DESC = new org.apache.thrift.protocol.TField("failure", org.apache.thrift.protocol.TType.STRUCT, (short)1);
+
+    private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new runSequence_resultStandardSchemeFactory();
+    private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new runSequence_resultTupleSchemeFactory();
+
+    public @org.apache.thrift.annotation.Nullable OperationResult success; // required
+    public @org.apache.thrift.annotation.Nullable HarnessFailure failure; // required
+
+    /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
+    public enum _Fields implements org.apache.thrift.TFieldIdEnum {
+      SUCCESS((short)0, "success"),
+      FAILURE((short)1, "failure");
+
+      private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
+
+      static {
+        for (_Fields field : java.util.EnumSet.allOf(_Fields.class)) {
+          byName.put(field.getFieldName(), field);
+        }
+      }
+
+      /**
+       * Find the _Fields constant that matches fieldId, or null if its not found.
+       */
+      @org.apache.thrift.annotation.Nullable
+      public static _Fields findByThriftId(int fieldId) {
+        switch(fieldId) {
+          case 0: // SUCCESS
+            return SUCCESS;
+          case 1: // FAILURE
+            return FAILURE;
+          default:
+            return null;
+        }
+      }
+
+      /**
+       * Find the _Fields constant that matches fieldId, throwing an exception
+       * if it is not found.
+       */
+      public static _Fields findByThriftIdOrThrow(int fieldId) {
+        _Fields fields = findByThriftId(fieldId);
+        if (fields == null) throw new java.lang.IllegalArgumentException("Field " + fieldId + " doesn't exist!");
+        return fields;
+      }
+
+      /**
+       * Find the _Fields constant that matches name, or null if its not found.
+       */
+      @org.apache.thrift.annotation.Nullable
+      public static _Fields findByName(java.lang.String name) {
+        return byName.get(name);
+      }
+
+      private final short _thriftId;
+      private final java.lang.String _fieldName;
+
+      _Fields(short thriftId, java.lang.String fieldName) {
+        _thriftId = thriftId;
+        _fieldName = fieldName;
+      }
+
+      @Override
+      public short getThriftFieldId() {
+        return _thriftId;
+      }
+
+      @Override
+      public java.lang.String getFieldName() {
+        return _fieldName;
+      }
+    }
+
+    // isset id assignments
+    public static final java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> metaDataMap;
+    static {
+      java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
+      tmpMap.put(_Fields.SUCCESS, new org.apache.thrift.meta_data.FieldMetaData("success", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, OperationResult.class)));
+      tmpMap.put(_Fields.FAILURE, new org.apache.thrift.meta_data.FieldMetaData("failure", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, HarnessFailure.class)));
+      metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
+      org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(runSequence_result.class, metaDataMap);
+    }
+
+    public runSequence_result() {
+    }
+
+    public runSequence_result(
+      OperationResult success,
+      HarnessFailure failure)
+    {
+      this();
+      this.success = success;
+      this.failure = failure;
+    }
+
+    /**
+     * Performs a deep copy on <i>other</i>.
+     */
+    public runSequence_result(runSequence_result other) {
+      if (other.isSetSuccess()) {
+        this.success = new OperationResult(other.success);
+      }
+      if (other.isSetFailure()) {
+        this.failure = new HarnessFailure(other.failure);
+      }
+    }
+
+    @Override
+    public runSequence_result deepCopy() {
+      return new runSequence_result(this);
+    }
+
+    @Override
+    public void clear() {
+      this.success = null;
+      this.failure = null;
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    public OperationResult getSuccess() {
+      return this.success;
+    }
+
+    public runSequence_result setSuccess(@org.apache.thrift.annotation.Nullable OperationResult success) {
+      this.success = success;
+      return this;
+    }
+
+    public void unsetSuccess() {
+      this.success = null;
+    }
+
+    /** Returns true if field success is set (has been assigned a value) and false otherwise */
+    public boolean isSetSuccess() {
+      return this.success != null;
+    }
+
+    public void setSuccessIsSet(boolean value) {
+      if (!value) {
+        this.success = null;
+      }
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    public HarnessFailure getFailure() {
+      return this.failure;
+    }
+
+    public runSequence_result setFailure(@org.apache.thrift.annotation.Nullable HarnessFailure failure) {
+      this.failure = failure;
+      return this;
+    }
+
+    public void unsetFailure() {
+      this.failure = null;
+    }
+
+    /** Returns true if field failure is set (has been assigned a value) and false otherwise */
+    public boolean isSetFailure() {
+      return this.failure != null;
+    }
+
+    public void setFailureIsSet(boolean value) {
+      if (!value) {
+        this.failure = null;
+      }
+    }
+
+    @Override
+    public void setFieldValue(_Fields field, @org.apache.thrift.annotation.Nullable java.lang.Object value) {
+      switch (field) {
+      case SUCCESS:
+        if (value == null) {
+          unsetSuccess();
+        } else {
+          setSuccess((OperationResult)value);
+        }
+        break;
+
+      case FAILURE:
+        if (value == null) {
+          unsetFailure();
+        } else {
+          setFailure((HarnessFailure)value);
+        }
+        break;
+
+      }
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    @Override
+    public java.lang.Object getFieldValue(_Fields field) {
+      switch (field) {
+      case SUCCESS:
+        return getSuccess();
+
+      case FAILURE:
+        return getFailure();
+
+      }
+      throw new java.lang.IllegalStateException();
+    }
+
+    /** Returns true if field corresponding to fieldID is set (has been assigned a value) and false otherwise */
+    @Override
+    public boolean isSet(_Fields field) {
+      if (field == null) {
+        throw new java.lang.IllegalArgumentException();
+      }
+
+      switch (field) {
+      case SUCCESS:
+        return isSetSuccess();
+      case FAILURE:
+        return isSetFailure();
+      }
+      throw new java.lang.IllegalStateException();
+    }
+
+    @Override
+    public boolean equals(java.lang.Object that) {
+      if (that instanceof runSequence_result)
+        return this.equals((runSequence_result)that);
+      return false;
+    }
+
+    public boolean equals(runSequence_result that) {
+      if (that == null)
+        return false;
+      if (this == that)
+        return true;
+
+      boolean this_present_success = true && this.isSetSuccess();
+      boolean that_present_success = true && that.isSetSuccess();
+      if (this_present_success || that_present_success) {
+        if (!(this_present_success && that_present_success))
+          return false;
+        if (!this.success.equals(that.success))
+          return false;
+      }
+
+      boolean this_present_failure = true && this.isSetFailure();
+      boolean that_present_failure = true && that.isSetFailure();
+      if (this_present_failure || that_present_failure) {
+        if (!(this_present_failure && that_present_failure))
+          return false;
+        if (!this.failure.equals(that.failure))
+          return false;
+      }
+
+      return true;
+    }
+
+    @Override
+    public int hashCode() {
+      int hashCode = 1;
+
+      hashCode = hashCode * 8191 + ((isSetSuccess()) ? 131071 : 524287);
+      if (isSetSuccess())
+        hashCode = hashCode * 8191 + success.hashCode();
+
+      hashCode = hashCode * 8191 + ((isSetFailure()) ? 131071 : 524287);
+      if (isSetFailure())
+        hashCode = hashCode * 8191 + failure.hashCode();
+
+      return hashCode;
+    }
+
+    @Override
+    public int compareTo(runSequence_result other) {
+      if (!getClass().equals(other.getClass())) {
+        return getClass().getName().compareTo(other.getClass().getName());
+      }
+
+      int lastComparison = 0;
+
+      lastComparison = java.lang.Boolean.compare(isSetSuccess(), other.isSetSuccess());
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+      if (isSetSuccess()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.success, other.success);
+        if (lastComparison != 0) {
+          return lastComparison;
+        }
+      }
+      lastComparison = java.lang.Boolean.compare(isSetFailure(), other.isSetFailure());
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+      if (isSetFailure()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.failure, other.failure);
+        if (lastComparison != 0) {
+          return lastComparison;
+        }
+      }
+      return 0;
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    @Override
+    public _Fields fieldForId(int fieldId) {
+      return _Fields.findByThriftId(fieldId);
+    }
+
+    @Override
+    public void read(org.apache.thrift.protocol.TProtocol iprot) throws org.apache.thrift.TException {
+      scheme(iprot).read(iprot, this);
+    }
+
+    public void write(org.apache.thrift.protocol.TProtocol oprot) throws org.apache.thrift.TException {
+      scheme(oprot).write(oprot, this);
+      }
+
+    @Override
+    public java.lang.String toString() {
+      java.lang.StringBuilder sb = new java.lang.StringBuilder("runSequence_result(");
+      boolean first = true;
+
+      sb.append("success:");
+      if (this.success == null) {
+        sb.append("null");
+      } else {
+        sb.append(this.success);
+      }
+      first = false;
+      if (!first) sb.append(", ");
+      sb.append("failure:");
+      if (this.failure == null) {
+        sb.append("null");
+      } else {
+        sb.append(this.failure);
+      }
+      first = false;
+      sb.append(")");
+      return sb.toString();
+    }
+
+    public void validate() throws org.apache.thrift.TException {
+      // check for required fields
+      // check for sub-struct validity
+      if (success != null) {
+        success.validate();
+      }
+    }
+
+    private void writeObject(java.io.ObjectOutputStream out) throws java.io.IOException {
+      try {
+        write(new org.apache.thrift.protocol.TCompactProtocol(new org.apache.thrift.transport.TIOStreamTransport(out)));
+      } catch (org.apache.thrift.TException te) {
+        throw new java.io.IOException(te);
+      }
+    }
+
+    private void readObject(java.io.ObjectInputStream in) throws java.io.IOException, java.lang.ClassNotFoundException {
+      try {
+        read(new org.apache.thrift.protocol.TCompactProtocol(new org.apache.thrift.transport.TIOStreamTransport(in)));
+      } catch (org.apache.thrift.TException te) {
+        throw new java.io.IOException(te);
+      }
+    }
+
+    private static class runSequence_resultStandardSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+      @Override
+      public runSequence_resultStandardScheme getScheme() {
+        return new runSequence_resultStandardScheme();
+      }
+    }
+
+    private static class runSequence_resultStandardScheme extends org.apache.thrift.scheme.StandardScheme<runSequence_result> {
+
+      @Override
+      public void read(org.apache.thrift.protocol.TProtocol iprot, runSequence_result struct) throws org.apache.thrift.TException {
+        org.apache.thrift.protocol.TField schemeField;
+        iprot.readStructBegin();
+        while (true)
+        {
+          schemeField = iprot.readFieldBegin();
+          if (schemeField.type == org.apache.thrift.protocol.TType.STOP) { 
+            break;
+          }
+          switch (schemeField.id) {
+            case 0: // SUCCESS
+              if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
+                struct.success = new OperationResult();
+                struct.success.read(iprot);
+                struct.setSuccessIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
+            case 1: // FAILURE
+              if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
+                struct.failure = new HarnessFailure();
+                struct.failure.read(iprot);
+                struct.setFailureIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
+            default:
+              org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+          }
+          iprot.readFieldEnd();
+        }
+        iprot.readStructEnd();
+
+        // check for required fields of primitive type, which can't be checked in the validate method
+        struct.validate();
+      }
+
+      @Override
+      public void write(org.apache.thrift.protocol.TProtocol oprot, runSequence_result struct) throws org.apache.thrift.TException {
+        struct.validate();
+
+        oprot.writeStructBegin(STRUCT_DESC);
+        if (struct.success != null) {
+          oprot.writeFieldBegin(SUCCESS_FIELD_DESC);
+          struct.success.write(oprot);
+          oprot.writeFieldEnd();
+        }
+        if (struct.failure != null) {
+          oprot.writeFieldBegin(FAILURE_FIELD_DESC);
+          struct.failure.write(oprot);
+          oprot.writeFieldEnd();
+        }
+        oprot.writeFieldStop();
+        oprot.writeStructEnd();
+      }
+
+    }
+
+    private static class runSequence_resultTupleSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+      @Override
+      public runSequence_resultTupleScheme getScheme() {
+        return new runSequence_resultTupleScheme();
+      }
+    }
+
+    private static class runSequence_resultTupleScheme extends org.apache.thrift.scheme.TupleScheme<runSequence_result> {
+
+      @Override
+      public void write(org.apache.thrift.protocol.TProtocol prot, runSequence_result struct) throws org.apache.thrift.TException {
+        org.apache.thrift.protocol.TTupleProtocol oprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
+        java.util.BitSet optionals = new java.util.BitSet();
+        if (struct.isSetSuccess()) {
+          optionals.set(0);
+        }
+        if (struct.isSetFailure()) {
+          optionals.set(1);
+        }
+        oprot.writeBitSet(optionals, 2);
+        if (struct.isSetSuccess()) {
+          struct.success.write(oprot);
+        }
+        if (struct.isSetFailure()) {
+          struct.failure.write(oprot);
+        }
+      }
+
+      @Override
+      public void read(org.apache.thrift.protocol.TProtocol prot, runSequence_result struct) throws org.apache.thrift.TException {
+        org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
+        java.util.BitSet incoming = iprot.readBitSet(2);
+        if (incoming.get(0)) {
+          struct.success = new OperationResult();
+          struct.success.read(iprot);
+          struct.setSuccessIsSet(true);
+        }
+        if (incoming.get(1)) {
+          struct.failure = new HarnessFailure();
+          struct.failure.read(iprot);
+          struct.setFailureIsSet(true);
+        }
+      }
+    }
+
+    private static <S extends org.apache.thrift.scheme.IScheme> S scheme(org.apache.thrift.protocol.TProtocol proto) {
+      return (org.apache.thrift.scheme.StandardScheme.class.equals(proto.getScheme()) ? STANDARD_SCHEME_FACTORY : TUPLE_SCHEME_FACTORY).getScheme();
+    }
+  }
+
+  @SuppressWarnings({"cast", "rawtypes", "serial", "unchecked", "unused"})
+  public static class waitForOperation_args implements org.apache.thrift.TBase<waitForOperation_args, waitForOperation_args._Fields>, java.io.Serializable, Cloneable, Comparable<waitForOperation_args>   {
+    private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("waitForOperation_args");
+
+    private static final org.apache.thrift.protocol.TField OPERATION_ID_FIELD_DESC = new org.apache.thrift.protocol.TField("operationId", org.apache.thrift.protocol.TType.STRING, (short)1);
+    private static final org.apache.thrift.protocol.TField TIMEOUT_MILLIS_FIELD_DESC = new org.apache.thrift.protocol.TField("timeoutMillis", org.apache.thrift.protocol.TType.I32, (short)2);
+
+    private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new waitForOperation_argsStandardSchemeFactory();
+    private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new waitForOperation_argsTupleSchemeFactory();
+
+    public @org.apache.thrift.annotation.Nullable java.lang.String operationId; // required
+    public int timeoutMillis; // required
+
+    /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
+    public enum _Fields implements org.apache.thrift.TFieldIdEnum {
+      OPERATION_ID((short)1, "operationId"),
+      TIMEOUT_MILLIS((short)2, "timeoutMillis");
+
+      private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
+
+      static {
+        for (_Fields field : java.util.EnumSet.allOf(_Fields.class)) {
+          byName.put(field.getFieldName(), field);
+        }
+      }
+
+      /**
+       * Find the _Fields constant that matches fieldId, or null if its not found.
+       */
+      @org.apache.thrift.annotation.Nullable
+      public static _Fields findByThriftId(int fieldId) {
+        switch(fieldId) {
+          case 1: // OPERATION_ID
+            return OPERATION_ID;
+          case 2: // TIMEOUT_MILLIS
+            return TIMEOUT_MILLIS;
+          default:
+            return null;
+        }
+      }
+
+      /**
+       * Find the _Fields constant that matches fieldId, throwing an exception
+       * if it is not found.
+       */
+      public static _Fields findByThriftIdOrThrow(int fieldId) {
+        _Fields fields = findByThriftId(fieldId);
+        if (fields == null) throw new java.lang.IllegalArgumentException("Field " + fieldId + " doesn't exist!");
+        return fields;
+      }
+
+      /**
+       * Find the _Fields constant that matches name, or null if its not found.
+       */
+      @org.apache.thrift.annotation.Nullable
+      public static _Fields findByName(java.lang.String name) {
+        return byName.get(name);
+      }
+
+      private final short _thriftId;
+      private final java.lang.String _fieldName;
+
+      _Fields(short thriftId, java.lang.String fieldName) {
+        _thriftId = thriftId;
+        _fieldName = fieldName;
+      }
+
+      @Override
+      public short getThriftFieldId() {
+        return _thriftId;
+      }
+
+      @Override
+      public java.lang.String getFieldName() {
+        return _fieldName;
+      }
+    }
+
+    // isset id assignments
+    private static final int __TIMEOUTMILLIS_ISSET_ID = 0;
+    private byte __isset_bitfield = 0;
+    public static final java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> metaDataMap;
+    static {
+      java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
+      tmpMap.put(_Fields.OPERATION_ID, new org.apache.thrift.meta_data.FieldMetaData("operationId", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.STRING)));
+      tmpMap.put(_Fields.TIMEOUT_MILLIS, new org.apache.thrift.meta_data.FieldMetaData("timeoutMillis", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.I32)));
+      metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
+      org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(waitForOperation_args.class, metaDataMap);
+    }
+
+    public waitForOperation_args() {
+    }
+
+    public waitForOperation_args(
+      java.lang.String operationId,
+      int timeoutMillis)
+    {
+      this();
+      this.operationId = operationId;
+      this.timeoutMillis = timeoutMillis;
+      setTimeoutMillisIsSet(true);
+    }
+
+    /**
+     * Performs a deep copy on <i>other</i>.
+     */
+    public waitForOperation_args(waitForOperation_args other) {
+      __isset_bitfield = other.__isset_bitfield;
+      if (other.isSetOperationId()) {
+        this.operationId = other.operationId;
+      }
+      this.timeoutMillis = other.timeoutMillis;
+    }
+
+    @Override
+    public waitForOperation_args deepCopy() {
+      return new waitForOperation_args(this);
+    }
+
+    @Override
+    public void clear() {
+      this.operationId = null;
+      setTimeoutMillisIsSet(false);
+      this.timeoutMillis = 0;
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    public java.lang.String getOperationId() {
+      return this.operationId;
+    }
+
+    public waitForOperation_args setOperationId(@org.apache.thrift.annotation.Nullable java.lang.String operationId) {
+      this.operationId = operationId;
+      return this;
+    }
+
+    public void unsetOperationId() {
+      this.operationId = null;
+    }
+
+    /** Returns true if field operationId is set (has been assigned a value) and false otherwise */
+    public boolean isSetOperationId() {
+      return this.operationId != null;
+    }
+
+    public void setOperationIdIsSet(boolean value) {
+      if (!value) {
+        this.operationId = null;
+      }
+    }
+
+    public int getTimeoutMillis() {
+      return this.timeoutMillis;
+    }
+
+    public waitForOperation_args setTimeoutMillis(int timeoutMillis) {
+      this.timeoutMillis = timeoutMillis;
+      setTimeoutMillisIsSet(true);
+      return this;
+    }
+
+    public void unsetTimeoutMillis() {
+      __isset_bitfield = org.apache.thrift.EncodingUtils.clearBit(__isset_bitfield, __TIMEOUTMILLIS_ISSET_ID);
+    }
+
+    /** Returns true if field timeoutMillis is set (has been assigned a value) and false otherwise */
+    public boolean isSetTimeoutMillis() {
+      return org.apache.thrift.EncodingUtils.testBit(__isset_bitfield, __TIMEOUTMILLIS_ISSET_ID);
+    }
+
+    public void setTimeoutMillisIsSet(boolean value) {
+      __isset_bitfield = org.apache.thrift.EncodingUtils.setBit(__isset_bitfield, __TIMEOUTMILLIS_ISSET_ID, value);
+    }
+
+    @Override
+    public void setFieldValue(_Fields field, @org.apache.thrift.annotation.Nullable java.lang.Object value) {
+      switch (field) {
+      case OPERATION_ID:
+        if (value == null) {
+          unsetOperationId();
+        } else {
+          setOperationId((java.lang.String)value);
+        }
+        break;
+
+      case TIMEOUT_MILLIS:
+        if (value == null) {
+          unsetTimeoutMillis();
+        } else {
+          setTimeoutMillis((java.lang.Integer)value);
+        }
+        break;
+
+      }
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    @Override
+    public java.lang.Object getFieldValue(_Fields field) {
+      switch (field) {
+      case OPERATION_ID:
+        return getOperationId();
+
+      case TIMEOUT_MILLIS:
+        return getTimeoutMillis();
+
+      }
+      throw new java.lang.IllegalStateException();
+    }
+
+    /** Returns true if field corresponding to fieldID is set (has been assigned a value) and false otherwise */
+    @Override
+    public boolean isSet(_Fields field) {
+      if (field == null) {
+        throw new java.lang.IllegalArgumentException();
+      }
+
+      switch (field) {
+      case OPERATION_ID:
+        return isSetOperationId();
+      case TIMEOUT_MILLIS:
+        return isSetTimeoutMillis();
+      }
+      throw new java.lang.IllegalStateException();
+    }
+
+    @Override
+    public boolean equals(java.lang.Object that) {
+      if (that instanceof waitForOperation_args)
+        return this.equals((waitForOperation_args)that);
+      return false;
+    }
+
+    public boolean equals(waitForOperation_args that) {
+      if (that == null)
+        return false;
+      if (this == that)
+        return true;
+
+      boolean this_present_operationId = true && this.isSetOperationId();
+      boolean that_present_operationId = true && that.isSetOperationId();
+      if (this_present_operationId || that_present_operationId) {
+        if (!(this_present_operationId && that_present_operationId))
+          return false;
+        if (!this.operationId.equals(that.operationId))
+          return false;
+      }
+
+      boolean this_present_timeoutMillis = true;
+      boolean that_present_timeoutMillis = true;
+      if (this_present_timeoutMillis || that_present_timeoutMillis) {
+        if (!(this_present_timeoutMillis && that_present_timeoutMillis))
+          return false;
+        if (this.timeoutMillis != that.timeoutMillis)
+          return false;
+      }
+
+      return true;
+    }
+
+    @Override
+    public int hashCode() {
+      int hashCode = 1;
+
+      hashCode = hashCode * 8191 + ((isSetOperationId()) ? 131071 : 524287);
+      if (isSetOperationId())
+        hashCode = hashCode * 8191 + operationId.hashCode();
+
+      hashCode = hashCode * 8191 + timeoutMillis;
+
+      return hashCode;
+    }
+
+    @Override
+    public int compareTo(waitForOperation_args other) {
+      if (!getClass().equals(other.getClass())) {
+        return getClass().getName().compareTo(other.getClass().getName());
+      }
+
+      int lastComparison = 0;
+
+      lastComparison = java.lang.Boolean.compare(isSetOperationId(), other.isSetOperationId());
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+      if (isSetOperationId()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.operationId, other.operationId);
+        if (lastComparison != 0) {
+          return lastComparison;
+        }
+      }
+      lastComparison = java.lang.Boolean.compare(isSetTimeoutMillis(), other.isSetTimeoutMillis());
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+      if (isSetTimeoutMillis()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.timeoutMillis, other.timeoutMillis);
+        if (lastComparison != 0) {
+          return lastComparison;
+        }
+      }
+      return 0;
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    @Override
+    public _Fields fieldForId(int fieldId) {
+      return _Fields.findByThriftId(fieldId);
+    }
+
+    @Override
+    public void read(org.apache.thrift.protocol.TProtocol iprot) throws org.apache.thrift.TException {
+      scheme(iprot).read(iprot, this);
+    }
+
+    @Override
+    public void write(org.apache.thrift.protocol.TProtocol oprot) throws org.apache.thrift.TException {
+      scheme(oprot).write(oprot, this);
+    }
+
+    @Override
+    public java.lang.String toString() {
+      java.lang.StringBuilder sb = new java.lang.StringBuilder("waitForOperation_args(");
+      boolean first = true;
+
+      sb.append("operationId:");
+      if (this.operationId == null) {
+        sb.append("null");
+      } else {
+        sb.append(this.operationId);
+      }
+      first = false;
+      if (!first) sb.append(", ");
+      sb.append("timeoutMillis:");
+      sb.append(this.timeoutMillis);
+      first = false;
+      sb.append(")");
+      return sb.toString();
+    }
+
+    public void validate() throws org.apache.thrift.TException {
+      // check for required fields
+      // check for sub-struct validity
+    }
+
+    private void writeObject(java.io.ObjectOutputStream out) throws java.io.IOException {
+      try {
+        write(new org.apache.thrift.protocol.TCompactProtocol(new org.apache.thrift.transport.TIOStreamTransport(out)));
+      } catch (org.apache.thrift.TException te) {
+        throw new java.io.IOException(te);
+      }
+    }
+
+    private void readObject(java.io.ObjectInputStream in) throws java.io.IOException, java.lang.ClassNotFoundException {
+      try {
+        // it doesn't seem like you should have to do this, but java serialization is wacky, and doesn't call the default constructor.
+        __isset_bitfield = 0;
+        read(new org.apache.thrift.protocol.TCompactProtocol(new org.apache.thrift.transport.TIOStreamTransport(in)));
+      } catch (org.apache.thrift.TException te) {
+        throw new java.io.IOException(te);
+      }
+    }
+
+    private static class waitForOperation_argsStandardSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+      @Override
+      public waitForOperation_argsStandardScheme getScheme() {
+        return new waitForOperation_argsStandardScheme();
+      }
+    }
+
+    private static class waitForOperation_argsStandardScheme extends org.apache.thrift.scheme.StandardScheme<waitForOperation_args> {
+
+      @Override
+      public void read(org.apache.thrift.protocol.TProtocol iprot, waitForOperation_args struct) throws org.apache.thrift.TException {
+        org.apache.thrift.protocol.TField schemeField;
+        iprot.readStructBegin();
+        while (true)
+        {
+          schemeField = iprot.readFieldBegin();
+          if (schemeField.type == org.apache.thrift.protocol.TType.STOP) { 
+            break;
+          }
+          switch (schemeField.id) {
+            case 1: // OPERATION_ID
+              if (schemeField.type == org.apache.thrift.protocol.TType.STRING) {
+                struct.operationId = iprot.readString();
+                struct.setOperationIdIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
+            case 2: // TIMEOUT_MILLIS
+              if (schemeField.type == org.apache.thrift.protocol.TType.I32) {
+                struct.timeoutMillis = iprot.readI32();
+                struct.setTimeoutMillisIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
+            default:
+              org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+          }
+          iprot.readFieldEnd();
+        }
+        iprot.readStructEnd();
+
+        // check for required fields of primitive type, which can't be checked in the validate method
+        struct.validate();
+      }
+
+      @Override
+      public void write(org.apache.thrift.protocol.TProtocol oprot, waitForOperation_args struct) throws org.apache.thrift.TException {
+        struct.validate();
+
+        oprot.writeStructBegin(STRUCT_DESC);
+        if (struct.operationId != null) {
+          oprot.writeFieldBegin(OPERATION_ID_FIELD_DESC);
+          oprot.writeString(struct.operationId);
+          oprot.writeFieldEnd();
+        }
+        oprot.writeFieldBegin(TIMEOUT_MILLIS_FIELD_DESC);
+        oprot.writeI32(struct.timeoutMillis);
+        oprot.writeFieldEnd();
+        oprot.writeFieldStop();
+        oprot.writeStructEnd();
+      }
+
+    }
+
+    private static class waitForOperation_argsTupleSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+      @Override
+      public waitForOperation_argsTupleScheme getScheme() {
+        return new waitForOperation_argsTupleScheme();
+      }
+    }
+
+    private static class waitForOperation_argsTupleScheme extends org.apache.thrift.scheme.TupleScheme<waitForOperation_args> {
+
+      @Override
+      public void write(org.apache.thrift.protocol.TProtocol prot, waitForOperation_args struct) throws org.apache.thrift.TException {
+        org.apache.thrift.protocol.TTupleProtocol oprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
+        java.util.BitSet optionals = new java.util.BitSet();
+        if (struct.isSetOperationId()) {
+          optionals.set(0);
+        }
+        if (struct.isSetTimeoutMillis()) {
+          optionals.set(1);
+        }
+        oprot.writeBitSet(optionals, 2);
+        if (struct.isSetOperationId()) {
+          oprot.writeString(struct.operationId);
+        }
+        if (struct.isSetTimeoutMillis()) {
+          oprot.writeI32(struct.timeoutMillis);
+        }
+      }
+
+      @Override
+      public void read(org.apache.thrift.protocol.TProtocol prot, waitForOperation_args struct) throws org.apache.thrift.TException {
+        org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
+        java.util.BitSet incoming = iprot.readBitSet(2);
+        if (incoming.get(0)) {
+          struct.operationId = iprot.readString();
+          struct.setOperationIdIsSet(true);
+        }
+        if (incoming.get(1)) {
+          struct.timeoutMillis = iprot.readI32();
+          struct.setTimeoutMillisIsSet(true);
+        }
+      }
+    }
+
+    private static <S extends org.apache.thrift.scheme.IScheme> S scheme(org.apache.thrift.protocol.TProtocol proto) {
+      return (org.apache.thrift.scheme.StandardScheme.class.equals(proto.getScheme()) ? STANDARD_SCHEME_FACTORY : TUPLE_SCHEME_FACTORY).getScheme();
+    }
+  }
+
+  @SuppressWarnings({"cast", "rawtypes", "serial", "unchecked", "unused"})
+  public static class waitForOperation_result implements org.apache.thrift.TBase<waitForOperation_result, waitForOperation_result._Fields>, java.io.Serializable, Cloneable, Comparable<waitForOperation_result>   {
+    private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("waitForOperation_result");
+
+    private static final org.apache.thrift.protocol.TField SUCCESS_FIELD_DESC = new org.apache.thrift.protocol.TField("success", org.apache.thrift.protocol.TType.STRUCT, (short)0);
+    private static final org.apache.thrift.protocol.TField FAILURE_FIELD_DESC = new org.apache.thrift.protocol.TField("failure", org.apache.thrift.protocol.TType.STRUCT, (short)1);
+
+    private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new waitForOperation_resultStandardSchemeFactory();
+    private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new waitForOperation_resultTupleSchemeFactory();
+
+    public @org.apache.thrift.annotation.Nullable OperationResult success; // required
+    public @org.apache.thrift.annotation.Nullable HarnessFailure failure; // required
+
+    /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
+    public enum _Fields implements org.apache.thrift.TFieldIdEnum {
+      SUCCESS((short)0, "success"),
+      FAILURE((short)1, "failure");
+
+      private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
+
+      static {
+        for (_Fields field : java.util.EnumSet.allOf(_Fields.class)) {
+          byName.put(field.getFieldName(), field);
+        }
+      }
+
+      /**
+       * Find the _Fields constant that matches fieldId, or null if its not found.
+       */
+      @org.apache.thrift.annotation.Nullable
+      public static _Fields findByThriftId(int fieldId) {
+        switch(fieldId) {
+          case 0: // SUCCESS
+            return SUCCESS;
+          case 1: // FAILURE
+            return FAILURE;
+          default:
+            return null;
+        }
+      }
+
+      /**
+       * Find the _Fields constant that matches fieldId, throwing an exception
+       * if it is not found.
+       */
+      public static _Fields findByThriftIdOrThrow(int fieldId) {
+        _Fields fields = findByThriftId(fieldId);
+        if (fields == null) throw new java.lang.IllegalArgumentException("Field " + fieldId + " doesn't exist!");
+        return fields;
+      }
+
+      /**
+       * Find the _Fields constant that matches name, or null if its not found.
+       */
+      @org.apache.thrift.annotation.Nullable
+      public static _Fields findByName(java.lang.String name) {
+        return byName.get(name);
+      }
+
+      private final short _thriftId;
+      private final java.lang.String _fieldName;
+
+      _Fields(short thriftId, java.lang.String fieldName) {
+        _thriftId = thriftId;
+        _fieldName = fieldName;
+      }
+
+      @Override
+      public short getThriftFieldId() {
+        return _thriftId;
+      }
+
+      @Override
+      public java.lang.String getFieldName() {
+        return _fieldName;
+      }
+    }
+
+    // isset id assignments
+    public static final java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> metaDataMap;
+    static {
+      java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
+      tmpMap.put(_Fields.SUCCESS, new org.apache.thrift.meta_data.FieldMetaData("success", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, OperationResult.class)));
+      tmpMap.put(_Fields.FAILURE, new org.apache.thrift.meta_data.FieldMetaData("failure", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, HarnessFailure.class)));
+      metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
+      org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(waitForOperation_result.class, metaDataMap);
+    }
+
+    public waitForOperation_result() {
+    }
+
+    public waitForOperation_result(
+      OperationResult success,
+      HarnessFailure failure)
+    {
+      this();
+      this.success = success;
+      this.failure = failure;
+    }
+
+    /**
+     * Performs a deep copy on <i>other</i>.
+     */
+    public waitForOperation_result(waitForOperation_result other) {
+      if (other.isSetSuccess()) {
+        this.success = new OperationResult(other.success);
+      }
+      if (other.isSetFailure()) {
+        this.failure = new HarnessFailure(other.failure);
+      }
+    }
+
+    @Override
+    public waitForOperation_result deepCopy() {
+      return new waitForOperation_result(this);
+    }
+
+    @Override
+    public void clear() {
+      this.success = null;
+      this.failure = null;
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    public OperationResult getSuccess() {
+      return this.success;
+    }
+
+    public waitForOperation_result setSuccess(@org.apache.thrift.annotation.Nullable OperationResult success) {
+      this.success = success;
+      return this;
+    }
+
+    public void unsetSuccess() {
+      this.success = null;
+    }
+
+    /** Returns true if field success is set (has been assigned a value) and false otherwise */
+    public boolean isSetSuccess() {
+      return this.success != null;
+    }
+
+    public void setSuccessIsSet(boolean value) {
+      if (!value) {
+        this.success = null;
+      }
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    public HarnessFailure getFailure() {
+      return this.failure;
+    }
+
+    public waitForOperation_result setFailure(@org.apache.thrift.annotation.Nullable HarnessFailure failure) {
+      this.failure = failure;
+      return this;
+    }
+
+    public void unsetFailure() {
+      this.failure = null;
+    }
+
+    /** Returns true if field failure is set (has been assigned a value) and false otherwise */
+    public boolean isSetFailure() {
+      return this.failure != null;
+    }
+
+    public void setFailureIsSet(boolean value) {
+      if (!value) {
+        this.failure = null;
+      }
+    }
+
+    @Override
+    public void setFieldValue(_Fields field, @org.apache.thrift.annotation.Nullable java.lang.Object value) {
+      switch (field) {
+      case SUCCESS:
+        if (value == null) {
+          unsetSuccess();
+        } else {
+          setSuccess((OperationResult)value);
+        }
+        break;
+
+      case FAILURE:
+        if (value == null) {
+          unsetFailure();
+        } else {
+          setFailure((HarnessFailure)value);
+        }
+        break;
+
+      }
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    @Override
+    public java.lang.Object getFieldValue(_Fields field) {
+      switch (field) {
+      case SUCCESS:
+        return getSuccess();
+
+      case FAILURE:
+        return getFailure();
+
+      }
+      throw new java.lang.IllegalStateException();
+    }
+
+    /** Returns true if field corresponding to fieldID is set (has been assigned a value) and false otherwise */
+    @Override
+    public boolean isSet(_Fields field) {
+      if (field == null) {
+        throw new java.lang.IllegalArgumentException();
+      }
+
+      switch (field) {
+      case SUCCESS:
+        return isSetSuccess();
+      case FAILURE:
+        return isSetFailure();
+      }
+      throw new java.lang.IllegalStateException();
+    }
+
+    @Override
+    public boolean equals(java.lang.Object that) {
+      if (that instanceof waitForOperation_result)
+        return this.equals((waitForOperation_result)that);
+      return false;
+    }
+
+    public boolean equals(waitForOperation_result that) {
+      if (that == null)
+        return false;
+      if (this == that)
+        return true;
+
+      boolean this_present_success = true && this.isSetSuccess();
+      boolean that_present_success = true && that.isSetSuccess();
+      if (this_present_success || that_present_success) {
+        if (!(this_present_success && that_present_success))
+          return false;
+        if (!this.success.equals(that.success))
+          return false;
+      }
+
+      boolean this_present_failure = true && this.isSetFailure();
+      boolean that_present_failure = true && that.isSetFailure();
+      if (this_present_failure || that_present_failure) {
+        if (!(this_present_failure && that_present_failure))
+          return false;
+        if (!this.failure.equals(that.failure))
+          return false;
+      }
+
+      return true;
+    }
+
+    @Override
+    public int hashCode() {
+      int hashCode = 1;
+
+      hashCode = hashCode * 8191 + ((isSetSuccess()) ? 131071 : 524287);
+      if (isSetSuccess())
+        hashCode = hashCode * 8191 + success.hashCode();
+
+      hashCode = hashCode * 8191 + ((isSetFailure()) ? 131071 : 524287);
+      if (isSetFailure())
+        hashCode = hashCode * 8191 + failure.hashCode();
+
+      return hashCode;
+    }
+
+    @Override
+    public int compareTo(waitForOperation_result other) {
+      if (!getClass().equals(other.getClass())) {
+        return getClass().getName().compareTo(other.getClass().getName());
+      }
+
+      int lastComparison = 0;
+
+      lastComparison = java.lang.Boolean.compare(isSetSuccess(), other.isSetSuccess());
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+      if (isSetSuccess()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.success, other.success);
+        if (lastComparison != 0) {
+          return lastComparison;
+        }
+      }
+      lastComparison = java.lang.Boolean.compare(isSetFailure(), other.isSetFailure());
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+      if (isSetFailure()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.failure, other.failure);
+        if (lastComparison != 0) {
+          return lastComparison;
+        }
+      }
+      return 0;
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    @Override
+    public _Fields fieldForId(int fieldId) {
+      return _Fields.findByThriftId(fieldId);
+    }
+
+    @Override
+    public void read(org.apache.thrift.protocol.TProtocol iprot) throws org.apache.thrift.TException {
+      scheme(iprot).read(iprot, this);
+    }
+
+    public void write(org.apache.thrift.protocol.TProtocol oprot) throws org.apache.thrift.TException {
+      scheme(oprot).write(oprot, this);
+      }
+
+    @Override
+    public java.lang.String toString() {
+      java.lang.StringBuilder sb = new java.lang.StringBuilder("waitForOperation_result(");
+      boolean first = true;
+
+      sb.append("success:");
+      if (this.success == null) {
+        sb.append("null");
+      } else {
+        sb.append(this.success);
+      }
+      first = false;
+      if (!first) sb.append(", ");
+      sb.append("failure:");
+      if (this.failure == null) {
+        sb.append("null");
+      } else {
+        sb.append(this.failure);
+      }
+      first = false;
+      sb.append(")");
+      return sb.toString();
+    }
+
+    public void validate() throws org.apache.thrift.TException {
+      // check for required fields
+      // check for sub-struct validity
+      if (success != null) {
+        success.validate();
+      }
+    }
+
+    private void writeObject(java.io.ObjectOutputStream out) throws java.io.IOException {
+      try {
+        write(new org.apache.thrift.protocol.TCompactProtocol(new org.apache.thrift.transport.TIOStreamTransport(out)));
+      } catch (org.apache.thrift.TException te) {
+        throw new java.io.IOException(te);
+      }
+    }
+
+    private void readObject(java.io.ObjectInputStream in) throws java.io.IOException, java.lang.ClassNotFoundException {
+      try {
+        read(new org.apache.thrift.protocol.TCompactProtocol(new org.apache.thrift.transport.TIOStreamTransport(in)));
+      } catch (org.apache.thrift.TException te) {
+        throw new java.io.IOException(te);
+      }
+    }
+
+    private static class waitForOperation_resultStandardSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+      @Override
+      public waitForOperation_resultStandardScheme getScheme() {
+        return new waitForOperation_resultStandardScheme();
+      }
+    }
+
+    private static class waitForOperation_resultStandardScheme extends org.apache.thrift.scheme.StandardScheme<waitForOperation_result> {
+
+      @Override
+      public void read(org.apache.thrift.protocol.TProtocol iprot, waitForOperation_result struct) throws org.apache.thrift.TException {
+        org.apache.thrift.protocol.TField schemeField;
+        iprot.readStructBegin();
+        while (true)
+        {
+          schemeField = iprot.readFieldBegin();
+          if (schemeField.type == org.apache.thrift.protocol.TType.STOP) { 
+            break;
+          }
+          switch (schemeField.id) {
+            case 0: // SUCCESS
+              if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
+                struct.success = new OperationResult();
+                struct.success.read(iprot);
+                struct.setSuccessIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
+            case 1: // FAILURE
+              if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
+                struct.failure = new HarnessFailure();
+                struct.failure.read(iprot);
+                struct.setFailureIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
+            default:
+              org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+          }
+          iprot.readFieldEnd();
+        }
+        iprot.readStructEnd();
+
+        // check for required fields of primitive type, which can't be checked in the validate method
+        struct.validate();
+      }
+
+      @Override
+      public void write(org.apache.thrift.protocol.TProtocol oprot, waitForOperation_result struct) throws org.apache.thrift.TException {
+        struct.validate();
+
+        oprot.writeStructBegin(STRUCT_DESC);
+        if (struct.success != null) {
+          oprot.writeFieldBegin(SUCCESS_FIELD_DESC);
+          struct.success.write(oprot);
+          oprot.writeFieldEnd();
+        }
+        if (struct.failure != null) {
+          oprot.writeFieldBegin(FAILURE_FIELD_DESC);
+          struct.failure.write(oprot);
+          oprot.writeFieldEnd();
+        }
+        oprot.writeFieldStop();
+        oprot.writeStructEnd();
+      }
+
+    }
+
+    private static class waitForOperation_resultTupleSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+      @Override
+      public waitForOperation_resultTupleScheme getScheme() {
+        return new waitForOperation_resultTupleScheme();
+      }
+    }
+
+    private static class waitForOperation_resultTupleScheme extends org.apache.thrift.scheme.TupleScheme<waitForOperation_result> {
+
+      @Override
+      public void write(org.apache.thrift.protocol.TProtocol prot, waitForOperation_result struct) throws org.apache.thrift.TException {
+        org.apache.thrift.protocol.TTupleProtocol oprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
+        java.util.BitSet optionals = new java.util.BitSet();
+        if (struct.isSetSuccess()) {
+          optionals.set(0);
+        }
+        if (struct.isSetFailure()) {
+          optionals.set(1);
+        }
+        oprot.writeBitSet(optionals, 2);
+        if (struct.isSetSuccess()) {
+          struct.success.write(oprot);
+        }
+        if (struct.isSetFailure()) {
+          struct.failure.write(oprot);
+        }
+      }
+
+      @Override
+      public void read(org.apache.thrift.protocol.TProtocol prot, waitForOperation_result struct) throws org.apache.thrift.TException {
+        org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
+        java.util.BitSet incoming = iprot.readBitSet(2);
+        if (incoming.get(0)) {
+          struct.success = new OperationResult();
+          struct.success.read(iprot);
+          struct.setSuccessIsSet(true);
+        }
+        if (incoming.get(1)) {
+          struct.failure = new HarnessFailure();
+          struct.failure.read(iprot);
+          struct.setFailureIsSet(true);
+        }
+      }
+    }
+
+    private static <S extends org.apache.thrift.scheme.IScheme> S scheme(org.apache.thrift.protocol.TProtocol proto) {
+      return (org.apache.thrift.scheme.StandardScheme.class.equals(proto.getScheme()) ? STANDARD_SCHEME_FACTORY : TUPLE_SCHEME_FACTORY).getScheme();
+    }
   }
 
   @SuppressWarnings({"cast", "rawtypes", "serial", "unchecked", "unused"})
@@ -6014,18 +8298,18 @@ public class HarnessService {
     private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("isReady_result");
 
     private static final org.apache.thrift.protocol.TField SUCCESS_FIELD_DESC = new org.apache.thrift.protocol.TField("success", org.apache.thrift.protocol.TType.BOOL, (short)0);
-    private static final org.apache.thrift.protocol.TField UNAVAILABLE_FIELD_DESC = new org.apache.thrift.protocol.TField("unavailable", org.apache.thrift.protocol.TType.STRUCT, (short)1);
+    private static final org.apache.thrift.protocol.TField FAILURE_FIELD_DESC = new org.apache.thrift.protocol.TField("failure", org.apache.thrift.protocol.TType.STRUCT, (short)1);
 
     private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new isReady_resultStandardSchemeFactory();
     private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new isReady_resultTupleSchemeFactory();
 
     public boolean success; // required
-    public @org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable; // required
+    public @org.apache.thrift.annotation.Nullable HarnessFailure failure; // required
 
     /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
     public enum _Fields implements org.apache.thrift.TFieldIdEnum {
       SUCCESS((short)0, "success"),
-      UNAVAILABLE((short)1, "unavailable");
+      FAILURE((short)1, "failure");
 
       private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
 
@@ -6043,8 +8327,8 @@ public class HarnessService {
         switch(fieldId) {
           case 0: // SUCCESS
             return SUCCESS;
-          case 1: // UNAVAILABLE
-            return UNAVAILABLE;
+          case 1: // FAILURE
+            return FAILURE;
           default:
             return null;
         }
@@ -6095,8 +8379,8 @@ public class HarnessService {
       java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
       tmpMap.put(_Fields.SUCCESS, new org.apache.thrift.meta_data.FieldMetaData("success", org.apache.thrift.TFieldRequirementType.DEFAULT, 
           new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.BOOL)));
-      tmpMap.put(_Fields.UNAVAILABLE, new org.apache.thrift.meta_data.FieldMetaData("unavailable", org.apache.thrift.TFieldRequirementType.DEFAULT, 
-          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, EndpointUnavailable.class)));
+      tmpMap.put(_Fields.FAILURE, new org.apache.thrift.meta_data.FieldMetaData("failure", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, HarnessFailure.class)));
       metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
       org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(isReady_result.class, metaDataMap);
     }
@@ -6106,12 +8390,12 @@ public class HarnessService {
 
     public isReady_result(
       boolean success,
-      EndpointUnavailable unavailable)
+      HarnessFailure failure)
     {
       this();
       this.success = success;
       setSuccessIsSet(true);
-      this.unavailable = unavailable;
+      this.failure = failure;
     }
 
     /**
@@ -6120,8 +8404,8 @@ public class HarnessService {
     public isReady_result(isReady_result other) {
       __isset_bitfield = other.__isset_bitfield;
       this.success = other.success;
-      if (other.isSetUnavailable()) {
-        this.unavailable = new EndpointUnavailable(other.unavailable);
+      if (other.isSetFailure()) {
+        this.failure = new HarnessFailure(other.failure);
       }
     }
 
@@ -6134,7 +8418,7 @@ public class HarnessService {
     public void clear() {
       setSuccessIsSet(false);
       this.success = false;
-      this.unavailable = null;
+      this.failure = null;
     }
 
     public boolean isSuccess() {
@@ -6161,27 +8445,27 @@ public class HarnessService {
     }
 
     @org.apache.thrift.annotation.Nullable
-    public EndpointUnavailable getUnavailable() {
-      return this.unavailable;
+    public HarnessFailure getFailure() {
+      return this.failure;
     }
 
-    public isReady_result setUnavailable(@org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable) {
-      this.unavailable = unavailable;
+    public isReady_result setFailure(@org.apache.thrift.annotation.Nullable HarnessFailure failure) {
+      this.failure = failure;
       return this;
     }
 
-    public void unsetUnavailable() {
-      this.unavailable = null;
+    public void unsetFailure() {
+      this.failure = null;
     }
 
-    /** Returns true if field unavailable is set (has been assigned a value) and false otherwise */
-    public boolean isSetUnavailable() {
-      return this.unavailable != null;
+    /** Returns true if field failure is set (has been assigned a value) and false otherwise */
+    public boolean isSetFailure() {
+      return this.failure != null;
     }
 
-    public void setUnavailableIsSet(boolean value) {
+    public void setFailureIsSet(boolean value) {
       if (!value) {
-        this.unavailable = null;
+        this.failure = null;
       }
     }
 
@@ -6196,11 +8480,11 @@ public class HarnessService {
         }
         break;
 
-      case UNAVAILABLE:
+      case FAILURE:
         if (value == null) {
-          unsetUnavailable();
+          unsetFailure();
         } else {
-          setUnavailable((EndpointUnavailable)value);
+          setFailure((HarnessFailure)value);
         }
         break;
 
@@ -6214,8 +8498,8 @@ public class HarnessService {
       case SUCCESS:
         return isSuccess();
 
-      case UNAVAILABLE:
-        return getUnavailable();
+      case FAILURE:
+        return getFailure();
 
       }
       throw new java.lang.IllegalStateException();
@@ -6231,8 +8515,8 @@ public class HarnessService {
       switch (field) {
       case SUCCESS:
         return isSetSuccess();
-      case UNAVAILABLE:
-        return isSetUnavailable();
+      case FAILURE:
+        return isSetFailure();
       }
       throw new java.lang.IllegalStateException();
     }
@@ -6259,12 +8543,12 @@ public class HarnessService {
           return false;
       }
 
-      boolean this_present_unavailable = true && this.isSetUnavailable();
-      boolean that_present_unavailable = true && that.isSetUnavailable();
-      if (this_present_unavailable || that_present_unavailable) {
-        if (!(this_present_unavailable && that_present_unavailable))
+      boolean this_present_failure = true && this.isSetFailure();
+      boolean that_present_failure = true && that.isSetFailure();
+      if (this_present_failure || that_present_failure) {
+        if (!(this_present_failure && that_present_failure))
           return false;
-        if (!this.unavailable.equals(that.unavailable))
+        if (!this.failure.equals(that.failure))
           return false;
       }
 
@@ -6277,9 +8561,9 @@ public class HarnessService {
 
       hashCode = hashCode * 8191 + ((success) ? 131071 : 524287);
 
-      hashCode = hashCode * 8191 + ((isSetUnavailable()) ? 131071 : 524287);
-      if (isSetUnavailable())
-        hashCode = hashCode * 8191 + unavailable.hashCode();
+      hashCode = hashCode * 8191 + ((isSetFailure()) ? 131071 : 524287);
+      if (isSetFailure())
+        hashCode = hashCode * 8191 + failure.hashCode();
 
       return hashCode;
     }
@@ -6302,12 +8586,12 @@ public class HarnessService {
           return lastComparison;
         }
       }
-      lastComparison = java.lang.Boolean.compare(isSetUnavailable(), other.isSetUnavailable());
+      lastComparison = java.lang.Boolean.compare(isSetFailure(), other.isSetFailure());
       if (lastComparison != 0) {
         return lastComparison;
       }
-      if (isSetUnavailable()) {
-        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.unavailable, other.unavailable);
+      if (isSetFailure()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.failure, other.failure);
         if (lastComparison != 0) {
           return lastComparison;
         }
@@ -6339,11 +8623,11 @@ public class HarnessService {
       sb.append(this.success);
       first = false;
       if (!first) sb.append(", ");
-      sb.append("unavailable:");
-      if (this.unavailable == null) {
+      sb.append("failure:");
+      if (this.failure == null) {
         sb.append("null");
       } else {
-        sb.append(this.unavailable);
+        sb.append(this.failure);
       }
       first = false;
       sb.append(")");
@@ -6401,11 +8685,11 @@ public class HarnessService {
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
               break;
-            case 1: // UNAVAILABLE
+            case 1: // FAILURE
               if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
-                struct.unavailable = new EndpointUnavailable();
-                struct.unavailable.read(iprot);
-                struct.setUnavailableIsSet(true);
+                struct.failure = new HarnessFailure();
+                struct.failure.read(iprot);
+                struct.setFailureIsSet(true);
               } else { 
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
@@ -6431,9 +8715,9 @@ public class HarnessService {
           oprot.writeBool(struct.success);
           oprot.writeFieldEnd();
         }
-        if (struct.unavailable != null) {
-          oprot.writeFieldBegin(UNAVAILABLE_FIELD_DESC);
-          struct.unavailable.write(oprot);
+        if (struct.failure != null) {
+          oprot.writeFieldBegin(FAILURE_FIELD_DESC);
+          struct.failure.write(oprot);
           oprot.writeFieldEnd();
         }
         oprot.writeFieldStop();
@@ -6458,15 +8742,15 @@ public class HarnessService {
         if (struct.isSetSuccess()) {
           optionals.set(0);
         }
-        if (struct.isSetUnavailable()) {
+        if (struct.isSetFailure()) {
           optionals.set(1);
         }
         oprot.writeBitSet(optionals, 2);
         if (struct.isSetSuccess()) {
           oprot.writeBool(struct.success);
         }
-        if (struct.isSetUnavailable()) {
-          struct.unavailable.write(oprot);
+        if (struct.isSetFailure()) {
+          struct.failure.write(oprot);
         }
       }
 
@@ -6479,9 +8763,9 @@ public class HarnessService {
           struct.setSuccessIsSet(true);
         }
         if (incoming.get(1)) {
-          struct.unavailable = new EndpointUnavailable();
-          struct.unavailable.read(iprot);
-          struct.setUnavailableIsSet(true);
+          struct.failure = new HarnessFailure();
+          struct.failure.read(iprot);
+          struct.setFailureIsSet(true);
         }
       }
     }
@@ -6762,18 +9046,18 @@ public class HarnessService {
     private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("getStatus_result");
 
     private static final org.apache.thrift.protocol.TField SUCCESS_FIELD_DESC = new org.apache.thrift.protocol.TField("success", org.apache.thrift.protocol.TType.STRUCT, (short)0);
-    private static final org.apache.thrift.protocol.TField UNAVAILABLE_FIELD_DESC = new org.apache.thrift.protocol.TField("unavailable", org.apache.thrift.protocol.TType.STRUCT, (short)1);
+    private static final org.apache.thrift.protocol.TField FAILURE_FIELD_DESC = new org.apache.thrift.protocol.TField("failure", org.apache.thrift.protocol.TType.STRUCT, (short)1);
 
     private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new getStatus_resultStandardSchemeFactory();
     private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new getStatus_resultTupleSchemeFactory();
 
     public @org.apache.thrift.annotation.Nullable GameStatus success; // required
-    public @org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable; // required
+    public @org.apache.thrift.annotation.Nullable HarnessFailure failure; // required
 
     /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
     public enum _Fields implements org.apache.thrift.TFieldIdEnum {
       SUCCESS((short)0, "success"),
-      UNAVAILABLE((short)1, "unavailable");
+      FAILURE((short)1, "failure");
 
       private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
 
@@ -6791,8 +9075,8 @@ public class HarnessService {
         switch(fieldId) {
           case 0: // SUCCESS
             return SUCCESS;
-          case 1: // UNAVAILABLE
-            return UNAVAILABLE;
+          case 1: // FAILURE
+            return FAILURE;
           default:
             return null;
         }
@@ -6841,8 +9125,8 @@ public class HarnessService {
       java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
       tmpMap.put(_Fields.SUCCESS, new org.apache.thrift.meta_data.FieldMetaData("success", org.apache.thrift.TFieldRequirementType.DEFAULT, 
           new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, GameStatus.class)));
-      tmpMap.put(_Fields.UNAVAILABLE, new org.apache.thrift.meta_data.FieldMetaData("unavailable", org.apache.thrift.TFieldRequirementType.DEFAULT, 
-          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, EndpointUnavailable.class)));
+      tmpMap.put(_Fields.FAILURE, new org.apache.thrift.meta_data.FieldMetaData("failure", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, HarnessFailure.class)));
       metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
       org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(getStatus_result.class, metaDataMap);
     }
@@ -6852,11 +9136,11 @@ public class HarnessService {
 
     public getStatus_result(
       GameStatus success,
-      EndpointUnavailable unavailable)
+      HarnessFailure failure)
     {
       this();
       this.success = success;
-      this.unavailable = unavailable;
+      this.failure = failure;
     }
 
     /**
@@ -6866,8 +9150,8 @@ public class HarnessService {
       if (other.isSetSuccess()) {
         this.success = new GameStatus(other.success);
       }
-      if (other.isSetUnavailable()) {
-        this.unavailable = new EndpointUnavailable(other.unavailable);
+      if (other.isSetFailure()) {
+        this.failure = new HarnessFailure(other.failure);
       }
     }
 
@@ -6879,7 +9163,7 @@ public class HarnessService {
     @Override
     public void clear() {
       this.success = null;
-      this.unavailable = null;
+      this.failure = null;
     }
 
     @org.apache.thrift.annotation.Nullable
@@ -6908,27 +9192,27 @@ public class HarnessService {
     }
 
     @org.apache.thrift.annotation.Nullable
-    public EndpointUnavailable getUnavailable() {
-      return this.unavailable;
+    public HarnessFailure getFailure() {
+      return this.failure;
     }
 
-    public getStatus_result setUnavailable(@org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable) {
-      this.unavailable = unavailable;
+    public getStatus_result setFailure(@org.apache.thrift.annotation.Nullable HarnessFailure failure) {
+      this.failure = failure;
       return this;
     }
 
-    public void unsetUnavailable() {
-      this.unavailable = null;
+    public void unsetFailure() {
+      this.failure = null;
     }
 
-    /** Returns true if field unavailable is set (has been assigned a value) and false otherwise */
-    public boolean isSetUnavailable() {
-      return this.unavailable != null;
+    /** Returns true if field failure is set (has been assigned a value) and false otherwise */
+    public boolean isSetFailure() {
+      return this.failure != null;
     }
 
-    public void setUnavailableIsSet(boolean value) {
+    public void setFailureIsSet(boolean value) {
       if (!value) {
-        this.unavailable = null;
+        this.failure = null;
       }
     }
 
@@ -6943,11 +9227,11 @@ public class HarnessService {
         }
         break;
 
-      case UNAVAILABLE:
+      case FAILURE:
         if (value == null) {
-          unsetUnavailable();
+          unsetFailure();
         } else {
-          setUnavailable((EndpointUnavailable)value);
+          setFailure((HarnessFailure)value);
         }
         break;
 
@@ -6961,8 +9245,8 @@ public class HarnessService {
       case SUCCESS:
         return getSuccess();
 
-      case UNAVAILABLE:
-        return getUnavailable();
+      case FAILURE:
+        return getFailure();
 
       }
       throw new java.lang.IllegalStateException();
@@ -6978,8 +9262,8 @@ public class HarnessService {
       switch (field) {
       case SUCCESS:
         return isSetSuccess();
-      case UNAVAILABLE:
-        return isSetUnavailable();
+      case FAILURE:
+        return isSetFailure();
       }
       throw new java.lang.IllegalStateException();
     }
@@ -7006,12 +9290,12 @@ public class HarnessService {
           return false;
       }
 
-      boolean this_present_unavailable = true && this.isSetUnavailable();
-      boolean that_present_unavailable = true && that.isSetUnavailable();
-      if (this_present_unavailable || that_present_unavailable) {
-        if (!(this_present_unavailable && that_present_unavailable))
+      boolean this_present_failure = true && this.isSetFailure();
+      boolean that_present_failure = true && that.isSetFailure();
+      if (this_present_failure || that_present_failure) {
+        if (!(this_present_failure && that_present_failure))
           return false;
-        if (!this.unavailable.equals(that.unavailable))
+        if (!this.failure.equals(that.failure))
           return false;
       }
 
@@ -7026,9 +9310,9 @@ public class HarnessService {
       if (isSetSuccess())
         hashCode = hashCode * 8191 + success.hashCode();
 
-      hashCode = hashCode * 8191 + ((isSetUnavailable()) ? 131071 : 524287);
-      if (isSetUnavailable())
-        hashCode = hashCode * 8191 + unavailable.hashCode();
+      hashCode = hashCode * 8191 + ((isSetFailure()) ? 131071 : 524287);
+      if (isSetFailure())
+        hashCode = hashCode * 8191 + failure.hashCode();
 
       return hashCode;
     }
@@ -7051,12 +9335,12 @@ public class HarnessService {
           return lastComparison;
         }
       }
-      lastComparison = java.lang.Boolean.compare(isSetUnavailable(), other.isSetUnavailable());
+      lastComparison = java.lang.Boolean.compare(isSetFailure(), other.isSetFailure());
       if (lastComparison != 0) {
         return lastComparison;
       }
-      if (isSetUnavailable()) {
-        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.unavailable, other.unavailable);
+      if (isSetFailure()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.failure, other.failure);
         if (lastComparison != 0) {
           return lastComparison;
         }
@@ -7092,11 +9376,11 @@ public class HarnessService {
       }
       first = false;
       if (!first) sb.append(", ");
-      sb.append("unavailable:");
-      if (this.unavailable == null) {
+      sb.append("failure:");
+      if (this.failure == null) {
         sb.append("null");
       } else {
-        sb.append(this.unavailable);
+        sb.append(this.failure);
       }
       first = false;
       sb.append(")");
@@ -7156,11 +9440,11 @@ public class HarnessService {
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
               break;
-            case 1: // UNAVAILABLE
+            case 1: // FAILURE
               if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
-                struct.unavailable = new EndpointUnavailable();
-                struct.unavailable.read(iprot);
-                struct.setUnavailableIsSet(true);
+                struct.failure = new HarnessFailure();
+                struct.failure.read(iprot);
+                struct.setFailureIsSet(true);
               } else { 
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
@@ -7186,9 +9470,9 @@ public class HarnessService {
           struct.success.write(oprot);
           oprot.writeFieldEnd();
         }
-        if (struct.unavailable != null) {
-          oprot.writeFieldBegin(UNAVAILABLE_FIELD_DESC);
-          struct.unavailable.write(oprot);
+        if (struct.failure != null) {
+          oprot.writeFieldBegin(FAILURE_FIELD_DESC);
+          struct.failure.write(oprot);
           oprot.writeFieldEnd();
         }
         oprot.writeFieldStop();
@@ -7213,15 +9497,15 @@ public class HarnessService {
         if (struct.isSetSuccess()) {
           optionals.set(0);
         }
-        if (struct.isSetUnavailable()) {
+        if (struct.isSetFailure()) {
           optionals.set(1);
         }
         oprot.writeBitSet(optionals, 2);
         if (struct.isSetSuccess()) {
           struct.success.write(oprot);
         }
-        if (struct.isSetUnavailable()) {
-          struct.unavailable.write(oprot);
+        if (struct.isSetFailure()) {
+          struct.failure.write(oprot);
         }
       }
 
@@ -7235,9 +9519,9 @@ public class HarnessService {
           struct.setSuccessIsSet(true);
         }
         if (incoming.get(1)) {
-          struct.unavailable = new EndpointUnavailable();
-          struct.unavailable.read(iprot);
-          struct.setUnavailableIsSet(true);
+          struct.failure = new HarnessFailure();
+          struct.failure.read(iprot);
+          struct.setFailureIsSet(true);
         }
       }
     }
@@ -7518,18 +9802,18 @@ public class HarnessService {
     private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("getCurrentPlayerWorld_result");
 
     private static final org.apache.thrift.protocol.TField SUCCESS_FIELD_DESC = new org.apache.thrift.protocol.TField("success", org.apache.thrift.protocol.TType.STRUCT, (short)0);
-    private static final org.apache.thrift.protocol.TField UNAVAILABLE_FIELD_DESC = new org.apache.thrift.protocol.TField("unavailable", org.apache.thrift.protocol.TType.STRUCT, (short)1);
+    private static final org.apache.thrift.protocol.TField FAILURE_FIELD_DESC = new org.apache.thrift.protocol.TField("failure", org.apache.thrift.protocol.TType.STRUCT, (short)1);
 
     private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new getCurrentPlayerWorld_resultStandardSchemeFactory();
     private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new getCurrentPlayerWorld_resultTupleSchemeFactory();
 
     public @org.apache.thrift.annotation.Nullable WorldSnapshot success; // required
-    public @org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable; // required
+    public @org.apache.thrift.annotation.Nullable HarnessFailure failure; // required
 
     /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
     public enum _Fields implements org.apache.thrift.TFieldIdEnum {
       SUCCESS((short)0, "success"),
-      UNAVAILABLE((short)1, "unavailable");
+      FAILURE((short)1, "failure");
 
       private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
 
@@ -7547,8 +9831,8 @@ public class HarnessService {
         switch(fieldId) {
           case 0: // SUCCESS
             return SUCCESS;
-          case 1: // UNAVAILABLE
-            return UNAVAILABLE;
+          case 1: // FAILURE
+            return FAILURE;
           default:
             return null;
         }
@@ -7597,8 +9881,8 @@ public class HarnessService {
       java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
       tmpMap.put(_Fields.SUCCESS, new org.apache.thrift.meta_data.FieldMetaData("success", org.apache.thrift.TFieldRequirementType.DEFAULT, 
           new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, WorldSnapshot.class)));
-      tmpMap.put(_Fields.UNAVAILABLE, new org.apache.thrift.meta_data.FieldMetaData("unavailable", org.apache.thrift.TFieldRequirementType.DEFAULT, 
-          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, EndpointUnavailable.class)));
+      tmpMap.put(_Fields.FAILURE, new org.apache.thrift.meta_data.FieldMetaData("failure", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, HarnessFailure.class)));
       metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
       org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(getCurrentPlayerWorld_result.class, metaDataMap);
     }
@@ -7608,11 +9892,11 @@ public class HarnessService {
 
     public getCurrentPlayerWorld_result(
       WorldSnapshot success,
-      EndpointUnavailable unavailable)
+      HarnessFailure failure)
     {
       this();
       this.success = success;
-      this.unavailable = unavailable;
+      this.failure = failure;
     }
 
     /**
@@ -7622,8 +9906,8 @@ public class HarnessService {
       if (other.isSetSuccess()) {
         this.success = new WorldSnapshot(other.success);
       }
-      if (other.isSetUnavailable()) {
-        this.unavailable = new EndpointUnavailable(other.unavailable);
+      if (other.isSetFailure()) {
+        this.failure = new HarnessFailure(other.failure);
       }
     }
 
@@ -7635,7 +9919,7 @@ public class HarnessService {
     @Override
     public void clear() {
       this.success = null;
-      this.unavailable = null;
+      this.failure = null;
     }
 
     @org.apache.thrift.annotation.Nullable
@@ -7664,27 +9948,27 @@ public class HarnessService {
     }
 
     @org.apache.thrift.annotation.Nullable
-    public EndpointUnavailable getUnavailable() {
-      return this.unavailable;
+    public HarnessFailure getFailure() {
+      return this.failure;
     }
 
-    public getCurrentPlayerWorld_result setUnavailable(@org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable) {
-      this.unavailable = unavailable;
+    public getCurrentPlayerWorld_result setFailure(@org.apache.thrift.annotation.Nullable HarnessFailure failure) {
+      this.failure = failure;
       return this;
     }
 
-    public void unsetUnavailable() {
-      this.unavailable = null;
+    public void unsetFailure() {
+      this.failure = null;
     }
 
-    /** Returns true if field unavailable is set (has been assigned a value) and false otherwise */
-    public boolean isSetUnavailable() {
-      return this.unavailable != null;
+    /** Returns true if field failure is set (has been assigned a value) and false otherwise */
+    public boolean isSetFailure() {
+      return this.failure != null;
     }
 
-    public void setUnavailableIsSet(boolean value) {
+    public void setFailureIsSet(boolean value) {
       if (!value) {
-        this.unavailable = null;
+        this.failure = null;
       }
     }
 
@@ -7699,11 +9983,11 @@ public class HarnessService {
         }
         break;
 
-      case UNAVAILABLE:
+      case FAILURE:
         if (value == null) {
-          unsetUnavailable();
+          unsetFailure();
         } else {
-          setUnavailable((EndpointUnavailable)value);
+          setFailure((HarnessFailure)value);
         }
         break;
 
@@ -7717,8 +10001,8 @@ public class HarnessService {
       case SUCCESS:
         return getSuccess();
 
-      case UNAVAILABLE:
-        return getUnavailable();
+      case FAILURE:
+        return getFailure();
 
       }
       throw new java.lang.IllegalStateException();
@@ -7734,8 +10018,8 @@ public class HarnessService {
       switch (field) {
       case SUCCESS:
         return isSetSuccess();
-      case UNAVAILABLE:
-        return isSetUnavailable();
+      case FAILURE:
+        return isSetFailure();
       }
       throw new java.lang.IllegalStateException();
     }
@@ -7762,12 +10046,12 @@ public class HarnessService {
           return false;
       }
 
-      boolean this_present_unavailable = true && this.isSetUnavailable();
-      boolean that_present_unavailable = true && that.isSetUnavailable();
-      if (this_present_unavailable || that_present_unavailable) {
-        if (!(this_present_unavailable && that_present_unavailable))
+      boolean this_present_failure = true && this.isSetFailure();
+      boolean that_present_failure = true && that.isSetFailure();
+      if (this_present_failure || that_present_failure) {
+        if (!(this_present_failure && that_present_failure))
           return false;
-        if (!this.unavailable.equals(that.unavailable))
+        if (!this.failure.equals(that.failure))
           return false;
       }
 
@@ -7782,9 +10066,9 @@ public class HarnessService {
       if (isSetSuccess())
         hashCode = hashCode * 8191 + success.hashCode();
 
-      hashCode = hashCode * 8191 + ((isSetUnavailable()) ? 131071 : 524287);
-      if (isSetUnavailable())
-        hashCode = hashCode * 8191 + unavailable.hashCode();
+      hashCode = hashCode * 8191 + ((isSetFailure()) ? 131071 : 524287);
+      if (isSetFailure())
+        hashCode = hashCode * 8191 + failure.hashCode();
 
       return hashCode;
     }
@@ -7807,12 +10091,12 @@ public class HarnessService {
           return lastComparison;
         }
       }
-      lastComparison = java.lang.Boolean.compare(isSetUnavailable(), other.isSetUnavailable());
+      lastComparison = java.lang.Boolean.compare(isSetFailure(), other.isSetFailure());
       if (lastComparison != 0) {
         return lastComparison;
       }
-      if (isSetUnavailable()) {
-        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.unavailable, other.unavailable);
+      if (isSetFailure()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.failure, other.failure);
         if (lastComparison != 0) {
           return lastComparison;
         }
@@ -7848,11 +10132,11 @@ public class HarnessService {
       }
       first = false;
       if (!first) sb.append(", ");
-      sb.append("unavailable:");
-      if (this.unavailable == null) {
+      sb.append("failure:");
+      if (this.failure == null) {
         sb.append("null");
       } else {
-        sb.append(this.unavailable);
+        sb.append(this.failure);
       }
       first = false;
       sb.append(")");
@@ -7912,11 +10196,11 @@ public class HarnessService {
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
               break;
-            case 1: // UNAVAILABLE
+            case 1: // FAILURE
               if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
-                struct.unavailable = new EndpointUnavailable();
-                struct.unavailable.read(iprot);
-                struct.setUnavailableIsSet(true);
+                struct.failure = new HarnessFailure();
+                struct.failure.read(iprot);
+                struct.setFailureIsSet(true);
               } else { 
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
@@ -7942,9 +10226,9 @@ public class HarnessService {
           struct.success.write(oprot);
           oprot.writeFieldEnd();
         }
-        if (struct.unavailable != null) {
-          oprot.writeFieldBegin(UNAVAILABLE_FIELD_DESC);
-          struct.unavailable.write(oprot);
+        if (struct.failure != null) {
+          oprot.writeFieldBegin(FAILURE_FIELD_DESC);
+          struct.failure.write(oprot);
           oprot.writeFieldEnd();
         }
         oprot.writeFieldStop();
@@ -7969,15 +10253,15 @@ public class HarnessService {
         if (struct.isSetSuccess()) {
           optionals.set(0);
         }
-        if (struct.isSetUnavailable()) {
+        if (struct.isSetFailure()) {
           optionals.set(1);
         }
         oprot.writeBitSet(optionals, 2);
         if (struct.isSetSuccess()) {
           struct.success.write(oprot);
         }
-        if (struct.isSetUnavailable()) {
-          struct.unavailable.write(oprot);
+        if (struct.isSetFailure()) {
+          struct.failure.write(oprot);
         }
       }
 
@@ -7991,9 +10275,9 @@ public class HarnessService {
           struct.setSuccessIsSet(true);
         }
         if (incoming.get(1)) {
-          struct.unavailable = new EndpointUnavailable();
-          struct.unavailable.read(iprot);
-          struct.setUnavailableIsSet(true);
+          struct.failure = new HarnessFailure();
+          struct.failure.read(iprot);
+          struct.setFailureIsSet(true);
         }
       }
     }
@@ -8387,18 +10671,18 @@ public class HarnessService {
     private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("getWorldInfo_result");
 
     private static final org.apache.thrift.protocol.TField SUCCESS_FIELD_DESC = new org.apache.thrift.protocol.TField("success", org.apache.thrift.protocol.TType.STRUCT, (short)0);
-    private static final org.apache.thrift.protocol.TField UNAVAILABLE_FIELD_DESC = new org.apache.thrift.protocol.TField("unavailable", org.apache.thrift.protocol.TType.STRUCT, (short)1);
+    private static final org.apache.thrift.protocol.TField FAILURE_FIELD_DESC = new org.apache.thrift.protocol.TField("failure", org.apache.thrift.protocol.TType.STRUCT, (short)1);
 
     private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new getWorldInfo_resultStandardSchemeFactory();
     private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new getWorldInfo_resultTupleSchemeFactory();
 
     public @org.apache.thrift.annotation.Nullable WorldSnapshot success; // required
-    public @org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable; // required
+    public @org.apache.thrift.annotation.Nullable HarnessFailure failure; // required
 
     /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
     public enum _Fields implements org.apache.thrift.TFieldIdEnum {
       SUCCESS((short)0, "success"),
-      UNAVAILABLE((short)1, "unavailable");
+      FAILURE((short)1, "failure");
 
       private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
 
@@ -8416,8 +10700,8 @@ public class HarnessService {
         switch(fieldId) {
           case 0: // SUCCESS
             return SUCCESS;
-          case 1: // UNAVAILABLE
-            return UNAVAILABLE;
+          case 1: // FAILURE
+            return FAILURE;
           default:
             return null;
         }
@@ -8466,8 +10750,8 @@ public class HarnessService {
       java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
       tmpMap.put(_Fields.SUCCESS, new org.apache.thrift.meta_data.FieldMetaData("success", org.apache.thrift.TFieldRequirementType.DEFAULT, 
           new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, WorldSnapshot.class)));
-      tmpMap.put(_Fields.UNAVAILABLE, new org.apache.thrift.meta_data.FieldMetaData("unavailable", org.apache.thrift.TFieldRequirementType.DEFAULT, 
-          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, EndpointUnavailable.class)));
+      tmpMap.put(_Fields.FAILURE, new org.apache.thrift.meta_data.FieldMetaData("failure", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, HarnessFailure.class)));
       metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
       org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(getWorldInfo_result.class, metaDataMap);
     }
@@ -8477,11 +10761,11 @@ public class HarnessService {
 
     public getWorldInfo_result(
       WorldSnapshot success,
-      EndpointUnavailable unavailable)
+      HarnessFailure failure)
     {
       this();
       this.success = success;
-      this.unavailable = unavailable;
+      this.failure = failure;
     }
 
     /**
@@ -8491,8 +10775,8 @@ public class HarnessService {
       if (other.isSetSuccess()) {
         this.success = new WorldSnapshot(other.success);
       }
-      if (other.isSetUnavailable()) {
-        this.unavailable = new EndpointUnavailable(other.unavailable);
+      if (other.isSetFailure()) {
+        this.failure = new HarnessFailure(other.failure);
       }
     }
 
@@ -8504,7 +10788,7 @@ public class HarnessService {
     @Override
     public void clear() {
       this.success = null;
-      this.unavailable = null;
+      this.failure = null;
     }
 
     @org.apache.thrift.annotation.Nullable
@@ -8533,27 +10817,27 @@ public class HarnessService {
     }
 
     @org.apache.thrift.annotation.Nullable
-    public EndpointUnavailable getUnavailable() {
-      return this.unavailable;
+    public HarnessFailure getFailure() {
+      return this.failure;
     }
 
-    public getWorldInfo_result setUnavailable(@org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable) {
-      this.unavailable = unavailable;
+    public getWorldInfo_result setFailure(@org.apache.thrift.annotation.Nullable HarnessFailure failure) {
+      this.failure = failure;
       return this;
     }
 
-    public void unsetUnavailable() {
-      this.unavailable = null;
+    public void unsetFailure() {
+      this.failure = null;
     }
 
-    /** Returns true if field unavailable is set (has been assigned a value) and false otherwise */
-    public boolean isSetUnavailable() {
-      return this.unavailable != null;
+    /** Returns true if field failure is set (has been assigned a value) and false otherwise */
+    public boolean isSetFailure() {
+      return this.failure != null;
     }
 
-    public void setUnavailableIsSet(boolean value) {
+    public void setFailureIsSet(boolean value) {
       if (!value) {
-        this.unavailable = null;
+        this.failure = null;
       }
     }
 
@@ -8568,11 +10852,11 @@ public class HarnessService {
         }
         break;
 
-      case UNAVAILABLE:
+      case FAILURE:
         if (value == null) {
-          unsetUnavailable();
+          unsetFailure();
         } else {
-          setUnavailable((EndpointUnavailable)value);
+          setFailure((HarnessFailure)value);
         }
         break;
 
@@ -8586,8 +10870,8 @@ public class HarnessService {
       case SUCCESS:
         return getSuccess();
 
-      case UNAVAILABLE:
-        return getUnavailable();
+      case FAILURE:
+        return getFailure();
 
       }
       throw new java.lang.IllegalStateException();
@@ -8603,8 +10887,8 @@ public class HarnessService {
       switch (field) {
       case SUCCESS:
         return isSetSuccess();
-      case UNAVAILABLE:
-        return isSetUnavailable();
+      case FAILURE:
+        return isSetFailure();
       }
       throw new java.lang.IllegalStateException();
     }
@@ -8631,12 +10915,12 @@ public class HarnessService {
           return false;
       }
 
-      boolean this_present_unavailable = true && this.isSetUnavailable();
-      boolean that_present_unavailable = true && that.isSetUnavailable();
-      if (this_present_unavailable || that_present_unavailable) {
-        if (!(this_present_unavailable && that_present_unavailable))
+      boolean this_present_failure = true && this.isSetFailure();
+      boolean that_present_failure = true && that.isSetFailure();
+      if (this_present_failure || that_present_failure) {
+        if (!(this_present_failure && that_present_failure))
           return false;
-        if (!this.unavailable.equals(that.unavailable))
+        if (!this.failure.equals(that.failure))
           return false;
       }
 
@@ -8651,9 +10935,9 @@ public class HarnessService {
       if (isSetSuccess())
         hashCode = hashCode * 8191 + success.hashCode();
 
-      hashCode = hashCode * 8191 + ((isSetUnavailable()) ? 131071 : 524287);
-      if (isSetUnavailable())
-        hashCode = hashCode * 8191 + unavailable.hashCode();
+      hashCode = hashCode * 8191 + ((isSetFailure()) ? 131071 : 524287);
+      if (isSetFailure())
+        hashCode = hashCode * 8191 + failure.hashCode();
 
       return hashCode;
     }
@@ -8676,12 +10960,12 @@ public class HarnessService {
           return lastComparison;
         }
       }
-      lastComparison = java.lang.Boolean.compare(isSetUnavailable(), other.isSetUnavailable());
+      lastComparison = java.lang.Boolean.compare(isSetFailure(), other.isSetFailure());
       if (lastComparison != 0) {
         return lastComparison;
       }
-      if (isSetUnavailable()) {
-        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.unavailable, other.unavailable);
+      if (isSetFailure()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.failure, other.failure);
         if (lastComparison != 0) {
           return lastComparison;
         }
@@ -8717,11 +11001,11 @@ public class HarnessService {
       }
       first = false;
       if (!first) sb.append(", ");
-      sb.append("unavailable:");
-      if (this.unavailable == null) {
+      sb.append("failure:");
+      if (this.failure == null) {
         sb.append("null");
       } else {
-        sb.append(this.unavailable);
+        sb.append(this.failure);
       }
       first = false;
       sb.append(")");
@@ -8781,11 +11065,11 @@ public class HarnessService {
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
               break;
-            case 1: // UNAVAILABLE
+            case 1: // FAILURE
               if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
-                struct.unavailable = new EndpointUnavailable();
-                struct.unavailable.read(iprot);
-                struct.setUnavailableIsSet(true);
+                struct.failure = new HarnessFailure();
+                struct.failure.read(iprot);
+                struct.setFailureIsSet(true);
               } else { 
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
@@ -8811,9 +11095,9 @@ public class HarnessService {
           struct.success.write(oprot);
           oprot.writeFieldEnd();
         }
-        if (struct.unavailable != null) {
-          oprot.writeFieldBegin(UNAVAILABLE_FIELD_DESC);
-          struct.unavailable.write(oprot);
+        if (struct.failure != null) {
+          oprot.writeFieldBegin(FAILURE_FIELD_DESC);
+          struct.failure.write(oprot);
           oprot.writeFieldEnd();
         }
         oprot.writeFieldStop();
@@ -8838,15 +11122,15 @@ public class HarnessService {
         if (struct.isSetSuccess()) {
           optionals.set(0);
         }
-        if (struct.isSetUnavailable()) {
+        if (struct.isSetFailure()) {
           optionals.set(1);
         }
         oprot.writeBitSet(optionals, 2);
         if (struct.isSetSuccess()) {
           struct.success.write(oprot);
         }
-        if (struct.isSetUnavailable()) {
-          struct.unavailable.write(oprot);
+        if (struct.isSetFailure()) {
+          struct.failure.write(oprot);
         }
       }
 
@@ -8860,9 +11144,9 @@ public class HarnessService {
           struct.setSuccessIsSet(true);
         }
         if (incoming.get(1)) {
-          struct.unavailable = new EndpointUnavailable();
-          struct.unavailable.read(iprot);
-          struct.setUnavailableIsSet(true);
+          struct.failure = new HarnessFailure();
+          struct.failure.read(iprot);
+          struct.setFailureIsSet(true);
         }
       }
     }
@@ -9143,18 +11427,18 @@ public class HarnessService {
     private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("getWorlds_result");
 
     private static final org.apache.thrift.protocol.TField SUCCESS_FIELD_DESC = new org.apache.thrift.protocol.TField("success", org.apache.thrift.protocol.TType.LIST, (short)0);
-    private static final org.apache.thrift.protocol.TField UNAVAILABLE_FIELD_DESC = new org.apache.thrift.protocol.TField("unavailable", org.apache.thrift.protocol.TType.STRUCT, (short)1);
+    private static final org.apache.thrift.protocol.TField FAILURE_FIELD_DESC = new org.apache.thrift.protocol.TField("failure", org.apache.thrift.protocol.TType.STRUCT, (short)1);
 
     private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new getWorlds_resultStandardSchemeFactory();
     private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new getWorlds_resultTupleSchemeFactory();
 
     public @org.apache.thrift.annotation.Nullable java.util.List<WorldReference> success; // required
-    public @org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable; // required
+    public @org.apache.thrift.annotation.Nullable HarnessFailure failure; // required
 
     /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
     public enum _Fields implements org.apache.thrift.TFieldIdEnum {
       SUCCESS((short)0, "success"),
-      UNAVAILABLE((short)1, "unavailable");
+      FAILURE((short)1, "failure");
 
       private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
 
@@ -9172,8 +11456,8 @@ public class HarnessService {
         switch(fieldId) {
           case 0: // SUCCESS
             return SUCCESS;
-          case 1: // UNAVAILABLE
-            return UNAVAILABLE;
+          case 1: // FAILURE
+            return FAILURE;
           default:
             return null;
         }
@@ -9223,8 +11507,8 @@ public class HarnessService {
       tmpMap.put(_Fields.SUCCESS, new org.apache.thrift.meta_data.FieldMetaData("success", org.apache.thrift.TFieldRequirementType.DEFAULT, 
           new org.apache.thrift.meta_data.ListMetaData(org.apache.thrift.protocol.TType.LIST, 
               new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, WorldReference.class))));
-      tmpMap.put(_Fields.UNAVAILABLE, new org.apache.thrift.meta_data.FieldMetaData("unavailable", org.apache.thrift.TFieldRequirementType.DEFAULT, 
-          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, EndpointUnavailable.class)));
+      tmpMap.put(_Fields.FAILURE, new org.apache.thrift.meta_data.FieldMetaData("failure", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, HarnessFailure.class)));
       metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
       org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(getWorlds_result.class, metaDataMap);
     }
@@ -9234,11 +11518,11 @@ public class HarnessService {
 
     public getWorlds_result(
       java.util.List<WorldReference> success,
-      EndpointUnavailable unavailable)
+      HarnessFailure failure)
     {
       this();
       this.success = success;
-      this.unavailable = unavailable;
+      this.failure = failure;
     }
 
     /**
@@ -9252,8 +11536,8 @@ public class HarnessService {
         }
         this.success = __this__success;
       }
-      if (other.isSetUnavailable()) {
-        this.unavailable = new EndpointUnavailable(other.unavailable);
+      if (other.isSetFailure()) {
+        this.failure = new HarnessFailure(other.failure);
       }
     }
 
@@ -9265,7 +11549,7 @@ public class HarnessService {
     @Override
     public void clear() {
       this.success = null;
-      this.unavailable = null;
+      this.failure = null;
     }
 
     public int getSuccessSize() {
@@ -9310,27 +11594,27 @@ public class HarnessService {
     }
 
     @org.apache.thrift.annotation.Nullable
-    public EndpointUnavailable getUnavailable() {
-      return this.unavailable;
+    public HarnessFailure getFailure() {
+      return this.failure;
     }
 
-    public getWorlds_result setUnavailable(@org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable) {
-      this.unavailable = unavailable;
+    public getWorlds_result setFailure(@org.apache.thrift.annotation.Nullable HarnessFailure failure) {
+      this.failure = failure;
       return this;
     }
 
-    public void unsetUnavailable() {
-      this.unavailable = null;
+    public void unsetFailure() {
+      this.failure = null;
     }
 
-    /** Returns true if field unavailable is set (has been assigned a value) and false otherwise */
-    public boolean isSetUnavailable() {
-      return this.unavailable != null;
+    /** Returns true if field failure is set (has been assigned a value) and false otherwise */
+    public boolean isSetFailure() {
+      return this.failure != null;
     }
 
-    public void setUnavailableIsSet(boolean value) {
+    public void setFailureIsSet(boolean value) {
       if (!value) {
-        this.unavailable = null;
+        this.failure = null;
       }
     }
 
@@ -9345,11 +11629,11 @@ public class HarnessService {
         }
         break;
 
-      case UNAVAILABLE:
+      case FAILURE:
         if (value == null) {
-          unsetUnavailable();
+          unsetFailure();
         } else {
-          setUnavailable((EndpointUnavailable)value);
+          setFailure((HarnessFailure)value);
         }
         break;
 
@@ -9363,8 +11647,8 @@ public class HarnessService {
       case SUCCESS:
         return getSuccess();
 
-      case UNAVAILABLE:
-        return getUnavailable();
+      case FAILURE:
+        return getFailure();
 
       }
       throw new java.lang.IllegalStateException();
@@ -9380,8 +11664,8 @@ public class HarnessService {
       switch (field) {
       case SUCCESS:
         return isSetSuccess();
-      case UNAVAILABLE:
-        return isSetUnavailable();
+      case FAILURE:
+        return isSetFailure();
       }
       throw new java.lang.IllegalStateException();
     }
@@ -9408,12 +11692,12 @@ public class HarnessService {
           return false;
       }
 
-      boolean this_present_unavailable = true && this.isSetUnavailable();
-      boolean that_present_unavailable = true && that.isSetUnavailable();
-      if (this_present_unavailable || that_present_unavailable) {
-        if (!(this_present_unavailable && that_present_unavailable))
+      boolean this_present_failure = true && this.isSetFailure();
+      boolean that_present_failure = true && that.isSetFailure();
+      if (this_present_failure || that_present_failure) {
+        if (!(this_present_failure && that_present_failure))
           return false;
-        if (!this.unavailable.equals(that.unavailable))
+        if (!this.failure.equals(that.failure))
           return false;
       }
 
@@ -9428,9 +11712,9 @@ public class HarnessService {
       if (isSetSuccess())
         hashCode = hashCode * 8191 + success.hashCode();
 
-      hashCode = hashCode * 8191 + ((isSetUnavailable()) ? 131071 : 524287);
-      if (isSetUnavailable())
-        hashCode = hashCode * 8191 + unavailable.hashCode();
+      hashCode = hashCode * 8191 + ((isSetFailure()) ? 131071 : 524287);
+      if (isSetFailure())
+        hashCode = hashCode * 8191 + failure.hashCode();
 
       return hashCode;
     }
@@ -9453,12 +11737,12 @@ public class HarnessService {
           return lastComparison;
         }
       }
-      lastComparison = java.lang.Boolean.compare(isSetUnavailable(), other.isSetUnavailable());
+      lastComparison = java.lang.Boolean.compare(isSetFailure(), other.isSetFailure());
       if (lastComparison != 0) {
         return lastComparison;
       }
-      if (isSetUnavailable()) {
-        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.unavailable, other.unavailable);
+      if (isSetFailure()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.failure, other.failure);
         if (lastComparison != 0) {
           return lastComparison;
         }
@@ -9494,11 +11778,11 @@ public class HarnessService {
       }
       first = false;
       if (!first) sb.append(", ");
-      sb.append("unavailable:");
-      if (this.unavailable == null) {
+      sb.append("failure:");
+      if (this.failure == null) {
         sb.append("null");
       } else {
-        sb.append(this.unavailable);
+        sb.append(this.failure);
       }
       first = false;
       sb.append(")");
@@ -9549,14 +11833,14 @@ public class HarnessService {
             case 0: // SUCCESS
               if (schemeField.type == org.apache.thrift.protocol.TType.LIST) {
                 {
-                  org.apache.thrift.protocol.TList _list130 = iprot.readListBegin();
-                  struct.success = new java.util.ArrayList<WorldReference>(_list130.size);
-                  @org.apache.thrift.annotation.Nullable WorldReference _elem131;
-                  for (int _i132 = 0; _i132 < _list130.size; ++_i132)
+                  org.apache.thrift.protocol.TList _list156 = iprot.readListBegin();
+                  struct.success = new java.util.ArrayList<WorldReference>(_list156.size);
+                  @org.apache.thrift.annotation.Nullable WorldReference _elem157;
+                  for (int _i158 = 0; _i158 < _list156.size; ++_i158)
                   {
-                    _elem131 = new WorldReference();
-                    _elem131.read(iprot);
-                    struct.success.add(_elem131);
+                    _elem157 = new WorldReference();
+                    _elem157.read(iprot);
+                    struct.success.add(_elem157);
                   }
                   iprot.readListEnd();
                 }
@@ -9565,11 +11849,11 @@ public class HarnessService {
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
               break;
-            case 1: // UNAVAILABLE
+            case 1: // FAILURE
               if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
-                struct.unavailable = new EndpointUnavailable();
-                struct.unavailable.read(iprot);
-                struct.setUnavailableIsSet(true);
+                struct.failure = new HarnessFailure();
+                struct.failure.read(iprot);
+                struct.setFailureIsSet(true);
               } else { 
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
@@ -9594,17 +11878,17 @@ public class HarnessService {
           oprot.writeFieldBegin(SUCCESS_FIELD_DESC);
           {
             oprot.writeListBegin(new org.apache.thrift.protocol.TList(org.apache.thrift.protocol.TType.STRUCT, struct.success.size()));
-            for (WorldReference _iter133 : struct.success)
+            for (WorldReference _iter159 : struct.success)
             {
-              _iter133.write(oprot);
+              _iter159.write(oprot);
             }
             oprot.writeListEnd();
           }
           oprot.writeFieldEnd();
         }
-        if (struct.unavailable != null) {
-          oprot.writeFieldBegin(UNAVAILABLE_FIELD_DESC);
-          struct.unavailable.write(oprot);
+        if (struct.failure != null) {
+          oprot.writeFieldBegin(FAILURE_FIELD_DESC);
+          struct.failure.write(oprot);
           oprot.writeFieldEnd();
         }
         oprot.writeFieldStop();
@@ -9629,21 +11913,21 @@ public class HarnessService {
         if (struct.isSetSuccess()) {
           optionals.set(0);
         }
-        if (struct.isSetUnavailable()) {
+        if (struct.isSetFailure()) {
           optionals.set(1);
         }
         oprot.writeBitSet(optionals, 2);
         if (struct.isSetSuccess()) {
           {
             oprot.writeI32(struct.success.size());
-            for (WorldReference _iter134 : struct.success)
+            for (WorldReference _iter160 : struct.success)
             {
-              _iter134.write(oprot);
+              _iter160.write(oprot);
             }
           }
         }
-        if (struct.isSetUnavailable()) {
-          struct.unavailable.write(oprot);
+        if (struct.isSetFailure()) {
+          struct.failure.write(oprot);
         }
       }
 
@@ -9653,22 +11937,22 @@ public class HarnessService {
         java.util.BitSet incoming = iprot.readBitSet(2);
         if (incoming.get(0)) {
           {
-            org.apache.thrift.protocol.TList _list135 = iprot.readListBegin(org.apache.thrift.protocol.TType.STRUCT);
-            struct.success = new java.util.ArrayList<WorldReference>(_list135.size);
-            @org.apache.thrift.annotation.Nullable WorldReference _elem136;
-            for (int _i137 = 0; _i137 < _list135.size; ++_i137)
+            org.apache.thrift.protocol.TList _list161 = iprot.readListBegin(org.apache.thrift.protocol.TType.STRUCT);
+            struct.success = new java.util.ArrayList<WorldReference>(_list161.size);
+            @org.apache.thrift.annotation.Nullable WorldReference _elem162;
+            for (int _i163 = 0; _i163 < _list161.size; ++_i163)
             {
-              _elem136 = new WorldReference();
-              _elem136.read(iprot);
-              struct.success.add(_elem136);
+              _elem162 = new WorldReference();
+              _elem162.read(iprot);
+              struct.success.add(_elem162);
             }
           }
           struct.setSuccessIsSet(true);
         }
         if (incoming.get(1)) {
-          struct.unavailable = new EndpointUnavailable();
-          struct.unavailable.read(iprot);
-          struct.setUnavailableIsSet(true);
+          struct.failure = new HarnessFailure();
+          struct.failure.read(iprot);
+          struct.setFailureIsSet(true);
         }
       }
     }
@@ -9685,6 +11969,7 @@ public class HarnessService {
     private static final org.apache.thrift.protocol.TField DIMENSION_ID_FIELD_DESC = new org.apache.thrift.protocol.TField("dimensionId", org.apache.thrift.protocol.TType.STRING, (short)1);
     private static final org.apache.thrift.protocol.TField RULE_NAME_FIELD_DESC = new org.apache.thrift.protocol.TField("ruleName", org.apache.thrift.protocol.TType.STRING, (short)2);
     private static final org.apache.thrift.protocol.TField VALUE_FIELD_DESC = new org.apache.thrift.protocol.TField("value", org.apache.thrift.protocol.TType.STRING, (short)3);
+    private static final org.apache.thrift.protocol.TField WAIT_MILLIS_FIELD_DESC = new org.apache.thrift.protocol.TField("waitMillis", org.apache.thrift.protocol.TType.I32, (short)4);
 
     private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new setGameRule_argsStandardSchemeFactory();
     private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new setGameRule_argsTupleSchemeFactory();
@@ -9692,12 +11977,14 @@ public class HarnessService {
     public @org.apache.thrift.annotation.Nullable java.lang.String dimensionId; // required
     public @org.apache.thrift.annotation.Nullable java.lang.String ruleName; // required
     public @org.apache.thrift.annotation.Nullable java.lang.String value; // required
+    public int waitMillis; // required
 
     /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
     public enum _Fields implements org.apache.thrift.TFieldIdEnum {
       DIMENSION_ID((short)1, "dimensionId"),
       RULE_NAME((short)2, "ruleName"),
-      VALUE((short)3, "value");
+      VALUE((short)3, "value"),
+      WAIT_MILLIS((short)4, "waitMillis");
 
       private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
 
@@ -9719,6 +12006,8 @@ public class HarnessService {
             return RULE_NAME;
           case 3: // VALUE
             return VALUE;
+          case 4: // WAIT_MILLIS
+            return WAIT_MILLIS;
           default:
             return null;
         }
@@ -9762,6 +12051,8 @@ public class HarnessService {
     }
 
     // isset id assignments
+    private static final int __WAITMILLIS_ISSET_ID = 0;
+    private byte __isset_bitfield = 0;
     public static final java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> metaDataMap;
     static {
       java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
@@ -9771,6 +12062,8 @@ public class HarnessService {
           new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.STRING)));
       tmpMap.put(_Fields.VALUE, new org.apache.thrift.meta_data.FieldMetaData("value", org.apache.thrift.TFieldRequirementType.DEFAULT, 
           new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.STRING)));
+      tmpMap.put(_Fields.WAIT_MILLIS, new org.apache.thrift.meta_data.FieldMetaData("waitMillis", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.I32)));
       metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
       org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(setGameRule_args.class, metaDataMap);
     }
@@ -9781,18 +12074,22 @@ public class HarnessService {
     public setGameRule_args(
       java.lang.String dimensionId,
       java.lang.String ruleName,
-      java.lang.String value)
+      java.lang.String value,
+      int waitMillis)
     {
       this();
       this.dimensionId = dimensionId;
       this.ruleName = ruleName;
       this.value = value;
+      this.waitMillis = waitMillis;
+      setWaitMillisIsSet(true);
     }
 
     /**
      * Performs a deep copy on <i>other</i>.
      */
     public setGameRule_args(setGameRule_args other) {
+      __isset_bitfield = other.__isset_bitfield;
       if (other.isSetDimensionId()) {
         this.dimensionId = other.dimensionId;
       }
@@ -9802,6 +12099,7 @@ public class HarnessService {
       if (other.isSetValue()) {
         this.value = other.value;
       }
+      this.waitMillis = other.waitMillis;
     }
 
     @Override
@@ -9814,6 +12112,8 @@ public class HarnessService {
       this.dimensionId = null;
       this.ruleName = null;
       this.value = null;
+      setWaitMillisIsSet(false);
+      this.waitMillis = 0;
     }
 
     @org.apache.thrift.annotation.Nullable
@@ -9891,6 +12191,29 @@ public class HarnessService {
       }
     }
 
+    public int getWaitMillis() {
+      return this.waitMillis;
+    }
+
+    public setGameRule_args setWaitMillis(int waitMillis) {
+      this.waitMillis = waitMillis;
+      setWaitMillisIsSet(true);
+      return this;
+    }
+
+    public void unsetWaitMillis() {
+      __isset_bitfield = org.apache.thrift.EncodingUtils.clearBit(__isset_bitfield, __WAITMILLIS_ISSET_ID);
+    }
+
+    /** Returns true if field waitMillis is set (has been assigned a value) and false otherwise */
+    public boolean isSetWaitMillis() {
+      return org.apache.thrift.EncodingUtils.testBit(__isset_bitfield, __WAITMILLIS_ISSET_ID);
+    }
+
+    public void setWaitMillisIsSet(boolean value) {
+      __isset_bitfield = org.apache.thrift.EncodingUtils.setBit(__isset_bitfield, __WAITMILLIS_ISSET_ID, value);
+    }
+
     @Override
     public void setFieldValue(_Fields field, @org.apache.thrift.annotation.Nullable java.lang.Object value) {
       switch (field) {
@@ -9918,6 +12241,14 @@ public class HarnessService {
         }
         break;
 
+      case WAIT_MILLIS:
+        if (value == null) {
+          unsetWaitMillis();
+        } else {
+          setWaitMillis((java.lang.Integer)value);
+        }
+        break;
+
       }
     }
 
@@ -9933,6 +12264,9 @@ public class HarnessService {
 
       case VALUE:
         return getValue();
+
+      case WAIT_MILLIS:
+        return getWaitMillis();
 
       }
       throw new java.lang.IllegalStateException();
@@ -9952,6 +12286,8 @@ public class HarnessService {
         return isSetRuleName();
       case VALUE:
         return isSetValue();
+      case WAIT_MILLIS:
+        return isSetWaitMillis();
       }
       throw new java.lang.IllegalStateException();
     }
@@ -9996,6 +12332,15 @@ public class HarnessService {
           return false;
       }
 
+      boolean this_present_waitMillis = true;
+      boolean that_present_waitMillis = true;
+      if (this_present_waitMillis || that_present_waitMillis) {
+        if (!(this_present_waitMillis && that_present_waitMillis))
+          return false;
+        if (this.waitMillis != that.waitMillis)
+          return false;
+      }
+
       return true;
     }
 
@@ -10014,6 +12359,8 @@ public class HarnessService {
       hashCode = hashCode * 8191 + ((isSetValue()) ? 131071 : 524287);
       if (isSetValue())
         hashCode = hashCode * 8191 + value.hashCode();
+
+      hashCode = hashCode * 8191 + waitMillis;
 
       return hashCode;
     }
@@ -10052,6 +12399,16 @@ public class HarnessService {
       }
       if (isSetValue()) {
         lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.value, other.value);
+        if (lastComparison != 0) {
+          return lastComparison;
+        }
+      }
+      lastComparison = java.lang.Boolean.compare(isSetWaitMillis(), other.isSetWaitMillis());
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+      if (isSetWaitMillis()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.waitMillis, other.waitMillis);
         if (lastComparison != 0) {
           return lastComparison;
         }
@@ -10103,6 +12460,10 @@ public class HarnessService {
         sb.append(this.value);
       }
       first = false;
+      if (!first) sb.append(", ");
+      sb.append("waitMillis:");
+      sb.append(this.waitMillis);
+      first = false;
       sb.append(")");
       return sb.toString();
     }
@@ -10122,6 +12483,8 @@ public class HarnessService {
 
     private void readObject(java.io.ObjectInputStream in) throws java.io.IOException, java.lang.ClassNotFoundException {
       try {
+        // it doesn't seem like you should have to do this, but java serialization is wacky, and doesn't call the default constructor.
+        __isset_bitfield = 0;
         read(new org.apache.thrift.protocol.TCompactProtocol(new org.apache.thrift.transport.TIOStreamTransport(in)));
       } catch (org.apache.thrift.TException te) {
         throw new java.io.IOException(te);
@@ -10172,6 +12535,14 @@ public class HarnessService {
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
               break;
+            case 4: // WAIT_MILLIS
+              if (schemeField.type == org.apache.thrift.protocol.TType.I32) {
+                struct.waitMillis = iprot.readI32();
+                struct.setWaitMillisIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
             default:
               org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
           }
@@ -10203,6 +12574,9 @@ public class HarnessService {
           oprot.writeString(struct.value);
           oprot.writeFieldEnd();
         }
+        oprot.writeFieldBegin(WAIT_MILLIS_FIELD_DESC);
+        oprot.writeI32(struct.waitMillis);
+        oprot.writeFieldEnd();
         oprot.writeFieldStop();
         oprot.writeStructEnd();
       }
@@ -10231,7 +12605,10 @@ public class HarnessService {
         if (struct.isSetValue()) {
           optionals.set(2);
         }
-        oprot.writeBitSet(optionals, 3);
+        if (struct.isSetWaitMillis()) {
+          optionals.set(3);
+        }
+        oprot.writeBitSet(optionals, 4);
         if (struct.isSetDimensionId()) {
           oprot.writeString(struct.dimensionId);
         }
@@ -10241,12 +12618,15 @@ public class HarnessService {
         if (struct.isSetValue()) {
           oprot.writeString(struct.value);
         }
+        if (struct.isSetWaitMillis()) {
+          oprot.writeI32(struct.waitMillis);
+        }
       }
 
       @Override
       public void read(org.apache.thrift.protocol.TProtocol prot, setGameRule_args struct) throws org.apache.thrift.TException {
         org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
-        java.util.BitSet incoming = iprot.readBitSet(3);
+        java.util.BitSet incoming = iprot.readBitSet(4);
         if (incoming.get(0)) {
           struct.dimensionId = iprot.readString();
           struct.setDimensionIdIsSet(true);
@@ -10258,6 +12638,10 @@ public class HarnessService {
         if (incoming.get(2)) {
           struct.value = iprot.readString();
           struct.setValueIsSet(true);
+        }
+        if (incoming.get(3)) {
+          struct.waitMillis = iprot.readI32();
+          struct.setWaitMillisIsSet(true);
         }
       }
     }
@@ -10271,19 +12655,19 @@ public class HarnessService {
   public static class setGameRule_result implements org.apache.thrift.TBase<setGameRule_result, setGameRule_result._Fields>, java.io.Serializable, Cloneable, Comparable<setGameRule_result>   {
     private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("setGameRule_result");
 
-    private static final org.apache.thrift.protocol.TField SUCCESS_FIELD_DESC = new org.apache.thrift.protocol.TField("success", org.apache.thrift.protocol.TType.BOOL, (short)0);
-    private static final org.apache.thrift.protocol.TField UNAVAILABLE_FIELD_DESC = new org.apache.thrift.protocol.TField("unavailable", org.apache.thrift.protocol.TType.STRUCT, (short)1);
+    private static final org.apache.thrift.protocol.TField SUCCESS_FIELD_DESC = new org.apache.thrift.protocol.TField("success", org.apache.thrift.protocol.TType.STRUCT, (short)0);
+    private static final org.apache.thrift.protocol.TField FAILURE_FIELD_DESC = new org.apache.thrift.protocol.TField("failure", org.apache.thrift.protocol.TType.STRUCT, (short)1);
 
     private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new setGameRule_resultStandardSchemeFactory();
     private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new setGameRule_resultTupleSchemeFactory();
 
-    public boolean success; // required
-    public @org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable; // required
+    public @org.apache.thrift.annotation.Nullable OperationResult success; // required
+    public @org.apache.thrift.annotation.Nullable HarnessFailure failure; // required
 
     /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
     public enum _Fields implements org.apache.thrift.TFieldIdEnum {
       SUCCESS((short)0, "success"),
-      UNAVAILABLE((short)1, "unavailable");
+      FAILURE((short)1, "failure");
 
       private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
 
@@ -10301,8 +12685,8 @@ public class HarnessService {
         switch(fieldId) {
           case 0: // SUCCESS
             return SUCCESS;
-          case 1: // UNAVAILABLE
-            return UNAVAILABLE;
+          case 1: // FAILURE
+            return FAILURE;
           default:
             return null;
         }
@@ -10346,15 +12730,13 @@ public class HarnessService {
     }
 
     // isset id assignments
-    private static final int __SUCCESS_ISSET_ID = 0;
-    private byte __isset_bitfield = 0;
     public static final java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> metaDataMap;
     static {
       java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
       tmpMap.put(_Fields.SUCCESS, new org.apache.thrift.meta_data.FieldMetaData("success", org.apache.thrift.TFieldRequirementType.DEFAULT, 
-          new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.BOOL)));
-      tmpMap.put(_Fields.UNAVAILABLE, new org.apache.thrift.meta_data.FieldMetaData("unavailable", org.apache.thrift.TFieldRequirementType.DEFAULT, 
-          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, EndpointUnavailable.class)));
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, OperationResult.class)));
+      tmpMap.put(_Fields.FAILURE, new org.apache.thrift.meta_data.FieldMetaData("failure", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, HarnessFailure.class)));
       metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
       org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(setGameRule_result.class, metaDataMap);
     }
@@ -10363,23 +12745,23 @@ public class HarnessService {
     }
 
     public setGameRule_result(
-      boolean success,
-      EndpointUnavailable unavailable)
+      OperationResult success,
+      HarnessFailure failure)
     {
       this();
       this.success = success;
-      setSuccessIsSet(true);
-      this.unavailable = unavailable;
+      this.failure = failure;
     }
 
     /**
      * Performs a deep copy on <i>other</i>.
      */
     public setGameRule_result(setGameRule_result other) {
-      __isset_bitfield = other.__isset_bitfield;
-      this.success = other.success;
-      if (other.isSetUnavailable()) {
-        this.unavailable = new EndpointUnavailable(other.unavailable);
+      if (other.isSetSuccess()) {
+        this.success = new OperationResult(other.success);
+      }
+      if (other.isSetFailure()) {
+        this.failure = new HarnessFailure(other.failure);
       }
     }
 
@@ -10390,56 +12772,57 @@ public class HarnessService {
 
     @Override
     public void clear() {
-      setSuccessIsSet(false);
-      this.success = false;
-      this.unavailable = null;
+      this.success = null;
+      this.failure = null;
     }
 
-    public boolean isSuccess() {
+    @org.apache.thrift.annotation.Nullable
+    public OperationResult getSuccess() {
       return this.success;
     }
 
-    public setGameRule_result setSuccess(boolean success) {
+    public setGameRule_result setSuccess(@org.apache.thrift.annotation.Nullable OperationResult success) {
       this.success = success;
-      setSuccessIsSet(true);
       return this;
     }
 
     public void unsetSuccess() {
-      __isset_bitfield = org.apache.thrift.EncodingUtils.clearBit(__isset_bitfield, __SUCCESS_ISSET_ID);
+      this.success = null;
     }
 
     /** Returns true if field success is set (has been assigned a value) and false otherwise */
     public boolean isSetSuccess() {
-      return org.apache.thrift.EncodingUtils.testBit(__isset_bitfield, __SUCCESS_ISSET_ID);
+      return this.success != null;
     }
 
     public void setSuccessIsSet(boolean value) {
-      __isset_bitfield = org.apache.thrift.EncodingUtils.setBit(__isset_bitfield, __SUCCESS_ISSET_ID, value);
+      if (!value) {
+        this.success = null;
+      }
     }
 
     @org.apache.thrift.annotation.Nullable
-    public EndpointUnavailable getUnavailable() {
-      return this.unavailable;
+    public HarnessFailure getFailure() {
+      return this.failure;
     }
 
-    public setGameRule_result setUnavailable(@org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable) {
-      this.unavailable = unavailable;
+    public setGameRule_result setFailure(@org.apache.thrift.annotation.Nullable HarnessFailure failure) {
+      this.failure = failure;
       return this;
     }
 
-    public void unsetUnavailable() {
-      this.unavailable = null;
+    public void unsetFailure() {
+      this.failure = null;
     }
 
-    /** Returns true if field unavailable is set (has been assigned a value) and false otherwise */
-    public boolean isSetUnavailable() {
-      return this.unavailable != null;
+    /** Returns true if field failure is set (has been assigned a value) and false otherwise */
+    public boolean isSetFailure() {
+      return this.failure != null;
     }
 
-    public void setUnavailableIsSet(boolean value) {
+    public void setFailureIsSet(boolean value) {
       if (!value) {
-        this.unavailable = null;
+        this.failure = null;
       }
     }
 
@@ -10450,15 +12833,15 @@ public class HarnessService {
         if (value == null) {
           unsetSuccess();
         } else {
-          setSuccess((java.lang.Boolean)value);
+          setSuccess((OperationResult)value);
         }
         break;
 
-      case UNAVAILABLE:
+      case FAILURE:
         if (value == null) {
-          unsetUnavailable();
+          unsetFailure();
         } else {
-          setUnavailable((EndpointUnavailable)value);
+          setFailure((HarnessFailure)value);
         }
         break;
 
@@ -10470,10 +12853,10 @@ public class HarnessService {
     public java.lang.Object getFieldValue(_Fields field) {
       switch (field) {
       case SUCCESS:
-        return isSuccess();
+        return getSuccess();
 
-      case UNAVAILABLE:
-        return getUnavailable();
+      case FAILURE:
+        return getFailure();
 
       }
       throw new java.lang.IllegalStateException();
@@ -10489,8 +12872,8 @@ public class HarnessService {
       switch (field) {
       case SUCCESS:
         return isSetSuccess();
-      case UNAVAILABLE:
-        return isSetUnavailable();
+      case FAILURE:
+        return isSetFailure();
       }
       throw new java.lang.IllegalStateException();
     }
@@ -10508,21 +12891,21 @@ public class HarnessService {
       if (this == that)
         return true;
 
-      boolean this_present_success = true;
-      boolean that_present_success = true;
+      boolean this_present_success = true && this.isSetSuccess();
+      boolean that_present_success = true && that.isSetSuccess();
       if (this_present_success || that_present_success) {
         if (!(this_present_success && that_present_success))
           return false;
-        if (this.success != that.success)
+        if (!this.success.equals(that.success))
           return false;
       }
 
-      boolean this_present_unavailable = true && this.isSetUnavailable();
-      boolean that_present_unavailable = true && that.isSetUnavailable();
-      if (this_present_unavailable || that_present_unavailable) {
-        if (!(this_present_unavailable && that_present_unavailable))
+      boolean this_present_failure = true && this.isSetFailure();
+      boolean that_present_failure = true && that.isSetFailure();
+      if (this_present_failure || that_present_failure) {
+        if (!(this_present_failure && that_present_failure))
           return false;
-        if (!this.unavailable.equals(that.unavailable))
+        if (!this.failure.equals(that.failure))
           return false;
       }
 
@@ -10533,11 +12916,13 @@ public class HarnessService {
     public int hashCode() {
       int hashCode = 1;
 
-      hashCode = hashCode * 8191 + ((success) ? 131071 : 524287);
+      hashCode = hashCode * 8191 + ((isSetSuccess()) ? 131071 : 524287);
+      if (isSetSuccess())
+        hashCode = hashCode * 8191 + success.hashCode();
 
-      hashCode = hashCode * 8191 + ((isSetUnavailable()) ? 131071 : 524287);
-      if (isSetUnavailable())
-        hashCode = hashCode * 8191 + unavailable.hashCode();
+      hashCode = hashCode * 8191 + ((isSetFailure()) ? 131071 : 524287);
+      if (isSetFailure())
+        hashCode = hashCode * 8191 + failure.hashCode();
 
       return hashCode;
     }
@@ -10560,12 +12945,12 @@ public class HarnessService {
           return lastComparison;
         }
       }
-      lastComparison = java.lang.Boolean.compare(isSetUnavailable(), other.isSetUnavailable());
+      lastComparison = java.lang.Boolean.compare(isSetFailure(), other.isSetFailure());
       if (lastComparison != 0) {
         return lastComparison;
       }
-      if (isSetUnavailable()) {
-        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.unavailable, other.unavailable);
+      if (isSetFailure()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.failure, other.failure);
         if (lastComparison != 0) {
           return lastComparison;
         }
@@ -10594,14 +12979,18 @@ public class HarnessService {
       boolean first = true;
 
       sb.append("success:");
-      sb.append(this.success);
-      first = false;
-      if (!first) sb.append(", ");
-      sb.append("unavailable:");
-      if (this.unavailable == null) {
+      if (this.success == null) {
         sb.append("null");
       } else {
-        sb.append(this.unavailable);
+        sb.append(this.success);
+      }
+      first = false;
+      if (!first) sb.append(", ");
+      sb.append("failure:");
+      if (this.failure == null) {
+        sb.append("null");
+      } else {
+        sb.append(this.failure);
       }
       first = false;
       sb.append(")");
@@ -10611,6 +13000,9 @@ public class HarnessService {
     public void validate() throws org.apache.thrift.TException {
       // check for required fields
       // check for sub-struct validity
+      if (success != null) {
+        success.validate();
+      }
     }
 
     private void writeObject(java.io.ObjectOutputStream out) throws java.io.IOException {
@@ -10623,8 +13015,6 @@ public class HarnessService {
 
     private void readObject(java.io.ObjectInputStream in) throws java.io.IOException, java.lang.ClassNotFoundException {
       try {
-        // it doesn't seem like you should have to do this, but java serialization is wacky, and doesn't call the default constructor.
-        __isset_bitfield = 0;
         read(new org.apache.thrift.protocol.TCompactProtocol(new org.apache.thrift.transport.TIOStreamTransport(in)));
       } catch (org.apache.thrift.TException te) {
         throw new java.io.IOException(te);
@@ -10652,18 +13042,19 @@ public class HarnessService {
           }
           switch (schemeField.id) {
             case 0: // SUCCESS
-              if (schemeField.type == org.apache.thrift.protocol.TType.BOOL) {
-                struct.success = iprot.readBool();
+              if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
+                struct.success = new OperationResult();
+                struct.success.read(iprot);
                 struct.setSuccessIsSet(true);
               } else { 
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
               break;
-            case 1: // UNAVAILABLE
+            case 1: // FAILURE
               if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
-                struct.unavailable = new EndpointUnavailable();
-                struct.unavailable.read(iprot);
-                struct.setUnavailableIsSet(true);
+                struct.failure = new HarnessFailure();
+                struct.failure.read(iprot);
+                struct.setFailureIsSet(true);
               } else { 
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
@@ -10684,14 +13075,14 @@ public class HarnessService {
         struct.validate();
 
         oprot.writeStructBegin(STRUCT_DESC);
-        if (struct.isSetSuccess()) {
+        if (struct.success != null) {
           oprot.writeFieldBegin(SUCCESS_FIELD_DESC);
-          oprot.writeBool(struct.success);
+          struct.success.write(oprot);
           oprot.writeFieldEnd();
         }
-        if (struct.unavailable != null) {
-          oprot.writeFieldBegin(UNAVAILABLE_FIELD_DESC);
-          struct.unavailable.write(oprot);
+        if (struct.failure != null) {
+          oprot.writeFieldBegin(FAILURE_FIELD_DESC);
+          struct.failure.write(oprot);
           oprot.writeFieldEnd();
         }
         oprot.writeFieldStop();
@@ -10716,15 +13107,15 @@ public class HarnessService {
         if (struct.isSetSuccess()) {
           optionals.set(0);
         }
-        if (struct.isSetUnavailable()) {
+        if (struct.isSetFailure()) {
           optionals.set(1);
         }
         oprot.writeBitSet(optionals, 2);
         if (struct.isSetSuccess()) {
-          oprot.writeBool(struct.success);
+          struct.success.write(oprot);
         }
-        if (struct.isSetUnavailable()) {
-          struct.unavailable.write(oprot);
+        if (struct.isSetFailure()) {
+          struct.failure.write(oprot);
         }
       }
 
@@ -10733,13 +13124,14 @@ public class HarnessService {
         org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
         java.util.BitSet incoming = iprot.readBitSet(2);
         if (incoming.get(0)) {
-          struct.success = iprot.readBool();
+          struct.success = new OperationResult();
+          struct.success.read(iprot);
           struct.setSuccessIsSet(true);
         }
         if (incoming.get(1)) {
-          struct.unavailable = new EndpointUnavailable();
-          struct.unavailable.read(iprot);
-          struct.setUnavailableIsSet(true);
+          struct.failure = new HarnessFailure();
+          struct.failure.read(iprot);
+          struct.setFailureIsSet(true);
         }
       }
     }
@@ -11133,21 +13525,18 @@ public class HarnessService {
     private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("getEntity_result");
 
     private static final org.apache.thrift.protocol.TField SUCCESS_FIELD_DESC = new org.apache.thrift.protocol.TField("success", org.apache.thrift.protocol.TType.STRUCT, (short)0);
-    private static final org.apache.thrift.protocol.TField UNAVAILABLE_FIELD_DESC = new org.apache.thrift.protocol.TField("unavailable", org.apache.thrift.protocol.TType.STRUCT, (short)1);
-    private static final org.apache.thrift.protocol.TField INVALID_REQUEST_FIELD_DESC = new org.apache.thrift.protocol.TField("invalidRequest", org.apache.thrift.protocol.TType.STRUCT, (short)2);
+    private static final org.apache.thrift.protocol.TField FAILURE_FIELD_DESC = new org.apache.thrift.protocol.TField("failure", org.apache.thrift.protocol.TType.STRUCT, (short)1);
 
     private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new getEntity_resultStandardSchemeFactory();
     private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new getEntity_resultTupleSchemeFactory();
 
     public @org.apache.thrift.annotation.Nullable EntityInfo success; // required
-    public @org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable; // required
-    public @org.apache.thrift.annotation.Nullable InvalidWorldRequest invalidRequest; // required
+    public @org.apache.thrift.annotation.Nullable HarnessFailure failure; // required
 
     /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
     public enum _Fields implements org.apache.thrift.TFieldIdEnum {
       SUCCESS((short)0, "success"),
-      UNAVAILABLE((short)1, "unavailable"),
-      INVALID_REQUEST((short)2, "invalidRequest");
+      FAILURE((short)1, "failure");
 
       private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
 
@@ -11165,10 +13554,8 @@ public class HarnessService {
         switch(fieldId) {
           case 0: // SUCCESS
             return SUCCESS;
-          case 1: // UNAVAILABLE
-            return UNAVAILABLE;
-          case 2: // INVALID_REQUEST
-            return INVALID_REQUEST;
+          case 1: // FAILURE
+            return FAILURE;
           default:
             return null;
         }
@@ -11217,10 +13604,8 @@ public class HarnessService {
       java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
       tmpMap.put(_Fields.SUCCESS, new org.apache.thrift.meta_data.FieldMetaData("success", org.apache.thrift.TFieldRequirementType.DEFAULT, 
           new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, EntityInfo.class)));
-      tmpMap.put(_Fields.UNAVAILABLE, new org.apache.thrift.meta_data.FieldMetaData("unavailable", org.apache.thrift.TFieldRequirementType.DEFAULT, 
-          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, EndpointUnavailable.class)));
-      tmpMap.put(_Fields.INVALID_REQUEST, new org.apache.thrift.meta_data.FieldMetaData("invalidRequest", org.apache.thrift.TFieldRequirementType.DEFAULT, 
-          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, InvalidWorldRequest.class)));
+      tmpMap.put(_Fields.FAILURE, new org.apache.thrift.meta_data.FieldMetaData("failure", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, HarnessFailure.class)));
       metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
       org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(getEntity_result.class, metaDataMap);
     }
@@ -11230,13 +13615,11 @@ public class HarnessService {
 
     public getEntity_result(
       EntityInfo success,
-      EndpointUnavailable unavailable,
-      InvalidWorldRequest invalidRequest)
+      HarnessFailure failure)
     {
       this();
       this.success = success;
-      this.unavailable = unavailable;
-      this.invalidRequest = invalidRequest;
+      this.failure = failure;
     }
 
     /**
@@ -11246,11 +13629,8 @@ public class HarnessService {
       if (other.isSetSuccess()) {
         this.success = new EntityInfo(other.success);
       }
-      if (other.isSetUnavailable()) {
-        this.unavailable = new EndpointUnavailable(other.unavailable);
-      }
-      if (other.isSetInvalidRequest()) {
-        this.invalidRequest = new InvalidWorldRequest(other.invalidRequest);
+      if (other.isSetFailure()) {
+        this.failure = new HarnessFailure(other.failure);
       }
     }
 
@@ -11262,8 +13642,7 @@ public class HarnessService {
     @Override
     public void clear() {
       this.success = null;
-      this.unavailable = null;
-      this.invalidRequest = null;
+      this.failure = null;
     }
 
     @org.apache.thrift.annotation.Nullable
@@ -11292,52 +13671,27 @@ public class HarnessService {
     }
 
     @org.apache.thrift.annotation.Nullable
-    public EndpointUnavailable getUnavailable() {
-      return this.unavailable;
+    public HarnessFailure getFailure() {
+      return this.failure;
     }
 
-    public getEntity_result setUnavailable(@org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable) {
-      this.unavailable = unavailable;
+    public getEntity_result setFailure(@org.apache.thrift.annotation.Nullable HarnessFailure failure) {
+      this.failure = failure;
       return this;
     }
 
-    public void unsetUnavailable() {
-      this.unavailable = null;
+    public void unsetFailure() {
+      this.failure = null;
     }
 
-    /** Returns true if field unavailable is set (has been assigned a value) and false otherwise */
-    public boolean isSetUnavailable() {
-      return this.unavailable != null;
+    /** Returns true if field failure is set (has been assigned a value) and false otherwise */
+    public boolean isSetFailure() {
+      return this.failure != null;
     }
 
-    public void setUnavailableIsSet(boolean value) {
+    public void setFailureIsSet(boolean value) {
       if (!value) {
-        this.unavailable = null;
-      }
-    }
-
-    @org.apache.thrift.annotation.Nullable
-    public InvalidWorldRequest getInvalidRequest() {
-      return this.invalidRequest;
-    }
-
-    public getEntity_result setInvalidRequest(@org.apache.thrift.annotation.Nullable InvalidWorldRequest invalidRequest) {
-      this.invalidRequest = invalidRequest;
-      return this;
-    }
-
-    public void unsetInvalidRequest() {
-      this.invalidRequest = null;
-    }
-
-    /** Returns true if field invalidRequest is set (has been assigned a value) and false otherwise */
-    public boolean isSetInvalidRequest() {
-      return this.invalidRequest != null;
-    }
-
-    public void setInvalidRequestIsSet(boolean value) {
-      if (!value) {
-        this.invalidRequest = null;
+        this.failure = null;
       }
     }
 
@@ -11352,19 +13706,11 @@ public class HarnessService {
         }
         break;
 
-      case UNAVAILABLE:
+      case FAILURE:
         if (value == null) {
-          unsetUnavailable();
+          unsetFailure();
         } else {
-          setUnavailable((EndpointUnavailable)value);
-        }
-        break;
-
-      case INVALID_REQUEST:
-        if (value == null) {
-          unsetInvalidRequest();
-        } else {
-          setInvalidRequest((InvalidWorldRequest)value);
+          setFailure((HarnessFailure)value);
         }
         break;
 
@@ -11378,11 +13724,8 @@ public class HarnessService {
       case SUCCESS:
         return getSuccess();
 
-      case UNAVAILABLE:
-        return getUnavailable();
-
-      case INVALID_REQUEST:
-        return getInvalidRequest();
+      case FAILURE:
+        return getFailure();
 
       }
       throw new java.lang.IllegalStateException();
@@ -11398,10 +13741,8 @@ public class HarnessService {
       switch (field) {
       case SUCCESS:
         return isSetSuccess();
-      case UNAVAILABLE:
-        return isSetUnavailable();
-      case INVALID_REQUEST:
-        return isSetInvalidRequest();
+      case FAILURE:
+        return isSetFailure();
       }
       throw new java.lang.IllegalStateException();
     }
@@ -11428,21 +13769,12 @@ public class HarnessService {
           return false;
       }
 
-      boolean this_present_unavailable = true && this.isSetUnavailable();
-      boolean that_present_unavailable = true && that.isSetUnavailable();
-      if (this_present_unavailable || that_present_unavailable) {
-        if (!(this_present_unavailable && that_present_unavailable))
+      boolean this_present_failure = true && this.isSetFailure();
+      boolean that_present_failure = true && that.isSetFailure();
+      if (this_present_failure || that_present_failure) {
+        if (!(this_present_failure && that_present_failure))
           return false;
-        if (!this.unavailable.equals(that.unavailable))
-          return false;
-      }
-
-      boolean this_present_invalidRequest = true && this.isSetInvalidRequest();
-      boolean that_present_invalidRequest = true && that.isSetInvalidRequest();
-      if (this_present_invalidRequest || that_present_invalidRequest) {
-        if (!(this_present_invalidRequest && that_present_invalidRequest))
-          return false;
-        if (!this.invalidRequest.equals(that.invalidRequest))
+        if (!this.failure.equals(that.failure))
           return false;
       }
 
@@ -11457,13 +13789,9 @@ public class HarnessService {
       if (isSetSuccess())
         hashCode = hashCode * 8191 + success.hashCode();
 
-      hashCode = hashCode * 8191 + ((isSetUnavailable()) ? 131071 : 524287);
-      if (isSetUnavailable())
-        hashCode = hashCode * 8191 + unavailable.hashCode();
-
-      hashCode = hashCode * 8191 + ((isSetInvalidRequest()) ? 131071 : 524287);
-      if (isSetInvalidRequest())
-        hashCode = hashCode * 8191 + invalidRequest.hashCode();
+      hashCode = hashCode * 8191 + ((isSetFailure()) ? 131071 : 524287);
+      if (isSetFailure())
+        hashCode = hashCode * 8191 + failure.hashCode();
 
       return hashCode;
     }
@@ -11486,22 +13814,12 @@ public class HarnessService {
           return lastComparison;
         }
       }
-      lastComparison = java.lang.Boolean.compare(isSetUnavailable(), other.isSetUnavailable());
+      lastComparison = java.lang.Boolean.compare(isSetFailure(), other.isSetFailure());
       if (lastComparison != 0) {
         return lastComparison;
       }
-      if (isSetUnavailable()) {
-        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.unavailable, other.unavailable);
-        if (lastComparison != 0) {
-          return lastComparison;
-        }
-      }
-      lastComparison = java.lang.Boolean.compare(isSetInvalidRequest(), other.isSetInvalidRequest());
-      if (lastComparison != 0) {
-        return lastComparison;
-      }
-      if (isSetInvalidRequest()) {
-        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.invalidRequest, other.invalidRequest);
+      if (isSetFailure()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.failure, other.failure);
         if (lastComparison != 0) {
           return lastComparison;
         }
@@ -11537,19 +13855,11 @@ public class HarnessService {
       }
       first = false;
       if (!first) sb.append(", ");
-      sb.append("unavailable:");
-      if (this.unavailable == null) {
+      sb.append("failure:");
+      if (this.failure == null) {
         sb.append("null");
       } else {
-        sb.append(this.unavailable);
-      }
-      first = false;
-      if (!first) sb.append(", ");
-      sb.append("invalidRequest:");
-      if (this.invalidRequest == null) {
-        sb.append("null");
-      } else {
-        sb.append(this.invalidRequest);
+        sb.append(this.failure);
       }
       first = false;
       sb.append(")");
@@ -11609,20 +13919,11 @@ public class HarnessService {
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
               break;
-            case 1: // UNAVAILABLE
+            case 1: // FAILURE
               if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
-                struct.unavailable = new EndpointUnavailable();
-                struct.unavailable.read(iprot);
-                struct.setUnavailableIsSet(true);
-              } else { 
-                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
-              }
-              break;
-            case 2: // INVALID_REQUEST
-              if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
-                struct.invalidRequest = new InvalidWorldRequest();
-                struct.invalidRequest.read(iprot);
-                struct.setInvalidRequestIsSet(true);
+                struct.failure = new HarnessFailure();
+                struct.failure.read(iprot);
+                struct.setFailureIsSet(true);
               } else { 
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
@@ -11648,14 +13949,9 @@ public class HarnessService {
           struct.success.write(oprot);
           oprot.writeFieldEnd();
         }
-        if (struct.unavailable != null) {
-          oprot.writeFieldBegin(UNAVAILABLE_FIELD_DESC);
-          struct.unavailable.write(oprot);
-          oprot.writeFieldEnd();
-        }
-        if (struct.invalidRequest != null) {
-          oprot.writeFieldBegin(INVALID_REQUEST_FIELD_DESC);
-          struct.invalidRequest.write(oprot);
+        if (struct.failure != null) {
+          oprot.writeFieldBegin(FAILURE_FIELD_DESC);
+          struct.failure.write(oprot);
           oprot.writeFieldEnd();
         }
         oprot.writeFieldStop();
@@ -11680,42 +13976,31 @@ public class HarnessService {
         if (struct.isSetSuccess()) {
           optionals.set(0);
         }
-        if (struct.isSetUnavailable()) {
+        if (struct.isSetFailure()) {
           optionals.set(1);
         }
-        if (struct.isSetInvalidRequest()) {
-          optionals.set(2);
-        }
-        oprot.writeBitSet(optionals, 3);
+        oprot.writeBitSet(optionals, 2);
         if (struct.isSetSuccess()) {
           struct.success.write(oprot);
         }
-        if (struct.isSetUnavailable()) {
-          struct.unavailable.write(oprot);
-        }
-        if (struct.isSetInvalidRequest()) {
-          struct.invalidRequest.write(oprot);
+        if (struct.isSetFailure()) {
+          struct.failure.write(oprot);
         }
       }
 
       @Override
       public void read(org.apache.thrift.protocol.TProtocol prot, getEntity_result struct) throws org.apache.thrift.TException {
         org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
-        java.util.BitSet incoming = iprot.readBitSet(3);
+        java.util.BitSet incoming = iprot.readBitSet(2);
         if (incoming.get(0)) {
           struct.success = new EntityInfo();
           struct.success.read(iprot);
           struct.setSuccessIsSet(true);
         }
         if (incoming.get(1)) {
-          struct.unavailable = new EndpointUnavailable();
-          struct.unavailable.read(iprot);
-          struct.setUnavailableIsSet(true);
-        }
-        if (incoming.get(2)) {
-          struct.invalidRequest = new InvalidWorldRequest();
-          struct.invalidRequest.read(iprot);
-          struct.setInvalidRequestIsSet(true);
+          struct.failure = new HarnessFailure();
+          struct.failure.read(iprot);
+          struct.setFailureIsSet(true);
         }
       }
     }
@@ -12109,21 +14394,18 @@ public class HarnessService {
     private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("getPlayer_result");
 
     private static final org.apache.thrift.protocol.TField SUCCESS_FIELD_DESC = new org.apache.thrift.protocol.TField("success", org.apache.thrift.protocol.TType.STRUCT, (short)0);
-    private static final org.apache.thrift.protocol.TField UNAVAILABLE_FIELD_DESC = new org.apache.thrift.protocol.TField("unavailable", org.apache.thrift.protocol.TType.STRUCT, (short)1);
-    private static final org.apache.thrift.protocol.TField INVALID_REQUEST_FIELD_DESC = new org.apache.thrift.protocol.TField("invalidRequest", org.apache.thrift.protocol.TType.STRUCT, (short)2);
+    private static final org.apache.thrift.protocol.TField FAILURE_FIELD_DESC = new org.apache.thrift.protocol.TField("failure", org.apache.thrift.protocol.TType.STRUCT, (short)1);
 
     private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new getPlayer_resultStandardSchemeFactory();
     private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new getPlayer_resultTupleSchemeFactory();
 
     public @org.apache.thrift.annotation.Nullable PlayerInfo success; // required
-    public @org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable; // required
-    public @org.apache.thrift.annotation.Nullable InvalidWorldRequest invalidRequest; // required
+    public @org.apache.thrift.annotation.Nullable HarnessFailure failure; // required
 
     /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
     public enum _Fields implements org.apache.thrift.TFieldIdEnum {
       SUCCESS((short)0, "success"),
-      UNAVAILABLE((short)1, "unavailable"),
-      INVALID_REQUEST((short)2, "invalidRequest");
+      FAILURE((short)1, "failure");
 
       private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
 
@@ -12141,10 +14423,8 @@ public class HarnessService {
         switch(fieldId) {
           case 0: // SUCCESS
             return SUCCESS;
-          case 1: // UNAVAILABLE
-            return UNAVAILABLE;
-          case 2: // INVALID_REQUEST
-            return INVALID_REQUEST;
+          case 1: // FAILURE
+            return FAILURE;
           default:
             return null;
         }
@@ -12193,10 +14473,8 @@ public class HarnessService {
       java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
       tmpMap.put(_Fields.SUCCESS, new org.apache.thrift.meta_data.FieldMetaData("success", org.apache.thrift.TFieldRequirementType.DEFAULT, 
           new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, PlayerInfo.class)));
-      tmpMap.put(_Fields.UNAVAILABLE, new org.apache.thrift.meta_data.FieldMetaData("unavailable", org.apache.thrift.TFieldRequirementType.DEFAULT, 
-          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, EndpointUnavailable.class)));
-      tmpMap.put(_Fields.INVALID_REQUEST, new org.apache.thrift.meta_data.FieldMetaData("invalidRequest", org.apache.thrift.TFieldRequirementType.DEFAULT, 
-          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, InvalidWorldRequest.class)));
+      tmpMap.put(_Fields.FAILURE, new org.apache.thrift.meta_data.FieldMetaData("failure", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, HarnessFailure.class)));
       metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
       org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(getPlayer_result.class, metaDataMap);
     }
@@ -12206,13 +14484,11 @@ public class HarnessService {
 
     public getPlayer_result(
       PlayerInfo success,
-      EndpointUnavailable unavailable,
-      InvalidWorldRequest invalidRequest)
+      HarnessFailure failure)
     {
       this();
       this.success = success;
-      this.unavailable = unavailable;
-      this.invalidRequest = invalidRequest;
+      this.failure = failure;
     }
 
     /**
@@ -12222,11 +14498,8 @@ public class HarnessService {
       if (other.isSetSuccess()) {
         this.success = new PlayerInfo(other.success);
       }
-      if (other.isSetUnavailable()) {
-        this.unavailable = new EndpointUnavailable(other.unavailable);
-      }
-      if (other.isSetInvalidRequest()) {
-        this.invalidRequest = new InvalidWorldRequest(other.invalidRequest);
+      if (other.isSetFailure()) {
+        this.failure = new HarnessFailure(other.failure);
       }
     }
 
@@ -12238,8 +14511,7 @@ public class HarnessService {
     @Override
     public void clear() {
       this.success = null;
-      this.unavailable = null;
-      this.invalidRequest = null;
+      this.failure = null;
     }
 
     @org.apache.thrift.annotation.Nullable
@@ -12268,52 +14540,27 @@ public class HarnessService {
     }
 
     @org.apache.thrift.annotation.Nullable
-    public EndpointUnavailable getUnavailable() {
-      return this.unavailable;
+    public HarnessFailure getFailure() {
+      return this.failure;
     }
 
-    public getPlayer_result setUnavailable(@org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable) {
-      this.unavailable = unavailable;
+    public getPlayer_result setFailure(@org.apache.thrift.annotation.Nullable HarnessFailure failure) {
+      this.failure = failure;
       return this;
     }
 
-    public void unsetUnavailable() {
-      this.unavailable = null;
+    public void unsetFailure() {
+      this.failure = null;
     }
 
-    /** Returns true if field unavailable is set (has been assigned a value) and false otherwise */
-    public boolean isSetUnavailable() {
-      return this.unavailable != null;
+    /** Returns true if field failure is set (has been assigned a value) and false otherwise */
+    public boolean isSetFailure() {
+      return this.failure != null;
     }
 
-    public void setUnavailableIsSet(boolean value) {
+    public void setFailureIsSet(boolean value) {
       if (!value) {
-        this.unavailable = null;
-      }
-    }
-
-    @org.apache.thrift.annotation.Nullable
-    public InvalidWorldRequest getInvalidRequest() {
-      return this.invalidRequest;
-    }
-
-    public getPlayer_result setInvalidRequest(@org.apache.thrift.annotation.Nullable InvalidWorldRequest invalidRequest) {
-      this.invalidRequest = invalidRequest;
-      return this;
-    }
-
-    public void unsetInvalidRequest() {
-      this.invalidRequest = null;
-    }
-
-    /** Returns true if field invalidRequest is set (has been assigned a value) and false otherwise */
-    public boolean isSetInvalidRequest() {
-      return this.invalidRequest != null;
-    }
-
-    public void setInvalidRequestIsSet(boolean value) {
-      if (!value) {
-        this.invalidRequest = null;
+        this.failure = null;
       }
     }
 
@@ -12328,19 +14575,11 @@ public class HarnessService {
         }
         break;
 
-      case UNAVAILABLE:
+      case FAILURE:
         if (value == null) {
-          unsetUnavailable();
+          unsetFailure();
         } else {
-          setUnavailable((EndpointUnavailable)value);
-        }
-        break;
-
-      case INVALID_REQUEST:
-        if (value == null) {
-          unsetInvalidRequest();
-        } else {
-          setInvalidRequest((InvalidWorldRequest)value);
+          setFailure((HarnessFailure)value);
         }
         break;
 
@@ -12354,11 +14593,8 @@ public class HarnessService {
       case SUCCESS:
         return getSuccess();
 
-      case UNAVAILABLE:
-        return getUnavailable();
-
-      case INVALID_REQUEST:
-        return getInvalidRequest();
+      case FAILURE:
+        return getFailure();
 
       }
       throw new java.lang.IllegalStateException();
@@ -12374,10 +14610,8 @@ public class HarnessService {
       switch (field) {
       case SUCCESS:
         return isSetSuccess();
-      case UNAVAILABLE:
-        return isSetUnavailable();
-      case INVALID_REQUEST:
-        return isSetInvalidRequest();
+      case FAILURE:
+        return isSetFailure();
       }
       throw new java.lang.IllegalStateException();
     }
@@ -12404,21 +14638,12 @@ public class HarnessService {
           return false;
       }
 
-      boolean this_present_unavailable = true && this.isSetUnavailable();
-      boolean that_present_unavailable = true && that.isSetUnavailable();
-      if (this_present_unavailable || that_present_unavailable) {
-        if (!(this_present_unavailable && that_present_unavailable))
+      boolean this_present_failure = true && this.isSetFailure();
+      boolean that_present_failure = true && that.isSetFailure();
+      if (this_present_failure || that_present_failure) {
+        if (!(this_present_failure && that_present_failure))
           return false;
-        if (!this.unavailable.equals(that.unavailable))
-          return false;
-      }
-
-      boolean this_present_invalidRequest = true && this.isSetInvalidRequest();
-      boolean that_present_invalidRequest = true && that.isSetInvalidRequest();
-      if (this_present_invalidRequest || that_present_invalidRequest) {
-        if (!(this_present_invalidRequest && that_present_invalidRequest))
-          return false;
-        if (!this.invalidRequest.equals(that.invalidRequest))
+        if (!this.failure.equals(that.failure))
           return false;
       }
 
@@ -12433,13 +14658,9 @@ public class HarnessService {
       if (isSetSuccess())
         hashCode = hashCode * 8191 + success.hashCode();
 
-      hashCode = hashCode * 8191 + ((isSetUnavailable()) ? 131071 : 524287);
-      if (isSetUnavailable())
-        hashCode = hashCode * 8191 + unavailable.hashCode();
-
-      hashCode = hashCode * 8191 + ((isSetInvalidRequest()) ? 131071 : 524287);
-      if (isSetInvalidRequest())
-        hashCode = hashCode * 8191 + invalidRequest.hashCode();
+      hashCode = hashCode * 8191 + ((isSetFailure()) ? 131071 : 524287);
+      if (isSetFailure())
+        hashCode = hashCode * 8191 + failure.hashCode();
 
       return hashCode;
     }
@@ -12462,22 +14683,12 @@ public class HarnessService {
           return lastComparison;
         }
       }
-      lastComparison = java.lang.Boolean.compare(isSetUnavailable(), other.isSetUnavailable());
+      lastComparison = java.lang.Boolean.compare(isSetFailure(), other.isSetFailure());
       if (lastComparison != 0) {
         return lastComparison;
       }
-      if (isSetUnavailable()) {
-        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.unavailable, other.unavailable);
-        if (lastComparison != 0) {
-          return lastComparison;
-        }
-      }
-      lastComparison = java.lang.Boolean.compare(isSetInvalidRequest(), other.isSetInvalidRequest());
-      if (lastComparison != 0) {
-        return lastComparison;
-      }
-      if (isSetInvalidRequest()) {
-        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.invalidRequest, other.invalidRequest);
+      if (isSetFailure()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.failure, other.failure);
         if (lastComparison != 0) {
           return lastComparison;
         }
@@ -12513,19 +14724,11 @@ public class HarnessService {
       }
       first = false;
       if (!first) sb.append(", ");
-      sb.append("unavailable:");
-      if (this.unavailable == null) {
+      sb.append("failure:");
+      if (this.failure == null) {
         sb.append("null");
       } else {
-        sb.append(this.unavailable);
-      }
-      first = false;
-      if (!first) sb.append(", ");
-      sb.append("invalidRequest:");
-      if (this.invalidRequest == null) {
-        sb.append("null");
-      } else {
-        sb.append(this.invalidRequest);
+        sb.append(this.failure);
       }
       first = false;
       sb.append(")");
@@ -12585,20 +14788,11 @@ public class HarnessService {
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
               break;
-            case 1: // UNAVAILABLE
+            case 1: // FAILURE
               if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
-                struct.unavailable = new EndpointUnavailable();
-                struct.unavailable.read(iprot);
-                struct.setUnavailableIsSet(true);
-              } else { 
-                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
-              }
-              break;
-            case 2: // INVALID_REQUEST
-              if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
-                struct.invalidRequest = new InvalidWorldRequest();
-                struct.invalidRequest.read(iprot);
-                struct.setInvalidRequestIsSet(true);
+                struct.failure = new HarnessFailure();
+                struct.failure.read(iprot);
+                struct.setFailureIsSet(true);
               } else { 
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
@@ -12624,14 +14818,9 @@ public class HarnessService {
           struct.success.write(oprot);
           oprot.writeFieldEnd();
         }
-        if (struct.unavailable != null) {
-          oprot.writeFieldBegin(UNAVAILABLE_FIELD_DESC);
-          struct.unavailable.write(oprot);
-          oprot.writeFieldEnd();
-        }
-        if (struct.invalidRequest != null) {
-          oprot.writeFieldBegin(INVALID_REQUEST_FIELD_DESC);
-          struct.invalidRequest.write(oprot);
+        if (struct.failure != null) {
+          oprot.writeFieldBegin(FAILURE_FIELD_DESC);
+          struct.failure.write(oprot);
           oprot.writeFieldEnd();
         }
         oprot.writeFieldStop();
@@ -12656,42 +14845,31 @@ public class HarnessService {
         if (struct.isSetSuccess()) {
           optionals.set(0);
         }
-        if (struct.isSetUnavailable()) {
+        if (struct.isSetFailure()) {
           optionals.set(1);
         }
-        if (struct.isSetInvalidRequest()) {
-          optionals.set(2);
-        }
-        oprot.writeBitSet(optionals, 3);
+        oprot.writeBitSet(optionals, 2);
         if (struct.isSetSuccess()) {
           struct.success.write(oprot);
         }
-        if (struct.isSetUnavailable()) {
-          struct.unavailable.write(oprot);
-        }
-        if (struct.isSetInvalidRequest()) {
-          struct.invalidRequest.write(oprot);
+        if (struct.isSetFailure()) {
+          struct.failure.write(oprot);
         }
       }
 
       @Override
       public void read(org.apache.thrift.protocol.TProtocol prot, getPlayer_result struct) throws org.apache.thrift.TException {
         org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
-        java.util.BitSet incoming = iprot.readBitSet(3);
+        java.util.BitSet incoming = iprot.readBitSet(2);
         if (incoming.get(0)) {
           struct.success = new PlayerInfo();
           struct.success.read(iprot);
           struct.setSuccessIsSet(true);
         }
         if (incoming.get(1)) {
-          struct.unavailable = new EndpointUnavailable();
-          struct.unavailable.read(iprot);
-          struct.setUnavailableIsSet(true);
-        }
-        if (incoming.get(2)) {
-          struct.invalidRequest = new InvalidWorldRequest();
-          struct.invalidRequest.read(iprot);
-          struct.setInvalidRequestIsSet(true);
+          struct.failure = new HarnessFailure();
+          struct.failure.read(iprot);
+          struct.setFailureIsSet(true);
         }
       }
     }
@@ -12707,17 +14885,20 @@ public class HarnessService {
 
     private static final org.apache.thrift.protocol.TField POSITION_FIELD_DESC = new org.apache.thrift.protocol.TField("position", org.apache.thrift.protocol.TType.STRUCT, (short)1);
     private static final org.apache.thrift.protocol.TField PLAYER_FIELD_DESC = new org.apache.thrift.protocol.TField("player", org.apache.thrift.protocol.TType.STRING, (short)2);
+    private static final org.apache.thrift.protocol.TField WAIT_MILLIS_FIELD_DESC = new org.apache.thrift.protocol.TField("waitMillis", org.apache.thrift.protocol.TType.I32, (short)3);
 
     private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new teleportPlayer_argsStandardSchemeFactory();
     private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new teleportPlayer_argsTupleSchemeFactory();
 
     public @org.apache.thrift.annotation.Nullable Vec3d position; // required
     public @org.apache.thrift.annotation.Nullable java.lang.String player; // required
+    public int waitMillis; // required
 
     /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
     public enum _Fields implements org.apache.thrift.TFieldIdEnum {
       POSITION((short)1, "position"),
-      PLAYER((short)2, "player");
+      PLAYER((short)2, "player"),
+      WAIT_MILLIS((short)3, "waitMillis");
 
       private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
 
@@ -12737,6 +14918,8 @@ public class HarnessService {
             return POSITION;
           case 2: // PLAYER
             return PLAYER;
+          case 3: // WAIT_MILLIS
+            return WAIT_MILLIS;
           default:
             return null;
         }
@@ -12780,6 +14963,8 @@ public class HarnessService {
     }
 
     // isset id assignments
+    private static final int __WAITMILLIS_ISSET_ID = 0;
+    private byte __isset_bitfield = 0;
     public static final java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> metaDataMap;
     static {
       java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
@@ -12787,6 +14972,8 @@ public class HarnessService {
           new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, Vec3d.class)));
       tmpMap.put(_Fields.PLAYER, new org.apache.thrift.meta_data.FieldMetaData("player", org.apache.thrift.TFieldRequirementType.DEFAULT, 
           new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.STRING)));
+      tmpMap.put(_Fields.WAIT_MILLIS, new org.apache.thrift.meta_data.FieldMetaData("waitMillis", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.I32)));
       metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
       org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(teleportPlayer_args.class, metaDataMap);
     }
@@ -12796,23 +14983,28 @@ public class HarnessService {
 
     public teleportPlayer_args(
       Vec3d position,
-      java.lang.String player)
+      java.lang.String player,
+      int waitMillis)
     {
       this();
       this.position = position;
       this.player = player;
+      this.waitMillis = waitMillis;
+      setWaitMillisIsSet(true);
     }
 
     /**
      * Performs a deep copy on <i>other</i>.
      */
     public teleportPlayer_args(teleportPlayer_args other) {
+      __isset_bitfield = other.__isset_bitfield;
       if (other.isSetPosition()) {
         this.position = new Vec3d(other.position);
       }
       if (other.isSetPlayer()) {
         this.player = other.player;
       }
+      this.waitMillis = other.waitMillis;
     }
 
     @Override
@@ -12824,6 +15016,8 @@ public class HarnessService {
     public void clear() {
       this.position = null;
       this.player = null;
+      setWaitMillisIsSet(false);
+      this.waitMillis = 0;
     }
 
     @org.apache.thrift.annotation.Nullable
@@ -12876,6 +15070,29 @@ public class HarnessService {
       }
     }
 
+    public int getWaitMillis() {
+      return this.waitMillis;
+    }
+
+    public teleportPlayer_args setWaitMillis(int waitMillis) {
+      this.waitMillis = waitMillis;
+      setWaitMillisIsSet(true);
+      return this;
+    }
+
+    public void unsetWaitMillis() {
+      __isset_bitfield = org.apache.thrift.EncodingUtils.clearBit(__isset_bitfield, __WAITMILLIS_ISSET_ID);
+    }
+
+    /** Returns true if field waitMillis is set (has been assigned a value) and false otherwise */
+    public boolean isSetWaitMillis() {
+      return org.apache.thrift.EncodingUtils.testBit(__isset_bitfield, __WAITMILLIS_ISSET_ID);
+    }
+
+    public void setWaitMillisIsSet(boolean value) {
+      __isset_bitfield = org.apache.thrift.EncodingUtils.setBit(__isset_bitfield, __WAITMILLIS_ISSET_ID, value);
+    }
+
     @Override
     public void setFieldValue(_Fields field, @org.apache.thrift.annotation.Nullable java.lang.Object value) {
       switch (field) {
@@ -12895,6 +15112,14 @@ public class HarnessService {
         }
         break;
 
+      case WAIT_MILLIS:
+        if (value == null) {
+          unsetWaitMillis();
+        } else {
+          setWaitMillis((java.lang.Integer)value);
+        }
+        break;
+
       }
     }
 
@@ -12907,6 +15132,9 @@ public class HarnessService {
 
       case PLAYER:
         return getPlayer();
+
+      case WAIT_MILLIS:
+        return getWaitMillis();
 
       }
       throw new java.lang.IllegalStateException();
@@ -12924,6 +15152,8 @@ public class HarnessService {
         return isSetPosition();
       case PLAYER:
         return isSetPlayer();
+      case WAIT_MILLIS:
+        return isSetWaitMillis();
       }
       throw new java.lang.IllegalStateException();
     }
@@ -12959,6 +15189,15 @@ public class HarnessService {
           return false;
       }
 
+      boolean this_present_waitMillis = true;
+      boolean that_present_waitMillis = true;
+      if (this_present_waitMillis || that_present_waitMillis) {
+        if (!(this_present_waitMillis && that_present_waitMillis))
+          return false;
+        if (this.waitMillis != that.waitMillis)
+          return false;
+      }
+
       return true;
     }
 
@@ -12973,6 +15212,8 @@ public class HarnessService {
       hashCode = hashCode * 8191 + ((isSetPlayer()) ? 131071 : 524287);
       if (isSetPlayer())
         hashCode = hashCode * 8191 + player.hashCode();
+
+      hashCode = hashCode * 8191 + waitMillis;
 
       return hashCode;
     }
@@ -13001,6 +15242,16 @@ public class HarnessService {
       }
       if (isSetPlayer()) {
         lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.player, other.player);
+        if (lastComparison != 0) {
+          return lastComparison;
+        }
+      }
+      lastComparison = java.lang.Boolean.compare(isSetWaitMillis(), other.isSetWaitMillis());
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+      if (isSetWaitMillis()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.waitMillis, other.waitMillis);
         if (lastComparison != 0) {
           return lastComparison;
         }
@@ -13044,6 +15295,10 @@ public class HarnessService {
         sb.append(this.player);
       }
       first = false;
+      if (!first) sb.append(", ");
+      sb.append("waitMillis:");
+      sb.append(this.waitMillis);
+      first = false;
       sb.append(")");
       return sb.toString();
     }
@@ -13066,6 +15321,8 @@ public class HarnessService {
 
     private void readObject(java.io.ObjectInputStream in) throws java.io.IOException, java.lang.ClassNotFoundException {
       try {
+        // it doesn't seem like you should have to do this, but java serialization is wacky, and doesn't call the default constructor.
+        __isset_bitfield = 0;
         read(new org.apache.thrift.protocol.TCompactProtocol(new org.apache.thrift.transport.TIOStreamTransport(in)));
       } catch (org.apache.thrift.TException te) {
         throw new java.io.IOException(te);
@@ -13109,6 +15366,14 @@ public class HarnessService {
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
               break;
+            case 3: // WAIT_MILLIS
+              if (schemeField.type == org.apache.thrift.protocol.TType.I32) {
+                struct.waitMillis = iprot.readI32();
+                struct.setWaitMillisIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
             default:
               org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
           }
@@ -13135,6 +15400,9 @@ public class HarnessService {
           oprot.writeString(struct.player);
           oprot.writeFieldEnd();
         }
+        oprot.writeFieldBegin(WAIT_MILLIS_FIELD_DESC);
+        oprot.writeI32(struct.waitMillis);
+        oprot.writeFieldEnd();
         oprot.writeFieldStop();
         oprot.writeStructEnd();
       }
@@ -13160,19 +15428,25 @@ public class HarnessService {
         if (struct.isSetPlayer()) {
           optionals.set(1);
         }
-        oprot.writeBitSet(optionals, 2);
+        if (struct.isSetWaitMillis()) {
+          optionals.set(2);
+        }
+        oprot.writeBitSet(optionals, 3);
         if (struct.isSetPosition()) {
           struct.position.write(oprot);
         }
         if (struct.isSetPlayer()) {
           oprot.writeString(struct.player);
         }
+        if (struct.isSetWaitMillis()) {
+          oprot.writeI32(struct.waitMillis);
+        }
       }
 
       @Override
       public void read(org.apache.thrift.protocol.TProtocol prot, teleportPlayer_args struct) throws org.apache.thrift.TException {
         org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
-        java.util.BitSet incoming = iprot.readBitSet(2);
+        java.util.BitSet incoming = iprot.readBitSet(3);
         if (incoming.get(0)) {
           struct.position = new Vec3d();
           struct.position.read(iprot);
@@ -13181,6 +15455,10 @@ public class HarnessService {
         if (incoming.get(1)) {
           struct.player = iprot.readString();
           struct.setPlayerIsSet(true);
+        }
+        if (incoming.get(2)) {
+          struct.waitMillis = iprot.readI32();
+          struct.setWaitMillisIsSet(true);
         }
       }
     }
@@ -13195,21 +15473,18 @@ public class HarnessService {
     private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("teleportPlayer_result");
 
     private static final org.apache.thrift.protocol.TField SUCCESS_FIELD_DESC = new org.apache.thrift.protocol.TField("success", org.apache.thrift.protocol.TType.STRUCT, (short)0);
-    private static final org.apache.thrift.protocol.TField UNAVAILABLE_FIELD_DESC = new org.apache.thrift.protocol.TField("unavailable", org.apache.thrift.protocol.TType.STRUCT, (short)1);
-    private static final org.apache.thrift.protocol.TField INVALID_REQUEST_FIELD_DESC = new org.apache.thrift.protocol.TField("invalidRequest", org.apache.thrift.protocol.TType.STRUCT, (short)2);
+    private static final org.apache.thrift.protocol.TField FAILURE_FIELD_DESC = new org.apache.thrift.protocol.TField("failure", org.apache.thrift.protocol.TType.STRUCT, (short)1);
 
     private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new teleportPlayer_resultStandardSchemeFactory();
     private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new teleportPlayer_resultTupleSchemeFactory();
 
-    public @org.apache.thrift.annotation.Nullable PlayerInfo success; // required
-    public @org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable; // required
-    public @org.apache.thrift.annotation.Nullable InvalidWorldRequest invalidRequest; // required
+    public @org.apache.thrift.annotation.Nullable OperationResult success; // required
+    public @org.apache.thrift.annotation.Nullable HarnessFailure failure; // required
 
     /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
     public enum _Fields implements org.apache.thrift.TFieldIdEnum {
       SUCCESS((short)0, "success"),
-      UNAVAILABLE((short)1, "unavailable"),
-      INVALID_REQUEST((short)2, "invalidRequest");
+      FAILURE((short)1, "failure");
 
       private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
 
@@ -13227,10 +15502,8 @@ public class HarnessService {
         switch(fieldId) {
           case 0: // SUCCESS
             return SUCCESS;
-          case 1: // UNAVAILABLE
-            return UNAVAILABLE;
-          case 2: // INVALID_REQUEST
-            return INVALID_REQUEST;
+          case 1: // FAILURE
+            return FAILURE;
           default:
             return null;
         }
@@ -13278,11 +15551,9 @@ public class HarnessService {
     static {
       java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
       tmpMap.put(_Fields.SUCCESS, new org.apache.thrift.meta_data.FieldMetaData("success", org.apache.thrift.TFieldRequirementType.DEFAULT, 
-          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, PlayerInfo.class)));
-      tmpMap.put(_Fields.UNAVAILABLE, new org.apache.thrift.meta_data.FieldMetaData("unavailable", org.apache.thrift.TFieldRequirementType.DEFAULT, 
-          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, EndpointUnavailable.class)));
-      tmpMap.put(_Fields.INVALID_REQUEST, new org.apache.thrift.meta_data.FieldMetaData("invalidRequest", org.apache.thrift.TFieldRequirementType.DEFAULT, 
-          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, InvalidWorldRequest.class)));
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, OperationResult.class)));
+      tmpMap.put(_Fields.FAILURE, new org.apache.thrift.meta_data.FieldMetaData("failure", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, HarnessFailure.class)));
       metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
       org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(teleportPlayer_result.class, metaDataMap);
     }
@@ -13291,14 +15562,12 @@ public class HarnessService {
     }
 
     public teleportPlayer_result(
-      PlayerInfo success,
-      EndpointUnavailable unavailable,
-      InvalidWorldRequest invalidRequest)
+      OperationResult success,
+      HarnessFailure failure)
     {
       this();
       this.success = success;
-      this.unavailable = unavailable;
-      this.invalidRequest = invalidRequest;
+      this.failure = failure;
     }
 
     /**
@@ -13306,13 +15575,10 @@ public class HarnessService {
      */
     public teleportPlayer_result(teleportPlayer_result other) {
       if (other.isSetSuccess()) {
-        this.success = new PlayerInfo(other.success);
+        this.success = new OperationResult(other.success);
       }
-      if (other.isSetUnavailable()) {
-        this.unavailable = new EndpointUnavailable(other.unavailable);
-      }
-      if (other.isSetInvalidRequest()) {
-        this.invalidRequest = new InvalidWorldRequest(other.invalidRequest);
+      if (other.isSetFailure()) {
+        this.failure = new HarnessFailure(other.failure);
       }
     }
 
@@ -13324,16 +15590,15 @@ public class HarnessService {
     @Override
     public void clear() {
       this.success = null;
-      this.unavailable = null;
-      this.invalidRequest = null;
+      this.failure = null;
     }
 
     @org.apache.thrift.annotation.Nullable
-    public PlayerInfo getSuccess() {
+    public OperationResult getSuccess() {
       return this.success;
     }
 
-    public teleportPlayer_result setSuccess(@org.apache.thrift.annotation.Nullable PlayerInfo success) {
+    public teleportPlayer_result setSuccess(@org.apache.thrift.annotation.Nullable OperationResult success) {
       this.success = success;
       return this;
     }
@@ -13354,52 +15619,27 @@ public class HarnessService {
     }
 
     @org.apache.thrift.annotation.Nullable
-    public EndpointUnavailable getUnavailable() {
-      return this.unavailable;
+    public HarnessFailure getFailure() {
+      return this.failure;
     }
 
-    public teleportPlayer_result setUnavailable(@org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable) {
-      this.unavailable = unavailable;
+    public teleportPlayer_result setFailure(@org.apache.thrift.annotation.Nullable HarnessFailure failure) {
+      this.failure = failure;
       return this;
     }
 
-    public void unsetUnavailable() {
-      this.unavailable = null;
+    public void unsetFailure() {
+      this.failure = null;
     }
 
-    /** Returns true if field unavailable is set (has been assigned a value) and false otherwise */
-    public boolean isSetUnavailable() {
-      return this.unavailable != null;
+    /** Returns true if field failure is set (has been assigned a value) and false otherwise */
+    public boolean isSetFailure() {
+      return this.failure != null;
     }
 
-    public void setUnavailableIsSet(boolean value) {
+    public void setFailureIsSet(boolean value) {
       if (!value) {
-        this.unavailable = null;
-      }
-    }
-
-    @org.apache.thrift.annotation.Nullable
-    public InvalidWorldRequest getInvalidRequest() {
-      return this.invalidRequest;
-    }
-
-    public teleportPlayer_result setInvalidRequest(@org.apache.thrift.annotation.Nullable InvalidWorldRequest invalidRequest) {
-      this.invalidRequest = invalidRequest;
-      return this;
-    }
-
-    public void unsetInvalidRequest() {
-      this.invalidRequest = null;
-    }
-
-    /** Returns true if field invalidRequest is set (has been assigned a value) and false otherwise */
-    public boolean isSetInvalidRequest() {
-      return this.invalidRequest != null;
-    }
-
-    public void setInvalidRequestIsSet(boolean value) {
-      if (!value) {
-        this.invalidRequest = null;
+        this.failure = null;
       }
     }
 
@@ -13410,23 +15650,15 @@ public class HarnessService {
         if (value == null) {
           unsetSuccess();
         } else {
-          setSuccess((PlayerInfo)value);
+          setSuccess((OperationResult)value);
         }
         break;
 
-      case UNAVAILABLE:
+      case FAILURE:
         if (value == null) {
-          unsetUnavailable();
+          unsetFailure();
         } else {
-          setUnavailable((EndpointUnavailable)value);
-        }
-        break;
-
-      case INVALID_REQUEST:
-        if (value == null) {
-          unsetInvalidRequest();
-        } else {
-          setInvalidRequest((InvalidWorldRequest)value);
+          setFailure((HarnessFailure)value);
         }
         break;
 
@@ -13440,11 +15672,8 @@ public class HarnessService {
       case SUCCESS:
         return getSuccess();
 
-      case UNAVAILABLE:
-        return getUnavailable();
-
-      case INVALID_REQUEST:
-        return getInvalidRequest();
+      case FAILURE:
+        return getFailure();
 
       }
       throw new java.lang.IllegalStateException();
@@ -13460,10 +15689,8 @@ public class HarnessService {
       switch (field) {
       case SUCCESS:
         return isSetSuccess();
-      case UNAVAILABLE:
-        return isSetUnavailable();
-      case INVALID_REQUEST:
-        return isSetInvalidRequest();
+      case FAILURE:
+        return isSetFailure();
       }
       throw new java.lang.IllegalStateException();
     }
@@ -13490,21 +15717,12 @@ public class HarnessService {
           return false;
       }
 
-      boolean this_present_unavailable = true && this.isSetUnavailable();
-      boolean that_present_unavailable = true && that.isSetUnavailable();
-      if (this_present_unavailable || that_present_unavailable) {
-        if (!(this_present_unavailable && that_present_unavailable))
+      boolean this_present_failure = true && this.isSetFailure();
+      boolean that_present_failure = true && that.isSetFailure();
+      if (this_present_failure || that_present_failure) {
+        if (!(this_present_failure && that_present_failure))
           return false;
-        if (!this.unavailable.equals(that.unavailable))
-          return false;
-      }
-
-      boolean this_present_invalidRequest = true && this.isSetInvalidRequest();
-      boolean that_present_invalidRequest = true && that.isSetInvalidRequest();
-      if (this_present_invalidRequest || that_present_invalidRequest) {
-        if (!(this_present_invalidRequest && that_present_invalidRequest))
-          return false;
-        if (!this.invalidRequest.equals(that.invalidRequest))
+        if (!this.failure.equals(that.failure))
           return false;
       }
 
@@ -13519,13 +15737,9 @@ public class HarnessService {
       if (isSetSuccess())
         hashCode = hashCode * 8191 + success.hashCode();
 
-      hashCode = hashCode * 8191 + ((isSetUnavailable()) ? 131071 : 524287);
-      if (isSetUnavailable())
-        hashCode = hashCode * 8191 + unavailable.hashCode();
-
-      hashCode = hashCode * 8191 + ((isSetInvalidRequest()) ? 131071 : 524287);
-      if (isSetInvalidRequest())
-        hashCode = hashCode * 8191 + invalidRequest.hashCode();
+      hashCode = hashCode * 8191 + ((isSetFailure()) ? 131071 : 524287);
+      if (isSetFailure())
+        hashCode = hashCode * 8191 + failure.hashCode();
 
       return hashCode;
     }
@@ -13548,22 +15762,12 @@ public class HarnessService {
           return lastComparison;
         }
       }
-      lastComparison = java.lang.Boolean.compare(isSetUnavailable(), other.isSetUnavailable());
+      lastComparison = java.lang.Boolean.compare(isSetFailure(), other.isSetFailure());
       if (lastComparison != 0) {
         return lastComparison;
       }
-      if (isSetUnavailable()) {
-        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.unavailable, other.unavailable);
-        if (lastComparison != 0) {
-          return lastComparison;
-        }
-      }
-      lastComparison = java.lang.Boolean.compare(isSetInvalidRequest(), other.isSetInvalidRequest());
-      if (lastComparison != 0) {
-        return lastComparison;
-      }
-      if (isSetInvalidRequest()) {
-        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.invalidRequest, other.invalidRequest);
+      if (isSetFailure()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.failure, other.failure);
         if (lastComparison != 0) {
           return lastComparison;
         }
@@ -13599,19 +15803,11 @@ public class HarnessService {
       }
       first = false;
       if (!first) sb.append(", ");
-      sb.append("unavailable:");
-      if (this.unavailable == null) {
+      sb.append("failure:");
+      if (this.failure == null) {
         sb.append("null");
       } else {
-        sb.append(this.unavailable);
-      }
-      first = false;
-      if (!first) sb.append(", ");
-      sb.append("invalidRequest:");
-      if (this.invalidRequest == null) {
-        sb.append("null");
-      } else {
-        sb.append(this.invalidRequest);
+        sb.append(this.failure);
       }
       first = false;
       sb.append(")");
@@ -13664,27 +15860,18 @@ public class HarnessService {
           switch (schemeField.id) {
             case 0: // SUCCESS
               if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
-                struct.success = new PlayerInfo();
+                struct.success = new OperationResult();
                 struct.success.read(iprot);
                 struct.setSuccessIsSet(true);
               } else { 
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
               break;
-            case 1: // UNAVAILABLE
+            case 1: // FAILURE
               if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
-                struct.unavailable = new EndpointUnavailable();
-                struct.unavailable.read(iprot);
-                struct.setUnavailableIsSet(true);
-              } else { 
-                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
-              }
-              break;
-            case 2: // INVALID_REQUEST
-              if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
-                struct.invalidRequest = new InvalidWorldRequest();
-                struct.invalidRequest.read(iprot);
-                struct.setInvalidRequestIsSet(true);
+                struct.failure = new HarnessFailure();
+                struct.failure.read(iprot);
+                struct.setFailureIsSet(true);
               } else { 
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
@@ -13710,14 +15897,9 @@ public class HarnessService {
           struct.success.write(oprot);
           oprot.writeFieldEnd();
         }
-        if (struct.unavailable != null) {
-          oprot.writeFieldBegin(UNAVAILABLE_FIELD_DESC);
-          struct.unavailable.write(oprot);
-          oprot.writeFieldEnd();
-        }
-        if (struct.invalidRequest != null) {
-          oprot.writeFieldBegin(INVALID_REQUEST_FIELD_DESC);
-          struct.invalidRequest.write(oprot);
+        if (struct.failure != null) {
+          oprot.writeFieldBegin(FAILURE_FIELD_DESC);
+          struct.failure.write(oprot);
           oprot.writeFieldEnd();
         }
         oprot.writeFieldStop();
@@ -13742,42 +15924,31 @@ public class HarnessService {
         if (struct.isSetSuccess()) {
           optionals.set(0);
         }
-        if (struct.isSetUnavailable()) {
+        if (struct.isSetFailure()) {
           optionals.set(1);
         }
-        if (struct.isSetInvalidRequest()) {
-          optionals.set(2);
-        }
-        oprot.writeBitSet(optionals, 3);
+        oprot.writeBitSet(optionals, 2);
         if (struct.isSetSuccess()) {
           struct.success.write(oprot);
         }
-        if (struct.isSetUnavailable()) {
-          struct.unavailable.write(oprot);
-        }
-        if (struct.isSetInvalidRequest()) {
-          struct.invalidRequest.write(oprot);
+        if (struct.isSetFailure()) {
+          struct.failure.write(oprot);
         }
       }
 
       @Override
       public void read(org.apache.thrift.protocol.TProtocol prot, teleportPlayer_result struct) throws org.apache.thrift.TException {
         org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
-        java.util.BitSet incoming = iprot.readBitSet(3);
+        java.util.BitSet incoming = iprot.readBitSet(2);
         if (incoming.get(0)) {
-          struct.success = new PlayerInfo();
+          struct.success = new OperationResult();
           struct.success.read(iprot);
           struct.setSuccessIsSet(true);
         }
         if (incoming.get(1)) {
-          struct.unavailable = new EndpointUnavailable();
-          struct.unavailable.read(iprot);
-          struct.setUnavailableIsSet(true);
-        }
-        if (incoming.get(2)) {
-          struct.invalidRequest = new InvalidWorldRequest();
-          struct.invalidRequest.read(iprot);
-          struct.setInvalidRequestIsSet(true);
+          struct.failure = new HarnessFailure();
+          struct.failure.read(iprot);
+          struct.setFailureIsSet(true);
         }
       }
     }
@@ -14171,21 +16342,18 @@ public class HarnessService {
     private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("getPlayerAim_result");
 
     private static final org.apache.thrift.protocol.TField SUCCESS_FIELD_DESC = new org.apache.thrift.protocol.TField("success", org.apache.thrift.protocol.TType.STRUCT, (short)0);
-    private static final org.apache.thrift.protocol.TField UNAVAILABLE_FIELD_DESC = new org.apache.thrift.protocol.TField("unavailable", org.apache.thrift.protocol.TType.STRUCT, (short)1);
-    private static final org.apache.thrift.protocol.TField INVALID_REQUEST_FIELD_DESC = new org.apache.thrift.protocol.TField("invalidRequest", org.apache.thrift.protocol.TType.STRUCT, (short)2);
+    private static final org.apache.thrift.protocol.TField FAILURE_FIELD_DESC = new org.apache.thrift.protocol.TField("failure", org.apache.thrift.protocol.TType.STRUCT, (short)1);
 
     private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new getPlayerAim_resultStandardSchemeFactory();
     private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new getPlayerAim_resultTupleSchemeFactory();
 
     public @org.apache.thrift.annotation.Nullable PlayerAim success; // required
-    public @org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable; // required
-    public @org.apache.thrift.annotation.Nullable InvalidWorldRequest invalidRequest; // required
+    public @org.apache.thrift.annotation.Nullable HarnessFailure failure; // required
 
     /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
     public enum _Fields implements org.apache.thrift.TFieldIdEnum {
       SUCCESS((short)0, "success"),
-      UNAVAILABLE((short)1, "unavailable"),
-      INVALID_REQUEST((short)2, "invalidRequest");
+      FAILURE((short)1, "failure");
 
       private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
 
@@ -14203,10 +16371,8 @@ public class HarnessService {
         switch(fieldId) {
           case 0: // SUCCESS
             return SUCCESS;
-          case 1: // UNAVAILABLE
-            return UNAVAILABLE;
-          case 2: // INVALID_REQUEST
-            return INVALID_REQUEST;
+          case 1: // FAILURE
+            return FAILURE;
           default:
             return null;
         }
@@ -14255,10 +16421,8 @@ public class HarnessService {
       java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
       tmpMap.put(_Fields.SUCCESS, new org.apache.thrift.meta_data.FieldMetaData("success", org.apache.thrift.TFieldRequirementType.DEFAULT, 
           new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, PlayerAim.class)));
-      tmpMap.put(_Fields.UNAVAILABLE, new org.apache.thrift.meta_data.FieldMetaData("unavailable", org.apache.thrift.TFieldRequirementType.DEFAULT, 
-          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, EndpointUnavailable.class)));
-      tmpMap.put(_Fields.INVALID_REQUEST, new org.apache.thrift.meta_data.FieldMetaData("invalidRequest", org.apache.thrift.TFieldRequirementType.DEFAULT, 
-          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, InvalidWorldRequest.class)));
+      tmpMap.put(_Fields.FAILURE, new org.apache.thrift.meta_data.FieldMetaData("failure", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, HarnessFailure.class)));
       metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
       org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(getPlayerAim_result.class, metaDataMap);
     }
@@ -14268,13 +16432,11 @@ public class HarnessService {
 
     public getPlayerAim_result(
       PlayerAim success,
-      EndpointUnavailable unavailable,
-      InvalidWorldRequest invalidRequest)
+      HarnessFailure failure)
     {
       this();
       this.success = success;
-      this.unavailable = unavailable;
-      this.invalidRequest = invalidRequest;
+      this.failure = failure;
     }
 
     /**
@@ -14284,11 +16446,8 @@ public class HarnessService {
       if (other.isSetSuccess()) {
         this.success = new PlayerAim(other.success);
       }
-      if (other.isSetUnavailable()) {
-        this.unavailable = new EndpointUnavailable(other.unavailable);
-      }
-      if (other.isSetInvalidRequest()) {
-        this.invalidRequest = new InvalidWorldRequest(other.invalidRequest);
+      if (other.isSetFailure()) {
+        this.failure = new HarnessFailure(other.failure);
       }
     }
 
@@ -14300,8 +16459,7 @@ public class HarnessService {
     @Override
     public void clear() {
       this.success = null;
-      this.unavailable = null;
-      this.invalidRequest = null;
+      this.failure = null;
     }
 
     @org.apache.thrift.annotation.Nullable
@@ -14330,52 +16488,27 @@ public class HarnessService {
     }
 
     @org.apache.thrift.annotation.Nullable
-    public EndpointUnavailable getUnavailable() {
-      return this.unavailable;
+    public HarnessFailure getFailure() {
+      return this.failure;
     }
 
-    public getPlayerAim_result setUnavailable(@org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable) {
-      this.unavailable = unavailable;
+    public getPlayerAim_result setFailure(@org.apache.thrift.annotation.Nullable HarnessFailure failure) {
+      this.failure = failure;
       return this;
     }
 
-    public void unsetUnavailable() {
-      this.unavailable = null;
+    public void unsetFailure() {
+      this.failure = null;
     }
 
-    /** Returns true if field unavailable is set (has been assigned a value) and false otherwise */
-    public boolean isSetUnavailable() {
-      return this.unavailable != null;
+    /** Returns true if field failure is set (has been assigned a value) and false otherwise */
+    public boolean isSetFailure() {
+      return this.failure != null;
     }
 
-    public void setUnavailableIsSet(boolean value) {
+    public void setFailureIsSet(boolean value) {
       if (!value) {
-        this.unavailable = null;
-      }
-    }
-
-    @org.apache.thrift.annotation.Nullable
-    public InvalidWorldRequest getInvalidRequest() {
-      return this.invalidRequest;
-    }
-
-    public getPlayerAim_result setInvalidRequest(@org.apache.thrift.annotation.Nullable InvalidWorldRequest invalidRequest) {
-      this.invalidRequest = invalidRequest;
-      return this;
-    }
-
-    public void unsetInvalidRequest() {
-      this.invalidRequest = null;
-    }
-
-    /** Returns true if field invalidRequest is set (has been assigned a value) and false otherwise */
-    public boolean isSetInvalidRequest() {
-      return this.invalidRequest != null;
-    }
-
-    public void setInvalidRequestIsSet(boolean value) {
-      if (!value) {
-        this.invalidRequest = null;
+        this.failure = null;
       }
     }
 
@@ -14390,19 +16523,11 @@ public class HarnessService {
         }
         break;
 
-      case UNAVAILABLE:
+      case FAILURE:
         if (value == null) {
-          unsetUnavailable();
+          unsetFailure();
         } else {
-          setUnavailable((EndpointUnavailable)value);
-        }
-        break;
-
-      case INVALID_REQUEST:
-        if (value == null) {
-          unsetInvalidRequest();
-        } else {
-          setInvalidRequest((InvalidWorldRequest)value);
+          setFailure((HarnessFailure)value);
         }
         break;
 
@@ -14416,11 +16541,8 @@ public class HarnessService {
       case SUCCESS:
         return getSuccess();
 
-      case UNAVAILABLE:
-        return getUnavailable();
-
-      case INVALID_REQUEST:
-        return getInvalidRequest();
+      case FAILURE:
+        return getFailure();
 
       }
       throw new java.lang.IllegalStateException();
@@ -14436,10 +16558,8 @@ public class HarnessService {
       switch (field) {
       case SUCCESS:
         return isSetSuccess();
-      case UNAVAILABLE:
-        return isSetUnavailable();
-      case INVALID_REQUEST:
-        return isSetInvalidRequest();
+      case FAILURE:
+        return isSetFailure();
       }
       throw new java.lang.IllegalStateException();
     }
@@ -14466,21 +16586,12 @@ public class HarnessService {
           return false;
       }
 
-      boolean this_present_unavailable = true && this.isSetUnavailable();
-      boolean that_present_unavailable = true && that.isSetUnavailable();
-      if (this_present_unavailable || that_present_unavailable) {
-        if (!(this_present_unavailable && that_present_unavailable))
+      boolean this_present_failure = true && this.isSetFailure();
+      boolean that_present_failure = true && that.isSetFailure();
+      if (this_present_failure || that_present_failure) {
+        if (!(this_present_failure && that_present_failure))
           return false;
-        if (!this.unavailable.equals(that.unavailable))
-          return false;
-      }
-
-      boolean this_present_invalidRequest = true && this.isSetInvalidRequest();
-      boolean that_present_invalidRequest = true && that.isSetInvalidRequest();
-      if (this_present_invalidRequest || that_present_invalidRequest) {
-        if (!(this_present_invalidRequest && that_present_invalidRequest))
-          return false;
-        if (!this.invalidRequest.equals(that.invalidRequest))
+        if (!this.failure.equals(that.failure))
           return false;
       }
 
@@ -14495,13 +16606,9 @@ public class HarnessService {
       if (isSetSuccess())
         hashCode = hashCode * 8191 + success.hashCode();
 
-      hashCode = hashCode * 8191 + ((isSetUnavailable()) ? 131071 : 524287);
-      if (isSetUnavailable())
-        hashCode = hashCode * 8191 + unavailable.hashCode();
-
-      hashCode = hashCode * 8191 + ((isSetInvalidRequest()) ? 131071 : 524287);
-      if (isSetInvalidRequest())
-        hashCode = hashCode * 8191 + invalidRequest.hashCode();
+      hashCode = hashCode * 8191 + ((isSetFailure()) ? 131071 : 524287);
+      if (isSetFailure())
+        hashCode = hashCode * 8191 + failure.hashCode();
 
       return hashCode;
     }
@@ -14524,22 +16631,12 @@ public class HarnessService {
           return lastComparison;
         }
       }
-      lastComparison = java.lang.Boolean.compare(isSetUnavailable(), other.isSetUnavailable());
+      lastComparison = java.lang.Boolean.compare(isSetFailure(), other.isSetFailure());
       if (lastComparison != 0) {
         return lastComparison;
       }
-      if (isSetUnavailable()) {
-        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.unavailable, other.unavailable);
-        if (lastComparison != 0) {
-          return lastComparison;
-        }
-      }
-      lastComparison = java.lang.Boolean.compare(isSetInvalidRequest(), other.isSetInvalidRequest());
-      if (lastComparison != 0) {
-        return lastComparison;
-      }
-      if (isSetInvalidRequest()) {
-        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.invalidRequest, other.invalidRequest);
+      if (isSetFailure()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.failure, other.failure);
         if (lastComparison != 0) {
           return lastComparison;
         }
@@ -14575,19 +16672,11 @@ public class HarnessService {
       }
       first = false;
       if (!first) sb.append(", ");
-      sb.append("unavailable:");
-      if (this.unavailable == null) {
+      sb.append("failure:");
+      if (this.failure == null) {
         sb.append("null");
       } else {
-        sb.append(this.unavailable);
-      }
-      first = false;
-      if (!first) sb.append(", ");
-      sb.append("invalidRequest:");
-      if (this.invalidRequest == null) {
-        sb.append("null");
-      } else {
-        sb.append(this.invalidRequest);
+        sb.append(this.failure);
       }
       first = false;
       sb.append(")");
@@ -14647,20 +16736,11 @@ public class HarnessService {
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
               break;
-            case 1: // UNAVAILABLE
+            case 1: // FAILURE
               if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
-                struct.unavailable = new EndpointUnavailable();
-                struct.unavailable.read(iprot);
-                struct.setUnavailableIsSet(true);
-              } else { 
-                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
-              }
-              break;
-            case 2: // INVALID_REQUEST
-              if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
-                struct.invalidRequest = new InvalidWorldRequest();
-                struct.invalidRequest.read(iprot);
-                struct.setInvalidRequestIsSet(true);
+                struct.failure = new HarnessFailure();
+                struct.failure.read(iprot);
+                struct.setFailureIsSet(true);
               } else { 
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
@@ -14686,14 +16766,9 @@ public class HarnessService {
           struct.success.write(oprot);
           oprot.writeFieldEnd();
         }
-        if (struct.unavailable != null) {
-          oprot.writeFieldBegin(UNAVAILABLE_FIELD_DESC);
-          struct.unavailable.write(oprot);
-          oprot.writeFieldEnd();
-        }
-        if (struct.invalidRequest != null) {
-          oprot.writeFieldBegin(INVALID_REQUEST_FIELD_DESC);
-          struct.invalidRequest.write(oprot);
+        if (struct.failure != null) {
+          oprot.writeFieldBegin(FAILURE_FIELD_DESC);
+          struct.failure.write(oprot);
           oprot.writeFieldEnd();
         }
         oprot.writeFieldStop();
@@ -14718,42 +16793,31 @@ public class HarnessService {
         if (struct.isSetSuccess()) {
           optionals.set(0);
         }
-        if (struct.isSetUnavailable()) {
+        if (struct.isSetFailure()) {
           optionals.set(1);
         }
-        if (struct.isSetInvalidRequest()) {
-          optionals.set(2);
-        }
-        oprot.writeBitSet(optionals, 3);
+        oprot.writeBitSet(optionals, 2);
         if (struct.isSetSuccess()) {
           struct.success.write(oprot);
         }
-        if (struct.isSetUnavailable()) {
-          struct.unavailable.write(oprot);
-        }
-        if (struct.isSetInvalidRequest()) {
-          struct.invalidRequest.write(oprot);
+        if (struct.isSetFailure()) {
+          struct.failure.write(oprot);
         }
       }
 
       @Override
       public void read(org.apache.thrift.protocol.TProtocol prot, getPlayerAim_result struct) throws org.apache.thrift.TException {
         org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
-        java.util.BitSet incoming = iprot.readBitSet(3);
+        java.util.BitSet incoming = iprot.readBitSet(2);
         if (incoming.get(0)) {
           struct.success = new PlayerAim();
           struct.success.read(iprot);
           struct.setSuccessIsSet(true);
         }
         if (incoming.get(1)) {
-          struct.unavailable = new EndpointUnavailable();
-          struct.unavailable.read(iprot);
-          struct.setUnavailableIsSet(true);
-        }
-        if (incoming.get(2)) {
-          struct.invalidRequest = new InvalidWorldRequest();
-          struct.invalidRequest.read(iprot);
-          struct.setInvalidRequestIsSet(true);
+          struct.failure = new HarnessFailure();
+          struct.failure.read(iprot);
+          struct.setFailureIsSet(true);
         }
       }
     }
@@ -14768,15 +16832,18 @@ public class HarnessService {
     private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("setPlayerAim_args");
 
     private static final org.apache.thrift.protocol.TField REQUEST_FIELD_DESC = new org.apache.thrift.protocol.TField("request", org.apache.thrift.protocol.TType.STRUCT, (short)1);
+    private static final org.apache.thrift.protocol.TField WAIT_MILLIS_FIELD_DESC = new org.apache.thrift.protocol.TField("waitMillis", org.apache.thrift.protocol.TType.I32, (short)2);
 
     private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new setPlayerAim_argsStandardSchemeFactory();
     private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new setPlayerAim_argsTupleSchemeFactory();
 
     public @org.apache.thrift.annotation.Nullable AimRequest request; // required
+    public int waitMillis; // required
 
     /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
     public enum _Fields implements org.apache.thrift.TFieldIdEnum {
-      REQUEST((short)1, "request");
+      REQUEST((short)1, "request"),
+      WAIT_MILLIS((short)2, "waitMillis");
 
       private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
 
@@ -14794,6 +16861,8 @@ public class HarnessService {
         switch(fieldId) {
           case 1: // REQUEST
             return REQUEST;
+          case 2: // WAIT_MILLIS
+            return WAIT_MILLIS;
           default:
             return null;
         }
@@ -14837,11 +16906,15 @@ public class HarnessService {
     }
 
     // isset id assignments
+    private static final int __WAITMILLIS_ISSET_ID = 0;
+    private byte __isset_bitfield = 0;
     public static final java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> metaDataMap;
     static {
       java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
       tmpMap.put(_Fields.REQUEST, new org.apache.thrift.meta_data.FieldMetaData("request", org.apache.thrift.TFieldRequirementType.DEFAULT, 
           new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, AimRequest.class)));
+      tmpMap.put(_Fields.WAIT_MILLIS, new org.apache.thrift.meta_data.FieldMetaData("waitMillis", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.I32)));
       metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
       org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(setPlayerAim_args.class, metaDataMap);
     }
@@ -14850,19 +16923,24 @@ public class HarnessService {
     }
 
     public setPlayerAim_args(
-      AimRequest request)
+      AimRequest request,
+      int waitMillis)
     {
       this();
       this.request = request;
+      this.waitMillis = waitMillis;
+      setWaitMillisIsSet(true);
     }
 
     /**
      * Performs a deep copy on <i>other</i>.
      */
     public setPlayerAim_args(setPlayerAim_args other) {
+      __isset_bitfield = other.__isset_bitfield;
       if (other.isSetRequest()) {
         this.request = new AimRequest(other.request);
       }
+      this.waitMillis = other.waitMillis;
     }
 
     @Override
@@ -14873,6 +16951,8 @@ public class HarnessService {
     @Override
     public void clear() {
       this.request = null;
+      setWaitMillisIsSet(false);
+      this.waitMillis = 0;
     }
 
     @org.apache.thrift.annotation.Nullable
@@ -14900,6 +16980,29 @@ public class HarnessService {
       }
     }
 
+    public int getWaitMillis() {
+      return this.waitMillis;
+    }
+
+    public setPlayerAim_args setWaitMillis(int waitMillis) {
+      this.waitMillis = waitMillis;
+      setWaitMillisIsSet(true);
+      return this;
+    }
+
+    public void unsetWaitMillis() {
+      __isset_bitfield = org.apache.thrift.EncodingUtils.clearBit(__isset_bitfield, __WAITMILLIS_ISSET_ID);
+    }
+
+    /** Returns true if field waitMillis is set (has been assigned a value) and false otherwise */
+    public boolean isSetWaitMillis() {
+      return org.apache.thrift.EncodingUtils.testBit(__isset_bitfield, __WAITMILLIS_ISSET_ID);
+    }
+
+    public void setWaitMillisIsSet(boolean value) {
+      __isset_bitfield = org.apache.thrift.EncodingUtils.setBit(__isset_bitfield, __WAITMILLIS_ISSET_ID, value);
+    }
+
     @Override
     public void setFieldValue(_Fields field, @org.apache.thrift.annotation.Nullable java.lang.Object value) {
       switch (field) {
@@ -14908,6 +17011,14 @@ public class HarnessService {
           unsetRequest();
         } else {
           setRequest((AimRequest)value);
+        }
+        break;
+
+      case WAIT_MILLIS:
+        if (value == null) {
+          unsetWaitMillis();
+        } else {
+          setWaitMillis((java.lang.Integer)value);
         }
         break;
 
@@ -14920,6 +17031,9 @@ public class HarnessService {
       switch (field) {
       case REQUEST:
         return getRequest();
+
+      case WAIT_MILLIS:
+        return getWaitMillis();
 
       }
       throw new java.lang.IllegalStateException();
@@ -14935,6 +17049,8 @@ public class HarnessService {
       switch (field) {
       case REQUEST:
         return isSetRequest();
+      case WAIT_MILLIS:
+        return isSetWaitMillis();
       }
       throw new java.lang.IllegalStateException();
     }
@@ -14961,6 +17077,15 @@ public class HarnessService {
           return false;
       }
 
+      boolean this_present_waitMillis = true;
+      boolean that_present_waitMillis = true;
+      if (this_present_waitMillis || that_present_waitMillis) {
+        if (!(this_present_waitMillis && that_present_waitMillis))
+          return false;
+        if (this.waitMillis != that.waitMillis)
+          return false;
+      }
+
       return true;
     }
 
@@ -14971,6 +17096,8 @@ public class HarnessService {
       hashCode = hashCode * 8191 + ((isSetRequest()) ? 131071 : 524287);
       if (isSetRequest())
         hashCode = hashCode * 8191 + request.hashCode();
+
+      hashCode = hashCode * 8191 + waitMillis;
 
       return hashCode;
     }
@@ -14989,6 +17116,16 @@ public class HarnessService {
       }
       if (isSetRequest()) {
         lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.request, other.request);
+        if (lastComparison != 0) {
+          return lastComparison;
+        }
+      }
+      lastComparison = java.lang.Boolean.compare(isSetWaitMillis(), other.isSetWaitMillis());
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+      if (isSetWaitMillis()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.waitMillis, other.waitMillis);
         if (lastComparison != 0) {
           return lastComparison;
         }
@@ -15024,6 +17161,10 @@ public class HarnessService {
         sb.append(this.request);
       }
       first = false;
+      if (!first) sb.append(", ");
+      sb.append("waitMillis:");
+      sb.append(this.waitMillis);
+      first = false;
       sb.append(")");
       return sb.toString();
     }
@@ -15046,6 +17187,8 @@ public class HarnessService {
 
     private void readObject(java.io.ObjectInputStream in) throws java.io.IOException, java.lang.ClassNotFoundException {
       try {
+        // it doesn't seem like you should have to do this, but java serialization is wacky, and doesn't call the default constructor.
+        __isset_bitfield = 0;
         read(new org.apache.thrift.protocol.TCompactProtocol(new org.apache.thrift.transport.TIOStreamTransport(in)));
       } catch (org.apache.thrift.TException te) {
         throw new java.io.IOException(te);
@@ -15081,6 +17224,14 @@ public class HarnessService {
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
               break;
+            case 2: // WAIT_MILLIS
+              if (schemeField.type == org.apache.thrift.protocol.TType.I32) {
+                struct.waitMillis = iprot.readI32();
+                struct.setWaitMillisIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
             default:
               org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
           }
@@ -15102,6 +17253,9 @@ public class HarnessService {
           struct.request.write(oprot);
           oprot.writeFieldEnd();
         }
+        oprot.writeFieldBegin(WAIT_MILLIS_FIELD_DESC);
+        oprot.writeI32(struct.waitMillis);
+        oprot.writeFieldEnd();
         oprot.writeFieldStop();
         oprot.writeStructEnd();
       }
@@ -15124,20 +17278,30 @@ public class HarnessService {
         if (struct.isSetRequest()) {
           optionals.set(0);
         }
-        oprot.writeBitSet(optionals, 1);
+        if (struct.isSetWaitMillis()) {
+          optionals.set(1);
+        }
+        oprot.writeBitSet(optionals, 2);
         if (struct.isSetRequest()) {
           struct.request.write(oprot);
+        }
+        if (struct.isSetWaitMillis()) {
+          oprot.writeI32(struct.waitMillis);
         }
       }
 
       @Override
       public void read(org.apache.thrift.protocol.TProtocol prot, setPlayerAim_args struct) throws org.apache.thrift.TException {
         org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
-        java.util.BitSet incoming = iprot.readBitSet(1);
+        java.util.BitSet incoming = iprot.readBitSet(2);
         if (incoming.get(0)) {
           struct.request = new AimRequest();
           struct.request.read(iprot);
           struct.setRequestIsSet(true);
+        }
+        if (incoming.get(1)) {
+          struct.waitMillis = iprot.readI32();
+          struct.setWaitMillisIsSet(true);
         }
       }
     }
@@ -15152,21 +17316,18 @@ public class HarnessService {
     private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("setPlayerAim_result");
 
     private static final org.apache.thrift.protocol.TField SUCCESS_FIELD_DESC = new org.apache.thrift.protocol.TField("success", org.apache.thrift.protocol.TType.STRUCT, (short)0);
-    private static final org.apache.thrift.protocol.TField UNAVAILABLE_FIELD_DESC = new org.apache.thrift.protocol.TField("unavailable", org.apache.thrift.protocol.TType.STRUCT, (short)1);
-    private static final org.apache.thrift.protocol.TField INVALID_REQUEST_FIELD_DESC = new org.apache.thrift.protocol.TField("invalidRequest", org.apache.thrift.protocol.TType.STRUCT, (short)2);
+    private static final org.apache.thrift.protocol.TField FAILURE_FIELD_DESC = new org.apache.thrift.protocol.TField("failure", org.apache.thrift.protocol.TType.STRUCT, (short)1);
 
     private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new setPlayerAim_resultStandardSchemeFactory();
     private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new setPlayerAim_resultTupleSchemeFactory();
 
-    public @org.apache.thrift.annotation.Nullable PlayerAim success; // required
-    public @org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable; // required
-    public @org.apache.thrift.annotation.Nullable InvalidWorldRequest invalidRequest; // required
+    public @org.apache.thrift.annotation.Nullable OperationResult success; // required
+    public @org.apache.thrift.annotation.Nullable HarnessFailure failure; // required
 
     /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
     public enum _Fields implements org.apache.thrift.TFieldIdEnum {
       SUCCESS((short)0, "success"),
-      UNAVAILABLE((short)1, "unavailable"),
-      INVALID_REQUEST((short)2, "invalidRequest");
+      FAILURE((short)1, "failure");
 
       private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
 
@@ -15184,10 +17345,8 @@ public class HarnessService {
         switch(fieldId) {
           case 0: // SUCCESS
             return SUCCESS;
-          case 1: // UNAVAILABLE
-            return UNAVAILABLE;
-          case 2: // INVALID_REQUEST
-            return INVALID_REQUEST;
+          case 1: // FAILURE
+            return FAILURE;
           default:
             return null;
         }
@@ -15235,11 +17394,9 @@ public class HarnessService {
     static {
       java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
       tmpMap.put(_Fields.SUCCESS, new org.apache.thrift.meta_data.FieldMetaData("success", org.apache.thrift.TFieldRequirementType.DEFAULT, 
-          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, PlayerAim.class)));
-      tmpMap.put(_Fields.UNAVAILABLE, new org.apache.thrift.meta_data.FieldMetaData("unavailable", org.apache.thrift.TFieldRequirementType.DEFAULT, 
-          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, EndpointUnavailable.class)));
-      tmpMap.put(_Fields.INVALID_REQUEST, new org.apache.thrift.meta_data.FieldMetaData("invalidRequest", org.apache.thrift.TFieldRequirementType.DEFAULT, 
-          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, InvalidWorldRequest.class)));
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, OperationResult.class)));
+      tmpMap.put(_Fields.FAILURE, new org.apache.thrift.meta_data.FieldMetaData("failure", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, HarnessFailure.class)));
       metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
       org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(setPlayerAim_result.class, metaDataMap);
     }
@@ -15248,14 +17405,12 @@ public class HarnessService {
     }
 
     public setPlayerAim_result(
-      PlayerAim success,
-      EndpointUnavailable unavailable,
-      InvalidWorldRequest invalidRequest)
+      OperationResult success,
+      HarnessFailure failure)
     {
       this();
       this.success = success;
-      this.unavailable = unavailable;
-      this.invalidRequest = invalidRequest;
+      this.failure = failure;
     }
 
     /**
@@ -15263,13 +17418,10 @@ public class HarnessService {
      */
     public setPlayerAim_result(setPlayerAim_result other) {
       if (other.isSetSuccess()) {
-        this.success = new PlayerAim(other.success);
+        this.success = new OperationResult(other.success);
       }
-      if (other.isSetUnavailable()) {
-        this.unavailable = new EndpointUnavailable(other.unavailable);
-      }
-      if (other.isSetInvalidRequest()) {
-        this.invalidRequest = new InvalidWorldRequest(other.invalidRequest);
+      if (other.isSetFailure()) {
+        this.failure = new HarnessFailure(other.failure);
       }
     }
 
@@ -15281,16 +17433,15 @@ public class HarnessService {
     @Override
     public void clear() {
       this.success = null;
-      this.unavailable = null;
-      this.invalidRequest = null;
+      this.failure = null;
     }
 
     @org.apache.thrift.annotation.Nullable
-    public PlayerAim getSuccess() {
+    public OperationResult getSuccess() {
       return this.success;
     }
 
-    public setPlayerAim_result setSuccess(@org.apache.thrift.annotation.Nullable PlayerAim success) {
+    public setPlayerAim_result setSuccess(@org.apache.thrift.annotation.Nullable OperationResult success) {
       this.success = success;
       return this;
     }
@@ -15311,52 +17462,27 @@ public class HarnessService {
     }
 
     @org.apache.thrift.annotation.Nullable
-    public EndpointUnavailable getUnavailable() {
-      return this.unavailable;
+    public HarnessFailure getFailure() {
+      return this.failure;
     }
 
-    public setPlayerAim_result setUnavailable(@org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable) {
-      this.unavailable = unavailable;
+    public setPlayerAim_result setFailure(@org.apache.thrift.annotation.Nullable HarnessFailure failure) {
+      this.failure = failure;
       return this;
     }
 
-    public void unsetUnavailable() {
-      this.unavailable = null;
+    public void unsetFailure() {
+      this.failure = null;
     }
 
-    /** Returns true if field unavailable is set (has been assigned a value) and false otherwise */
-    public boolean isSetUnavailable() {
-      return this.unavailable != null;
+    /** Returns true if field failure is set (has been assigned a value) and false otherwise */
+    public boolean isSetFailure() {
+      return this.failure != null;
     }
 
-    public void setUnavailableIsSet(boolean value) {
+    public void setFailureIsSet(boolean value) {
       if (!value) {
-        this.unavailable = null;
-      }
-    }
-
-    @org.apache.thrift.annotation.Nullable
-    public InvalidWorldRequest getInvalidRequest() {
-      return this.invalidRequest;
-    }
-
-    public setPlayerAim_result setInvalidRequest(@org.apache.thrift.annotation.Nullable InvalidWorldRequest invalidRequest) {
-      this.invalidRequest = invalidRequest;
-      return this;
-    }
-
-    public void unsetInvalidRequest() {
-      this.invalidRequest = null;
-    }
-
-    /** Returns true if field invalidRequest is set (has been assigned a value) and false otherwise */
-    public boolean isSetInvalidRequest() {
-      return this.invalidRequest != null;
-    }
-
-    public void setInvalidRequestIsSet(boolean value) {
-      if (!value) {
-        this.invalidRequest = null;
+        this.failure = null;
       }
     }
 
@@ -15367,23 +17493,15 @@ public class HarnessService {
         if (value == null) {
           unsetSuccess();
         } else {
-          setSuccess((PlayerAim)value);
+          setSuccess((OperationResult)value);
         }
         break;
 
-      case UNAVAILABLE:
+      case FAILURE:
         if (value == null) {
-          unsetUnavailable();
+          unsetFailure();
         } else {
-          setUnavailable((EndpointUnavailable)value);
-        }
-        break;
-
-      case INVALID_REQUEST:
-        if (value == null) {
-          unsetInvalidRequest();
-        } else {
-          setInvalidRequest((InvalidWorldRequest)value);
+          setFailure((HarnessFailure)value);
         }
         break;
 
@@ -15397,11 +17515,8 @@ public class HarnessService {
       case SUCCESS:
         return getSuccess();
 
-      case UNAVAILABLE:
-        return getUnavailable();
-
-      case INVALID_REQUEST:
-        return getInvalidRequest();
+      case FAILURE:
+        return getFailure();
 
       }
       throw new java.lang.IllegalStateException();
@@ -15417,10 +17532,8 @@ public class HarnessService {
       switch (field) {
       case SUCCESS:
         return isSetSuccess();
-      case UNAVAILABLE:
-        return isSetUnavailable();
-      case INVALID_REQUEST:
-        return isSetInvalidRequest();
+      case FAILURE:
+        return isSetFailure();
       }
       throw new java.lang.IllegalStateException();
     }
@@ -15447,21 +17560,12 @@ public class HarnessService {
           return false;
       }
 
-      boolean this_present_unavailable = true && this.isSetUnavailable();
-      boolean that_present_unavailable = true && that.isSetUnavailable();
-      if (this_present_unavailable || that_present_unavailable) {
-        if (!(this_present_unavailable && that_present_unavailable))
+      boolean this_present_failure = true && this.isSetFailure();
+      boolean that_present_failure = true && that.isSetFailure();
+      if (this_present_failure || that_present_failure) {
+        if (!(this_present_failure && that_present_failure))
           return false;
-        if (!this.unavailable.equals(that.unavailable))
-          return false;
-      }
-
-      boolean this_present_invalidRequest = true && this.isSetInvalidRequest();
-      boolean that_present_invalidRequest = true && that.isSetInvalidRequest();
-      if (this_present_invalidRequest || that_present_invalidRequest) {
-        if (!(this_present_invalidRequest && that_present_invalidRequest))
-          return false;
-        if (!this.invalidRequest.equals(that.invalidRequest))
+        if (!this.failure.equals(that.failure))
           return false;
       }
 
@@ -15476,13 +17580,9 @@ public class HarnessService {
       if (isSetSuccess())
         hashCode = hashCode * 8191 + success.hashCode();
 
-      hashCode = hashCode * 8191 + ((isSetUnavailable()) ? 131071 : 524287);
-      if (isSetUnavailable())
-        hashCode = hashCode * 8191 + unavailable.hashCode();
-
-      hashCode = hashCode * 8191 + ((isSetInvalidRequest()) ? 131071 : 524287);
-      if (isSetInvalidRequest())
-        hashCode = hashCode * 8191 + invalidRequest.hashCode();
+      hashCode = hashCode * 8191 + ((isSetFailure()) ? 131071 : 524287);
+      if (isSetFailure())
+        hashCode = hashCode * 8191 + failure.hashCode();
 
       return hashCode;
     }
@@ -15505,22 +17605,12 @@ public class HarnessService {
           return lastComparison;
         }
       }
-      lastComparison = java.lang.Boolean.compare(isSetUnavailable(), other.isSetUnavailable());
+      lastComparison = java.lang.Boolean.compare(isSetFailure(), other.isSetFailure());
       if (lastComparison != 0) {
         return lastComparison;
       }
-      if (isSetUnavailable()) {
-        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.unavailable, other.unavailable);
-        if (lastComparison != 0) {
-          return lastComparison;
-        }
-      }
-      lastComparison = java.lang.Boolean.compare(isSetInvalidRequest(), other.isSetInvalidRequest());
-      if (lastComparison != 0) {
-        return lastComparison;
-      }
-      if (isSetInvalidRequest()) {
-        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.invalidRequest, other.invalidRequest);
+      if (isSetFailure()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.failure, other.failure);
         if (lastComparison != 0) {
           return lastComparison;
         }
@@ -15556,19 +17646,11 @@ public class HarnessService {
       }
       first = false;
       if (!first) sb.append(", ");
-      sb.append("unavailable:");
-      if (this.unavailable == null) {
+      sb.append("failure:");
+      if (this.failure == null) {
         sb.append("null");
       } else {
-        sb.append(this.unavailable);
-      }
-      first = false;
-      if (!first) sb.append(", ");
-      sb.append("invalidRequest:");
-      if (this.invalidRequest == null) {
-        sb.append("null");
-      } else {
-        sb.append(this.invalidRequest);
+        sb.append(this.failure);
       }
       first = false;
       sb.append(")");
@@ -15621,27 +17703,18 @@ public class HarnessService {
           switch (schemeField.id) {
             case 0: // SUCCESS
               if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
-                struct.success = new PlayerAim();
+                struct.success = new OperationResult();
                 struct.success.read(iprot);
                 struct.setSuccessIsSet(true);
               } else { 
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
               break;
-            case 1: // UNAVAILABLE
+            case 1: // FAILURE
               if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
-                struct.unavailable = new EndpointUnavailable();
-                struct.unavailable.read(iprot);
-                struct.setUnavailableIsSet(true);
-              } else { 
-                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
-              }
-              break;
-            case 2: // INVALID_REQUEST
-              if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
-                struct.invalidRequest = new InvalidWorldRequest();
-                struct.invalidRequest.read(iprot);
-                struct.setInvalidRequestIsSet(true);
+                struct.failure = new HarnessFailure();
+                struct.failure.read(iprot);
+                struct.setFailureIsSet(true);
               } else { 
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
@@ -15667,14 +17740,9 @@ public class HarnessService {
           struct.success.write(oprot);
           oprot.writeFieldEnd();
         }
-        if (struct.unavailable != null) {
-          oprot.writeFieldBegin(UNAVAILABLE_FIELD_DESC);
-          struct.unavailable.write(oprot);
-          oprot.writeFieldEnd();
-        }
-        if (struct.invalidRequest != null) {
-          oprot.writeFieldBegin(INVALID_REQUEST_FIELD_DESC);
-          struct.invalidRequest.write(oprot);
+        if (struct.failure != null) {
+          oprot.writeFieldBegin(FAILURE_FIELD_DESC);
+          struct.failure.write(oprot);
           oprot.writeFieldEnd();
         }
         oprot.writeFieldStop();
@@ -15699,42 +17767,31 @@ public class HarnessService {
         if (struct.isSetSuccess()) {
           optionals.set(0);
         }
-        if (struct.isSetUnavailable()) {
+        if (struct.isSetFailure()) {
           optionals.set(1);
         }
-        if (struct.isSetInvalidRequest()) {
-          optionals.set(2);
-        }
-        oprot.writeBitSet(optionals, 3);
+        oprot.writeBitSet(optionals, 2);
         if (struct.isSetSuccess()) {
           struct.success.write(oprot);
         }
-        if (struct.isSetUnavailable()) {
-          struct.unavailable.write(oprot);
-        }
-        if (struct.isSetInvalidRequest()) {
-          struct.invalidRequest.write(oprot);
+        if (struct.isSetFailure()) {
+          struct.failure.write(oprot);
         }
       }
 
       @Override
       public void read(org.apache.thrift.protocol.TProtocol prot, setPlayerAim_result struct) throws org.apache.thrift.TException {
         org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
-        java.util.BitSet incoming = iprot.readBitSet(3);
+        java.util.BitSet incoming = iprot.readBitSet(2);
         if (incoming.get(0)) {
-          struct.success = new PlayerAim();
+          struct.success = new OperationResult();
           struct.success.read(iprot);
           struct.setSuccessIsSet(true);
         }
         if (incoming.get(1)) {
-          struct.unavailable = new EndpointUnavailable();
-          struct.unavailable.read(iprot);
-          struct.setUnavailableIsSet(true);
-        }
-        if (incoming.get(2)) {
-          struct.invalidRequest = new InvalidWorldRequest();
-          struct.invalidRequest.read(iprot);
-          struct.setInvalidRequestIsSet(true);
+          struct.failure = new HarnessFailure();
+          struct.failure.read(iprot);
+          struct.setFailureIsSet(true);
         }
       }
     }
@@ -15749,15 +17806,18 @@ public class HarnessService {
     private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("aimAt_args");
 
     private static final org.apache.thrift.protocol.TField REQUEST_FIELD_DESC = new org.apache.thrift.protocol.TField("request", org.apache.thrift.protocol.TType.STRUCT, (short)1);
+    private static final org.apache.thrift.protocol.TField WAIT_MILLIS_FIELD_DESC = new org.apache.thrift.protocol.TField("waitMillis", org.apache.thrift.protocol.TType.I32, (short)2);
 
     private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new aimAt_argsStandardSchemeFactory();
     private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new aimAt_argsTupleSchemeFactory();
 
     public @org.apache.thrift.annotation.Nullable AimAtRequest request; // required
+    public int waitMillis; // required
 
     /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
     public enum _Fields implements org.apache.thrift.TFieldIdEnum {
-      REQUEST((short)1, "request");
+      REQUEST((short)1, "request"),
+      WAIT_MILLIS((short)2, "waitMillis");
 
       private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
 
@@ -15775,6 +17835,8 @@ public class HarnessService {
         switch(fieldId) {
           case 1: // REQUEST
             return REQUEST;
+          case 2: // WAIT_MILLIS
+            return WAIT_MILLIS;
           default:
             return null;
         }
@@ -15818,11 +17880,15 @@ public class HarnessService {
     }
 
     // isset id assignments
+    private static final int __WAITMILLIS_ISSET_ID = 0;
+    private byte __isset_bitfield = 0;
     public static final java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> metaDataMap;
     static {
       java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
       tmpMap.put(_Fields.REQUEST, new org.apache.thrift.meta_data.FieldMetaData("request", org.apache.thrift.TFieldRequirementType.DEFAULT, 
           new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, AimAtRequest.class)));
+      tmpMap.put(_Fields.WAIT_MILLIS, new org.apache.thrift.meta_data.FieldMetaData("waitMillis", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.I32)));
       metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
       org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(aimAt_args.class, metaDataMap);
     }
@@ -15831,19 +17897,24 @@ public class HarnessService {
     }
 
     public aimAt_args(
-      AimAtRequest request)
+      AimAtRequest request,
+      int waitMillis)
     {
       this();
       this.request = request;
+      this.waitMillis = waitMillis;
+      setWaitMillisIsSet(true);
     }
 
     /**
      * Performs a deep copy on <i>other</i>.
      */
     public aimAt_args(aimAt_args other) {
+      __isset_bitfield = other.__isset_bitfield;
       if (other.isSetRequest()) {
         this.request = new AimAtRequest(other.request);
       }
+      this.waitMillis = other.waitMillis;
     }
 
     @Override
@@ -15854,6 +17925,8 @@ public class HarnessService {
     @Override
     public void clear() {
       this.request = null;
+      setWaitMillisIsSet(false);
+      this.waitMillis = 0;
     }
 
     @org.apache.thrift.annotation.Nullable
@@ -15881,6 +17954,29 @@ public class HarnessService {
       }
     }
 
+    public int getWaitMillis() {
+      return this.waitMillis;
+    }
+
+    public aimAt_args setWaitMillis(int waitMillis) {
+      this.waitMillis = waitMillis;
+      setWaitMillisIsSet(true);
+      return this;
+    }
+
+    public void unsetWaitMillis() {
+      __isset_bitfield = org.apache.thrift.EncodingUtils.clearBit(__isset_bitfield, __WAITMILLIS_ISSET_ID);
+    }
+
+    /** Returns true if field waitMillis is set (has been assigned a value) and false otherwise */
+    public boolean isSetWaitMillis() {
+      return org.apache.thrift.EncodingUtils.testBit(__isset_bitfield, __WAITMILLIS_ISSET_ID);
+    }
+
+    public void setWaitMillisIsSet(boolean value) {
+      __isset_bitfield = org.apache.thrift.EncodingUtils.setBit(__isset_bitfield, __WAITMILLIS_ISSET_ID, value);
+    }
+
     @Override
     public void setFieldValue(_Fields field, @org.apache.thrift.annotation.Nullable java.lang.Object value) {
       switch (field) {
@@ -15889,6 +17985,14 @@ public class HarnessService {
           unsetRequest();
         } else {
           setRequest((AimAtRequest)value);
+        }
+        break;
+
+      case WAIT_MILLIS:
+        if (value == null) {
+          unsetWaitMillis();
+        } else {
+          setWaitMillis((java.lang.Integer)value);
         }
         break;
 
@@ -15901,6 +18005,9 @@ public class HarnessService {
       switch (field) {
       case REQUEST:
         return getRequest();
+
+      case WAIT_MILLIS:
+        return getWaitMillis();
 
       }
       throw new java.lang.IllegalStateException();
@@ -15916,6 +18023,8 @@ public class HarnessService {
       switch (field) {
       case REQUEST:
         return isSetRequest();
+      case WAIT_MILLIS:
+        return isSetWaitMillis();
       }
       throw new java.lang.IllegalStateException();
     }
@@ -15942,6 +18051,15 @@ public class HarnessService {
           return false;
       }
 
+      boolean this_present_waitMillis = true;
+      boolean that_present_waitMillis = true;
+      if (this_present_waitMillis || that_present_waitMillis) {
+        if (!(this_present_waitMillis && that_present_waitMillis))
+          return false;
+        if (this.waitMillis != that.waitMillis)
+          return false;
+      }
+
       return true;
     }
 
@@ -15952,6 +18070,8 @@ public class HarnessService {
       hashCode = hashCode * 8191 + ((isSetRequest()) ? 131071 : 524287);
       if (isSetRequest())
         hashCode = hashCode * 8191 + request.hashCode();
+
+      hashCode = hashCode * 8191 + waitMillis;
 
       return hashCode;
     }
@@ -15970,6 +18090,16 @@ public class HarnessService {
       }
       if (isSetRequest()) {
         lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.request, other.request);
+        if (lastComparison != 0) {
+          return lastComparison;
+        }
+      }
+      lastComparison = java.lang.Boolean.compare(isSetWaitMillis(), other.isSetWaitMillis());
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+      if (isSetWaitMillis()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.waitMillis, other.waitMillis);
         if (lastComparison != 0) {
           return lastComparison;
         }
@@ -16005,6 +18135,10 @@ public class HarnessService {
         sb.append(this.request);
       }
       first = false;
+      if (!first) sb.append(", ");
+      sb.append("waitMillis:");
+      sb.append(this.waitMillis);
+      first = false;
       sb.append(")");
       return sb.toString();
     }
@@ -16027,6 +18161,8 @@ public class HarnessService {
 
     private void readObject(java.io.ObjectInputStream in) throws java.io.IOException, java.lang.ClassNotFoundException {
       try {
+        // it doesn't seem like you should have to do this, but java serialization is wacky, and doesn't call the default constructor.
+        __isset_bitfield = 0;
         read(new org.apache.thrift.protocol.TCompactProtocol(new org.apache.thrift.transport.TIOStreamTransport(in)));
       } catch (org.apache.thrift.TException te) {
         throw new java.io.IOException(te);
@@ -16062,6 +18198,14 @@ public class HarnessService {
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
               break;
+            case 2: // WAIT_MILLIS
+              if (schemeField.type == org.apache.thrift.protocol.TType.I32) {
+                struct.waitMillis = iprot.readI32();
+                struct.setWaitMillisIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
             default:
               org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
           }
@@ -16083,6 +18227,9 @@ public class HarnessService {
           struct.request.write(oprot);
           oprot.writeFieldEnd();
         }
+        oprot.writeFieldBegin(WAIT_MILLIS_FIELD_DESC);
+        oprot.writeI32(struct.waitMillis);
+        oprot.writeFieldEnd();
         oprot.writeFieldStop();
         oprot.writeStructEnd();
       }
@@ -16105,20 +18252,30 @@ public class HarnessService {
         if (struct.isSetRequest()) {
           optionals.set(0);
         }
-        oprot.writeBitSet(optionals, 1);
+        if (struct.isSetWaitMillis()) {
+          optionals.set(1);
+        }
+        oprot.writeBitSet(optionals, 2);
         if (struct.isSetRequest()) {
           struct.request.write(oprot);
+        }
+        if (struct.isSetWaitMillis()) {
+          oprot.writeI32(struct.waitMillis);
         }
       }
 
       @Override
       public void read(org.apache.thrift.protocol.TProtocol prot, aimAt_args struct) throws org.apache.thrift.TException {
         org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
-        java.util.BitSet incoming = iprot.readBitSet(1);
+        java.util.BitSet incoming = iprot.readBitSet(2);
         if (incoming.get(0)) {
           struct.request = new AimAtRequest();
           struct.request.read(iprot);
           struct.setRequestIsSet(true);
+        }
+        if (incoming.get(1)) {
+          struct.waitMillis = iprot.readI32();
+          struct.setWaitMillisIsSet(true);
         }
       }
     }
@@ -16133,21 +18290,18 @@ public class HarnessService {
     private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("aimAt_result");
 
     private static final org.apache.thrift.protocol.TField SUCCESS_FIELD_DESC = new org.apache.thrift.protocol.TField("success", org.apache.thrift.protocol.TType.STRUCT, (short)0);
-    private static final org.apache.thrift.protocol.TField UNAVAILABLE_FIELD_DESC = new org.apache.thrift.protocol.TField("unavailable", org.apache.thrift.protocol.TType.STRUCT, (short)1);
-    private static final org.apache.thrift.protocol.TField INVALID_REQUEST_FIELD_DESC = new org.apache.thrift.protocol.TField("invalidRequest", org.apache.thrift.protocol.TType.STRUCT, (short)2);
+    private static final org.apache.thrift.protocol.TField FAILURE_FIELD_DESC = new org.apache.thrift.protocol.TField("failure", org.apache.thrift.protocol.TType.STRUCT, (short)1);
 
     private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new aimAt_resultStandardSchemeFactory();
     private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new aimAt_resultTupleSchemeFactory();
 
-    public @org.apache.thrift.annotation.Nullable PlayerAim success; // required
-    public @org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable; // required
-    public @org.apache.thrift.annotation.Nullable InvalidWorldRequest invalidRequest; // required
+    public @org.apache.thrift.annotation.Nullable OperationResult success; // required
+    public @org.apache.thrift.annotation.Nullable HarnessFailure failure; // required
 
     /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
     public enum _Fields implements org.apache.thrift.TFieldIdEnum {
       SUCCESS((short)0, "success"),
-      UNAVAILABLE((short)1, "unavailable"),
-      INVALID_REQUEST((short)2, "invalidRequest");
+      FAILURE((short)1, "failure");
 
       private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
 
@@ -16165,10 +18319,8 @@ public class HarnessService {
         switch(fieldId) {
           case 0: // SUCCESS
             return SUCCESS;
-          case 1: // UNAVAILABLE
-            return UNAVAILABLE;
-          case 2: // INVALID_REQUEST
-            return INVALID_REQUEST;
+          case 1: // FAILURE
+            return FAILURE;
           default:
             return null;
         }
@@ -16216,11 +18368,9 @@ public class HarnessService {
     static {
       java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
       tmpMap.put(_Fields.SUCCESS, new org.apache.thrift.meta_data.FieldMetaData("success", org.apache.thrift.TFieldRequirementType.DEFAULT, 
-          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, PlayerAim.class)));
-      tmpMap.put(_Fields.UNAVAILABLE, new org.apache.thrift.meta_data.FieldMetaData("unavailable", org.apache.thrift.TFieldRequirementType.DEFAULT, 
-          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, EndpointUnavailable.class)));
-      tmpMap.put(_Fields.INVALID_REQUEST, new org.apache.thrift.meta_data.FieldMetaData("invalidRequest", org.apache.thrift.TFieldRequirementType.DEFAULT, 
-          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, InvalidWorldRequest.class)));
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, OperationResult.class)));
+      tmpMap.put(_Fields.FAILURE, new org.apache.thrift.meta_data.FieldMetaData("failure", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, HarnessFailure.class)));
       metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
       org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(aimAt_result.class, metaDataMap);
     }
@@ -16229,14 +18379,12 @@ public class HarnessService {
     }
 
     public aimAt_result(
-      PlayerAim success,
-      EndpointUnavailable unavailable,
-      InvalidWorldRequest invalidRequest)
+      OperationResult success,
+      HarnessFailure failure)
     {
       this();
       this.success = success;
-      this.unavailable = unavailable;
-      this.invalidRequest = invalidRequest;
+      this.failure = failure;
     }
 
     /**
@@ -16244,13 +18392,10 @@ public class HarnessService {
      */
     public aimAt_result(aimAt_result other) {
       if (other.isSetSuccess()) {
-        this.success = new PlayerAim(other.success);
+        this.success = new OperationResult(other.success);
       }
-      if (other.isSetUnavailable()) {
-        this.unavailable = new EndpointUnavailable(other.unavailable);
-      }
-      if (other.isSetInvalidRequest()) {
-        this.invalidRequest = new InvalidWorldRequest(other.invalidRequest);
+      if (other.isSetFailure()) {
+        this.failure = new HarnessFailure(other.failure);
       }
     }
 
@@ -16262,16 +18407,15 @@ public class HarnessService {
     @Override
     public void clear() {
       this.success = null;
-      this.unavailable = null;
-      this.invalidRequest = null;
+      this.failure = null;
     }
 
     @org.apache.thrift.annotation.Nullable
-    public PlayerAim getSuccess() {
+    public OperationResult getSuccess() {
       return this.success;
     }
 
-    public aimAt_result setSuccess(@org.apache.thrift.annotation.Nullable PlayerAim success) {
+    public aimAt_result setSuccess(@org.apache.thrift.annotation.Nullable OperationResult success) {
       this.success = success;
       return this;
     }
@@ -16292,52 +18436,27 @@ public class HarnessService {
     }
 
     @org.apache.thrift.annotation.Nullable
-    public EndpointUnavailable getUnavailable() {
-      return this.unavailable;
+    public HarnessFailure getFailure() {
+      return this.failure;
     }
 
-    public aimAt_result setUnavailable(@org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable) {
-      this.unavailable = unavailable;
+    public aimAt_result setFailure(@org.apache.thrift.annotation.Nullable HarnessFailure failure) {
+      this.failure = failure;
       return this;
     }
 
-    public void unsetUnavailable() {
-      this.unavailable = null;
+    public void unsetFailure() {
+      this.failure = null;
     }
 
-    /** Returns true if field unavailable is set (has been assigned a value) and false otherwise */
-    public boolean isSetUnavailable() {
-      return this.unavailable != null;
+    /** Returns true if field failure is set (has been assigned a value) and false otherwise */
+    public boolean isSetFailure() {
+      return this.failure != null;
     }
 
-    public void setUnavailableIsSet(boolean value) {
+    public void setFailureIsSet(boolean value) {
       if (!value) {
-        this.unavailable = null;
-      }
-    }
-
-    @org.apache.thrift.annotation.Nullable
-    public InvalidWorldRequest getInvalidRequest() {
-      return this.invalidRequest;
-    }
-
-    public aimAt_result setInvalidRequest(@org.apache.thrift.annotation.Nullable InvalidWorldRequest invalidRequest) {
-      this.invalidRequest = invalidRequest;
-      return this;
-    }
-
-    public void unsetInvalidRequest() {
-      this.invalidRequest = null;
-    }
-
-    /** Returns true if field invalidRequest is set (has been assigned a value) and false otherwise */
-    public boolean isSetInvalidRequest() {
-      return this.invalidRequest != null;
-    }
-
-    public void setInvalidRequestIsSet(boolean value) {
-      if (!value) {
-        this.invalidRequest = null;
+        this.failure = null;
       }
     }
 
@@ -16348,23 +18467,15 @@ public class HarnessService {
         if (value == null) {
           unsetSuccess();
         } else {
-          setSuccess((PlayerAim)value);
+          setSuccess((OperationResult)value);
         }
         break;
 
-      case UNAVAILABLE:
+      case FAILURE:
         if (value == null) {
-          unsetUnavailable();
+          unsetFailure();
         } else {
-          setUnavailable((EndpointUnavailable)value);
-        }
-        break;
-
-      case INVALID_REQUEST:
-        if (value == null) {
-          unsetInvalidRequest();
-        } else {
-          setInvalidRequest((InvalidWorldRequest)value);
+          setFailure((HarnessFailure)value);
         }
         break;
 
@@ -16378,11 +18489,8 @@ public class HarnessService {
       case SUCCESS:
         return getSuccess();
 
-      case UNAVAILABLE:
-        return getUnavailable();
-
-      case INVALID_REQUEST:
-        return getInvalidRequest();
+      case FAILURE:
+        return getFailure();
 
       }
       throw new java.lang.IllegalStateException();
@@ -16398,10 +18506,8 @@ public class HarnessService {
       switch (field) {
       case SUCCESS:
         return isSetSuccess();
-      case UNAVAILABLE:
-        return isSetUnavailable();
-      case INVALID_REQUEST:
-        return isSetInvalidRequest();
+      case FAILURE:
+        return isSetFailure();
       }
       throw new java.lang.IllegalStateException();
     }
@@ -16428,21 +18534,12 @@ public class HarnessService {
           return false;
       }
 
-      boolean this_present_unavailable = true && this.isSetUnavailable();
-      boolean that_present_unavailable = true && that.isSetUnavailable();
-      if (this_present_unavailable || that_present_unavailable) {
-        if (!(this_present_unavailable && that_present_unavailable))
+      boolean this_present_failure = true && this.isSetFailure();
+      boolean that_present_failure = true && that.isSetFailure();
+      if (this_present_failure || that_present_failure) {
+        if (!(this_present_failure && that_present_failure))
           return false;
-        if (!this.unavailable.equals(that.unavailable))
-          return false;
-      }
-
-      boolean this_present_invalidRequest = true && this.isSetInvalidRequest();
-      boolean that_present_invalidRequest = true && that.isSetInvalidRequest();
-      if (this_present_invalidRequest || that_present_invalidRequest) {
-        if (!(this_present_invalidRequest && that_present_invalidRequest))
-          return false;
-        if (!this.invalidRequest.equals(that.invalidRequest))
+        if (!this.failure.equals(that.failure))
           return false;
       }
 
@@ -16457,13 +18554,9 @@ public class HarnessService {
       if (isSetSuccess())
         hashCode = hashCode * 8191 + success.hashCode();
 
-      hashCode = hashCode * 8191 + ((isSetUnavailable()) ? 131071 : 524287);
-      if (isSetUnavailable())
-        hashCode = hashCode * 8191 + unavailable.hashCode();
-
-      hashCode = hashCode * 8191 + ((isSetInvalidRequest()) ? 131071 : 524287);
-      if (isSetInvalidRequest())
-        hashCode = hashCode * 8191 + invalidRequest.hashCode();
+      hashCode = hashCode * 8191 + ((isSetFailure()) ? 131071 : 524287);
+      if (isSetFailure())
+        hashCode = hashCode * 8191 + failure.hashCode();
 
       return hashCode;
     }
@@ -16486,22 +18579,12 @@ public class HarnessService {
           return lastComparison;
         }
       }
-      lastComparison = java.lang.Boolean.compare(isSetUnavailable(), other.isSetUnavailable());
+      lastComparison = java.lang.Boolean.compare(isSetFailure(), other.isSetFailure());
       if (lastComparison != 0) {
         return lastComparison;
       }
-      if (isSetUnavailable()) {
-        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.unavailable, other.unavailable);
-        if (lastComparison != 0) {
-          return lastComparison;
-        }
-      }
-      lastComparison = java.lang.Boolean.compare(isSetInvalidRequest(), other.isSetInvalidRequest());
-      if (lastComparison != 0) {
-        return lastComparison;
-      }
-      if (isSetInvalidRequest()) {
-        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.invalidRequest, other.invalidRequest);
+      if (isSetFailure()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.failure, other.failure);
         if (lastComparison != 0) {
           return lastComparison;
         }
@@ -16537,19 +18620,11 @@ public class HarnessService {
       }
       first = false;
       if (!first) sb.append(", ");
-      sb.append("unavailable:");
-      if (this.unavailable == null) {
+      sb.append("failure:");
+      if (this.failure == null) {
         sb.append("null");
       } else {
-        sb.append(this.unavailable);
-      }
-      first = false;
-      if (!first) sb.append(", ");
-      sb.append("invalidRequest:");
-      if (this.invalidRequest == null) {
-        sb.append("null");
-      } else {
-        sb.append(this.invalidRequest);
+        sb.append(this.failure);
       }
       first = false;
       sb.append(")");
@@ -16602,27 +18677,18 @@ public class HarnessService {
           switch (schemeField.id) {
             case 0: // SUCCESS
               if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
-                struct.success = new PlayerAim();
+                struct.success = new OperationResult();
                 struct.success.read(iprot);
                 struct.setSuccessIsSet(true);
               } else { 
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
               break;
-            case 1: // UNAVAILABLE
+            case 1: // FAILURE
               if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
-                struct.unavailable = new EndpointUnavailable();
-                struct.unavailable.read(iprot);
-                struct.setUnavailableIsSet(true);
-              } else { 
-                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
-              }
-              break;
-            case 2: // INVALID_REQUEST
-              if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
-                struct.invalidRequest = new InvalidWorldRequest();
-                struct.invalidRequest.read(iprot);
-                struct.setInvalidRequestIsSet(true);
+                struct.failure = new HarnessFailure();
+                struct.failure.read(iprot);
+                struct.setFailureIsSet(true);
               } else { 
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
@@ -16648,14 +18714,9 @@ public class HarnessService {
           struct.success.write(oprot);
           oprot.writeFieldEnd();
         }
-        if (struct.unavailable != null) {
-          oprot.writeFieldBegin(UNAVAILABLE_FIELD_DESC);
-          struct.unavailable.write(oprot);
-          oprot.writeFieldEnd();
-        }
-        if (struct.invalidRequest != null) {
-          oprot.writeFieldBegin(INVALID_REQUEST_FIELD_DESC);
-          struct.invalidRequest.write(oprot);
+        if (struct.failure != null) {
+          oprot.writeFieldBegin(FAILURE_FIELD_DESC);
+          struct.failure.write(oprot);
           oprot.writeFieldEnd();
         }
         oprot.writeFieldStop();
@@ -16680,42 +18741,31 @@ public class HarnessService {
         if (struct.isSetSuccess()) {
           optionals.set(0);
         }
-        if (struct.isSetUnavailable()) {
+        if (struct.isSetFailure()) {
           optionals.set(1);
         }
-        if (struct.isSetInvalidRequest()) {
-          optionals.set(2);
-        }
-        oprot.writeBitSet(optionals, 3);
+        oprot.writeBitSet(optionals, 2);
         if (struct.isSetSuccess()) {
           struct.success.write(oprot);
         }
-        if (struct.isSetUnavailable()) {
-          struct.unavailable.write(oprot);
-        }
-        if (struct.isSetInvalidRequest()) {
-          struct.invalidRequest.write(oprot);
+        if (struct.isSetFailure()) {
+          struct.failure.write(oprot);
         }
       }
 
       @Override
       public void read(org.apache.thrift.protocol.TProtocol prot, aimAt_result struct) throws org.apache.thrift.TException {
         org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
-        java.util.BitSet incoming = iprot.readBitSet(3);
+        java.util.BitSet incoming = iprot.readBitSet(2);
         if (incoming.get(0)) {
-          struct.success = new PlayerAim();
+          struct.success = new OperationResult();
           struct.success.read(iprot);
           struct.setSuccessIsSet(true);
         }
         if (incoming.get(1)) {
-          struct.unavailable = new EndpointUnavailable();
-          struct.unavailable.read(iprot);
-          struct.setUnavailableIsSet(true);
-        }
-        if (incoming.get(2)) {
-          struct.invalidRequest = new InvalidWorldRequest();
-          struct.invalidRequest.read(iprot);
-          struct.setInvalidRequestIsSet(true);
+          struct.failure = new HarnessFailure();
+          struct.failure.read(iprot);
+          struct.setFailureIsSet(true);
         }
       }
     }
@@ -17114,21 +19164,18 @@ public class HarnessService {
     private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("getBlock_result");
 
     private static final org.apache.thrift.protocol.TField SUCCESS_FIELD_DESC = new org.apache.thrift.protocol.TField("success", org.apache.thrift.protocol.TType.STRUCT, (short)0);
-    private static final org.apache.thrift.protocol.TField UNAVAILABLE_FIELD_DESC = new org.apache.thrift.protocol.TField("unavailable", org.apache.thrift.protocol.TType.STRUCT, (short)1);
-    private static final org.apache.thrift.protocol.TField INVALID_REQUEST_FIELD_DESC = new org.apache.thrift.protocol.TField("invalidRequest", org.apache.thrift.protocol.TType.STRUCT, (short)2);
+    private static final org.apache.thrift.protocol.TField FAILURE_FIELD_DESC = new org.apache.thrift.protocol.TField("failure", org.apache.thrift.protocol.TType.STRUCT, (short)1);
 
     private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new getBlock_resultStandardSchemeFactory();
     private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new getBlock_resultTupleSchemeFactory();
 
     public @org.apache.thrift.annotation.Nullable BlockInfo success; // required
-    public @org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable; // required
-    public @org.apache.thrift.annotation.Nullable InvalidWorldRequest invalidRequest; // required
+    public @org.apache.thrift.annotation.Nullable HarnessFailure failure; // required
 
     /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
     public enum _Fields implements org.apache.thrift.TFieldIdEnum {
       SUCCESS((short)0, "success"),
-      UNAVAILABLE((short)1, "unavailable"),
-      INVALID_REQUEST((short)2, "invalidRequest");
+      FAILURE((short)1, "failure");
 
       private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
 
@@ -17146,10 +19193,8 @@ public class HarnessService {
         switch(fieldId) {
           case 0: // SUCCESS
             return SUCCESS;
-          case 1: // UNAVAILABLE
-            return UNAVAILABLE;
-          case 2: // INVALID_REQUEST
-            return INVALID_REQUEST;
+          case 1: // FAILURE
+            return FAILURE;
           default:
             return null;
         }
@@ -17198,10 +19243,8 @@ public class HarnessService {
       java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
       tmpMap.put(_Fields.SUCCESS, new org.apache.thrift.meta_data.FieldMetaData("success", org.apache.thrift.TFieldRequirementType.DEFAULT, 
           new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, BlockInfo.class)));
-      tmpMap.put(_Fields.UNAVAILABLE, new org.apache.thrift.meta_data.FieldMetaData("unavailable", org.apache.thrift.TFieldRequirementType.DEFAULT, 
-          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, EndpointUnavailable.class)));
-      tmpMap.put(_Fields.INVALID_REQUEST, new org.apache.thrift.meta_data.FieldMetaData("invalidRequest", org.apache.thrift.TFieldRequirementType.DEFAULT, 
-          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, InvalidWorldRequest.class)));
+      tmpMap.put(_Fields.FAILURE, new org.apache.thrift.meta_data.FieldMetaData("failure", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, HarnessFailure.class)));
       metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
       org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(getBlock_result.class, metaDataMap);
     }
@@ -17211,13 +19254,11 @@ public class HarnessService {
 
     public getBlock_result(
       BlockInfo success,
-      EndpointUnavailable unavailable,
-      InvalidWorldRequest invalidRequest)
+      HarnessFailure failure)
     {
       this();
       this.success = success;
-      this.unavailable = unavailable;
-      this.invalidRequest = invalidRequest;
+      this.failure = failure;
     }
 
     /**
@@ -17227,11 +19268,8 @@ public class HarnessService {
       if (other.isSetSuccess()) {
         this.success = new BlockInfo(other.success);
       }
-      if (other.isSetUnavailable()) {
-        this.unavailable = new EndpointUnavailable(other.unavailable);
-      }
-      if (other.isSetInvalidRequest()) {
-        this.invalidRequest = new InvalidWorldRequest(other.invalidRequest);
+      if (other.isSetFailure()) {
+        this.failure = new HarnessFailure(other.failure);
       }
     }
 
@@ -17243,8 +19281,7 @@ public class HarnessService {
     @Override
     public void clear() {
       this.success = null;
-      this.unavailable = null;
-      this.invalidRequest = null;
+      this.failure = null;
     }
 
     @org.apache.thrift.annotation.Nullable
@@ -17273,52 +19310,27 @@ public class HarnessService {
     }
 
     @org.apache.thrift.annotation.Nullable
-    public EndpointUnavailable getUnavailable() {
-      return this.unavailable;
+    public HarnessFailure getFailure() {
+      return this.failure;
     }
 
-    public getBlock_result setUnavailable(@org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable) {
-      this.unavailable = unavailable;
+    public getBlock_result setFailure(@org.apache.thrift.annotation.Nullable HarnessFailure failure) {
+      this.failure = failure;
       return this;
     }
 
-    public void unsetUnavailable() {
-      this.unavailable = null;
+    public void unsetFailure() {
+      this.failure = null;
     }
 
-    /** Returns true if field unavailable is set (has been assigned a value) and false otherwise */
-    public boolean isSetUnavailable() {
-      return this.unavailable != null;
+    /** Returns true if field failure is set (has been assigned a value) and false otherwise */
+    public boolean isSetFailure() {
+      return this.failure != null;
     }
 
-    public void setUnavailableIsSet(boolean value) {
+    public void setFailureIsSet(boolean value) {
       if (!value) {
-        this.unavailable = null;
-      }
-    }
-
-    @org.apache.thrift.annotation.Nullable
-    public InvalidWorldRequest getInvalidRequest() {
-      return this.invalidRequest;
-    }
-
-    public getBlock_result setInvalidRequest(@org.apache.thrift.annotation.Nullable InvalidWorldRequest invalidRequest) {
-      this.invalidRequest = invalidRequest;
-      return this;
-    }
-
-    public void unsetInvalidRequest() {
-      this.invalidRequest = null;
-    }
-
-    /** Returns true if field invalidRequest is set (has been assigned a value) and false otherwise */
-    public boolean isSetInvalidRequest() {
-      return this.invalidRequest != null;
-    }
-
-    public void setInvalidRequestIsSet(boolean value) {
-      if (!value) {
-        this.invalidRequest = null;
+        this.failure = null;
       }
     }
 
@@ -17333,19 +19345,11 @@ public class HarnessService {
         }
         break;
 
-      case UNAVAILABLE:
+      case FAILURE:
         if (value == null) {
-          unsetUnavailable();
+          unsetFailure();
         } else {
-          setUnavailable((EndpointUnavailable)value);
-        }
-        break;
-
-      case INVALID_REQUEST:
-        if (value == null) {
-          unsetInvalidRequest();
-        } else {
-          setInvalidRequest((InvalidWorldRequest)value);
+          setFailure((HarnessFailure)value);
         }
         break;
 
@@ -17359,11 +19363,8 @@ public class HarnessService {
       case SUCCESS:
         return getSuccess();
 
-      case UNAVAILABLE:
-        return getUnavailable();
-
-      case INVALID_REQUEST:
-        return getInvalidRequest();
+      case FAILURE:
+        return getFailure();
 
       }
       throw new java.lang.IllegalStateException();
@@ -17379,10 +19380,8 @@ public class HarnessService {
       switch (field) {
       case SUCCESS:
         return isSetSuccess();
-      case UNAVAILABLE:
-        return isSetUnavailable();
-      case INVALID_REQUEST:
-        return isSetInvalidRequest();
+      case FAILURE:
+        return isSetFailure();
       }
       throw new java.lang.IllegalStateException();
     }
@@ -17409,21 +19408,12 @@ public class HarnessService {
           return false;
       }
 
-      boolean this_present_unavailable = true && this.isSetUnavailable();
-      boolean that_present_unavailable = true && that.isSetUnavailable();
-      if (this_present_unavailable || that_present_unavailable) {
-        if (!(this_present_unavailable && that_present_unavailable))
+      boolean this_present_failure = true && this.isSetFailure();
+      boolean that_present_failure = true && that.isSetFailure();
+      if (this_present_failure || that_present_failure) {
+        if (!(this_present_failure && that_present_failure))
           return false;
-        if (!this.unavailable.equals(that.unavailable))
-          return false;
-      }
-
-      boolean this_present_invalidRequest = true && this.isSetInvalidRequest();
-      boolean that_present_invalidRequest = true && that.isSetInvalidRequest();
-      if (this_present_invalidRequest || that_present_invalidRequest) {
-        if (!(this_present_invalidRequest && that_present_invalidRequest))
-          return false;
-        if (!this.invalidRequest.equals(that.invalidRequest))
+        if (!this.failure.equals(that.failure))
           return false;
       }
 
@@ -17438,13 +19428,9 @@ public class HarnessService {
       if (isSetSuccess())
         hashCode = hashCode * 8191 + success.hashCode();
 
-      hashCode = hashCode * 8191 + ((isSetUnavailable()) ? 131071 : 524287);
-      if (isSetUnavailable())
-        hashCode = hashCode * 8191 + unavailable.hashCode();
-
-      hashCode = hashCode * 8191 + ((isSetInvalidRequest()) ? 131071 : 524287);
-      if (isSetInvalidRequest())
-        hashCode = hashCode * 8191 + invalidRequest.hashCode();
+      hashCode = hashCode * 8191 + ((isSetFailure()) ? 131071 : 524287);
+      if (isSetFailure())
+        hashCode = hashCode * 8191 + failure.hashCode();
 
       return hashCode;
     }
@@ -17467,22 +19453,12 @@ public class HarnessService {
           return lastComparison;
         }
       }
-      lastComparison = java.lang.Boolean.compare(isSetUnavailable(), other.isSetUnavailable());
+      lastComparison = java.lang.Boolean.compare(isSetFailure(), other.isSetFailure());
       if (lastComparison != 0) {
         return lastComparison;
       }
-      if (isSetUnavailable()) {
-        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.unavailable, other.unavailable);
-        if (lastComparison != 0) {
-          return lastComparison;
-        }
-      }
-      lastComparison = java.lang.Boolean.compare(isSetInvalidRequest(), other.isSetInvalidRequest());
-      if (lastComparison != 0) {
-        return lastComparison;
-      }
-      if (isSetInvalidRequest()) {
-        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.invalidRequest, other.invalidRequest);
+      if (isSetFailure()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.failure, other.failure);
         if (lastComparison != 0) {
           return lastComparison;
         }
@@ -17518,19 +19494,11 @@ public class HarnessService {
       }
       first = false;
       if (!first) sb.append(", ");
-      sb.append("unavailable:");
-      if (this.unavailable == null) {
+      sb.append("failure:");
+      if (this.failure == null) {
         sb.append("null");
       } else {
-        sb.append(this.unavailable);
-      }
-      first = false;
-      if (!first) sb.append(", ");
-      sb.append("invalidRequest:");
-      if (this.invalidRequest == null) {
-        sb.append("null");
-      } else {
-        sb.append(this.invalidRequest);
+        sb.append(this.failure);
       }
       first = false;
       sb.append(")");
@@ -17590,20 +19558,11 @@ public class HarnessService {
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
               break;
-            case 1: // UNAVAILABLE
+            case 1: // FAILURE
               if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
-                struct.unavailable = new EndpointUnavailable();
-                struct.unavailable.read(iprot);
-                struct.setUnavailableIsSet(true);
-              } else { 
-                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
-              }
-              break;
-            case 2: // INVALID_REQUEST
-              if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
-                struct.invalidRequest = new InvalidWorldRequest();
-                struct.invalidRequest.read(iprot);
-                struct.setInvalidRequestIsSet(true);
+                struct.failure = new HarnessFailure();
+                struct.failure.read(iprot);
+                struct.setFailureIsSet(true);
               } else { 
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
@@ -17629,14 +19588,9 @@ public class HarnessService {
           struct.success.write(oprot);
           oprot.writeFieldEnd();
         }
-        if (struct.unavailable != null) {
-          oprot.writeFieldBegin(UNAVAILABLE_FIELD_DESC);
-          struct.unavailable.write(oprot);
-          oprot.writeFieldEnd();
-        }
-        if (struct.invalidRequest != null) {
-          oprot.writeFieldBegin(INVALID_REQUEST_FIELD_DESC);
-          struct.invalidRequest.write(oprot);
+        if (struct.failure != null) {
+          oprot.writeFieldBegin(FAILURE_FIELD_DESC);
+          struct.failure.write(oprot);
           oprot.writeFieldEnd();
         }
         oprot.writeFieldStop();
@@ -17661,42 +19615,31 @@ public class HarnessService {
         if (struct.isSetSuccess()) {
           optionals.set(0);
         }
-        if (struct.isSetUnavailable()) {
+        if (struct.isSetFailure()) {
           optionals.set(1);
         }
-        if (struct.isSetInvalidRequest()) {
-          optionals.set(2);
-        }
-        oprot.writeBitSet(optionals, 3);
+        oprot.writeBitSet(optionals, 2);
         if (struct.isSetSuccess()) {
           struct.success.write(oprot);
         }
-        if (struct.isSetUnavailable()) {
-          struct.unavailable.write(oprot);
-        }
-        if (struct.isSetInvalidRequest()) {
-          struct.invalidRequest.write(oprot);
+        if (struct.isSetFailure()) {
+          struct.failure.write(oprot);
         }
       }
 
       @Override
       public void read(org.apache.thrift.protocol.TProtocol prot, getBlock_result struct) throws org.apache.thrift.TException {
         org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
-        java.util.BitSet incoming = iprot.readBitSet(3);
+        java.util.BitSet incoming = iprot.readBitSet(2);
         if (incoming.get(0)) {
           struct.success = new BlockInfo();
           struct.success.read(iprot);
           struct.setSuccessIsSet(true);
         }
         if (incoming.get(1)) {
-          struct.unavailable = new EndpointUnavailable();
-          struct.unavailable.read(iprot);
-          struct.setUnavailableIsSet(true);
-        }
-        if (incoming.get(2)) {
-          struct.invalidRequest = new InvalidWorldRequest();
-          struct.invalidRequest.read(iprot);
-          struct.setInvalidRequestIsSet(true);
+          struct.failure = new HarnessFailure();
+          struct.failure.read(iprot);
+          struct.setFailureIsSet(true);
         }
       }
     }
@@ -18095,21 +20038,18 @@ public class HarnessService {
     private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("scanBlocks_result");
 
     private static final org.apache.thrift.protocol.TField SUCCESS_FIELD_DESC = new org.apache.thrift.protocol.TField("success", org.apache.thrift.protocol.TType.STRUCT, (short)0);
-    private static final org.apache.thrift.protocol.TField UNAVAILABLE_FIELD_DESC = new org.apache.thrift.protocol.TField("unavailable", org.apache.thrift.protocol.TType.STRUCT, (short)1);
-    private static final org.apache.thrift.protocol.TField INVALID_REQUEST_FIELD_DESC = new org.apache.thrift.protocol.TField("invalidRequest", org.apache.thrift.protocol.TType.STRUCT, (short)2);
+    private static final org.apache.thrift.protocol.TField FAILURE_FIELD_DESC = new org.apache.thrift.protocol.TField("failure", org.apache.thrift.protocol.TType.STRUCT, (short)1);
 
     private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new scanBlocks_resultStandardSchemeFactory();
     private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new scanBlocks_resultTupleSchemeFactory();
 
     public @org.apache.thrift.annotation.Nullable BlockScanResult success; // required
-    public @org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable; // required
-    public @org.apache.thrift.annotation.Nullable InvalidWorldRequest invalidRequest; // required
+    public @org.apache.thrift.annotation.Nullable HarnessFailure failure; // required
 
     /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
     public enum _Fields implements org.apache.thrift.TFieldIdEnum {
       SUCCESS((short)0, "success"),
-      UNAVAILABLE((short)1, "unavailable"),
-      INVALID_REQUEST((short)2, "invalidRequest");
+      FAILURE((short)1, "failure");
 
       private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
 
@@ -18127,10 +20067,8 @@ public class HarnessService {
         switch(fieldId) {
           case 0: // SUCCESS
             return SUCCESS;
-          case 1: // UNAVAILABLE
-            return UNAVAILABLE;
-          case 2: // INVALID_REQUEST
-            return INVALID_REQUEST;
+          case 1: // FAILURE
+            return FAILURE;
           default:
             return null;
         }
@@ -18179,10 +20117,8 @@ public class HarnessService {
       java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
       tmpMap.put(_Fields.SUCCESS, new org.apache.thrift.meta_data.FieldMetaData("success", org.apache.thrift.TFieldRequirementType.DEFAULT, 
           new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, BlockScanResult.class)));
-      tmpMap.put(_Fields.UNAVAILABLE, new org.apache.thrift.meta_data.FieldMetaData("unavailable", org.apache.thrift.TFieldRequirementType.DEFAULT, 
-          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, EndpointUnavailable.class)));
-      tmpMap.put(_Fields.INVALID_REQUEST, new org.apache.thrift.meta_data.FieldMetaData("invalidRequest", org.apache.thrift.TFieldRequirementType.DEFAULT, 
-          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, InvalidWorldRequest.class)));
+      tmpMap.put(_Fields.FAILURE, new org.apache.thrift.meta_data.FieldMetaData("failure", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, HarnessFailure.class)));
       metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
       org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(scanBlocks_result.class, metaDataMap);
     }
@@ -18192,13 +20128,11 @@ public class HarnessService {
 
     public scanBlocks_result(
       BlockScanResult success,
-      EndpointUnavailable unavailable,
-      InvalidWorldRequest invalidRequest)
+      HarnessFailure failure)
     {
       this();
       this.success = success;
-      this.unavailable = unavailable;
-      this.invalidRequest = invalidRequest;
+      this.failure = failure;
     }
 
     /**
@@ -18208,11 +20142,8 @@ public class HarnessService {
       if (other.isSetSuccess()) {
         this.success = new BlockScanResult(other.success);
       }
-      if (other.isSetUnavailable()) {
-        this.unavailable = new EndpointUnavailable(other.unavailable);
-      }
-      if (other.isSetInvalidRequest()) {
-        this.invalidRequest = new InvalidWorldRequest(other.invalidRequest);
+      if (other.isSetFailure()) {
+        this.failure = new HarnessFailure(other.failure);
       }
     }
 
@@ -18224,8 +20155,7 @@ public class HarnessService {
     @Override
     public void clear() {
       this.success = null;
-      this.unavailable = null;
-      this.invalidRequest = null;
+      this.failure = null;
     }
 
     @org.apache.thrift.annotation.Nullable
@@ -18254,52 +20184,27 @@ public class HarnessService {
     }
 
     @org.apache.thrift.annotation.Nullable
-    public EndpointUnavailable getUnavailable() {
-      return this.unavailable;
+    public HarnessFailure getFailure() {
+      return this.failure;
     }
 
-    public scanBlocks_result setUnavailable(@org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable) {
-      this.unavailable = unavailable;
+    public scanBlocks_result setFailure(@org.apache.thrift.annotation.Nullable HarnessFailure failure) {
+      this.failure = failure;
       return this;
     }
 
-    public void unsetUnavailable() {
-      this.unavailable = null;
+    public void unsetFailure() {
+      this.failure = null;
     }
 
-    /** Returns true if field unavailable is set (has been assigned a value) and false otherwise */
-    public boolean isSetUnavailable() {
-      return this.unavailable != null;
+    /** Returns true if field failure is set (has been assigned a value) and false otherwise */
+    public boolean isSetFailure() {
+      return this.failure != null;
     }
 
-    public void setUnavailableIsSet(boolean value) {
+    public void setFailureIsSet(boolean value) {
       if (!value) {
-        this.unavailable = null;
-      }
-    }
-
-    @org.apache.thrift.annotation.Nullable
-    public InvalidWorldRequest getInvalidRequest() {
-      return this.invalidRequest;
-    }
-
-    public scanBlocks_result setInvalidRequest(@org.apache.thrift.annotation.Nullable InvalidWorldRequest invalidRequest) {
-      this.invalidRequest = invalidRequest;
-      return this;
-    }
-
-    public void unsetInvalidRequest() {
-      this.invalidRequest = null;
-    }
-
-    /** Returns true if field invalidRequest is set (has been assigned a value) and false otherwise */
-    public boolean isSetInvalidRequest() {
-      return this.invalidRequest != null;
-    }
-
-    public void setInvalidRequestIsSet(boolean value) {
-      if (!value) {
-        this.invalidRequest = null;
+        this.failure = null;
       }
     }
 
@@ -18314,19 +20219,11 @@ public class HarnessService {
         }
         break;
 
-      case UNAVAILABLE:
+      case FAILURE:
         if (value == null) {
-          unsetUnavailable();
+          unsetFailure();
         } else {
-          setUnavailable((EndpointUnavailable)value);
-        }
-        break;
-
-      case INVALID_REQUEST:
-        if (value == null) {
-          unsetInvalidRequest();
-        } else {
-          setInvalidRequest((InvalidWorldRequest)value);
+          setFailure((HarnessFailure)value);
         }
         break;
 
@@ -18340,11 +20237,8 @@ public class HarnessService {
       case SUCCESS:
         return getSuccess();
 
-      case UNAVAILABLE:
-        return getUnavailable();
-
-      case INVALID_REQUEST:
-        return getInvalidRequest();
+      case FAILURE:
+        return getFailure();
 
       }
       throw new java.lang.IllegalStateException();
@@ -18360,10 +20254,8 @@ public class HarnessService {
       switch (field) {
       case SUCCESS:
         return isSetSuccess();
-      case UNAVAILABLE:
-        return isSetUnavailable();
-      case INVALID_REQUEST:
-        return isSetInvalidRequest();
+      case FAILURE:
+        return isSetFailure();
       }
       throw new java.lang.IllegalStateException();
     }
@@ -18390,21 +20282,12 @@ public class HarnessService {
           return false;
       }
 
-      boolean this_present_unavailable = true && this.isSetUnavailable();
-      boolean that_present_unavailable = true && that.isSetUnavailable();
-      if (this_present_unavailable || that_present_unavailable) {
-        if (!(this_present_unavailable && that_present_unavailable))
+      boolean this_present_failure = true && this.isSetFailure();
+      boolean that_present_failure = true && that.isSetFailure();
+      if (this_present_failure || that_present_failure) {
+        if (!(this_present_failure && that_present_failure))
           return false;
-        if (!this.unavailable.equals(that.unavailable))
-          return false;
-      }
-
-      boolean this_present_invalidRequest = true && this.isSetInvalidRequest();
-      boolean that_present_invalidRequest = true && that.isSetInvalidRequest();
-      if (this_present_invalidRequest || that_present_invalidRequest) {
-        if (!(this_present_invalidRequest && that_present_invalidRequest))
-          return false;
-        if (!this.invalidRequest.equals(that.invalidRequest))
+        if (!this.failure.equals(that.failure))
           return false;
       }
 
@@ -18419,13 +20302,9 @@ public class HarnessService {
       if (isSetSuccess())
         hashCode = hashCode * 8191 + success.hashCode();
 
-      hashCode = hashCode * 8191 + ((isSetUnavailable()) ? 131071 : 524287);
-      if (isSetUnavailable())
-        hashCode = hashCode * 8191 + unavailable.hashCode();
-
-      hashCode = hashCode * 8191 + ((isSetInvalidRequest()) ? 131071 : 524287);
-      if (isSetInvalidRequest())
-        hashCode = hashCode * 8191 + invalidRequest.hashCode();
+      hashCode = hashCode * 8191 + ((isSetFailure()) ? 131071 : 524287);
+      if (isSetFailure())
+        hashCode = hashCode * 8191 + failure.hashCode();
 
       return hashCode;
     }
@@ -18448,22 +20327,12 @@ public class HarnessService {
           return lastComparison;
         }
       }
-      lastComparison = java.lang.Boolean.compare(isSetUnavailable(), other.isSetUnavailable());
+      lastComparison = java.lang.Boolean.compare(isSetFailure(), other.isSetFailure());
       if (lastComparison != 0) {
         return lastComparison;
       }
-      if (isSetUnavailable()) {
-        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.unavailable, other.unavailable);
-        if (lastComparison != 0) {
-          return lastComparison;
-        }
-      }
-      lastComparison = java.lang.Boolean.compare(isSetInvalidRequest(), other.isSetInvalidRequest());
-      if (lastComparison != 0) {
-        return lastComparison;
-      }
-      if (isSetInvalidRequest()) {
-        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.invalidRequest, other.invalidRequest);
+      if (isSetFailure()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.failure, other.failure);
         if (lastComparison != 0) {
           return lastComparison;
         }
@@ -18499,19 +20368,11 @@ public class HarnessService {
       }
       first = false;
       if (!first) sb.append(", ");
-      sb.append("unavailable:");
-      if (this.unavailable == null) {
+      sb.append("failure:");
+      if (this.failure == null) {
         sb.append("null");
       } else {
-        sb.append(this.unavailable);
-      }
-      first = false;
-      if (!first) sb.append(", ");
-      sb.append("invalidRequest:");
-      if (this.invalidRequest == null) {
-        sb.append("null");
-      } else {
-        sb.append(this.invalidRequest);
+        sb.append(this.failure);
       }
       first = false;
       sb.append(")");
@@ -18571,20 +20432,11 @@ public class HarnessService {
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
               break;
-            case 1: // UNAVAILABLE
+            case 1: // FAILURE
               if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
-                struct.unavailable = new EndpointUnavailable();
-                struct.unavailable.read(iprot);
-                struct.setUnavailableIsSet(true);
-              } else { 
-                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
-              }
-              break;
-            case 2: // INVALID_REQUEST
-              if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
-                struct.invalidRequest = new InvalidWorldRequest();
-                struct.invalidRequest.read(iprot);
-                struct.setInvalidRequestIsSet(true);
+                struct.failure = new HarnessFailure();
+                struct.failure.read(iprot);
+                struct.setFailureIsSet(true);
               } else { 
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
@@ -18610,14 +20462,9 @@ public class HarnessService {
           struct.success.write(oprot);
           oprot.writeFieldEnd();
         }
-        if (struct.unavailable != null) {
-          oprot.writeFieldBegin(UNAVAILABLE_FIELD_DESC);
-          struct.unavailable.write(oprot);
-          oprot.writeFieldEnd();
-        }
-        if (struct.invalidRequest != null) {
-          oprot.writeFieldBegin(INVALID_REQUEST_FIELD_DESC);
-          struct.invalidRequest.write(oprot);
+        if (struct.failure != null) {
+          oprot.writeFieldBegin(FAILURE_FIELD_DESC);
+          struct.failure.write(oprot);
           oprot.writeFieldEnd();
         }
         oprot.writeFieldStop();
@@ -18642,42 +20489,31 @@ public class HarnessService {
         if (struct.isSetSuccess()) {
           optionals.set(0);
         }
-        if (struct.isSetUnavailable()) {
+        if (struct.isSetFailure()) {
           optionals.set(1);
         }
-        if (struct.isSetInvalidRequest()) {
-          optionals.set(2);
-        }
-        oprot.writeBitSet(optionals, 3);
+        oprot.writeBitSet(optionals, 2);
         if (struct.isSetSuccess()) {
           struct.success.write(oprot);
         }
-        if (struct.isSetUnavailable()) {
-          struct.unavailable.write(oprot);
-        }
-        if (struct.isSetInvalidRequest()) {
-          struct.invalidRequest.write(oprot);
+        if (struct.isSetFailure()) {
+          struct.failure.write(oprot);
         }
       }
 
       @Override
       public void read(org.apache.thrift.protocol.TProtocol prot, scanBlocks_result struct) throws org.apache.thrift.TException {
         org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
-        java.util.BitSet incoming = iprot.readBitSet(3);
+        java.util.BitSet incoming = iprot.readBitSet(2);
         if (incoming.get(0)) {
           struct.success = new BlockScanResult();
           struct.success.read(iprot);
           struct.setSuccessIsSet(true);
         }
         if (incoming.get(1)) {
-          struct.unavailable = new EndpointUnavailable();
-          struct.unavailable.read(iprot);
-          struct.setUnavailableIsSet(true);
-        }
-        if (incoming.get(2)) {
-          struct.invalidRequest = new InvalidWorldRequest();
-          struct.invalidRequest.read(iprot);
-          struct.setInvalidRequestIsSet(true);
+          struct.failure = new HarnessFailure();
+          struct.failure.read(iprot);
+          struct.setFailureIsSet(true);
         }
       }
     }
@@ -19076,21 +20912,18 @@ public class HarnessService {
     private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("raytrace_result");
 
     private static final org.apache.thrift.protocol.TField SUCCESS_FIELD_DESC = new org.apache.thrift.protocol.TField("success", org.apache.thrift.protocol.TType.STRUCT, (short)0);
-    private static final org.apache.thrift.protocol.TField UNAVAILABLE_FIELD_DESC = new org.apache.thrift.protocol.TField("unavailable", org.apache.thrift.protocol.TType.STRUCT, (short)1);
-    private static final org.apache.thrift.protocol.TField INVALID_REQUEST_FIELD_DESC = new org.apache.thrift.protocol.TField("invalidRequest", org.apache.thrift.protocol.TType.STRUCT, (short)2);
+    private static final org.apache.thrift.protocol.TField FAILURE_FIELD_DESC = new org.apache.thrift.protocol.TField("failure", org.apache.thrift.protocol.TType.STRUCT, (short)1);
 
     private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new raytrace_resultStandardSchemeFactory();
     private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new raytrace_resultTupleSchemeFactory();
 
     public @org.apache.thrift.annotation.Nullable RaytraceResult success; // required
-    public @org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable; // required
-    public @org.apache.thrift.annotation.Nullable InvalidWorldRequest invalidRequest; // required
+    public @org.apache.thrift.annotation.Nullable HarnessFailure failure; // required
 
     /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
     public enum _Fields implements org.apache.thrift.TFieldIdEnum {
       SUCCESS((short)0, "success"),
-      UNAVAILABLE((short)1, "unavailable"),
-      INVALID_REQUEST((short)2, "invalidRequest");
+      FAILURE((short)1, "failure");
 
       private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
 
@@ -19108,10 +20941,8 @@ public class HarnessService {
         switch(fieldId) {
           case 0: // SUCCESS
             return SUCCESS;
-          case 1: // UNAVAILABLE
-            return UNAVAILABLE;
-          case 2: // INVALID_REQUEST
-            return INVALID_REQUEST;
+          case 1: // FAILURE
+            return FAILURE;
           default:
             return null;
         }
@@ -19160,10 +20991,8 @@ public class HarnessService {
       java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
       tmpMap.put(_Fields.SUCCESS, new org.apache.thrift.meta_data.FieldMetaData("success", org.apache.thrift.TFieldRequirementType.DEFAULT, 
           new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, RaytraceResult.class)));
-      tmpMap.put(_Fields.UNAVAILABLE, new org.apache.thrift.meta_data.FieldMetaData("unavailable", org.apache.thrift.TFieldRequirementType.DEFAULT, 
-          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, EndpointUnavailable.class)));
-      tmpMap.put(_Fields.INVALID_REQUEST, new org.apache.thrift.meta_data.FieldMetaData("invalidRequest", org.apache.thrift.TFieldRequirementType.DEFAULT, 
-          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, InvalidWorldRequest.class)));
+      tmpMap.put(_Fields.FAILURE, new org.apache.thrift.meta_data.FieldMetaData("failure", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, HarnessFailure.class)));
       metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
       org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(raytrace_result.class, metaDataMap);
     }
@@ -19173,13 +21002,11 @@ public class HarnessService {
 
     public raytrace_result(
       RaytraceResult success,
-      EndpointUnavailable unavailable,
-      InvalidWorldRequest invalidRequest)
+      HarnessFailure failure)
     {
       this();
       this.success = success;
-      this.unavailable = unavailable;
-      this.invalidRequest = invalidRequest;
+      this.failure = failure;
     }
 
     /**
@@ -19189,11 +21016,8 @@ public class HarnessService {
       if (other.isSetSuccess()) {
         this.success = new RaytraceResult(other.success);
       }
-      if (other.isSetUnavailable()) {
-        this.unavailable = new EndpointUnavailable(other.unavailable);
-      }
-      if (other.isSetInvalidRequest()) {
-        this.invalidRequest = new InvalidWorldRequest(other.invalidRequest);
+      if (other.isSetFailure()) {
+        this.failure = new HarnessFailure(other.failure);
       }
     }
 
@@ -19205,8 +21029,7 @@ public class HarnessService {
     @Override
     public void clear() {
       this.success = null;
-      this.unavailable = null;
-      this.invalidRequest = null;
+      this.failure = null;
     }
 
     @org.apache.thrift.annotation.Nullable
@@ -19235,52 +21058,27 @@ public class HarnessService {
     }
 
     @org.apache.thrift.annotation.Nullable
-    public EndpointUnavailable getUnavailable() {
-      return this.unavailable;
+    public HarnessFailure getFailure() {
+      return this.failure;
     }
 
-    public raytrace_result setUnavailable(@org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable) {
-      this.unavailable = unavailable;
+    public raytrace_result setFailure(@org.apache.thrift.annotation.Nullable HarnessFailure failure) {
+      this.failure = failure;
       return this;
     }
 
-    public void unsetUnavailable() {
-      this.unavailable = null;
+    public void unsetFailure() {
+      this.failure = null;
     }
 
-    /** Returns true if field unavailable is set (has been assigned a value) and false otherwise */
-    public boolean isSetUnavailable() {
-      return this.unavailable != null;
+    /** Returns true if field failure is set (has been assigned a value) and false otherwise */
+    public boolean isSetFailure() {
+      return this.failure != null;
     }
 
-    public void setUnavailableIsSet(boolean value) {
+    public void setFailureIsSet(boolean value) {
       if (!value) {
-        this.unavailable = null;
-      }
-    }
-
-    @org.apache.thrift.annotation.Nullable
-    public InvalidWorldRequest getInvalidRequest() {
-      return this.invalidRequest;
-    }
-
-    public raytrace_result setInvalidRequest(@org.apache.thrift.annotation.Nullable InvalidWorldRequest invalidRequest) {
-      this.invalidRequest = invalidRequest;
-      return this;
-    }
-
-    public void unsetInvalidRequest() {
-      this.invalidRequest = null;
-    }
-
-    /** Returns true if field invalidRequest is set (has been assigned a value) and false otherwise */
-    public boolean isSetInvalidRequest() {
-      return this.invalidRequest != null;
-    }
-
-    public void setInvalidRequestIsSet(boolean value) {
-      if (!value) {
-        this.invalidRequest = null;
+        this.failure = null;
       }
     }
 
@@ -19295,19 +21093,11 @@ public class HarnessService {
         }
         break;
 
-      case UNAVAILABLE:
+      case FAILURE:
         if (value == null) {
-          unsetUnavailable();
+          unsetFailure();
         } else {
-          setUnavailable((EndpointUnavailable)value);
-        }
-        break;
-
-      case INVALID_REQUEST:
-        if (value == null) {
-          unsetInvalidRequest();
-        } else {
-          setInvalidRequest((InvalidWorldRequest)value);
+          setFailure((HarnessFailure)value);
         }
         break;
 
@@ -19321,11 +21111,8 @@ public class HarnessService {
       case SUCCESS:
         return getSuccess();
 
-      case UNAVAILABLE:
-        return getUnavailable();
-
-      case INVALID_REQUEST:
-        return getInvalidRequest();
+      case FAILURE:
+        return getFailure();
 
       }
       throw new java.lang.IllegalStateException();
@@ -19341,10 +21128,8 @@ public class HarnessService {
       switch (field) {
       case SUCCESS:
         return isSetSuccess();
-      case UNAVAILABLE:
-        return isSetUnavailable();
-      case INVALID_REQUEST:
-        return isSetInvalidRequest();
+      case FAILURE:
+        return isSetFailure();
       }
       throw new java.lang.IllegalStateException();
     }
@@ -19371,21 +21156,12 @@ public class HarnessService {
           return false;
       }
 
-      boolean this_present_unavailable = true && this.isSetUnavailable();
-      boolean that_present_unavailable = true && that.isSetUnavailable();
-      if (this_present_unavailable || that_present_unavailable) {
-        if (!(this_present_unavailable && that_present_unavailable))
+      boolean this_present_failure = true && this.isSetFailure();
+      boolean that_present_failure = true && that.isSetFailure();
+      if (this_present_failure || that_present_failure) {
+        if (!(this_present_failure && that_present_failure))
           return false;
-        if (!this.unavailable.equals(that.unavailable))
-          return false;
-      }
-
-      boolean this_present_invalidRequest = true && this.isSetInvalidRequest();
-      boolean that_present_invalidRequest = true && that.isSetInvalidRequest();
-      if (this_present_invalidRequest || that_present_invalidRequest) {
-        if (!(this_present_invalidRequest && that_present_invalidRequest))
-          return false;
-        if (!this.invalidRequest.equals(that.invalidRequest))
+        if (!this.failure.equals(that.failure))
           return false;
       }
 
@@ -19400,13 +21176,9 @@ public class HarnessService {
       if (isSetSuccess())
         hashCode = hashCode * 8191 + success.hashCode();
 
-      hashCode = hashCode * 8191 + ((isSetUnavailable()) ? 131071 : 524287);
-      if (isSetUnavailable())
-        hashCode = hashCode * 8191 + unavailable.hashCode();
-
-      hashCode = hashCode * 8191 + ((isSetInvalidRequest()) ? 131071 : 524287);
-      if (isSetInvalidRequest())
-        hashCode = hashCode * 8191 + invalidRequest.hashCode();
+      hashCode = hashCode * 8191 + ((isSetFailure()) ? 131071 : 524287);
+      if (isSetFailure())
+        hashCode = hashCode * 8191 + failure.hashCode();
 
       return hashCode;
     }
@@ -19429,22 +21201,12 @@ public class HarnessService {
           return lastComparison;
         }
       }
-      lastComparison = java.lang.Boolean.compare(isSetUnavailable(), other.isSetUnavailable());
+      lastComparison = java.lang.Boolean.compare(isSetFailure(), other.isSetFailure());
       if (lastComparison != 0) {
         return lastComparison;
       }
-      if (isSetUnavailable()) {
-        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.unavailable, other.unavailable);
-        if (lastComparison != 0) {
-          return lastComparison;
-        }
-      }
-      lastComparison = java.lang.Boolean.compare(isSetInvalidRequest(), other.isSetInvalidRequest());
-      if (lastComparison != 0) {
-        return lastComparison;
-      }
-      if (isSetInvalidRequest()) {
-        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.invalidRequest, other.invalidRequest);
+      if (isSetFailure()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.failure, other.failure);
         if (lastComparison != 0) {
           return lastComparison;
         }
@@ -19480,19 +21242,11 @@ public class HarnessService {
       }
       first = false;
       if (!first) sb.append(", ");
-      sb.append("unavailable:");
-      if (this.unavailable == null) {
+      sb.append("failure:");
+      if (this.failure == null) {
         sb.append("null");
       } else {
-        sb.append(this.unavailable);
-      }
-      first = false;
-      if (!first) sb.append(", ");
-      sb.append("invalidRequest:");
-      if (this.invalidRequest == null) {
-        sb.append("null");
-      } else {
-        sb.append(this.invalidRequest);
+        sb.append(this.failure);
       }
       first = false;
       sb.append(")");
@@ -19552,20 +21306,11 @@ public class HarnessService {
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
               break;
-            case 1: // UNAVAILABLE
+            case 1: // FAILURE
               if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
-                struct.unavailable = new EndpointUnavailable();
-                struct.unavailable.read(iprot);
-                struct.setUnavailableIsSet(true);
-              } else { 
-                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
-              }
-              break;
-            case 2: // INVALID_REQUEST
-              if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
-                struct.invalidRequest = new InvalidWorldRequest();
-                struct.invalidRequest.read(iprot);
-                struct.setInvalidRequestIsSet(true);
+                struct.failure = new HarnessFailure();
+                struct.failure.read(iprot);
+                struct.setFailureIsSet(true);
               } else { 
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
@@ -19591,14 +21336,9 @@ public class HarnessService {
           struct.success.write(oprot);
           oprot.writeFieldEnd();
         }
-        if (struct.unavailable != null) {
-          oprot.writeFieldBegin(UNAVAILABLE_FIELD_DESC);
-          struct.unavailable.write(oprot);
-          oprot.writeFieldEnd();
-        }
-        if (struct.invalidRequest != null) {
-          oprot.writeFieldBegin(INVALID_REQUEST_FIELD_DESC);
-          struct.invalidRequest.write(oprot);
+        if (struct.failure != null) {
+          oprot.writeFieldBegin(FAILURE_FIELD_DESC);
+          struct.failure.write(oprot);
           oprot.writeFieldEnd();
         }
         oprot.writeFieldStop();
@@ -19623,42 +21363,31 @@ public class HarnessService {
         if (struct.isSetSuccess()) {
           optionals.set(0);
         }
-        if (struct.isSetUnavailable()) {
+        if (struct.isSetFailure()) {
           optionals.set(1);
         }
-        if (struct.isSetInvalidRequest()) {
-          optionals.set(2);
-        }
-        oprot.writeBitSet(optionals, 3);
+        oprot.writeBitSet(optionals, 2);
         if (struct.isSetSuccess()) {
           struct.success.write(oprot);
         }
-        if (struct.isSetUnavailable()) {
-          struct.unavailable.write(oprot);
-        }
-        if (struct.isSetInvalidRequest()) {
-          struct.invalidRequest.write(oprot);
+        if (struct.isSetFailure()) {
+          struct.failure.write(oprot);
         }
       }
 
       @Override
       public void read(org.apache.thrift.protocol.TProtocol prot, raytrace_result struct) throws org.apache.thrift.TException {
         org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
-        java.util.BitSet incoming = iprot.readBitSet(3);
+        java.util.BitSet incoming = iprot.readBitSet(2);
         if (incoming.get(0)) {
           struct.success = new RaytraceResult();
           struct.success.read(iprot);
           struct.setSuccessIsSet(true);
         }
         if (incoming.get(1)) {
-          struct.unavailable = new EndpointUnavailable();
-          struct.unavailable.read(iprot);
-          struct.setUnavailableIsSet(true);
-        }
-        if (incoming.get(2)) {
-          struct.invalidRequest = new InvalidWorldRequest();
-          struct.invalidRequest.read(iprot);
-          struct.setInvalidRequestIsSet(true);
+          struct.failure = new HarnessFailure();
+          struct.failure.read(iprot);
+          struct.setFailureIsSet(true);
         }
       }
     }
@@ -19939,18 +21668,18 @@ public class HarnessService {
     private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("getScreen_result");
 
     private static final org.apache.thrift.protocol.TField SUCCESS_FIELD_DESC = new org.apache.thrift.protocol.TField("success", org.apache.thrift.protocol.TType.STRUCT, (short)0);
-    private static final org.apache.thrift.protocol.TField UNAVAILABLE_FIELD_DESC = new org.apache.thrift.protocol.TField("unavailable", org.apache.thrift.protocol.TType.STRUCT, (short)1);
+    private static final org.apache.thrift.protocol.TField FAILURE_FIELD_DESC = new org.apache.thrift.protocol.TField("failure", org.apache.thrift.protocol.TType.STRUCT, (short)1);
 
     private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new getScreen_resultStandardSchemeFactory();
     private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new getScreen_resultTupleSchemeFactory();
 
     public @org.apache.thrift.annotation.Nullable ScreenInfo success; // required
-    public @org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable; // required
+    public @org.apache.thrift.annotation.Nullable HarnessFailure failure; // required
 
     /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
     public enum _Fields implements org.apache.thrift.TFieldIdEnum {
       SUCCESS((short)0, "success"),
-      UNAVAILABLE((short)1, "unavailable");
+      FAILURE((short)1, "failure");
 
       private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
 
@@ -19968,8 +21697,8 @@ public class HarnessService {
         switch(fieldId) {
           case 0: // SUCCESS
             return SUCCESS;
-          case 1: // UNAVAILABLE
-            return UNAVAILABLE;
+          case 1: // FAILURE
+            return FAILURE;
           default:
             return null;
         }
@@ -20018,8 +21747,8 @@ public class HarnessService {
       java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
       tmpMap.put(_Fields.SUCCESS, new org.apache.thrift.meta_data.FieldMetaData("success", org.apache.thrift.TFieldRequirementType.DEFAULT, 
           new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, ScreenInfo.class)));
-      tmpMap.put(_Fields.UNAVAILABLE, new org.apache.thrift.meta_data.FieldMetaData("unavailable", org.apache.thrift.TFieldRequirementType.DEFAULT, 
-          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, EndpointUnavailable.class)));
+      tmpMap.put(_Fields.FAILURE, new org.apache.thrift.meta_data.FieldMetaData("failure", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, HarnessFailure.class)));
       metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
       org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(getScreen_result.class, metaDataMap);
     }
@@ -20029,11 +21758,11 @@ public class HarnessService {
 
     public getScreen_result(
       ScreenInfo success,
-      EndpointUnavailable unavailable)
+      HarnessFailure failure)
     {
       this();
       this.success = success;
-      this.unavailable = unavailable;
+      this.failure = failure;
     }
 
     /**
@@ -20043,8 +21772,8 @@ public class HarnessService {
       if (other.isSetSuccess()) {
         this.success = new ScreenInfo(other.success);
       }
-      if (other.isSetUnavailable()) {
-        this.unavailable = new EndpointUnavailable(other.unavailable);
+      if (other.isSetFailure()) {
+        this.failure = new HarnessFailure(other.failure);
       }
     }
 
@@ -20056,7 +21785,7 @@ public class HarnessService {
     @Override
     public void clear() {
       this.success = null;
-      this.unavailable = null;
+      this.failure = null;
     }
 
     @org.apache.thrift.annotation.Nullable
@@ -20085,27 +21814,27 @@ public class HarnessService {
     }
 
     @org.apache.thrift.annotation.Nullable
-    public EndpointUnavailable getUnavailable() {
-      return this.unavailable;
+    public HarnessFailure getFailure() {
+      return this.failure;
     }
 
-    public getScreen_result setUnavailable(@org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable) {
-      this.unavailable = unavailable;
+    public getScreen_result setFailure(@org.apache.thrift.annotation.Nullable HarnessFailure failure) {
+      this.failure = failure;
       return this;
     }
 
-    public void unsetUnavailable() {
-      this.unavailable = null;
+    public void unsetFailure() {
+      this.failure = null;
     }
 
-    /** Returns true if field unavailable is set (has been assigned a value) and false otherwise */
-    public boolean isSetUnavailable() {
-      return this.unavailable != null;
+    /** Returns true if field failure is set (has been assigned a value) and false otherwise */
+    public boolean isSetFailure() {
+      return this.failure != null;
     }
 
-    public void setUnavailableIsSet(boolean value) {
+    public void setFailureIsSet(boolean value) {
       if (!value) {
-        this.unavailable = null;
+        this.failure = null;
       }
     }
 
@@ -20120,11 +21849,11 @@ public class HarnessService {
         }
         break;
 
-      case UNAVAILABLE:
+      case FAILURE:
         if (value == null) {
-          unsetUnavailable();
+          unsetFailure();
         } else {
-          setUnavailable((EndpointUnavailable)value);
+          setFailure((HarnessFailure)value);
         }
         break;
 
@@ -20138,8 +21867,8 @@ public class HarnessService {
       case SUCCESS:
         return getSuccess();
 
-      case UNAVAILABLE:
-        return getUnavailable();
+      case FAILURE:
+        return getFailure();
 
       }
       throw new java.lang.IllegalStateException();
@@ -20155,8 +21884,8 @@ public class HarnessService {
       switch (field) {
       case SUCCESS:
         return isSetSuccess();
-      case UNAVAILABLE:
-        return isSetUnavailable();
+      case FAILURE:
+        return isSetFailure();
       }
       throw new java.lang.IllegalStateException();
     }
@@ -20183,12 +21912,12 @@ public class HarnessService {
           return false;
       }
 
-      boolean this_present_unavailable = true && this.isSetUnavailable();
-      boolean that_present_unavailable = true && that.isSetUnavailable();
-      if (this_present_unavailable || that_present_unavailable) {
-        if (!(this_present_unavailable && that_present_unavailable))
+      boolean this_present_failure = true && this.isSetFailure();
+      boolean that_present_failure = true && that.isSetFailure();
+      if (this_present_failure || that_present_failure) {
+        if (!(this_present_failure && that_present_failure))
           return false;
-        if (!this.unavailable.equals(that.unavailable))
+        if (!this.failure.equals(that.failure))
           return false;
       }
 
@@ -20203,9 +21932,9 @@ public class HarnessService {
       if (isSetSuccess())
         hashCode = hashCode * 8191 + success.hashCode();
 
-      hashCode = hashCode * 8191 + ((isSetUnavailable()) ? 131071 : 524287);
-      if (isSetUnavailable())
-        hashCode = hashCode * 8191 + unavailable.hashCode();
+      hashCode = hashCode * 8191 + ((isSetFailure()) ? 131071 : 524287);
+      if (isSetFailure())
+        hashCode = hashCode * 8191 + failure.hashCode();
 
       return hashCode;
     }
@@ -20228,12 +21957,12 @@ public class HarnessService {
           return lastComparison;
         }
       }
-      lastComparison = java.lang.Boolean.compare(isSetUnavailable(), other.isSetUnavailable());
+      lastComparison = java.lang.Boolean.compare(isSetFailure(), other.isSetFailure());
       if (lastComparison != 0) {
         return lastComparison;
       }
-      if (isSetUnavailable()) {
-        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.unavailable, other.unavailable);
+      if (isSetFailure()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.failure, other.failure);
         if (lastComparison != 0) {
           return lastComparison;
         }
@@ -20269,11 +21998,11 @@ public class HarnessService {
       }
       first = false;
       if (!first) sb.append(", ");
-      sb.append("unavailable:");
-      if (this.unavailable == null) {
+      sb.append("failure:");
+      if (this.failure == null) {
         sb.append("null");
       } else {
-        sb.append(this.unavailable);
+        sb.append(this.failure);
       }
       first = false;
       sb.append(")");
@@ -20333,11 +22062,11 @@ public class HarnessService {
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
               break;
-            case 1: // UNAVAILABLE
+            case 1: // FAILURE
               if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
-                struct.unavailable = new EndpointUnavailable();
-                struct.unavailable.read(iprot);
-                struct.setUnavailableIsSet(true);
+                struct.failure = new HarnessFailure();
+                struct.failure.read(iprot);
+                struct.setFailureIsSet(true);
               } else { 
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
@@ -20363,9 +22092,9 @@ public class HarnessService {
           struct.success.write(oprot);
           oprot.writeFieldEnd();
         }
-        if (struct.unavailable != null) {
-          oprot.writeFieldBegin(UNAVAILABLE_FIELD_DESC);
-          struct.unavailable.write(oprot);
+        if (struct.failure != null) {
+          oprot.writeFieldBegin(FAILURE_FIELD_DESC);
+          struct.failure.write(oprot);
           oprot.writeFieldEnd();
         }
         oprot.writeFieldStop();
@@ -20390,15 +22119,15 @@ public class HarnessService {
         if (struct.isSetSuccess()) {
           optionals.set(0);
         }
-        if (struct.isSetUnavailable()) {
+        if (struct.isSetFailure()) {
           optionals.set(1);
         }
         oprot.writeBitSet(optionals, 2);
         if (struct.isSetSuccess()) {
           struct.success.write(oprot);
         }
-        if (struct.isSetUnavailable()) {
-          struct.unavailable.write(oprot);
+        if (struct.isSetFailure()) {
+          struct.failure.write(oprot);
         }
       }
 
@@ -20412,9 +22141,9 @@ public class HarnessService {
           struct.setSuccessIsSet(true);
         }
         if (incoming.get(1)) {
-          struct.unavailable = new EndpointUnavailable();
-          struct.unavailable.read(iprot);
-          struct.setUnavailableIsSet(true);
+          struct.failure = new HarnessFailure();
+          struct.failure.read(iprot);
+          struct.setFailureIsSet(true);
         }
       }
     }
@@ -20695,21 +22424,18 @@ public class HarnessService {
     private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("getContainerSlots_result");
 
     private static final org.apache.thrift.protocol.TField SUCCESS_FIELD_DESC = new org.apache.thrift.protocol.TField("success", org.apache.thrift.protocol.TType.STRUCT, (short)0);
-    private static final org.apache.thrift.protocol.TField UNAVAILABLE_FIELD_DESC = new org.apache.thrift.protocol.TField("unavailable", org.apache.thrift.protocol.TType.STRUCT, (short)1);
-    private static final org.apache.thrift.protocol.TField INVALID_REQUEST_FIELD_DESC = new org.apache.thrift.protocol.TField("invalidRequest", org.apache.thrift.protocol.TType.STRUCT, (short)2);
+    private static final org.apache.thrift.protocol.TField FAILURE_FIELD_DESC = new org.apache.thrift.protocol.TField("failure", org.apache.thrift.protocol.TType.STRUCT, (short)1);
 
     private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new getContainerSlots_resultStandardSchemeFactory();
     private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new getContainerSlots_resultTupleSchemeFactory();
 
     public @org.apache.thrift.annotation.Nullable ContainerSlots success; // required
-    public @org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable; // required
-    public @org.apache.thrift.annotation.Nullable InvalidContainerRequest invalidRequest; // required
+    public @org.apache.thrift.annotation.Nullable HarnessFailure failure; // required
 
     /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
     public enum _Fields implements org.apache.thrift.TFieldIdEnum {
       SUCCESS((short)0, "success"),
-      UNAVAILABLE((short)1, "unavailable"),
-      INVALID_REQUEST((short)2, "invalidRequest");
+      FAILURE((short)1, "failure");
 
       private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
 
@@ -20727,10 +22453,8 @@ public class HarnessService {
         switch(fieldId) {
           case 0: // SUCCESS
             return SUCCESS;
-          case 1: // UNAVAILABLE
-            return UNAVAILABLE;
-          case 2: // INVALID_REQUEST
-            return INVALID_REQUEST;
+          case 1: // FAILURE
+            return FAILURE;
           default:
             return null;
         }
@@ -20779,10 +22503,8 @@ public class HarnessService {
       java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
       tmpMap.put(_Fields.SUCCESS, new org.apache.thrift.meta_data.FieldMetaData("success", org.apache.thrift.TFieldRequirementType.DEFAULT, 
           new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, ContainerSlots.class)));
-      tmpMap.put(_Fields.UNAVAILABLE, new org.apache.thrift.meta_data.FieldMetaData("unavailable", org.apache.thrift.TFieldRequirementType.DEFAULT, 
-          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, EndpointUnavailable.class)));
-      tmpMap.put(_Fields.INVALID_REQUEST, new org.apache.thrift.meta_data.FieldMetaData("invalidRequest", org.apache.thrift.TFieldRequirementType.DEFAULT, 
-          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, InvalidContainerRequest.class)));
+      tmpMap.put(_Fields.FAILURE, new org.apache.thrift.meta_data.FieldMetaData("failure", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, HarnessFailure.class)));
       metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
       org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(getContainerSlots_result.class, metaDataMap);
     }
@@ -20792,13 +22514,11 @@ public class HarnessService {
 
     public getContainerSlots_result(
       ContainerSlots success,
-      EndpointUnavailable unavailable,
-      InvalidContainerRequest invalidRequest)
+      HarnessFailure failure)
     {
       this();
       this.success = success;
-      this.unavailable = unavailable;
-      this.invalidRequest = invalidRequest;
+      this.failure = failure;
     }
 
     /**
@@ -20808,11 +22528,8 @@ public class HarnessService {
       if (other.isSetSuccess()) {
         this.success = new ContainerSlots(other.success);
       }
-      if (other.isSetUnavailable()) {
-        this.unavailable = new EndpointUnavailable(other.unavailable);
-      }
-      if (other.isSetInvalidRequest()) {
-        this.invalidRequest = new InvalidContainerRequest(other.invalidRequest);
+      if (other.isSetFailure()) {
+        this.failure = new HarnessFailure(other.failure);
       }
     }
 
@@ -20824,8 +22541,7 @@ public class HarnessService {
     @Override
     public void clear() {
       this.success = null;
-      this.unavailable = null;
-      this.invalidRequest = null;
+      this.failure = null;
     }
 
     @org.apache.thrift.annotation.Nullable
@@ -20854,52 +22570,27 @@ public class HarnessService {
     }
 
     @org.apache.thrift.annotation.Nullable
-    public EndpointUnavailable getUnavailable() {
-      return this.unavailable;
+    public HarnessFailure getFailure() {
+      return this.failure;
     }
 
-    public getContainerSlots_result setUnavailable(@org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable) {
-      this.unavailable = unavailable;
+    public getContainerSlots_result setFailure(@org.apache.thrift.annotation.Nullable HarnessFailure failure) {
+      this.failure = failure;
       return this;
     }
 
-    public void unsetUnavailable() {
-      this.unavailable = null;
+    public void unsetFailure() {
+      this.failure = null;
     }
 
-    /** Returns true if field unavailable is set (has been assigned a value) and false otherwise */
-    public boolean isSetUnavailable() {
-      return this.unavailable != null;
+    /** Returns true if field failure is set (has been assigned a value) and false otherwise */
+    public boolean isSetFailure() {
+      return this.failure != null;
     }
 
-    public void setUnavailableIsSet(boolean value) {
+    public void setFailureIsSet(boolean value) {
       if (!value) {
-        this.unavailable = null;
-      }
-    }
-
-    @org.apache.thrift.annotation.Nullable
-    public InvalidContainerRequest getInvalidRequest() {
-      return this.invalidRequest;
-    }
-
-    public getContainerSlots_result setInvalidRequest(@org.apache.thrift.annotation.Nullable InvalidContainerRequest invalidRequest) {
-      this.invalidRequest = invalidRequest;
-      return this;
-    }
-
-    public void unsetInvalidRequest() {
-      this.invalidRequest = null;
-    }
-
-    /** Returns true if field invalidRequest is set (has been assigned a value) and false otherwise */
-    public boolean isSetInvalidRequest() {
-      return this.invalidRequest != null;
-    }
-
-    public void setInvalidRequestIsSet(boolean value) {
-      if (!value) {
-        this.invalidRequest = null;
+        this.failure = null;
       }
     }
 
@@ -20914,19 +22605,11 @@ public class HarnessService {
         }
         break;
 
-      case UNAVAILABLE:
+      case FAILURE:
         if (value == null) {
-          unsetUnavailable();
+          unsetFailure();
         } else {
-          setUnavailable((EndpointUnavailable)value);
-        }
-        break;
-
-      case INVALID_REQUEST:
-        if (value == null) {
-          unsetInvalidRequest();
-        } else {
-          setInvalidRequest((InvalidContainerRequest)value);
+          setFailure((HarnessFailure)value);
         }
         break;
 
@@ -20940,11 +22623,8 @@ public class HarnessService {
       case SUCCESS:
         return getSuccess();
 
-      case UNAVAILABLE:
-        return getUnavailable();
-
-      case INVALID_REQUEST:
-        return getInvalidRequest();
+      case FAILURE:
+        return getFailure();
 
       }
       throw new java.lang.IllegalStateException();
@@ -20960,10 +22640,8 @@ public class HarnessService {
       switch (field) {
       case SUCCESS:
         return isSetSuccess();
-      case UNAVAILABLE:
-        return isSetUnavailable();
-      case INVALID_REQUEST:
-        return isSetInvalidRequest();
+      case FAILURE:
+        return isSetFailure();
       }
       throw new java.lang.IllegalStateException();
     }
@@ -20990,21 +22668,12 @@ public class HarnessService {
           return false;
       }
 
-      boolean this_present_unavailable = true && this.isSetUnavailable();
-      boolean that_present_unavailable = true && that.isSetUnavailable();
-      if (this_present_unavailable || that_present_unavailable) {
-        if (!(this_present_unavailable && that_present_unavailable))
+      boolean this_present_failure = true && this.isSetFailure();
+      boolean that_present_failure = true && that.isSetFailure();
+      if (this_present_failure || that_present_failure) {
+        if (!(this_present_failure && that_present_failure))
           return false;
-        if (!this.unavailable.equals(that.unavailable))
-          return false;
-      }
-
-      boolean this_present_invalidRequest = true && this.isSetInvalidRequest();
-      boolean that_present_invalidRequest = true && that.isSetInvalidRequest();
-      if (this_present_invalidRequest || that_present_invalidRequest) {
-        if (!(this_present_invalidRequest && that_present_invalidRequest))
-          return false;
-        if (!this.invalidRequest.equals(that.invalidRequest))
+        if (!this.failure.equals(that.failure))
           return false;
       }
 
@@ -21019,13 +22688,9 @@ public class HarnessService {
       if (isSetSuccess())
         hashCode = hashCode * 8191 + success.hashCode();
 
-      hashCode = hashCode * 8191 + ((isSetUnavailable()) ? 131071 : 524287);
-      if (isSetUnavailable())
-        hashCode = hashCode * 8191 + unavailable.hashCode();
-
-      hashCode = hashCode * 8191 + ((isSetInvalidRequest()) ? 131071 : 524287);
-      if (isSetInvalidRequest())
-        hashCode = hashCode * 8191 + invalidRequest.hashCode();
+      hashCode = hashCode * 8191 + ((isSetFailure()) ? 131071 : 524287);
+      if (isSetFailure())
+        hashCode = hashCode * 8191 + failure.hashCode();
 
       return hashCode;
     }
@@ -21048,22 +22713,12 @@ public class HarnessService {
           return lastComparison;
         }
       }
-      lastComparison = java.lang.Boolean.compare(isSetUnavailable(), other.isSetUnavailable());
+      lastComparison = java.lang.Boolean.compare(isSetFailure(), other.isSetFailure());
       if (lastComparison != 0) {
         return lastComparison;
       }
-      if (isSetUnavailable()) {
-        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.unavailable, other.unavailable);
-        if (lastComparison != 0) {
-          return lastComparison;
-        }
-      }
-      lastComparison = java.lang.Boolean.compare(isSetInvalidRequest(), other.isSetInvalidRequest());
-      if (lastComparison != 0) {
-        return lastComparison;
-      }
-      if (isSetInvalidRequest()) {
-        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.invalidRequest, other.invalidRequest);
+      if (isSetFailure()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.failure, other.failure);
         if (lastComparison != 0) {
           return lastComparison;
         }
@@ -21099,19 +22754,11 @@ public class HarnessService {
       }
       first = false;
       if (!first) sb.append(", ");
-      sb.append("unavailable:");
-      if (this.unavailable == null) {
+      sb.append("failure:");
+      if (this.failure == null) {
         sb.append("null");
       } else {
-        sb.append(this.unavailable);
-      }
-      first = false;
-      if (!first) sb.append(", ");
-      sb.append("invalidRequest:");
-      if (this.invalidRequest == null) {
-        sb.append("null");
-      } else {
-        sb.append(this.invalidRequest);
+        sb.append(this.failure);
       }
       first = false;
       sb.append(")");
@@ -21171,20 +22818,11 @@ public class HarnessService {
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
               break;
-            case 1: // UNAVAILABLE
+            case 1: // FAILURE
               if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
-                struct.unavailable = new EndpointUnavailable();
-                struct.unavailable.read(iprot);
-                struct.setUnavailableIsSet(true);
-              } else { 
-                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
-              }
-              break;
-            case 2: // INVALID_REQUEST
-              if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
-                struct.invalidRequest = new InvalidContainerRequest();
-                struct.invalidRequest.read(iprot);
-                struct.setInvalidRequestIsSet(true);
+                struct.failure = new HarnessFailure();
+                struct.failure.read(iprot);
+                struct.setFailureIsSet(true);
               } else { 
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
@@ -21210,14 +22848,9 @@ public class HarnessService {
           struct.success.write(oprot);
           oprot.writeFieldEnd();
         }
-        if (struct.unavailable != null) {
-          oprot.writeFieldBegin(UNAVAILABLE_FIELD_DESC);
-          struct.unavailable.write(oprot);
-          oprot.writeFieldEnd();
-        }
-        if (struct.invalidRequest != null) {
-          oprot.writeFieldBegin(INVALID_REQUEST_FIELD_DESC);
-          struct.invalidRequest.write(oprot);
+        if (struct.failure != null) {
+          oprot.writeFieldBegin(FAILURE_FIELD_DESC);
+          struct.failure.write(oprot);
           oprot.writeFieldEnd();
         }
         oprot.writeFieldStop();
@@ -21242,42 +22875,31 @@ public class HarnessService {
         if (struct.isSetSuccess()) {
           optionals.set(0);
         }
-        if (struct.isSetUnavailable()) {
+        if (struct.isSetFailure()) {
           optionals.set(1);
         }
-        if (struct.isSetInvalidRequest()) {
-          optionals.set(2);
-        }
-        oprot.writeBitSet(optionals, 3);
+        oprot.writeBitSet(optionals, 2);
         if (struct.isSetSuccess()) {
           struct.success.write(oprot);
         }
-        if (struct.isSetUnavailable()) {
-          struct.unavailable.write(oprot);
-        }
-        if (struct.isSetInvalidRequest()) {
-          struct.invalidRequest.write(oprot);
+        if (struct.isSetFailure()) {
+          struct.failure.write(oprot);
         }
       }
 
       @Override
       public void read(org.apache.thrift.protocol.TProtocol prot, getContainerSlots_result struct) throws org.apache.thrift.TException {
         org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
-        java.util.BitSet incoming = iprot.readBitSet(3);
+        java.util.BitSet incoming = iprot.readBitSet(2);
         if (incoming.get(0)) {
           struct.success = new ContainerSlots();
           struct.success.read(iprot);
           struct.setSuccessIsSet(true);
         }
         if (incoming.get(1)) {
-          struct.unavailable = new EndpointUnavailable();
-          struct.unavailable.read(iprot);
-          struct.setUnavailableIsSet(true);
-        }
-        if (incoming.get(2)) {
-          struct.invalidRequest = new InvalidContainerRequest();
-          struct.invalidRequest.read(iprot);
-          struct.setInvalidRequestIsSet(true);
+          struct.failure = new HarnessFailure();
+          struct.failure.read(iprot);
+          struct.setFailureIsSet(true);
         }
       }
     }
@@ -21558,18 +23180,18 @@ public class HarnessService {
     private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("getMousePosition_result");
 
     private static final org.apache.thrift.protocol.TField SUCCESS_FIELD_DESC = new org.apache.thrift.protocol.TField("success", org.apache.thrift.protocol.TType.STRUCT, (short)0);
-    private static final org.apache.thrift.protocol.TField UNAVAILABLE_FIELD_DESC = new org.apache.thrift.protocol.TField("unavailable", org.apache.thrift.protocol.TType.STRUCT, (short)1);
+    private static final org.apache.thrift.protocol.TField FAILURE_FIELD_DESC = new org.apache.thrift.protocol.TField("failure", org.apache.thrift.protocol.TType.STRUCT, (short)1);
 
     private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new getMousePosition_resultStandardSchemeFactory();
     private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new getMousePosition_resultTupleSchemeFactory();
 
     public @org.apache.thrift.annotation.Nullable MousePosition success; // required
-    public @org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable; // required
+    public @org.apache.thrift.annotation.Nullable HarnessFailure failure; // required
 
     /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
     public enum _Fields implements org.apache.thrift.TFieldIdEnum {
       SUCCESS((short)0, "success"),
-      UNAVAILABLE((short)1, "unavailable");
+      FAILURE((short)1, "failure");
 
       private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
 
@@ -21587,8 +23209,8 @@ public class HarnessService {
         switch(fieldId) {
           case 0: // SUCCESS
             return SUCCESS;
-          case 1: // UNAVAILABLE
-            return UNAVAILABLE;
+          case 1: // FAILURE
+            return FAILURE;
           default:
             return null;
         }
@@ -21637,8 +23259,8 @@ public class HarnessService {
       java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
       tmpMap.put(_Fields.SUCCESS, new org.apache.thrift.meta_data.FieldMetaData("success", org.apache.thrift.TFieldRequirementType.DEFAULT, 
           new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, MousePosition.class)));
-      tmpMap.put(_Fields.UNAVAILABLE, new org.apache.thrift.meta_data.FieldMetaData("unavailable", org.apache.thrift.TFieldRequirementType.DEFAULT, 
-          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, EndpointUnavailable.class)));
+      tmpMap.put(_Fields.FAILURE, new org.apache.thrift.meta_data.FieldMetaData("failure", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, HarnessFailure.class)));
       metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
       org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(getMousePosition_result.class, metaDataMap);
     }
@@ -21648,11 +23270,11 @@ public class HarnessService {
 
     public getMousePosition_result(
       MousePosition success,
-      EndpointUnavailable unavailable)
+      HarnessFailure failure)
     {
       this();
       this.success = success;
-      this.unavailable = unavailable;
+      this.failure = failure;
     }
 
     /**
@@ -21662,8 +23284,8 @@ public class HarnessService {
       if (other.isSetSuccess()) {
         this.success = new MousePosition(other.success);
       }
-      if (other.isSetUnavailable()) {
-        this.unavailable = new EndpointUnavailable(other.unavailable);
+      if (other.isSetFailure()) {
+        this.failure = new HarnessFailure(other.failure);
       }
     }
 
@@ -21675,7 +23297,7 @@ public class HarnessService {
     @Override
     public void clear() {
       this.success = null;
-      this.unavailable = null;
+      this.failure = null;
     }
 
     @org.apache.thrift.annotation.Nullable
@@ -21704,27 +23326,27 @@ public class HarnessService {
     }
 
     @org.apache.thrift.annotation.Nullable
-    public EndpointUnavailable getUnavailable() {
-      return this.unavailable;
+    public HarnessFailure getFailure() {
+      return this.failure;
     }
 
-    public getMousePosition_result setUnavailable(@org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable) {
-      this.unavailable = unavailable;
+    public getMousePosition_result setFailure(@org.apache.thrift.annotation.Nullable HarnessFailure failure) {
+      this.failure = failure;
       return this;
     }
 
-    public void unsetUnavailable() {
-      this.unavailable = null;
+    public void unsetFailure() {
+      this.failure = null;
     }
 
-    /** Returns true if field unavailable is set (has been assigned a value) and false otherwise */
-    public boolean isSetUnavailable() {
-      return this.unavailable != null;
+    /** Returns true if field failure is set (has been assigned a value) and false otherwise */
+    public boolean isSetFailure() {
+      return this.failure != null;
     }
 
-    public void setUnavailableIsSet(boolean value) {
+    public void setFailureIsSet(boolean value) {
       if (!value) {
-        this.unavailable = null;
+        this.failure = null;
       }
     }
 
@@ -21739,11 +23361,11 @@ public class HarnessService {
         }
         break;
 
-      case UNAVAILABLE:
+      case FAILURE:
         if (value == null) {
-          unsetUnavailable();
+          unsetFailure();
         } else {
-          setUnavailable((EndpointUnavailable)value);
+          setFailure((HarnessFailure)value);
         }
         break;
 
@@ -21757,8 +23379,8 @@ public class HarnessService {
       case SUCCESS:
         return getSuccess();
 
-      case UNAVAILABLE:
-        return getUnavailable();
+      case FAILURE:
+        return getFailure();
 
       }
       throw new java.lang.IllegalStateException();
@@ -21774,8 +23396,8 @@ public class HarnessService {
       switch (field) {
       case SUCCESS:
         return isSetSuccess();
-      case UNAVAILABLE:
-        return isSetUnavailable();
+      case FAILURE:
+        return isSetFailure();
       }
       throw new java.lang.IllegalStateException();
     }
@@ -21802,12 +23424,12 @@ public class HarnessService {
           return false;
       }
 
-      boolean this_present_unavailable = true && this.isSetUnavailable();
-      boolean that_present_unavailable = true && that.isSetUnavailable();
-      if (this_present_unavailable || that_present_unavailable) {
-        if (!(this_present_unavailable && that_present_unavailable))
+      boolean this_present_failure = true && this.isSetFailure();
+      boolean that_present_failure = true && that.isSetFailure();
+      if (this_present_failure || that_present_failure) {
+        if (!(this_present_failure && that_present_failure))
           return false;
-        if (!this.unavailable.equals(that.unavailable))
+        if (!this.failure.equals(that.failure))
           return false;
       }
 
@@ -21822,9 +23444,9 @@ public class HarnessService {
       if (isSetSuccess())
         hashCode = hashCode * 8191 + success.hashCode();
 
-      hashCode = hashCode * 8191 + ((isSetUnavailable()) ? 131071 : 524287);
-      if (isSetUnavailable())
-        hashCode = hashCode * 8191 + unavailable.hashCode();
+      hashCode = hashCode * 8191 + ((isSetFailure()) ? 131071 : 524287);
+      if (isSetFailure())
+        hashCode = hashCode * 8191 + failure.hashCode();
 
       return hashCode;
     }
@@ -21847,12 +23469,12 @@ public class HarnessService {
           return lastComparison;
         }
       }
-      lastComparison = java.lang.Boolean.compare(isSetUnavailable(), other.isSetUnavailable());
+      lastComparison = java.lang.Boolean.compare(isSetFailure(), other.isSetFailure());
       if (lastComparison != 0) {
         return lastComparison;
       }
-      if (isSetUnavailable()) {
-        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.unavailable, other.unavailable);
+      if (isSetFailure()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.failure, other.failure);
         if (lastComparison != 0) {
           return lastComparison;
         }
@@ -21888,11 +23510,11 @@ public class HarnessService {
       }
       first = false;
       if (!first) sb.append(", ");
-      sb.append("unavailable:");
-      if (this.unavailable == null) {
+      sb.append("failure:");
+      if (this.failure == null) {
         sb.append("null");
       } else {
-        sb.append(this.unavailable);
+        sb.append(this.failure);
       }
       first = false;
       sb.append(")");
@@ -21952,11 +23574,11 @@ public class HarnessService {
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
               break;
-            case 1: // UNAVAILABLE
+            case 1: // FAILURE
               if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
-                struct.unavailable = new EndpointUnavailable();
-                struct.unavailable.read(iprot);
-                struct.setUnavailableIsSet(true);
+                struct.failure = new HarnessFailure();
+                struct.failure.read(iprot);
+                struct.setFailureIsSet(true);
               } else { 
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
@@ -21982,9 +23604,9 @@ public class HarnessService {
           struct.success.write(oprot);
           oprot.writeFieldEnd();
         }
-        if (struct.unavailable != null) {
-          oprot.writeFieldBegin(UNAVAILABLE_FIELD_DESC);
-          struct.unavailable.write(oprot);
+        if (struct.failure != null) {
+          oprot.writeFieldBegin(FAILURE_FIELD_DESC);
+          struct.failure.write(oprot);
           oprot.writeFieldEnd();
         }
         oprot.writeFieldStop();
@@ -22009,15 +23631,15 @@ public class HarnessService {
         if (struct.isSetSuccess()) {
           optionals.set(0);
         }
-        if (struct.isSetUnavailable()) {
+        if (struct.isSetFailure()) {
           optionals.set(1);
         }
         oprot.writeBitSet(optionals, 2);
         if (struct.isSetSuccess()) {
           struct.success.write(oprot);
         }
-        if (struct.isSetUnavailable()) {
-          struct.unavailable.write(oprot);
+        if (struct.isSetFailure()) {
+          struct.failure.write(oprot);
         }
       }
 
@@ -22031,9 +23653,9 @@ public class HarnessService {
           struct.setSuccessIsSet(true);
         }
         if (incoming.get(1)) {
-          struct.unavailable = new EndpointUnavailable();
-          struct.unavailable.read(iprot);
-          struct.setUnavailableIsSet(true);
+          struct.failure = new HarnessFailure();
+          struct.failure.read(iprot);
+          struct.setFailureIsSet(true);
         }
       }
     }
@@ -22049,17 +23671,20 @@ public class HarnessService {
 
     private static final org.apache.thrift.protocol.TField X_FIELD_DESC = new org.apache.thrift.protocol.TField("x", org.apache.thrift.protocol.TType.DOUBLE, (short)1);
     private static final org.apache.thrift.protocol.TField Y_FIELD_DESC = new org.apache.thrift.protocol.TField("y", org.apache.thrift.protocol.TType.DOUBLE, (short)2);
+    private static final org.apache.thrift.protocol.TField WAIT_MILLIS_FIELD_DESC = new org.apache.thrift.protocol.TField("waitMillis", org.apache.thrift.protocol.TType.I32, (short)3);
 
     private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new setMousePosition_argsStandardSchemeFactory();
     private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new setMousePosition_argsTupleSchemeFactory();
 
     public double x; // required
     public double y; // required
+    public int waitMillis; // required
 
     /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
     public enum _Fields implements org.apache.thrift.TFieldIdEnum {
       X((short)1, "x"),
-      Y((short)2, "y");
+      Y((short)2, "y"),
+      WAIT_MILLIS((short)3, "waitMillis");
 
       private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
 
@@ -22079,6 +23704,8 @@ public class HarnessService {
             return X;
           case 2: // Y
             return Y;
+          case 3: // WAIT_MILLIS
+            return WAIT_MILLIS;
           default:
             return null;
         }
@@ -22124,6 +23751,7 @@ public class HarnessService {
     // isset id assignments
     private static final int __X_ISSET_ID = 0;
     private static final int __Y_ISSET_ID = 1;
+    private static final int __WAITMILLIS_ISSET_ID = 2;
     private byte __isset_bitfield = 0;
     public static final java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> metaDataMap;
     static {
@@ -22132,6 +23760,8 @@ public class HarnessService {
           new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.DOUBLE)));
       tmpMap.put(_Fields.Y, new org.apache.thrift.meta_data.FieldMetaData("y", org.apache.thrift.TFieldRequirementType.DEFAULT, 
           new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.DOUBLE)));
+      tmpMap.put(_Fields.WAIT_MILLIS, new org.apache.thrift.meta_data.FieldMetaData("waitMillis", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.I32)));
       metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
       org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(setMousePosition_args.class, metaDataMap);
     }
@@ -22141,13 +23771,16 @@ public class HarnessService {
 
     public setMousePosition_args(
       double x,
-      double y)
+      double y,
+      int waitMillis)
     {
       this();
       this.x = x;
       setXIsSet(true);
       this.y = y;
       setYIsSet(true);
+      this.waitMillis = waitMillis;
+      setWaitMillisIsSet(true);
     }
 
     /**
@@ -22157,6 +23790,7 @@ public class HarnessService {
       __isset_bitfield = other.__isset_bitfield;
       this.x = other.x;
       this.y = other.y;
+      this.waitMillis = other.waitMillis;
     }
 
     @Override
@@ -22170,6 +23804,8 @@ public class HarnessService {
       this.x = 0.0;
       setYIsSet(false);
       this.y = 0.0;
+      setWaitMillisIsSet(false);
+      this.waitMillis = 0;
     }
 
     public double getX() {
@@ -22218,6 +23854,29 @@ public class HarnessService {
       __isset_bitfield = org.apache.thrift.EncodingUtils.setBit(__isset_bitfield, __Y_ISSET_ID, value);
     }
 
+    public int getWaitMillis() {
+      return this.waitMillis;
+    }
+
+    public setMousePosition_args setWaitMillis(int waitMillis) {
+      this.waitMillis = waitMillis;
+      setWaitMillisIsSet(true);
+      return this;
+    }
+
+    public void unsetWaitMillis() {
+      __isset_bitfield = org.apache.thrift.EncodingUtils.clearBit(__isset_bitfield, __WAITMILLIS_ISSET_ID);
+    }
+
+    /** Returns true if field waitMillis is set (has been assigned a value) and false otherwise */
+    public boolean isSetWaitMillis() {
+      return org.apache.thrift.EncodingUtils.testBit(__isset_bitfield, __WAITMILLIS_ISSET_ID);
+    }
+
+    public void setWaitMillisIsSet(boolean value) {
+      __isset_bitfield = org.apache.thrift.EncodingUtils.setBit(__isset_bitfield, __WAITMILLIS_ISSET_ID, value);
+    }
+
     @Override
     public void setFieldValue(_Fields field, @org.apache.thrift.annotation.Nullable java.lang.Object value) {
       switch (field) {
@@ -22237,6 +23896,14 @@ public class HarnessService {
         }
         break;
 
+      case WAIT_MILLIS:
+        if (value == null) {
+          unsetWaitMillis();
+        } else {
+          setWaitMillis((java.lang.Integer)value);
+        }
+        break;
+
       }
     }
 
@@ -22249,6 +23916,9 @@ public class HarnessService {
 
       case Y:
         return getY();
+
+      case WAIT_MILLIS:
+        return getWaitMillis();
 
       }
       throw new java.lang.IllegalStateException();
@@ -22266,6 +23936,8 @@ public class HarnessService {
         return isSetX();
       case Y:
         return isSetY();
+      case WAIT_MILLIS:
+        return isSetWaitMillis();
       }
       throw new java.lang.IllegalStateException();
     }
@@ -22301,6 +23973,15 @@ public class HarnessService {
           return false;
       }
 
+      boolean this_present_waitMillis = true;
+      boolean that_present_waitMillis = true;
+      if (this_present_waitMillis || that_present_waitMillis) {
+        if (!(this_present_waitMillis && that_present_waitMillis))
+          return false;
+        if (this.waitMillis != that.waitMillis)
+          return false;
+      }
+
       return true;
     }
 
@@ -22311,6 +23992,8 @@ public class HarnessService {
       hashCode = hashCode * 8191 + org.apache.thrift.TBaseHelper.hashCode(x);
 
       hashCode = hashCode * 8191 + org.apache.thrift.TBaseHelper.hashCode(y);
+
+      hashCode = hashCode * 8191 + waitMillis;
 
       return hashCode;
     }
@@ -22339,6 +24022,16 @@ public class HarnessService {
       }
       if (isSetY()) {
         lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.y, other.y);
+        if (lastComparison != 0) {
+          return lastComparison;
+        }
+      }
+      lastComparison = java.lang.Boolean.compare(isSetWaitMillis(), other.isSetWaitMillis());
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+      if (isSetWaitMillis()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.waitMillis, other.waitMillis);
         if (lastComparison != 0) {
           return lastComparison;
         }
@@ -22373,6 +24066,10 @@ public class HarnessService {
       if (!first) sb.append(", ");
       sb.append("y:");
       sb.append(this.y);
+      first = false;
+      if (!first) sb.append(", ");
+      sb.append("waitMillis:");
+      sb.append(this.waitMillis);
       first = false;
       sb.append(")");
       return sb.toString();
@@ -22437,6 +24134,14 @@ public class HarnessService {
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
               break;
+            case 3: // WAIT_MILLIS
+              if (schemeField.type == org.apache.thrift.protocol.TType.I32) {
+                struct.waitMillis = iprot.readI32();
+                struct.setWaitMillisIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
             default:
               org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
           }
@@ -22458,6 +24163,9 @@ public class HarnessService {
         oprot.writeFieldEnd();
         oprot.writeFieldBegin(Y_FIELD_DESC);
         oprot.writeDouble(struct.y);
+        oprot.writeFieldEnd();
+        oprot.writeFieldBegin(WAIT_MILLIS_FIELD_DESC);
+        oprot.writeI32(struct.waitMillis);
         oprot.writeFieldEnd();
         oprot.writeFieldStop();
         oprot.writeStructEnd();
@@ -22484,19 +24192,25 @@ public class HarnessService {
         if (struct.isSetY()) {
           optionals.set(1);
         }
-        oprot.writeBitSet(optionals, 2);
+        if (struct.isSetWaitMillis()) {
+          optionals.set(2);
+        }
+        oprot.writeBitSet(optionals, 3);
         if (struct.isSetX()) {
           oprot.writeDouble(struct.x);
         }
         if (struct.isSetY()) {
           oprot.writeDouble(struct.y);
         }
+        if (struct.isSetWaitMillis()) {
+          oprot.writeI32(struct.waitMillis);
+        }
       }
 
       @Override
       public void read(org.apache.thrift.protocol.TProtocol prot, setMousePosition_args struct) throws org.apache.thrift.TException {
         org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
-        java.util.BitSet incoming = iprot.readBitSet(2);
+        java.util.BitSet incoming = iprot.readBitSet(3);
         if (incoming.get(0)) {
           struct.x = iprot.readDouble();
           struct.setXIsSet(true);
@@ -22504,6 +24218,10 @@ public class HarnessService {
         if (incoming.get(1)) {
           struct.y = iprot.readDouble();
           struct.setYIsSet(true);
+        }
+        if (incoming.get(2)) {
+          struct.waitMillis = iprot.readI32();
+          struct.setWaitMillisIsSet(true);
         }
       }
     }
@@ -22517,16 +24235,19 @@ public class HarnessService {
   public static class setMousePosition_result implements org.apache.thrift.TBase<setMousePosition_result, setMousePosition_result._Fields>, java.io.Serializable, Cloneable, Comparable<setMousePosition_result>   {
     private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("setMousePosition_result");
 
-    private static final org.apache.thrift.protocol.TField UNAVAILABLE_FIELD_DESC = new org.apache.thrift.protocol.TField("unavailable", org.apache.thrift.protocol.TType.STRUCT, (short)1);
+    private static final org.apache.thrift.protocol.TField SUCCESS_FIELD_DESC = new org.apache.thrift.protocol.TField("success", org.apache.thrift.protocol.TType.STRUCT, (short)0);
+    private static final org.apache.thrift.protocol.TField FAILURE_FIELD_DESC = new org.apache.thrift.protocol.TField("failure", org.apache.thrift.protocol.TType.STRUCT, (short)1);
 
     private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new setMousePosition_resultStandardSchemeFactory();
     private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new setMousePosition_resultTupleSchemeFactory();
 
-    public @org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable; // required
+    public @org.apache.thrift.annotation.Nullable OperationResult success; // required
+    public @org.apache.thrift.annotation.Nullable HarnessFailure failure; // required
 
     /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
     public enum _Fields implements org.apache.thrift.TFieldIdEnum {
-      UNAVAILABLE((short)1, "unavailable");
+      SUCCESS((short)0, "success"),
+      FAILURE((short)1, "failure");
 
       private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
 
@@ -22542,8 +24263,10 @@ public class HarnessService {
       @org.apache.thrift.annotation.Nullable
       public static _Fields findByThriftId(int fieldId) {
         switch(fieldId) {
-          case 1: // UNAVAILABLE
-            return UNAVAILABLE;
+          case 0: // SUCCESS
+            return SUCCESS;
+          case 1: // FAILURE
+            return FAILURE;
           default:
             return null;
         }
@@ -22590,8 +24313,10 @@ public class HarnessService {
     public static final java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> metaDataMap;
     static {
       java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
-      tmpMap.put(_Fields.UNAVAILABLE, new org.apache.thrift.meta_data.FieldMetaData("unavailable", org.apache.thrift.TFieldRequirementType.DEFAULT, 
-          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, EndpointUnavailable.class)));
+      tmpMap.put(_Fields.SUCCESS, new org.apache.thrift.meta_data.FieldMetaData("success", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, OperationResult.class)));
+      tmpMap.put(_Fields.FAILURE, new org.apache.thrift.meta_data.FieldMetaData("failure", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, HarnessFailure.class)));
       metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
       org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(setMousePosition_result.class, metaDataMap);
     }
@@ -22600,18 +24325,23 @@ public class HarnessService {
     }
 
     public setMousePosition_result(
-      EndpointUnavailable unavailable)
+      OperationResult success,
+      HarnessFailure failure)
     {
       this();
-      this.unavailable = unavailable;
+      this.success = success;
+      this.failure = failure;
     }
 
     /**
      * Performs a deep copy on <i>other</i>.
      */
     public setMousePosition_result(setMousePosition_result other) {
-      if (other.isSetUnavailable()) {
-        this.unavailable = new EndpointUnavailable(other.unavailable);
+      if (other.isSetSuccess()) {
+        this.success = new OperationResult(other.success);
+      }
+      if (other.isSetFailure()) {
+        this.failure = new HarnessFailure(other.failure);
       }
     }
 
@@ -22622,42 +24352,76 @@ public class HarnessService {
 
     @Override
     public void clear() {
-      this.unavailable = null;
+      this.success = null;
+      this.failure = null;
     }
 
     @org.apache.thrift.annotation.Nullable
-    public EndpointUnavailable getUnavailable() {
-      return this.unavailable;
+    public OperationResult getSuccess() {
+      return this.success;
     }
 
-    public setMousePosition_result setUnavailable(@org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable) {
-      this.unavailable = unavailable;
+    public setMousePosition_result setSuccess(@org.apache.thrift.annotation.Nullable OperationResult success) {
+      this.success = success;
       return this;
     }
 
-    public void unsetUnavailable() {
-      this.unavailable = null;
+    public void unsetSuccess() {
+      this.success = null;
     }
 
-    /** Returns true if field unavailable is set (has been assigned a value) and false otherwise */
-    public boolean isSetUnavailable() {
-      return this.unavailable != null;
+    /** Returns true if field success is set (has been assigned a value) and false otherwise */
+    public boolean isSetSuccess() {
+      return this.success != null;
     }
 
-    public void setUnavailableIsSet(boolean value) {
+    public void setSuccessIsSet(boolean value) {
       if (!value) {
-        this.unavailable = null;
+        this.success = null;
+      }
+    }
+
+    @org.apache.thrift.annotation.Nullable
+    public HarnessFailure getFailure() {
+      return this.failure;
+    }
+
+    public setMousePosition_result setFailure(@org.apache.thrift.annotation.Nullable HarnessFailure failure) {
+      this.failure = failure;
+      return this;
+    }
+
+    public void unsetFailure() {
+      this.failure = null;
+    }
+
+    /** Returns true if field failure is set (has been assigned a value) and false otherwise */
+    public boolean isSetFailure() {
+      return this.failure != null;
+    }
+
+    public void setFailureIsSet(boolean value) {
+      if (!value) {
+        this.failure = null;
       }
     }
 
     @Override
     public void setFieldValue(_Fields field, @org.apache.thrift.annotation.Nullable java.lang.Object value) {
       switch (field) {
-      case UNAVAILABLE:
+      case SUCCESS:
         if (value == null) {
-          unsetUnavailable();
+          unsetSuccess();
         } else {
-          setUnavailable((EndpointUnavailable)value);
+          setSuccess((OperationResult)value);
+        }
+        break;
+
+      case FAILURE:
+        if (value == null) {
+          unsetFailure();
+        } else {
+          setFailure((HarnessFailure)value);
         }
         break;
 
@@ -22668,8 +24432,11 @@ public class HarnessService {
     @Override
     public java.lang.Object getFieldValue(_Fields field) {
       switch (field) {
-      case UNAVAILABLE:
-        return getUnavailable();
+      case SUCCESS:
+        return getSuccess();
+
+      case FAILURE:
+        return getFailure();
 
       }
       throw new java.lang.IllegalStateException();
@@ -22683,8 +24450,10 @@ public class HarnessService {
       }
 
       switch (field) {
-      case UNAVAILABLE:
-        return isSetUnavailable();
+      case SUCCESS:
+        return isSetSuccess();
+      case FAILURE:
+        return isSetFailure();
       }
       throw new java.lang.IllegalStateException();
     }
@@ -22702,12 +24471,21 @@ public class HarnessService {
       if (this == that)
         return true;
 
-      boolean this_present_unavailable = true && this.isSetUnavailable();
-      boolean that_present_unavailable = true && that.isSetUnavailable();
-      if (this_present_unavailable || that_present_unavailable) {
-        if (!(this_present_unavailable && that_present_unavailable))
+      boolean this_present_success = true && this.isSetSuccess();
+      boolean that_present_success = true && that.isSetSuccess();
+      if (this_present_success || that_present_success) {
+        if (!(this_present_success && that_present_success))
           return false;
-        if (!this.unavailable.equals(that.unavailable))
+        if (!this.success.equals(that.success))
+          return false;
+      }
+
+      boolean this_present_failure = true && this.isSetFailure();
+      boolean that_present_failure = true && that.isSetFailure();
+      if (this_present_failure || that_present_failure) {
+        if (!(this_present_failure && that_present_failure))
+          return false;
+        if (!this.failure.equals(that.failure))
           return false;
       }
 
@@ -22718,9 +24496,13 @@ public class HarnessService {
     public int hashCode() {
       int hashCode = 1;
 
-      hashCode = hashCode * 8191 + ((isSetUnavailable()) ? 131071 : 524287);
-      if (isSetUnavailable())
-        hashCode = hashCode * 8191 + unavailable.hashCode();
+      hashCode = hashCode * 8191 + ((isSetSuccess()) ? 131071 : 524287);
+      if (isSetSuccess())
+        hashCode = hashCode * 8191 + success.hashCode();
+
+      hashCode = hashCode * 8191 + ((isSetFailure()) ? 131071 : 524287);
+      if (isSetFailure())
+        hashCode = hashCode * 8191 + failure.hashCode();
 
       return hashCode;
     }
@@ -22733,12 +24515,22 @@ public class HarnessService {
 
       int lastComparison = 0;
 
-      lastComparison = java.lang.Boolean.compare(isSetUnavailable(), other.isSetUnavailable());
+      lastComparison = java.lang.Boolean.compare(isSetSuccess(), other.isSetSuccess());
       if (lastComparison != 0) {
         return lastComparison;
       }
-      if (isSetUnavailable()) {
-        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.unavailable, other.unavailable);
+      if (isSetSuccess()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.success, other.success);
+        if (lastComparison != 0) {
+          return lastComparison;
+        }
+      }
+      lastComparison = java.lang.Boolean.compare(isSetFailure(), other.isSetFailure());
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+      if (isSetFailure()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.failure, other.failure);
         if (lastComparison != 0) {
           return lastComparison;
         }
@@ -22766,11 +24558,19 @@ public class HarnessService {
       java.lang.StringBuilder sb = new java.lang.StringBuilder("setMousePosition_result(");
       boolean first = true;
 
-      sb.append("unavailable:");
-      if (this.unavailable == null) {
+      sb.append("success:");
+      if (this.success == null) {
         sb.append("null");
       } else {
-        sb.append(this.unavailable);
+        sb.append(this.success);
+      }
+      first = false;
+      if (!first) sb.append(", ");
+      sb.append("failure:");
+      if (this.failure == null) {
+        sb.append("null");
+      } else {
+        sb.append(this.failure);
       }
       first = false;
       sb.append(")");
@@ -22780,6 +24580,9 @@ public class HarnessService {
     public void validate() throws org.apache.thrift.TException {
       // check for required fields
       // check for sub-struct validity
+      if (success != null) {
+        success.validate();
+      }
     }
 
     private void writeObject(java.io.ObjectOutputStream out) throws java.io.IOException {
@@ -22818,11 +24621,20 @@ public class HarnessService {
             break;
           }
           switch (schemeField.id) {
-            case 1: // UNAVAILABLE
+            case 0: // SUCCESS
               if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
-                struct.unavailable = new EndpointUnavailable();
-                struct.unavailable.read(iprot);
-                struct.setUnavailableIsSet(true);
+                struct.success = new OperationResult();
+                struct.success.read(iprot);
+                struct.setSuccessIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
+            case 1: // FAILURE
+              if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
+                struct.failure = new HarnessFailure();
+                struct.failure.read(iprot);
+                struct.setFailureIsSet(true);
               } else { 
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
@@ -22843,9 +24655,14 @@ public class HarnessService {
         struct.validate();
 
         oprot.writeStructBegin(STRUCT_DESC);
-        if (struct.unavailable != null) {
-          oprot.writeFieldBegin(UNAVAILABLE_FIELD_DESC);
-          struct.unavailable.write(oprot);
+        if (struct.success != null) {
+          oprot.writeFieldBegin(SUCCESS_FIELD_DESC);
+          struct.success.write(oprot);
+          oprot.writeFieldEnd();
+        }
+        if (struct.failure != null) {
+          oprot.writeFieldBegin(FAILURE_FIELD_DESC);
+          struct.failure.write(oprot);
           oprot.writeFieldEnd();
         }
         oprot.writeFieldStop();
@@ -22867,23 +24684,34 @@ public class HarnessService {
       public void write(org.apache.thrift.protocol.TProtocol prot, setMousePosition_result struct) throws org.apache.thrift.TException {
         org.apache.thrift.protocol.TTupleProtocol oprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
         java.util.BitSet optionals = new java.util.BitSet();
-        if (struct.isSetUnavailable()) {
+        if (struct.isSetSuccess()) {
           optionals.set(0);
         }
-        oprot.writeBitSet(optionals, 1);
-        if (struct.isSetUnavailable()) {
-          struct.unavailable.write(oprot);
+        if (struct.isSetFailure()) {
+          optionals.set(1);
+        }
+        oprot.writeBitSet(optionals, 2);
+        if (struct.isSetSuccess()) {
+          struct.success.write(oprot);
+        }
+        if (struct.isSetFailure()) {
+          struct.failure.write(oprot);
         }
       }
 
       @Override
       public void read(org.apache.thrift.protocol.TProtocol prot, setMousePosition_result struct) throws org.apache.thrift.TException {
         org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
-        java.util.BitSet incoming = iprot.readBitSet(1);
+        java.util.BitSet incoming = iprot.readBitSet(2);
         if (incoming.get(0)) {
-          struct.unavailable = new EndpointUnavailable();
-          struct.unavailable.read(iprot);
-          struct.setUnavailableIsSet(true);
+          struct.success = new OperationResult();
+          struct.success.read(iprot);
+          struct.setSuccessIsSet(true);
+        }
+        if (incoming.get(1)) {
+          struct.failure = new HarnessFailure();
+          struct.failure.read(iprot);
+          struct.setFailureIsSet(true);
         }
       }
     }
@@ -22900,6 +24728,7 @@ public class HarnessService {
     private static final org.apache.thrift.protocol.TField BUTTON_FIELD_DESC = new org.apache.thrift.protocol.TField("button", org.apache.thrift.protocol.TType.I32, (short)1);
     private static final org.apache.thrift.protocol.TField ACTION_FIELD_DESC = new org.apache.thrift.protocol.TField("action", org.apache.thrift.protocol.TType.I32, (short)2);
     private static final org.apache.thrift.protocol.TField EXPECTED_POSITION_FIELD_DESC = new org.apache.thrift.protocol.TField("expectedPosition", org.apache.thrift.protocol.TType.STRUCT, (short)3);
+    private static final org.apache.thrift.protocol.TField WAIT_MILLIS_FIELD_DESC = new org.apache.thrift.protocol.TField("waitMillis", org.apache.thrift.protocol.TType.I32, (short)4);
 
     private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new sendMouseButtonEvent_argsStandardSchemeFactory();
     private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new sendMouseButtonEvent_argsTupleSchemeFactory();
@@ -22911,6 +24740,7 @@ public class HarnessService {
      */
     public @org.apache.thrift.annotation.Nullable MouseButtonAction action; // required
     public @org.apache.thrift.annotation.Nullable MousePosition expectedPosition; // required
+    public int waitMillis; // required
 
     /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
     public enum _Fields implements org.apache.thrift.TFieldIdEnum {
@@ -22920,7 +24750,8 @@ public class HarnessService {
        * @see MouseButtonAction
        */
       ACTION((short)2, "action"),
-      EXPECTED_POSITION((short)3, "expectedPosition");
+      EXPECTED_POSITION((short)3, "expectedPosition"),
+      WAIT_MILLIS((short)4, "waitMillis");
 
       private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
 
@@ -22942,6 +24773,8 @@ public class HarnessService {
             return ACTION;
           case 3: // EXPECTED_POSITION
             return EXPECTED_POSITION;
+          case 4: // WAIT_MILLIS
+            return WAIT_MILLIS;
           default:
             return null;
         }
@@ -22986,6 +24819,7 @@ public class HarnessService {
 
     // isset id assignments
     private static final int __BUTTON_ISSET_ID = 0;
+    private static final int __WAITMILLIS_ISSET_ID = 1;
     private byte __isset_bitfield = 0;
     public static final java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> metaDataMap;
     static {
@@ -22996,6 +24830,8 @@ public class HarnessService {
           new org.apache.thrift.meta_data.EnumMetaData(org.apache.thrift.protocol.TType.ENUM, MouseButtonAction.class)));
       tmpMap.put(_Fields.EXPECTED_POSITION, new org.apache.thrift.meta_data.FieldMetaData("expectedPosition", org.apache.thrift.TFieldRequirementType.DEFAULT, 
           new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, MousePosition.class)));
+      tmpMap.put(_Fields.WAIT_MILLIS, new org.apache.thrift.meta_data.FieldMetaData("waitMillis", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.I32)));
       metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
       org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(sendMouseButtonEvent_args.class, metaDataMap);
     }
@@ -23006,13 +24842,16 @@ public class HarnessService {
     public sendMouseButtonEvent_args(
       int button,
       MouseButtonAction action,
-      MousePosition expectedPosition)
+      MousePosition expectedPosition,
+      int waitMillis)
     {
       this();
       this.button = button;
       setButtonIsSet(true);
       this.action = action;
       this.expectedPosition = expectedPosition;
+      this.waitMillis = waitMillis;
+      setWaitMillisIsSet(true);
     }
 
     /**
@@ -23027,6 +24866,7 @@ public class HarnessService {
       if (other.isSetExpectedPosition()) {
         this.expectedPosition = new MousePosition(other.expectedPosition);
       }
+      this.waitMillis = other.waitMillis;
     }
 
     @Override
@@ -23040,6 +24880,8 @@ public class HarnessService {
       this.button = 0;
       this.action = null;
       this.expectedPosition = null;
+      setWaitMillisIsSet(false);
+      this.waitMillis = 0;
     }
 
     public int getButton() {
@@ -23123,6 +24965,29 @@ public class HarnessService {
       }
     }
 
+    public int getWaitMillis() {
+      return this.waitMillis;
+    }
+
+    public sendMouseButtonEvent_args setWaitMillis(int waitMillis) {
+      this.waitMillis = waitMillis;
+      setWaitMillisIsSet(true);
+      return this;
+    }
+
+    public void unsetWaitMillis() {
+      __isset_bitfield = org.apache.thrift.EncodingUtils.clearBit(__isset_bitfield, __WAITMILLIS_ISSET_ID);
+    }
+
+    /** Returns true if field waitMillis is set (has been assigned a value) and false otherwise */
+    public boolean isSetWaitMillis() {
+      return org.apache.thrift.EncodingUtils.testBit(__isset_bitfield, __WAITMILLIS_ISSET_ID);
+    }
+
+    public void setWaitMillisIsSet(boolean value) {
+      __isset_bitfield = org.apache.thrift.EncodingUtils.setBit(__isset_bitfield, __WAITMILLIS_ISSET_ID, value);
+    }
+
     @Override
     public void setFieldValue(_Fields field, @org.apache.thrift.annotation.Nullable java.lang.Object value) {
       switch (field) {
@@ -23150,6 +25015,14 @@ public class HarnessService {
         }
         break;
 
+      case WAIT_MILLIS:
+        if (value == null) {
+          unsetWaitMillis();
+        } else {
+          setWaitMillis((java.lang.Integer)value);
+        }
+        break;
+
       }
     }
 
@@ -23165,6 +25038,9 @@ public class HarnessService {
 
       case EXPECTED_POSITION:
         return getExpectedPosition();
+
+      case WAIT_MILLIS:
+        return getWaitMillis();
 
       }
       throw new java.lang.IllegalStateException();
@@ -23184,6 +25060,8 @@ public class HarnessService {
         return isSetAction();
       case EXPECTED_POSITION:
         return isSetExpectedPosition();
+      case WAIT_MILLIS:
+        return isSetWaitMillis();
       }
       throw new java.lang.IllegalStateException();
     }
@@ -23228,6 +25106,15 @@ public class HarnessService {
           return false;
       }
 
+      boolean this_present_waitMillis = true;
+      boolean that_present_waitMillis = true;
+      if (this_present_waitMillis || that_present_waitMillis) {
+        if (!(this_present_waitMillis && that_present_waitMillis))
+          return false;
+        if (this.waitMillis != that.waitMillis)
+          return false;
+      }
+
       return true;
     }
 
@@ -23244,6 +25131,8 @@ public class HarnessService {
       hashCode = hashCode * 8191 + ((isSetExpectedPosition()) ? 131071 : 524287);
       if (isSetExpectedPosition())
         hashCode = hashCode * 8191 + expectedPosition.hashCode();
+
+      hashCode = hashCode * 8191 + waitMillis;
 
       return hashCode;
     }
@@ -23282,6 +25171,16 @@ public class HarnessService {
       }
       if (isSetExpectedPosition()) {
         lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.expectedPosition, other.expectedPosition);
+        if (lastComparison != 0) {
+          return lastComparison;
+        }
+      }
+      lastComparison = java.lang.Boolean.compare(isSetWaitMillis(), other.isSetWaitMillis());
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+      if (isSetWaitMillis()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.waitMillis, other.waitMillis);
         if (lastComparison != 0) {
           return lastComparison;
         }
@@ -23328,6 +25227,10 @@ public class HarnessService {
       } else {
         sb.append(this.expectedPosition);
       }
+      first = false;
+      if (!first) sb.append(", ");
+      sb.append("waitMillis:");
+      sb.append(this.waitMillis);
       first = false;
       sb.append(")");
       return sb.toString();
@@ -23404,6 +25307,14 @@ public class HarnessService {
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
               break;
+            case 4: // WAIT_MILLIS
+              if (schemeField.type == org.apache.thrift.protocol.TType.I32) {
+                struct.waitMillis = iprot.readI32();
+                struct.setWaitMillisIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
             default:
               org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
           }
@@ -23433,6 +25344,9 @@ public class HarnessService {
           struct.expectedPosition.write(oprot);
           oprot.writeFieldEnd();
         }
+        oprot.writeFieldBegin(WAIT_MILLIS_FIELD_DESC);
+        oprot.writeI32(struct.waitMillis);
+        oprot.writeFieldEnd();
         oprot.writeFieldStop();
         oprot.writeStructEnd();
       }
@@ -23461,7 +25375,10 @@ public class HarnessService {
         if (struct.isSetExpectedPosition()) {
           optionals.set(2);
         }
-        oprot.writeBitSet(optionals, 3);
+        if (struct.isSetWaitMillis()) {
+          optionals.set(3);
+        }
+        oprot.writeBitSet(optionals, 4);
         if (struct.isSetButton()) {
           oprot.writeI32(struct.button);
         }
@@ -23471,12 +25388,15 @@ public class HarnessService {
         if (struct.isSetExpectedPosition()) {
           struct.expectedPosition.write(oprot);
         }
+        if (struct.isSetWaitMillis()) {
+          oprot.writeI32(struct.waitMillis);
+        }
       }
 
       @Override
       public void read(org.apache.thrift.protocol.TProtocol prot, sendMouseButtonEvent_args struct) throws org.apache.thrift.TException {
         org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
-        java.util.BitSet incoming = iprot.readBitSet(3);
+        java.util.BitSet incoming = iprot.readBitSet(4);
         if (incoming.get(0)) {
           struct.button = iprot.readI32();
           struct.setButtonIsSet(true);
@@ -23489,6 +25409,10 @@ public class HarnessService {
           struct.expectedPosition = new MousePosition();
           struct.expectedPosition.read(iprot);
           struct.setExpectedPositionIsSet(true);
+        }
+        if (incoming.get(3)) {
+          struct.waitMillis = iprot.readI32();
+          struct.setWaitMillisIsSet(true);
         }
       }
     }
@@ -23503,24 +25427,18 @@ public class HarnessService {
     private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("sendMouseButtonEvent_result");
 
     private static final org.apache.thrift.protocol.TField SUCCESS_FIELD_DESC = new org.apache.thrift.protocol.TField("success", org.apache.thrift.protocol.TType.STRUCT, (short)0);
-    private static final org.apache.thrift.protocol.TField UNAVAILABLE_FIELD_DESC = new org.apache.thrift.protocol.TField("unavailable", org.apache.thrift.protocol.TType.STRUCT, (short)1);
-    private static final org.apache.thrift.protocol.TField POSITION_MISMATCH_FIELD_DESC = new org.apache.thrift.protocol.TField("positionMismatch", org.apache.thrift.protocol.TType.STRUCT, (short)2);
-    private static final org.apache.thrift.protocol.TField INVALID_BUTTON_FIELD_DESC = new org.apache.thrift.protocol.TField("invalidButton", org.apache.thrift.protocol.TType.STRUCT, (short)3);
+    private static final org.apache.thrift.protocol.TField FAILURE_FIELD_DESC = new org.apache.thrift.protocol.TField("failure", org.apache.thrift.protocol.TType.STRUCT, (short)1);
 
     private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new sendMouseButtonEvent_resultStandardSchemeFactory();
     private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new sendMouseButtonEvent_resultTupleSchemeFactory();
 
-    public @org.apache.thrift.annotation.Nullable MouseButtonResult success; // required
-    public @org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable; // required
-    public @org.apache.thrift.annotation.Nullable MousePositionMismatch positionMismatch; // required
-    public @org.apache.thrift.annotation.Nullable InvalidMouseButton invalidButton; // required
+    public @org.apache.thrift.annotation.Nullable OperationResult success; // required
+    public @org.apache.thrift.annotation.Nullable HarnessFailure failure; // required
 
     /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
     public enum _Fields implements org.apache.thrift.TFieldIdEnum {
       SUCCESS((short)0, "success"),
-      UNAVAILABLE((short)1, "unavailable"),
-      POSITION_MISMATCH((short)2, "positionMismatch"),
-      INVALID_BUTTON((short)3, "invalidButton");
+      FAILURE((short)1, "failure");
 
       private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
 
@@ -23538,12 +25456,8 @@ public class HarnessService {
         switch(fieldId) {
           case 0: // SUCCESS
             return SUCCESS;
-          case 1: // UNAVAILABLE
-            return UNAVAILABLE;
-          case 2: // POSITION_MISMATCH
-            return POSITION_MISMATCH;
-          case 3: // INVALID_BUTTON
-            return INVALID_BUTTON;
+          case 1: // FAILURE
+            return FAILURE;
           default:
             return null;
         }
@@ -23591,13 +25505,9 @@ public class HarnessService {
     static {
       java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
       tmpMap.put(_Fields.SUCCESS, new org.apache.thrift.meta_data.FieldMetaData("success", org.apache.thrift.TFieldRequirementType.DEFAULT, 
-          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, MouseButtonResult.class)));
-      tmpMap.put(_Fields.UNAVAILABLE, new org.apache.thrift.meta_data.FieldMetaData("unavailable", org.apache.thrift.TFieldRequirementType.DEFAULT, 
-          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, EndpointUnavailable.class)));
-      tmpMap.put(_Fields.POSITION_MISMATCH, new org.apache.thrift.meta_data.FieldMetaData("positionMismatch", org.apache.thrift.TFieldRequirementType.DEFAULT, 
-          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, MousePositionMismatch.class)));
-      tmpMap.put(_Fields.INVALID_BUTTON, new org.apache.thrift.meta_data.FieldMetaData("invalidButton", org.apache.thrift.TFieldRequirementType.DEFAULT, 
-          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, InvalidMouseButton.class)));
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, OperationResult.class)));
+      tmpMap.put(_Fields.FAILURE, new org.apache.thrift.meta_data.FieldMetaData("failure", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, HarnessFailure.class)));
       metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
       org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(sendMouseButtonEvent_result.class, metaDataMap);
     }
@@ -23606,16 +25516,12 @@ public class HarnessService {
     }
 
     public sendMouseButtonEvent_result(
-      MouseButtonResult success,
-      EndpointUnavailable unavailable,
-      MousePositionMismatch positionMismatch,
-      InvalidMouseButton invalidButton)
+      OperationResult success,
+      HarnessFailure failure)
     {
       this();
       this.success = success;
-      this.unavailable = unavailable;
-      this.positionMismatch = positionMismatch;
-      this.invalidButton = invalidButton;
+      this.failure = failure;
     }
 
     /**
@@ -23623,16 +25529,10 @@ public class HarnessService {
      */
     public sendMouseButtonEvent_result(sendMouseButtonEvent_result other) {
       if (other.isSetSuccess()) {
-        this.success = new MouseButtonResult(other.success);
+        this.success = new OperationResult(other.success);
       }
-      if (other.isSetUnavailable()) {
-        this.unavailable = new EndpointUnavailable(other.unavailable);
-      }
-      if (other.isSetPositionMismatch()) {
-        this.positionMismatch = new MousePositionMismatch(other.positionMismatch);
-      }
-      if (other.isSetInvalidButton()) {
-        this.invalidButton = new InvalidMouseButton(other.invalidButton);
+      if (other.isSetFailure()) {
+        this.failure = new HarnessFailure(other.failure);
       }
     }
 
@@ -23644,17 +25544,15 @@ public class HarnessService {
     @Override
     public void clear() {
       this.success = null;
-      this.unavailable = null;
-      this.positionMismatch = null;
-      this.invalidButton = null;
+      this.failure = null;
     }
 
     @org.apache.thrift.annotation.Nullable
-    public MouseButtonResult getSuccess() {
+    public OperationResult getSuccess() {
       return this.success;
     }
 
-    public sendMouseButtonEvent_result setSuccess(@org.apache.thrift.annotation.Nullable MouseButtonResult success) {
+    public sendMouseButtonEvent_result setSuccess(@org.apache.thrift.annotation.Nullable OperationResult success) {
       this.success = success;
       return this;
     }
@@ -23675,77 +25573,27 @@ public class HarnessService {
     }
 
     @org.apache.thrift.annotation.Nullable
-    public EndpointUnavailable getUnavailable() {
-      return this.unavailable;
+    public HarnessFailure getFailure() {
+      return this.failure;
     }
 
-    public sendMouseButtonEvent_result setUnavailable(@org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable) {
-      this.unavailable = unavailable;
+    public sendMouseButtonEvent_result setFailure(@org.apache.thrift.annotation.Nullable HarnessFailure failure) {
+      this.failure = failure;
       return this;
     }
 
-    public void unsetUnavailable() {
-      this.unavailable = null;
+    public void unsetFailure() {
+      this.failure = null;
     }
 
-    /** Returns true if field unavailable is set (has been assigned a value) and false otherwise */
-    public boolean isSetUnavailable() {
-      return this.unavailable != null;
+    /** Returns true if field failure is set (has been assigned a value) and false otherwise */
+    public boolean isSetFailure() {
+      return this.failure != null;
     }
 
-    public void setUnavailableIsSet(boolean value) {
+    public void setFailureIsSet(boolean value) {
       if (!value) {
-        this.unavailable = null;
-      }
-    }
-
-    @org.apache.thrift.annotation.Nullable
-    public MousePositionMismatch getPositionMismatch() {
-      return this.positionMismatch;
-    }
-
-    public sendMouseButtonEvent_result setPositionMismatch(@org.apache.thrift.annotation.Nullable MousePositionMismatch positionMismatch) {
-      this.positionMismatch = positionMismatch;
-      return this;
-    }
-
-    public void unsetPositionMismatch() {
-      this.positionMismatch = null;
-    }
-
-    /** Returns true if field positionMismatch is set (has been assigned a value) and false otherwise */
-    public boolean isSetPositionMismatch() {
-      return this.positionMismatch != null;
-    }
-
-    public void setPositionMismatchIsSet(boolean value) {
-      if (!value) {
-        this.positionMismatch = null;
-      }
-    }
-
-    @org.apache.thrift.annotation.Nullable
-    public InvalidMouseButton getInvalidButton() {
-      return this.invalidButton;
-    }
-
-    public sendMouseButtonEvent_result setInvalidButton(@org.apache.thrift.annotation.Nullable InvalidMouseButton invalidButton) {
-      this.invalidButton = invalidButton;
-      return this;
-    }
-
-    public void unsetInvalidButton() {
-      this.invalidButton = null;
-    }
-
-    /** Returns true if field invalidButton is set (has been assigned a value) and false otherwise */
-    public boolean isSetInvalidButton() {
-      return this.invalidButton != null;
-    }
-
-    public void setInvalidButtonIsSet(boolean value) {
-      if (!value) {
-        this.invalidButton = null;
+        this.failure = null;
       }
     }
 
@@ -23756,31 +25604,15 @@ public class HarnessService {
         if (value == null) {
           unsetSuccess();
         } else {
-          setSuccess((MouseButtonResult)value);
+          setSuccess((OperationResult)value);
         }
         break;
 
-      case UNAVAILABLE:
+      case FAILURE:
         if (value == null) {
-          unsetUnavailable();
+          unsetFailure();
         } else {
-          setUnavailable((EndpointUnavailable)value);
-        }
-        break;
-
-      case POSITION_MISMATCH:
-        if (value == null) {
-          unsetPositionMismatch();
-        } else {
-          setPositionMismatch((MousePositionMismatch)value);
-        }
-        break;
-
-      case INVALID_BUTTON:
-        if (value == null) {
-          unsetInvalidButton();
-        } else {
-          setInvalidButton((InvalidMouseButton)value);
+          setFailure((HarnessFailure)value);
         }
         break;
 
@@ -23794,14 +25626,8 @@ public class HarnessService {
       case SUCCESS:
         return getSuccess();
 
-      case UNAVAILABLE:
-        return getUnavailable();
-
-      case POSITION_MISMATCH:
-        return getPositionMismatch();
-
-      case INVALID_BUTTON:
-        return getInvalidButton();
+      case FAILURE:
+        return getFailure();
 
       }
       throw new java.lang.IllegalStateException();
@@ -23817,12 +25643,8 @@ public class HarnessService {
       switch (field) {
       case SUCCESS:
         return isSetSuccess();
-      case UNAVAILABLE:
-        return isSetUnavailable();
-      case POSITION_MISMATCH:
-        return isSetPositionMismatch();
-      case INVALID_BUTTON:
-        return isSetInvalidButton();
+      case FAILURE:
+        return isSetFailure();
       }
       throw new java.lang.IllegalStateException();
     }
@@ -23849,30 +25671,12 @@ public class HarnessService {
           return false;
       }
 
-      boolean this_present_unavailable = true && this.isSetUnavailable();
-      boolean that_present_unavailable = true && that.isSetUnavailable();
-      if (this_present_unavailable || that_present_unavailable) {
-        if (!(this_present_unavailable && that_present_unavailable))
+      boolean this_present_failure = true && this.isSetFailure();
+      boolean that_present_failure = true && that.isSetFailure();
+      if (this_present_failure || that_present_failure) {
+        if (!(this_present_failure && that_present_failure))
           return false;
-        if (!this.unavailable.equals(that.unavailable))
-          return false;
-      }
-
-      boolean this_present_positionMismatch = true && this.isSetPositionMismatch();
-      boolean that_present_positionMismatch = true && that.isSetPositionMismatch();
-      if (this_present_positionMismatch || that_present_positionMismatch) {
-        if (!(this_present_positionMismatch && that_present_positionMismatch))
-          return false;
-        if (!this.positionMismatch.equals(that.positionMismatch))
-          return false;
-      }
-
-      boolean this_present_invalidButton = true && this.isSetInvalidButton();
-      boolean that_present_invalidButton = true && that.isSetInvalidButton();
-      if (this_present_invalidButton || that_present_invalidButton) {
-        if (!(this_present_invalidButton && that_present_invalidButton))
-          return false;
-        if (!this.invalidButton.equals(that.invalidButton))
+        if (!this.failure.equals(that.failure))
           return false;
       }
 
@@ -23887,17 +25691,9 @@ public class HarnessService {
       if (isSetSuccess())
         hashCode = hashCode * 8191 + success.hashCode();
 
-      hashCode = hashCode * 8191 + ((isSetUnavailable()) ? 131071 : 524287);
-      if (isSetUnavailable())
-        hashCode = hashCode * 8191 + unavailable.hashCode();
-
-      hashCode = hashCode * 8191 + ((isSetPositionMismatch()) ? 131071 : 524287);
-      if (isSetPositionMismatch())
-        hashCode = hashCode * 8191 + positionMismatch.hashCode();
-
-      hashCode = hashCode * 8191 + ((isSetInvalidButton()) ? 131071 : 524287);
-      if (isSetInvalidButton())
-        hashCode = hashCode * 8191 + invalidButton.hashCode();
+      hashCode = hashCode * 8191 + ((isSetFailure()) ? 131071 : 524287);
+      if (isSetFailure())
+        hashCode = hashCode * 8191 + failure.hashCode();
 
       return hashCode;
     }
@@ -23920,32 +25716,12 @@ public class HarnessService {
           return lastComparison;
         }
       }
-      lastComparison = java.lang.Boolean.compare(isSetUnavailable(), other.isSetUnavailable());
+      lastComparison = java.lang.Boolean.compare(isSetFailure(), other.isSetFailure());
       if (lastComparison != 0) {
         return lastComparison;
       }
-      if (isSetUnavailable()) {
-        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.unavailable, other.unavailable);
-        if (lastComparison != 0) {
-          return lastComparison;
-        }
-      }
-      lastComparison = java.lang.Boolean.compare(isSetPositionMismatch(), other.isSetPositionMismatch());
-      if (lastComparison != 0) {
-        return lastComparison;
-      }
-      if (isSetPositionMismatch()) {
-        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.positionMismatch, other.positionMismatch);
-        if (lastComparison != 0) {
-          return lastComparison;
-        }
-      }
-      lastComparison = java.lang.Boolean.compare(isSetInvalidButton(), other.isSetInvalidButton());
-      if (lastComparison != 0) {
-        return lastComparison;
-      }
-      if (isSetInvalidButton()) {
-        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.invalidButton, other.invalidButton);
+      if (isSetFailure()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.failure, other.failure);
         if (lastComparison != 0) {
           return lastComparison;
         }
@@ -23981,27 +25757,11 @@ public class HarnessService {
       }
       first = false;
       if (!first) sb.append(", ");
-      sb.append("unavailable:");
-      if (this.unavailable == null) {
+      sb.append("failure:");
+      if (this.failure == null) {
         sb.append("null");
       } else {
-        sb.append(this.unavailable);
-      }
-      first = false;
-      if (!first) sb.append(", ");
-      sb.append("positionMismatch:");
-      if (this.positionMismatch == null) {
-        sb.append("null");
-      } else {
-        sb.append(this.positionMismatch);
-      }
-      first = false;
-      if (!first) sb.append(", ");
-      sb.append("invalidButton:");
-      if (this.invalidButton == null) {
-        sb.append("null");
-      } else {
-        sb.append(this.invalidButton);
+        sb.append(this.failure);
       }
       first = false;
       sb.append(")");
@@ -24054,36 +25814,18 @@ public class HarnessService {
           switch (schemeField.id) {
             case 0: // SUCCESS
               if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
-                struct.success = new MouseButtonResult();
+                struct.success = new OperationResult();
                 struct.success.read(iprot);
                 struct.setSuccessIsSet(true);
               } else { 
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
               break;
-            case 1: // UNAVAILABLE
+            case 1: // FAILURE
               if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
-                struct.unavailable = new EndpointUnavailable();
-                struct.unavailable.read(iprot);
-                struct.setUnavailableIsSet(true);
-              } else { 
-                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
-              }
-              break;
-            case 2: // POSITION_MISMATCH
-              if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
-                struct.positionMismatch = new MousePositionMismatch();
-                struct.positionMismatch.read(iprot);
-                struct.setPositionMismatchIsSet(true);
-              } else { 
-                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
-              }
-              break;
-            case 3: // INVALID_BUTTON
-              if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
-                struct.invalidButton = new InvalidMouseButton();
-                struct.invalidButton.read(iprot);
-                struct.setInvalidButtonIsSet(true);
+                struct.failure = new HarnessFailure();
+                struct.failure.read(iprot);
+                struct.setFailureIsSet(true);
               } else { 
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
@@ -24109,19 +25851,9 @@ public class HarnessService {
           struct.success.write(oprot);
           oprot.writeFieldEnd();
         }
-        if (struct.unavailable != null) {
-          oprot.writeFieldBegin(UNAVAILABLE_FIELD_DESC);
-          struct.unavailable.write(oprot);
-          oprot.writeFieldEnd();
-        }
-        if (struct.positionMismatch != null) {
-          oprot.writeFieldBegin(POSITION_MISMATCH_FIELD_DESC);
-          struct.positionMismatch.write(oprot);
-          oprot.writeFieldEnd();
-        }
-        if (struct.invalidButton != null) {
-          oprot.writeFieldBegin(INVALID_BUTTON_FIELD_DESC);
-          struct.invalidButton.write(oprot);
+        if (struct.failure != null) {
+          oprot.writeFieldBegin(FAILURE_FIELD_DESC);
+          struct.failure.write(oprot);
           oprot.writeFieldEnd();
         }
         oprot.writeFieldStop();
@@ -24146,53 +25878,31 @@ public class HarnessService {
         if (struct.isSetSuccess()) {
           optionals.set(0);
         }
-        if (struct.isSetUnavailable()) {
+        if (struct.isSetFailure()) {
           optionals.set(1);
         }
-        if (struct.isSetPositionMismatch()) {
-          optionals.set(2);
-        }
-        if (struct.isSetInvalidButton()) {
-          optionals.set(3);
-        }
-        oprot.writeBitSet(optionals, 4);
+        oprot.writeBitSet(optionals, 2);
         if (struct.isSetSuccess()) {
           struct.success.write(oprot);
         }
-        if (struct.isSetUnavailable()) {
-          struct.unavailable.write(oprot);
-        }
-        if (struct.isSetPositionMismatch()) {
-          struct.positionMismatch.write(oprot);
-        }
-        if (struct.isSetInvalidButton()) {
-          struct.invalidButton.write(oprot);
+        if (struct.isSetFailure()) {
+          struct.failure.write(oprot);
         }
       }
 
       @Override
       public void read(org.apache.thrift.protocol.TProtocol prot, sendMouseButtonEvent_result struct) throws org.apache.thrift.TException {
         org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
-        java.util.BitSet incoming = iprot.readBitSet(4);
+        java.util.BitSet incoming = iprot.readBitSet(2);
         if (incoming.get(0)) {
-          struct.success = new MouseButtonResult();
+          struct.success = new OperationResult();
           struct.success.read(iprot);
           struct.setSuccessIsSet(true);
         }
         if (incoming.get(1)) {
-          struct.unavailable = new EndpointUnavailable();
-          struct.unavailable.read(iprot);
-          struct.setUnavailableIsSet(true);
-        }
-        if (incoming.get(2)) {
-          struct.positionMismatch = new MousePositionMismatch();
-          struct.positionMismatch.read(iprot);
-          struct.setPositionMismatchIsSet(true);
-        }
-        if (incoming.get(3)) {
-          struct.invalidButton = new InvalidMouseButton();
-          struct.invalidButton.read(iprot);
-          struct.setInvalidButtonIsSet(true);
+          struct.failure = new HarnessFailure();
+          struct.failure.read(iprot);
+          struct.setFailureIsSet(true);
         }
       }
     }
@@ -24208,17 +25918,20 @@ public class HarnessService {
 
     private static final org.apache.thrift.protocol.TField BUTTON_FIELD_DESC = new org.apache.thrift.protocol.TField("button", org.apache.thrift.protocol.TType.I32, (short)1);
     private static final org.apache.thrift.protocol.TField EXPECTED_POSITION_FIELD_DESC = new org.apache.thrift.protocol.TField("expectedPosition", org.apache.thrift.protocol.TType.STRUCT, (short)2);
+    private static final org.apache.thrift.protocol.TField WAIT_MILLIS_FIELD_DESC = new org.apache.thrift.protocol.TField("waitMillis", org.apache.thrift.protocol.TType.I32, (short)3);
 
     private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new clickMouseButton_argsStandardSchemeFactory();
     private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new clickMouseButton_argsTupleSchemeFactory();
 
     public int button; // required
     public @org.apache.thrift.annotation.Nullable MousePosition expectedPosition; // required
+    public int waitMillis; // required
 
     /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
     public enum _Fields implements org.apache.thrift.TFieldIdEnum {
       BUTTON((short)1, "button"),
-      EXPECTED_POSITION((short)2, "expectedPosition");
+      EXPECTED_POSITION((short)2, "expectedPosition"),
+      WAIT_MILLIS((short)3, "waitMillis");
 
       private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
 
@@ -24238,6 +25951,8 @@ public class HarnessService {
             return BUTTON;
           case 2: // EXPECTED_POSITION
             return EXPECTED_POSITION;
+          case 3: // WAIT_MILLIS
+            return WAIT_MILLIS;
           default:
             return null;
         }
@@ -24282,6 +25997,7 @@ public class HarnessService {
 
     // isset id assignments
     private static final int __BUTTON_ISSET_ID = 0;
+    private static final int __WAITMILLIS_ISSET_ID = 1;
     private byte __isset_bitfield = 0;
     public static final java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> metaDataMap;
     static {
@@ -24290,6 +26006,8 @@ public class HarnessService {
           new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.I32)));
       tmpMap.put(_Fields.EXPECTED_POSITION, new org.apache.thrift.meta_data.FieldMetaData("expectedPosition", org.apache.thrift.TFieldRequirementType.DEFAULT, 
           new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, MousePosition.class)));
+      tmpMap.put(_Fields.WAIT_MILLIS, new org.apache.thrift.meta_data.FieldMetaData("waitMillis", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.I32)));
       metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
       org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(clickMouseButton_args.class, metaDataMap);
     }
@@ -24299,12 +26017,15 @@ public class HarnessService {
 
     public clickMouseButton_args(
       int button,
-      MousePosition expectedPosition)
+      MousePosition expectedPosition,
+      int waitMillis)
     {
       this();
       this.button = button;
       setButtonIsSet(true);
       this.expectedPosition = expectedPosition;
+      this.waitMillis = waitMillis;
+      setWaitMillisIsSet(true);
     }
 
     /**
@@ -24316,6 +26037,7 @@ public class HarnessService {
       if (other.isSetExpectedPosition()) {
         this.expectedPosition = new MousePosition(other.expectedPosition);
       }
+      this.waitMillis = other.waitMillis;
     }
 
     @Override
@@ -24328,6 +26050,8 @@ public class HarnessService {
       setButtonIsSet(false);
       this.button = 0;
       this.expectedPosition = null;
+      setWaitMillisIsSet(false);
+      this.waitMillis = 0;
     }
 
     public int getButton() {
@@ -24378,6 +26102,29 @@ public class HarnessService {
       }
     }
 
+    public int getWaitMillis() {
+      return this.waitMillis;
+    }
+
+    public clickMouseButton_args setWaitMillis(int waitMillis) {
+      this.waitMillis = waitMillis;
+      setWaitMillisIsSet(true);
+      return this;
+    }
+
+    public void unsetWaitMillis() {
+      __isset_bitfield = org.apache.thrift.EncodingUtils.clearBit(__isset_bitfield, __WAITMILLIS_ISSET_ID);
+    }
+
+    /** Returns true if field waitMillis is set (has been assigned a value) and false otherwise */
+    public boolean isSetWaitMillis() {
+      return org.apache.thrift.EncodingUtils.testBit(__isset_bitfield, __WAITMILLIS_ISSET_ID);
+    }
+
+    public void setWaitMillisIsSet(boolean value) {
+      __isset_bitfield = org.apache.thrift.EncodingUtils.setBit(__isset_bitfield, __WAITMILLIS_ISSET_ID, value);
+    }
+
     @Override
     public void setFieldValue(_Fields field, @org.apache.thrift.annotation.Nullable java.lang.Object value) {
       switch (field) {
@@ -24397,6 +26144,14 @@ public class HarnessService {
         }
         break;
 
+      case WAIT_MILLIS:
+        if (value == null) {
+          unsetWaitMillis();
+        } else {
+          setWaitMillis((java.lang.Integer)value);
+        }
+        break;
+
       }
     }
 
@@ -24409,6 +26164,9 @@ public class HarnessService {
 
       case EXPECTED_POSITION:
         return getExpectedPosition();
+
+      case WAIT_MILLIS:
+        return getWaitMillis();
 
       }
       throw new java.lang.IllegalStateException();
@@ -24426,6 +26184,8 @@ public class HarnessService {
         return isSetButton();
       case EXPECTED_POSITION:
         return isSetExpectedPosition();
+      case WAIT_MILLIS:
+        return isSetWaitMillis();
       }
       throw new java.lang.IllegalStateException();
     }
@@ -24461,6 +26221,15 @@ public class HarnessService {
           return false;
       }
 
+      boolean this_present_waitMillis = true;
+      boolean that_present_waitMillis = true;
+      if (this_present_waitMillis || that_present_waitMillis) {
+        if (!(this_present_waitMillis && that_present_waitMillis))
+          return false;
+        if (this.waitMillis != that.waitMillis)
+          return false;
+      }
+
       return true;
     }
 
@@ -24473,6 +26242,8 @@ public class HarnessService {
       hashCode = hashCode * 8191 + ((isSetExpectedPosition()) ? 131071 : 524287);
       if (isSetExpectedPosition())
         hashCode = hashCode * 8191 + expectedPosition.hashCode();
+
+      hashCode = hashCode * 8191 + waitMillis;
 
       return hashCode;
     }
@@ -24501,6 +26272,16 @@ public class HarnessService {
       }
       if (isSetExpectedPosition()) {
         lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.expectedPosition, other.expectedPosition);
+        if (lastComparison != 0) {
+          return lastComparison;
+        }
+      }
+      lastComparison = java.lang.Boolean.compare(isSetWaitMillis(), other.isSetWaitMillis());
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+      if (isSetWaitMillis()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.waitMillis, other.waitMillis);
         if (lastComparison != 0) {
           return lastComparison;
         }
@@ -24539,6 +26320,10 @@ public class HarnessService {
       } else {
         sb.append(this.expectedPosition);
       }
+      first = false;
+      if (!first) sb.append(", ");
+      sb.append("waitMillis:");
+      sb.append(this.waitMillis);
       first = false;
       sb.append(")");
       return sb.toString();
@@ -24607,6 +26392,14 @@ public class HarnessService {
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
               break;
+            case 3: // WAIT_MILLIS
+              if (schemeField.type == org.apache.thrift.protocol.TType.I32) {
+                struct.waitMillis = iprot.readI32();
+                struct.setWaitMillisIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
             default:
               org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
           }
@@ -24631,6 +26424,9 @@ public class HarnessService {
           struct.expectedPosition.write(oprot);
           oprot.writeFieldEnd();
         }
+        oprot.writeFieldBegin(WAIT_MILLIS_FIELD_DESC);
+        oprot.writeI32(struct.waitMillis);
+        oprot.writeFieldEnd();
         oprot.writeFieldStop();
         oprot.writeStructEnd();
       }
@@ -24656,19 +26452,25 @@ public class HarnessService {
         if (struct.isSetExpectedPosition()) {
           optionals.set(1);
         }
-        oprot.writeBitSet(optionals, 2);
+        if (struct.isSetWaitMillis()) {
+          optionals.set(2);
+        }
+        oprot.writeBitSet(optionals, 3);
         if (struct.isSetButton()) {
           oprot.writeI32(struct.button);
         }
         if (struct.isSetExpectedPosition()) {
           struct.expectedPosition.write(oprot);
         }
+        if (struct.isSetWaitMillis()) {
+          oprot.writeI32(struct.waitMillis);
+        }
       }
 
       @Override
       public void read(org.apache.thrift.protocol.TProtocol prot, clickMouseButton_args struct) throws org.apache.thrift.TException {
         org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
-        java.util.BitSet incoming = iprot.readBitSet(2);
+        java.util.BitSet incoming = iprot.readBitSet(3);
         if (incoming.get(0)) {
           struct.button = iprot.readI32();
           struct.setButtonIsSet(true);
@@ -24677,6 +26479,10 @@ public class HarnessService {
           struct.expectedPosition = new MousePosition();
           struct.expectedPosition.read(iprot);
           struct.setExpectedPositionIsSet(true);
+        }
+        if (incoming.get(2)) {
+          struct.waitMillis = iprot.readI32();
+          struct.setWaitMillisIsSet(true);
         }
       }
     }
@@ -24691,24 +26497,18 @@ public class HarnessService {
     private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("clickMouseButton_result");
 
     private static final org.apache.thrift.protocol.TField SUCCESS_FIELD_DESC = new org.apache.thrift.protocol.TField("success", org.apache.thrift.protocol.TType.STRUCT, (short)0);
-    private static final org.apache.thrift.protocol.TField UNAVAILABLE_FIELD_DESC = new org.apache.thrift.protocol.TField("unavailable", org.apache.thrift.protocol.TType.STRUCT, (short)1);
-    private static final org.apache.thrift.protocol.TField POSITION_MISMATCH_FIELD_DESC = new org.apache.thrift.protocol.TField("positionMismatch", org.apache.thrift.protocol.TType.STRUCT, (short)2);
-    private static final org.apache.thrift.protocol.TField INVALID_BUTTON_FIELD_DESC = new org.apache.thrift.protocol.TField("invalidButton", org.apache.thrift.protocol.TType.STRUCT, (short)3);
+    private static final org.apache.thrift.protocol.TField FAILURE_FIELD_DESC = new org.apache.thrift.protocol.TField("failure", org.apache.thrift.protocol.TType.STRUCT, (short)1);
 
     private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new clickMouseButton_resultStandardSchemeFactory();
     private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new clickMouseButton_resultTupleSchemeFactory();
 
-    public @org.apache.thrift.annotation.Nullable MouseButtonResult success; // required
-    public @org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable; // required
-    public @org.apache.thrift.annotation.Nullable MousePositionMismatch positionMismatch; // required
-    public @org.apache.thrift.annotation.Nullable InvalidMouseButton invalidButton; // required
+    public @org.apache.thrift.annotation.Nullable OperationResult success; // required
+    public @org.apache.thrift.annotation.Nullable HarnessFailure failure; // required
 
     /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
     public enum _Fields implements org.apache.thrift.TFieldIdEnum {
       SUCCESS((short)0, "success"),
-      UNAVAILABLE((short)1, "unavailable"),
-      POSITION_MISMATCH((short)2, "positionMismatch"),
-      INVALID_BUTTON((short)3, "invalidButton");
+      FAILURE((short)1, "failure");
 
       private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
 
@@ -24726,12 +26526,8 @@ public class HarnessService {
         switch(fieldId) {
           case 0: // SUCCESS
             return SUCCESS;
-          case 1: // UNAVAILABLE
-            return UNAVAILABLE;
-          case 2: // POSITION_MISMATCH
-            return POSITION_MISMATCH;
-          case 3: // INVALID_BUTTON
-            return INVALID_BUTTON;
+          case 1: // FAILURE
+            return FAILURE;
           default:
             return null;
         }
@@ -24779,13 +26575,9 @@ public class HarnessService {
     static {
       java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
       tmpMap.put(_Fields.SUCCESS, new org.apache.thrift.meta_data.FieldMetaData("success", org.apache.thrift.TFieldRequirementType.DEFAULT, 
-          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, MouseButtonResult.class)));
-      tmpMap.put(_Fields.UNAVAILABLE, new org.apache.thrift.meta_data.FieldMetaData("unavailable", org.apache.thrift.TFieldRequirementType.DEFAULT, 
-          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, EndpointUnavailable.class)));
-      tmpMap.put(_Fields.POSITION_MISMATCH, new org.apache.thrift.meta_data.FieldMetaData("positionMismatch", org.apache.thrift.TFieldRequirementType.DEFAULT, 
-          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, MousePositionMismatch.class)));
-      tmpMap.put(_Fields.INVALID_BUTTON, new org.apache.thrift.meta_data.FieldMetaData("invalidButton", org.apache.thrift.TFieldRequirementType.DEFAULT, 
-          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, InvalidMouseButton.class)));
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, OperationResult.class)));
+      tmpMap.put(_Fields.FAILURE, new org.apache.thrift.meta_data.FieldMetaData("failure", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, HarnessFailure.class)));
       metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
       org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(clickMouseButton_result.class, metaDataMap);
     }
@@ -24794,16 +26586,12 @@ public class HarnessService {
     }
 
     public clickMouseButton_result(
-      MouseButtonResult success,
-      EndpointUnavailable unavailable,
-      MousePositionMismatch positionMismatch,
-      InvalidMouseButton invalidButton)
+      OperationResult success,
+      HarnessFailure failure)
     {
       this();
       this.success = success;
-      this.unavailable = unavailable;
-      this.positionMismatch = positionMismatch;
-      this.invalidButton = invalidButton;
+      this.failure = failure;
     }
 
     /**
@@ -24811,16 +26599,10 @@ public class HarnessService {
      */
     public clickMouseButton_result(clickMouseButton_result other) {
       if (other.isSetSuccess()) {
-        this.success = new MouseButtonResult(other.success);
+        this.success = new OperationResult(other.success);
       }
-      if (other.isSetUnavailable()) {
-        this.unavailable = new EndpointUnavailable(other.unavailable);
-      }
-      if (other.isSetPositionMismatch()) {
-        this.positionMismatch = new MousePositionMismatch(other.positionMismatch);
-      }
-      if (other.isSetInvalidButton()) {
-        this.invalidButton = new InvalidMouseButton(other.invalidButton);
+      if (other.isSetFailure()) {
+        this.failure = new HarnessFailure(other.failure);
       }
     }
 
@@ -24832,17 +26614,15 @@ public class HarnessService {
     @Override
     public void clear() {
       this.success = null;
-      this.unavailable = null;
-      this.positionMismatch = null;
-      this.invalidButton = null;
+      this.failure = null;
     }
 
     @org.apache.thrift.annotation.Nullable
-    public MouseButtonResult getSuccess() {
+    public OperationResult getSuccess() {
       return this.success;
     }
 
-    public clickMouseButton_result setSuccess(@org.apache.thrift.annotation.Nullable MouseButtonResult success) {
+    public clickMouseButton_result setSuccess(@org.apache.thrift.annotation.Nullable OperationResult success) {
       this.success = success;
       return this;
     }
@@ -24863,77 +26643,27 @@ public class HarnessService {
     }
 
     @org.apache.thrift.annotation.Nullable
-    public EndpointUnavailable getUnavailable() {
-      return this.unavailable;
+    public HarnessFailure getFailure() {
+      return this.failure;
     }
 
-    public clickMouseButton_result setUnavailable(@org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable) {
-      this.unavailable = unavailable;
+    public clickMouseButton_result setFailure(@org.apache.thrift.annotation.Nullable HarnessFailure failure) {
+      this.failure = failure;
       return this;
     }
 
-    public void unsetUnavailable() {
-      this.unavailable = null;
+    public void unsetFailure() {
+      this.failure = null;
     }
 
-    /** Returns true if field unavailable is set (has been assigned a value) and false otherwise */
-    public boolean isSetUnavailable() {
-      return this.unavailable != null;
+    /** Returns true if field failure is set (has been assigned a value) and false otherwise */
+    public boolean isSetFailure() {
+      return this.failure != null;
     }
 
-    public void setUnavailableIsSet(boolean value) {
+    public void setFailureIsSet(boolean value) {
       if (!value) {
-        this.unavailable = null;
-      }
-    }
-
-    @org.apache.thrift.annotation.Nullable
-    public MousePositionMismatch getPositionMismatch() {
-      return this.positionMismatch;
-    }
-
-    public clickMouseButton_result setPositionMismatch(@org.apache.thrift.annotation.Nullable MousePositionMismatch positionMismatch) {
-      this.positionMismatch = positionMismatch;
-      return this;
-    }
-
-    public void unsetPositionMismatch() {
-      this.positionMismatch = null;
-    }
-
-    /** Returns true if field positionMismatch is set (has been assigned a value) and false otherwise */
-    public boolean isSetPositionMismatch() {
-      return this.positionMismatch != null;
-    }
-
-    public void setPositionMismatchIsSet(boolean value) {
-      if (!value) {
-        this.positionMismatch = null;
-      }
-    }
-
-    @org.apache.thrift.annotation.Nullable
-    public InvalidMouseButton getInvalidButton() {
-      return this.invalidButton;
-    }
-
-    public clickMouseButton_result setInvalidButton(@org.apache.thrift.annotation.Nullable InvalidMouseButton invalidButton) {
-      this.invalidButton = invalidButton;
-      return this;
-    }
-
-    public void unsetInvalidButton() {
-      this.invalidButton = null;
-    }
-
-    /** Returns true if field invalidButton is set (has been assigned a value) and false otherwise */
-    public boolean isSetInvalidButton() {
-      return this.invalidButton != null;
-    }
-
-    public void setInvalidButtonIsSet(boolean value) {
-      if (!value) {
-        this.invalidButton = null;
+        this.failure = null;
       }
     }
 
@@ -24944,31 +26674,15 @@ public class HarnessService {
         if (value == null) {
           unsetSuccess();
         } else {
-          setSuccess((MouseButtonResult)value);
+          setSuccess((OperationResult)value);
         }
         break;
 
-      case UNAVAILABLE:
+      case FAILURE:
         if (value == null) {
-          unsetUnavailable();
+          unsetFailure();
         } else {
-          setUnavailable((EndpointUnavailable)value);
-        }
-        break;
-
-      case POSITION_MISMATCH:
-        if (value == null) {
-          unsetPositionMismatch();
-        } else {
-          setPositionMismatch((MousePositionMismatch)value);
-        }
-        break;
-
-      case INVALID_BUTTON:
-        if (value == null) {
-          unsetInvalidButton();
-        } else {
-          setInvalidButton((InvalidMouseButton)value);
+          setFailure((HarnessFailure)value);
         }
         break;
 
@@ -24982,14 +26696,8 @@ public class HarnessService {
       case SUCCESS:
         return getSuccess();
 
-      case UNAVAILABLE:
-        return getUnavailable();
-
-      case POSITION_MISMATCH:
-        return getPositionMismatch();
-
-      case INVALID_BUTTON:
-        return getInvalidButton();
+      case FAILURE:
+        return getFailure();
 
       }
       throw new java.lang.IllegalStateException();
@@ -25005,12 +26713,8 @@ public class HarnessService {
       switch (field) {
       case SUCCESS:
         return isSetSuccess();
-      case UNAVAILABLE:
-        return isSetUnavailable();
-      case POSITION_MISMATCH:
-        return isSetPositionMismatch();
-      case INVALID_BUTTON:
-        return isSetInvalidButton();
+      case FAILURE:
+        return isSetFailure();
       }
       throw new java.lang.IllegalStateException();
     }
@@ -25037,30 +26741,12 @@ public class HarnessService {
           return false;
       }
 
-      boolean this_present_unavailable = true && this.isSetUnavailable();
-      boolean that_present_unavailable = true && that.isSetUnavailable();
-      if (this_present_unavailable || that_present_unavailable) {
-        if (!(this_present_unavailable && that_present_unavailable))
+      boolean this_present_failure = true && this.isSetFailure();
+      boolean that_present_failure = true && that.isSetFailure();
+      if (this_present_failure || that_present_failure) {
+        if (!(this_present_failure && that_present_failure))
           return false;
-        if (!this.unavailable.equals(that.unavailable))
-          return false;
-      }
-
-      boolean this_present_positionMismatch = true && this.isSetPositionMismatch();
-      boolean that_present_positionMismatch = true && that.isSetPositionMismatch();
-      if (this_present_positionMismatch || that_present_positionMismatch) {
-        if (!(this_present_positionMismatch && that_present_positionMismatch))
-          return false;
-        if (!this.positionMismatch.equals(that.positionMismatch))
-          return false;
-      }
-
-      boolean this_present_invalidButton = true && this.isSetInvalidButton();
-      boolean that_present_invalidButton = true && that.isSetInvalidButton();
-      if (this_present_invalidButton || that_present_invalidButton) {
-        if (!(this_present_invalidButton && that_present_invalidButton))
-          return false;
-        if (!this.invalidButton.equals(that.invalidButton))
+        if (!this.failure.equals(that.failure))
           return false;
       }
 
@@ -25075,17 +26761,9 @@ public class HarnessService {
       if (isSetSuccess())
         hashCode = hashCode * 8191 + success.hashCode();
 
-      hashCode = hashCode * 8191 + ((isSetUnavailable()) ? 131071 : 524287);
-      if (isSetUnavailable())
-        hashCode = hashCode * 8191 + unavailable.hashCode();
-
-      hashCode = hashCode * 8191 + ((isSetPositionMismatch()) ? 131071 : 524287);
-      if (isSetPositionMismatch())
-        hashCode = hashCode * 8191 + positionMismatch.hashCode();
-
-      hashCode = hashCode * 8191 + ((isSetInvalidButton()) ? 131071 : 524287);
-      if (isSetInvalidButton())
-        hashCode = hashCode * 8191 + invalidButton.hashCode();
+      hashCode = hashCode * 8191 + ((isSetFailure()) ? 131071 : 524287);
+      if (isSetFailure())
+        hashCode = hashCode * 8191 + failure.hashCode();
 
       return hashCode;
     }
@@ -25108,32 +26786,12 @@ public class HarnessService {
           return lastComparison;
         }
       }
-      lastComparison = java.lang.Boolean.compare(isSetUnavailable(), other.isSetUnavailable());
+      lastComparison = java.lang.Boolean.compare(isSetFailure(), other.isSetFailure());
       if (lastComparison != 0) {
         return lastComparison;
       }
-      if (isSetUnavailable()) {
-        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.unavailable, other.unavailable);
-        if (lastComparison != 0) {
-          return lastComparison;
-        }
-      }
-      lastComparison = java.lang.Boolean.compare(isSetPositionMismatch(), other.isSetPositionMismatch());
-      if (lastComparison != 0) {
-        return lastComparison;
-      }
-      if (isSetPositionMismatch()) {
-        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.positionMismatch, other.positionMismatch);
-        if (lastComparison != 0) {
-          return lastComparison;
-        }
-      }
-      lastComparison = java.lang.Boolean.compare(isSetInvalidButton(), other.isSetInvalidButton());
-      if (lastComparison != 0) {
-        return lastComparison;
-      }
-      if (isSetInvalidButton()) {
-        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.invalidButton, other.invalidButton);
+      if (isSetFailure()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.failure, other.failure);
         if (lastComparison != 0) {
           return lastComparison;
         }
@@ -25169,27 +26827,11 @@ public class HarnessService {
       }
       first = false;
       if (!first) sb.append(", ");
-      sb.append("unavailable:");
-      if (this.unavailable == null) {
+      sb.append("failure:");
+      if (this.failure == null) {
         sb.append("null");
       } else {
-        sb.append(this.unavailable);
-      }
-      first = false;
-      if (!first) sb.append(", ");
-      sb.append("positionMismatch:");
-      if (this.positionMismatch == null) {
-        sb.append("null");
-      } else {
-        sb.append(this.positionMismatch);
-      }
-      first = false;
-      if (!first) sb.append(", ");
-      sb.append("invalidButton:");
-      if (this.invalidButton == null) {
-        sb.append("null");
-      } else {
-        sb.append(this.invalidButton);
+        sb.append(this.failure);
       }
       first = false;
       sb.append(")");
@@ -25242,36 +26884,18 @@ public class HarnessService {
           switch (schemeField.id) {
             case 0: // SUCCESS
               if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
-                struct.success = new MouseButtonResult();
+                struct.success = new OperationResult();
                 struct.success.read(iprot);
                 struct.setSuccessIsSet(true);
               } else { 
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
               break;
-            case 1: // UNAVAILABLE
+            case 1: // FAILURE
               if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
-                struct.unavailable = new EndpointUnavailable();
-                struct.unavailable.read(iprot);
-                struct.setUnavailableIsSet(true);
-              } else { 
-                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
-              }
-              break;
-            case 2: // POSITION_MISMATCH
-              if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
-                struct.positionMismatch = new MousePositionMismatch();
-                struct.positionMismatch.read(iprot);
-                struct.setPositionMismatchIsSet(true);
-              } else { 
-                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
-              }
-              break;
-            case 3: // INVALID_BUTTON
-              if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
-                struct.invalidButton = new InvalidMouseButton();
-                struct.invalidButton.read(iprot);
-                struct.setInvalidButtonIsSet(true);
+                struct.failure = new HarnessFailure();
+                struct.failure.read(iprot);
+                struct.setFailureIsSet(true);
               } else { 
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
@@ -25297,19 +26921,9 @@ public class HarnessService {
           struct.success.write(oprot);
           oprot.writeFieldEnd();
         }
-        if (struct.unavailable != null) {
-          oprot.writeFieldBegin(UNAVAILABLE_FIELD_DESC);
-          struct.unavailable.write(oprot);
-          oprot.writeFieldEnd();
-        }
-        if (struct.positionMismatch != null) {
-          oprot.writeFieldBegin(POSITION_MISMATCH_FIELD_DESC);
-          struct.positionMismatch.write(oprot);
-          oprot.writeFieldEnd();
-        }
-        if (struct.invalidButton != null) {
-          oprot.writeFieldBegin(INVALID_BUTTON_FIELD_DESC);
-          struct.invalidButton.write(oprot);
+        if (struct.failure != null) {
+          oprot.writeFieldBegin(FAILURE_FIELD_DESC);
+          struct.failure.write(oprot);
           oprot.writeFieldEnd();
         }
         oprot.writeFieldStop();
@@ -25334,53 +26948,31 @@ public class HarnessService {
         if (struct.isSetSuccess()) {
           optionals.set(0);
         }
-        if (struct.isSetUnavailable()) {
+        if (struct.isSetFailure()) {
           optionals.set(1);
         }
-        if (struct.isSetPositionMismatch()) {
-          optionals.set(2);
-        }
-        if (struct.isSetInvalidButton()) {
-          optionals.set(3);
-        }
-        oprot.writeBitSet(optionals, 4);
+        oprot.writeBitSet(optionals, 2);
         if (struct.isSetSuccess()) {
           struct.success.write(oprot);
         }
-        if (struct.isSetUnavailable()) {
-          struct.unavailable.write(oprot);
-        }
-        if (struct.isSetPositionMismatch()) {
-          struct.positionMismatch.write(oprot);
-        }
-        if (struct.isSetInvalidButton()) {
-          struct.invalidButton.write(oprot);
+        if (struct.isSetFailure()) {
+          struct.failure.write(oprot);
         }
       }
 
       @Override
       public void read(org.apache.thrift.protocol.TProtocol prot, clickMouseButton_result struct) throws org.apache.thrift.TException {
         org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
-        java.util.BitSet incoming = iprot.readBitSet(4);
+        java.util.BitSet incoming = iprot.readBitSet(2);
         if (incoming.get(0)) {
-          struct.success = new MouseButtonResult();
+          struct.success = new OperationResult();
           struct.success.read(iprot);
           struct.setSuccessIsSet(true);
         }
         if (incoming.get(1)) {
-          struct.unavailable = new EndpointUnavailable();
-          struct.unavailable.read(iprot);
-          struct.setUnavailableIsSet(true);
-        }
-        if (incoming.get(2)) {
-          struct.positionMismatch = new MousePositionMismatch();
-          struct.positionMismatch.read(iprot);
-          struct.setPositionMismatchIsSet(true);
-        }
-        if (incoming.get(3)) {
-          struct.invalidButton = new InvalidMouseButton();
-          struct.invalidButton.read(iprot);
-          struct.setInvalidButtonIsSet(true);
+          struct.failure = new HarnessFailure();
+          struct.failure.read(iprot);
+          struct.setFailureIsSet(true);
         }
       }
     }
@@ -25396,17 +26988,20 @@ public class HarnessService {
 
     private static final org.apache.thrift.protocol.TField HORIZONTAL_FIELD_DESC = new org.apache.thrift.protocol.TField("horizontal", org.apache.thrift.protocol.TType.DOUBLE, (short)1);
     private static final org.apache.thrift.protocol.TField VERTICAL_FIELD_DESC = new org.apache.thrift.protocol.TField("vertical", org.apache.thrift.protocol.TType.DOUBLE, (short)2);
+    private static final org.apache.thrift.protocol.TField WAIT_MILLIS_FIELD_DESC = new org.apache.thrift.protocol.TField("waitMillis", org.apache.thrift.protocol.TType.I32, (short)3);
 
     private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new scrollMouseWheel_argsStandardSchemeFactory();
     private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new scrollMouseWheel_argsTupleSchemeFactory();
 
     public double horizontal; // required
     public double vertical; // required
+    public int waitMillis; // required
 
     /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
     public enum _Fields implements org.apache.thrift.TFieldIdEnum {
       HORIZONTAL((short)1, "horizontal"),
-      VERTICAL((short)2, "vertical");
+      VERTICAL((short)2, "vertical"),
+      WAIT_MILLIS((short)3, "waitMillis");
 
       private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
 
@@ -25426,6 +27021,8 @@ public class HarnessService {
             return HORIZONTAL;
           case 2: // VERTICAL
             return VERTICAL;
+          case 3: // WAIT_MILLIS
+            return WAIT_MILLIS;
           default:
             return null;
         }
@@ -25471,6 +27068,7 @@ public class HarnessService {
     // isset id assignments
     private static final int __HORIZONTAL_ISSET_ID = 0;
     private static final int __VERTICAL_ISSET_ID = 1;
+    private static final int __WAITMILLIS_ISSET_ID = 2;
     private byte __isset_bitfield = 0;
     public static final java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> metaDataMap;
     static {
@@ -25479,6 +27077,8 @@ public class HarnessService {
           new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.DOUBLE)));
       tmpMap.put(_Fields.VERTICAL, new org.apache.thrift.meta_data.FieldMetaData("vertical", org.apache.thrift.TFieldRequirementType.DEFAULT, 
           new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.DOUBLE)));
+      tmpMap.put(_Fields.WAIT_MILLIS, new org.apache.thrift.meta_data.FieldMetaData("waitMillis", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.I32)));
       metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
       org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(scrollMouseWheel_args.class, metaDataMap);
     }
@@ -25488,13 +27088,16 @@ public class HarnessService {
 
     public scrollMouseWheel_args(
       double horizontal,
-      double vertical)
+      double vertical,
+      int waitMillis)
     {
       this();
       this.horizontal = horizontal;
       setHorizontalIsSet(true);
       this.vertical = vertical;
       setVerticalIsSet(true);
+      this.waitMillis = waitMillis;
+      setWaitMillisIsSet(true);
     }
 
     /**
@@ -25504,6 +27107,7 @@ public class HarnessService {
       __isset_bitfield = other.__isset_bitfield;
       this.horizontal = other.horizontal;
       this.vertical = other.vertical;
+      this.waitMillis = other.waitMillis;
     }
 
     @Override
@@ -25517,6 +27121,8 @@ public class HarnessService {
       this.horizontal = 0.0;
       setVerticalIsSet(false);
       this.vertical = 0.0;
+      setWaitMillisIsSet(false);
+      this.waitMillis = 0;
     }
 
     public double getHorizontal() {
@@ -25565,6 +27171,29 @@ public class HarnessService {
       __isset_bitfield = org.apache.thrift.EncodingUtils.setBit(__isset_bitfield, __VERTICAL_ISSET_ID, value);
     }
 
+    public int getWaitMillis() {
+      return this.waitMillis;
+    }
+
+    public scrollMouseWheel_args setWaitMillis(int waitMillis) {
+      this.waitMillis = waitMillis;
+      setWaitMillisIsSet(true);
+      return this;
+    }
+
+    public void unsetWaitMillis() {
+      __isset_bitfield = org.apache.thrift.EncodingUtils.clearBit(__isset_bitfield, __WAITMILLIS_ISSET_ID);
+    }
+
+    /** Returns true if field waitMillis is set (has been assigned a value) and false otherwise */
+    public boolean isSetWaitMillis() {
+      return org.apache.thrift.EncodingUtils.testBit(__isset_bitfield, __WAITMILLIS_ISSET_ID);
+    }
+
+    public void setWaitMillisIsSet(boolean value) {
+      __isset_bitfield = org.apache.thrift.EncodingUtils.setBit(__isset_bitfield, __WAITMILLIS_ISSET_ID, value);
+    }
+
     @Override
     public void setFieldValue(_Fields field, @org.apache.thrift.annotation.Nullable java.lang.Object value) {
       switch (field) {
@@ -25584,6 +27213,14 @@ public class HarnessService {
         }
         break;
 
+      case WAIT_MILLIS:
+        if (value == null) {
+          unsetWaitMillis();
+        } else {
+          setWaitMillis((java.lang.Integer)value);
+        }
+        break;
+
       }
     }
 
@@ -25596,6 +27233,9 @@ public class HarnessService {
 
       case VERTICAL:
         return getVertical();
+
+      case WAIT_MILLIS:
+        return getWaitMillis();
 
       }
       throw new java.lang.IllegalStateException();
@@ -25613,6 +27253,8 @@ public class HarnessService {
         return isSetHorizontal();
       case VERTICAL:
         return isSetVertical();
+      case WAIT_MILLIS:
+        return isSetWaitMillis();
       }
       throw new java.lang.IllegalStateException();
     }
@@ -25648,6 +27290,15 @@ public class HarnessService {
           return false;
       }
 
+      boolean this_present_waitMillis = true;
+      boolean that_present_waitMillis = true;
+      if (this_present_waitMillis || that_present_waitMillis) {
+        if (!(this_present_waitMillis && that_present_waitMillis))
+          return false;
+        if (this.waitMillis != that.waitMillis)
+          return false;
+      }
+
       return true;
     }
 
@@ -25658,6 +27309,8 @@ public class HarnessService {
       hashCode = hashCode * 8191 + org.apache.thrift.TBaseHelper.hashCode(horizontal);
 
       hashCode = hashCode * 8191 + org.apache.thrift.TBaseHelper.hashCode(vertical);
+
+      hashCode = hashCode * 8191 + waitMillis;
 
       return hashCode;
     }
@@ -25686,6 +27339,16 @@ public class HarnessService {
       }
       if (isSetVertical()) {
         lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.vertical, other.vertical);
+        if (lastComparison != 0) {
+          return lastComparison;
+        }
+      }
+      lastComparison = java.lang.Boolean.compare(isSetWaitMillis(), other.isSetWaitMillis());
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+      if (isSetWaitMillis()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.waitMillis, other.waitMillis);
         if (lastComparison != 0) {
           return lastComparison;
         }
@@ -25720,6 +27383,10 @@ public class HarnessService {
       if (!first) sb.append(", ");
       sb.append("vertical:");
       sb.append(this.vertical);
+      first = false;
+      if (!first) sb.append(", ");
+      sb.append("waitMillis:");
+      sb.append(this.waitMillis);
       first = false;
       sb.append(")");
       return sb.toString();
@@ -25784,6 +27451,14 @@ public class HarnessService {
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
               break;
+            case 3: // WAIT_MILLIS
+              if (schemeField.type == org.apache.thrift.protocol.TType.I32) {
+                struct.waitMillis = iprot.readI32();
+                struct.setWaitMillisIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
             default:
               org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
           }
@@ -25805,6 +27480,9 @@ public class HarnessService {
         oprot.writeFieldEnd();
         oprot.writeFieldBegin(VERTICAL_FIELD_DESC);
         oprot.writeDouble(struct.vertical);
+        oprot.writeFieldEnd();
+        oprot.writeFieldBegin(WAIT_MILLIS_FIELD_DESC);
+        oprot.writeI32(struct.waitMillis);
         oprot.writeFieldEnd();
         oprot.writeFieldStop();
         oprot.writeStructEnd();
@@ -25831,19 +27509,25 @@ public class HarnessService {
         if (struct.isSetVertical()) {
           optionals.set(1);
         }
-        oprot.writeBitSet(optionals, 2);
+        if (struct.isSetWaitMillis()) {
+          optionals.set(2);
+        }
+        oprot.writeBitSet(optionals, 3);
         if (struct.isSetHorizontal()) {
           oprot.writeDouble(struct.horizontal);
         }
         if (struct.isSetVertical()) {
           oprot.writeDouble(struct.vertical);
         }
+        if (struct.isSetWaitMillis()) {
+          oprot.writeI32(struct.waitMillis);
+        }
       }
 
       @Override
       public void read(org.apache.thrift.protocol.TProtocol prot, scrollMouseWheel_args struct) throws org.apache.thrift.TException {
         org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
-        java.util.BitSet incoming = iprot.readBitSet(2);
+        java.util.BitSet incoming = iprot.readBitSet(3);
         if (incoming.get(0)) {
           struct.horizontal = iprot.readDouble();
           struct.setHorizontalIsSet(true);
@@ -25851,6 +27535,10 @@ public class HarnessService {
         if (incoming.get(1)) {
           struct.vertical = iprot.readDouble();
           struct.setVerticalIsSet(true);
+        }
+        if (incoming.get(2)) {
+          struct.waitMillis = iprot.readI32();
+          struct.setWaitMillisIsSet(true);
         }
       }
     }
@@ -25864,19 +27552,19 @@ public class HarnessService {
   public static class scrollMouseWheel_result implements org.apache.thrift.TBase<scrollMouseWheel_result, scrollMouseWheel_result._Fields>, java.io.Serializable, Cloneable, Comparable<scrollMouseWheel_result>   {
     private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("scrollMouseWheel_result");
 
-    private static final org.apache.thrift.protocol.TField UNAVAILABLE_FIELD_DESC = new org.apache.thrift.protocol.TField("unavailable", org.apache.thrift.protocol.TType.STRUCT, (short)1);
-    private static final org.apache.thrift.protocol.TField INVALID_SCROLL_FIELD_DESC = new org.apache.thrift.protocol.TField("invalidScroll", org.apache.thrift.protocol.TType.STRUCT, (short)2);
+    private static final org.apache.thrift.protocol.TField SUCCESS_FIELD_DESC = new org.apache.thrift.protocol.TField("success", org.apache.thrift.protocol.TType.STRUCT, (short)0);
+    private static final org.apache.thrift.protocol.TField FAILURE_FIELD_DESC = new org.apache.thrift.protocol.TField("failure", org.apache.thrift.protocol.TType.STRUCT, (short)1);
 
     private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new scrollMouseWheel_resultStandardSchemeFactory();
     private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new scrollMouseWheel_resultTupleSchemeFactory();
 
-    public @org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable; // required
-    public @org.apache.thrift.annotation.Nullable InvalidMouseScroll invalidScroll; // required
+    public @org.apache.thrift.annotation.Nullable OperationResult success; // required
+    public @org.apache.thrift.annotation.Nullable HarnessFailure failure; // required
 
     /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
     public enum _Fields implements org.apache.thrift.TFieldIdEnum {
-      UNAVAILABLE((short)1, "unavailable"),
-      INVALID_SCROLL((short)2, "invalidScroll");
+      SUCCESS((short)0, "success"),
+      FAILURE((short)1, "failure");
 
       private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
 
@@ -25892,10 +27580,10 @@ public class HarnessService {
       @org.apache.thrift.annotation.Nullable
       public static _Fields findByThriftId(int fieldId) {
         switch(fieldId) {
-          case 1: // UNAVAILABLE
-            return UNAVAILABLE;
-          case 2: // INVALID_SCROLL
-            return INVALID_SCROLL;
+          case 0: // SUCCESS
+            return SUCCESS;
+          case 1: // FAILURE
+            return FAILURE;
           default:
             return null;
         }
@@ -25942,10 +27630,10 @@ public class HarnessService {
     public static final java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> metaDataMap;
     static {
       java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
-      tmpMap.put(_Fields.UNAVAILABLE, new org.apache.thrift.meta_data.FieldMetaData("unavailable", org.apache.thrift.TFieldRequirementType.DEFAULT, 
-          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, EndpointUnavailable.class)));
-      tmpMap.put(_Fields.INVALID_SCROLL, new org.apache.thrift.meta_data.FieldMetaData("invalidScroll", org.apache.thrift.TFieldRequirementType.DEFAULT, 
-          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, InvalidMouseScroll.class)));
+      tmpMap.put(_Fields.SUCCESS, new org.apache.thrift.meta_data.FieldMetaData("success", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, OperationResult.class)));
+      tmpMap.put(_Fields.FAILURE, new org.apache.thrift.meta_data.FieldMetaData("failure", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, HarnessFailure.class)));
       metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
       org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(scrollMouseWheel_result.class, metaDataMap);
     }
@@ -25954,23 +27642,23 @@ public class HarnessService {
     }
 
     public scrollMouseWheel_result(
-      EndpointUnavailable unavailable,
-      InvalidMouseScroll invalidScroll)
+      OperationResult success,
+      HarnessFailure failure)
     {
       this();
-      this.unavailable = unavailable;
-      this.invalidScroll = invalidScroll;
+      this.success = success;
+      this.failure = failure;
     }
 
     /**
      * Performs a deep copy on <i>other</i>.
      */
     public scrollMouseWheel_result(scrollMouseWheel_result other) {
-      if (other.isSetUnavailable()) {
-        this.unavailable = new EndpointUnavailable(other.unavailable);
+      if (other.isSetSuccess()) {
+        this.success = new OperationResult(other.success);
       }
-      if (other.isSetInvalidScroll()) {
-        this.invalidScroll = new InvalidMouseScroll(other.invalidScroll);
+      if (other.isSetFailure()) {
+        this.failure = new HarnessFailure(other.failure);
       }
     }
 
@@ -25981,76 +27669,76 @@ public class HarnessService {
 
     @Override
     public void clear() {
-      this.unavailable = null;
-      this.invalidScroll = null;
+      this.success = null;
+      this.failure = null;
     }
 
     @org.apache.thrift.annotation.Nullable
-    public EndpointUnavailable getUnavailable() {
-      return this.unavailable;
+    public OperationResult getSuccess() {
+      return this.success;
     }
 
-    public scrollMouseWheel_result setUnavailable(@org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable) {
-      this.unavailable = unavailable;
+    public scrollMouseWheel_result setSuccess(@org.apache.thrift.annotation.Nullable OperationResult success) {
+      this.success = success;
       return this;
     }
 
-    public void unsetUnavailable() {
-      this.unavailable = null;
+    public void unsetSuccess() {
+      this.success = null;
     }
 
-    /** Returns true if field unavailable is set (has been assigned a value) and false otherwise */
-    public boolean isSetUnavailable() {
-      return this.unavailable != null;
+    /** Returns true if field success is set (has been assigned a value) and false otherwise */
+    public boolean isSetSuccess() {
+      return this.success != null;
     }
 
-    public void setUnavailableIsSet(boolean value) {
+    public void setSuccessIsSet(boolean value) {
       if (!value) {
-        this.unavailable = null;
+        this.success = null;
       }
     }
 
     @org.apache.thrift.annotation.Nullable
-    public InvalidMouseScroll getInvalidScroll() {
-      return this.invalidScroll;
+    public HarnessFailure getFailure() {
+      return this.failure;
     }
 
-    public scrollMouseWheel_result setInvalidScroll(@org.apache.thrift.annotation.Nullable InvalidMouseScroll invalidScroll) {
-      this.invalidScroll = invalidScroll;
+    public scrollMouseWheel_result setFailure(@org.apache.thrift.annotation.Nullable HarnessFailure failure) {
+      this.failure = failure;
       return this;
     }
 
-    public void unsetInvalidScroll() {
-      this.invalidScroll = null;
+    public void unsetFailure() {
+      this.failure = null;
     }
 
-    /** Returns true if field invalidScroll is set (has been assigned a value) and false otherwise */
-    public boolean isSetInvalidScroll() {
-      return this.invalidScroll != null;
+    /** Returns true if field failure is set (has been assigned a value) and false otherwise */
+    public boolean isSetFailure() {
+      return this.failure != null;
     }
 
-    public void setInvalidScrollIsSet(boolean value) {
+    public void setFailureIsSet(boolean value) {
       if (!value) {
-        this.invalidScroll = null;
+        this.failure = null;
       }
     }
 
     @Override
     public void setFieldValue(_Fields field, @org.apache.thrift.annotation.Nullable java.lang.Object value) {
       switch (field) {
-      case UNAVAILABLE:
+      case SUCCESS:
         if (value == null) {
-          unsetUnavailable();
+          unsetSuccess();
         } else {
-          setUnavailable((EndpointUnavailable)value);
+          setSuccess((OperationResult)value);
         }
         break;
 
-      case INVALID_SCROLL:
+      case FAILURE:
         if (value == null) {
-          unsetInvalidScroll();
+          unsetFailure();
         } else {
-          setInvalidScroll((InvalidMouseScroll)value);
+          setFailure((HarnessFailure)value);
         }
         break;
 
@@ -26061,11 +27749,11 @@ public class HarnessService {
     @Override
     public java.lang.Object getFieldValue(_Fields field) {
       switch (field) {
-      case UNAVAILABLE:
-        return getUnavailable();
+      case SUCCESS:
+        return getSuccess();
 
-      case INVALID_SCROLL:
-        return getInvalidScroll();
+      case FAILURE:
+        return getFailure();
 
       }
       throw new java.lang.IllegalStateException();
@@ -26079,10 +27767,10 @@ public class HarnessService {
       }
 
       switch (field) {
-      case UNAVAILABLE:
-        return isSetUnavailable();
-      case INVALID_SCROLL:
-        return isSetInvalidScroll();
+      case SUCCESS:
+        return isSetSuccess();
+      case FAILURE:
+        return isSetFailure();
       }
       throw new java.lang.IllegalStateException();
     }
@@ -26100,21 +27788,21 @@ public class HarnessService {
       if (this == that)
         return true;
 
-      boolean this_present_unavailable = true && this.isSetUnavailable();
-      boolean that_present_unavailable = true && that.isSetUnavailable();
-      if (this_present_unavailable || that_present_unavailable) {
-        if (!(this_present_unavailable && that_present_unavailable))
+      boolean this_present_success = true && this.isSetSuccess();
+      boolean that_present_success = true && that.isSetSuccess();
+      if (this_present_success || that_present_success) {
+        if (!(this_present_success && that_present_success))
           return false;
-        if (!this.unavailable.equals(that.unavailable))
+        if (!this.success.equals(that.success))
           return false;
       }
 
-      boolean this_present_invalidScroll = true && this.isSetInvalidScroll();
-      boolean that_present_invalidScroll = true && that.isSetInvalidScroll();
-      if (this_present_invalidScroll || that_present_invalidScroll) {
-        if (!(this_present_invalidScroll && that_present_invalidScroll))
+      boolean this_present_failure = true && this.isSetFailure();
+      boolean that_present_failure = true && that.isSetFailure();
+      if (this_present_failure || that_present_failure) {
+        if (!(this_present_failure && that_present_failure))
           return false;
-        if (!this.invalidScroll.equals(that.invalidScroll))
+        if (!this.failure.equals(that.failure))
           return false;
       }
 
@@ -26125,13 +27813,13 @@ public class HarnessService {
     public int hashCode() {
       int hashCode = 1;
 
-      hashCode = hashCode * 8191 + ((isSetUnavailable()) ? 131071 : 524287);
-      if (isSetUnavailable())
-        hashCode = hashCode * 8191 + unavailable.hashCode();
+      hashCode = hashCode * 8191 + ((isSetSuccess()) ? 131071 : 524287);
+      if (isSetSuccess())
+        hashCode = hashCode * 8191 + success.hashCode();
 
-      hashCode = hashCode * 8191 + ((isSetInvalidScroll()) ? 131071 : 524287);
-      if (isSetInvalidScroll())
-        hashCode = hashCode * 8191 + invalidScroll.hashCode();
+      hashCode = hashCode * 8191 + ((isSetFailure()) ? 131071 : 524287);
+      if (isSetFailure())
+        hashCode = hashCode * 8191 + failure.hashCode();
 
       return hashCode;
     }
@@ -26144,22 +27832,22 @@ public class HarnessService {
 
       int lastComparison = 0;
 
-      lastComparison = java.lang.Boolean.compare(isSetUnavailable(), other.isSetUnavailable());
+      lastComparison = java.lang.Boolean.compare(isSetSuccess(), other.isSetSuccess());
       if (lastComparison != 0) {
         return lastComparison;
       }
-      if (isSetUnavailable()) {
-        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.unavailable, other.unavailable);
+      if (isSetSuccess()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.success, other.success);
         if (lastComparison != 0) {
           return lastComparison;
         }
       }
-      lastComparison = java.lang.Boolean.compare(isSetInvalidScroll(), other.isSetInvalidScroll());
+      lastComparison = java.lang.Boolean.compare(isSetFailure(), other.isSetFailure());
       if (lastComparison != 0) {
         return lastComparison;
       }
-      if (isSetInvalidScroll()) {
-        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.invalidScroll, other.invalidScroll);
+      if (isSetFailure()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.failure, other.failure);
         if (lastComparison != 0) {
           return lastComparison;
         }
@@ -26187,19 +27875,19 @@ public class HarnessService {
       java.lang.StringBuilder sb = new java.lang.StringBuilder("scrollMouseWheel_result(");
       boolean first = true;
 
-      sb.append("unavailable:");
-      if (this.unavailable == null) {
+      sb.append("success:");
+      if (this.success == null) {
         sb.append("null");
       } else {
-        sb.append(this.unavailable);
+        sb.append(this.success);
       }
       first = false;
       if (!first) sb.append(", ");
-      sb.append("invalidScroll:");
-      if (this.invalidScroll == null) {
+      sb.append("failure:");
+      if (this.failure == null) {
         sb.append("null");
       } else {
-        sb.append(this.invalidScroll);
+        sb.append(this.failure);
       }
       first = false;
       sb.append(")");
@@ -26209,6 +27897,9 @@ public class HarnessService {
     public void validate() throws org.apache.thrift.TException {
       // check for required fields
       // check for sub-struct validity
+      if (success != null) {
+        success.validate();
+      }
     }
 
     private void writeObject(java.io.ObjectOutputStream out) throws java.io.IOException {
@@ -26247,20 +27938,20 @@ public class HarnessService {
             break;
           }
           switch (schemeField.id) {
-            case 1: // UNAVAILABLE
+            case 0: // SUCCESS
               if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
-                struct.unavailable = new EndpointUnavailable();
-                struct.unavailable.read(iprot);
-                struct.setUnavailableIsSet(true);
+                struct.success = new OperationResult();
+                struct.success.read(iprot);
+                struct.setSuccessIsSet(true);
               } else { 
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
               break;
-            case 2: // INVALID_SCROLL
+            case 1: // FAILURE
               if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
-                struct.invalidScroll = new InvalidMouseScroll();
-                struct.invalidScroll.read(iprot);
-                struct.setInvalidScrollIsSet(true);
+                struct.failure = new HarnessFailure();
+                struct.failure.read(iprot);
+                struct.setFailureIsSet(true);
               } else { 
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
@@ -26281,14 +27972,14 @@ public class HarnessService {
         struct.validate();
 
         oprot.writeStructBegin(STRUCT_DESC);
-        if (struct.unavailable != null) {
-          oprot.writeFieldBegin(UNAVAILABLE_FIELD_DESC);
-          struct.unavailable.write(oprot);
+        if (struct.success != null) {
+          oprot.writeFieldBegin(SUCCESS_FIELD_DESC);
+          struct.success.write(oprot);
           oprot.writeFieldEnd();
         }
-        if (struct.invalidScroll != null) {
-          oprot.writeFieldBegin(INVALID_SCROLL_FIELD_DESC);
-          struct.invalidScroll.write(oprot);
+        if (struct.failure != null) {
+          oprot.writeFieldBegin(FAILURE_FIELD_DESC);
+          struct.failure.write(oprot);
           oprot.writeFieldEnd();
         }
         oprot.writeFieldStop();
@@ -26310,18 +28001,18 @@ public class HarnessService {
       public void write(org.apache.thrift.protocol.TProtocol prot, scrollMouseWheel_result struct) throws org.apache.thrift.TException {
         org.apache.thrift.protocol.TTupleProtocol oprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
         java.util.BitSet optionals = new java.util.BitSet();
-        if (struct.isSetUnavailable()) {
+        if (struct.isSetSuccess()) {
           optionals.set(0);
         }
-        if (struct.isSetInvalidScroll()) {
+        if (struct.isSetFailure()) {
           optionals.set(1);
         }
         oprot.writeBitSet(optionals, 2);
-        if (struct.isSetUnavailable()) {
-          struct.unavailable.write(oprot);
+        if (struct.isSetSuccess()) {
+          struct.success.write(oprot);
         }
-        if (struct.isSetInvalidScroll()) {
-          struct.invalidScroll.write(oprot);
+        if (struct.isSetFailure()) {
+          struct.failure.write(oprot);
         }
       }
 
@@ -26330,14 +28021,14 @@ public class HarnessService {
         org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
         java.util.BitSet incoming = iprot.readBitSet(2);
         if (incoming.get(0)) {
-          struct.unavailable = new EndpointUnavailable();
-          struct.unavailable.read(iprot);
-          struct.setUnavailableIsSet(true);
+          struct.success = new OperationResult();
+          struct.success.read(iprot);
+          struct.setSuccessIsSet(true);
         }
         if (incoming.get(1)) {
-          struct.invalidScroll = new InvalidMouseScroll();
-          struct.invalidScroll.read(iprot);
-          struct.setInvalidScrollIsSet(true);
+          struct.failure = new HarnessFailure();
+          struct.failure.read(iprot);
+          struct.setFailureIsSet(true);
         }
       }
     }
@@ -26354,6 +28045,7 @@ public class HarnessService {
     private static final org.apache.thrift.protocol.TField KEY_FIELD_DESC = new org.apache.thrift.protocol.TField("key", org.apache.thrift.protocol.TType.I32, (short)1);
     private static final org.apache.thrift.protocol.TField ACTION_FIELD_DESC = new org.apache.thrift.protocol.TField("action", org.apache.thrift.protocol.TType.I32, (short)2);
     private static final org.apache.thrift.protocol.TField MODIFIERS_FIELD_DESC = new org.apache.thrift.protocol.TField("modifiers", org.apache.thrift.protocol.TType.I32, (short)3);
+    private static final org.apache.thrift.protocol.TField WAIT_MILLIS_FIELD_DESC = new org.apache.thrift.protocol.TField("waitMillis", org.apache.thrift.protocol.TType.I32, (short)4);
 
     private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new sendKeyEvent_argsStandardSchemeFactory();
     private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new sendKeyEvent_argsTupleSchemeFactory();
@@ -26365,6 +28057,7 @@ public class HarnessService {
      */
     public @org.apache.thrift.annotation.Nullable KeyAction action; // required
     public int modifiers; // required
+    public int waitMillis; // required
 
     /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
     public enum _Fields implements org.apache.thrift.TFieldIdEnum {
@@ -26374,7 +28067,8 @@ public class HarnessService {
        * @see KeyAction
        */
       ACTION((short)2, "action"),
-      MODIFIERS((short)3, "modifiers");
+      MODIFIERS((short)3, "modifiers"),
+      WAIT_MILLIS((short)4, "waitMillis");
 
       private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
 
@@ -26396,6 +28090,8 @@ public class HarnessService {
             return ACTION;
           case 3: // MODIFIERS
             return MODIFIERS;
+          case 4: // WAIT_MILLIS
+            return WAIT_MILLIS;
           default:
             return null;
         }
@@ -26441,6 +28137,7 @@ public class HarnessService {
     // isset id assignments
     private static final int __KEY_ISSET_ID = 0;
     private static final int __MODIFIERS_ISSET_ID = 1;
+    private static final int __WAITMILLIS_ISSET_ID = 2;
     private byte __isset_bitfield = 0;
     public static final java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> metaDataMap;
     static {
@@ -26450,6 +28147,8 @@ public class HarnessService {
       tmpMap.put(_Fields.ACTION, new org.apache.thrift.meta_data.FieldMetaData("action", org.apache.thrift.TFieldRequirementType.DEFAULT, 
           new org.apache.thrift.meta_data.EnumMetaData(org.apache.thrift.protocol.TType.ENUM, KeyAction.class)));
       tmpMap.put(_Fields.MODIFIERS, new org.apache.thrift.meta_data.FieldMetaData("modifiers", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.I32)));
+      tmpMap.put(_Fields.WAIT_MILLIS, new org.apache.thrift.meta_data.FieldMetaData("waitMillis", org.apache.thrift.TFieldRequirementType.DEFAULT, 
           new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.I32)));
       metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
       org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(sendKeyEvent_args.class, metaDataMap);
@@ -26461,7 +28160,8 @@ public class HarnessService {
     public sendKeyEvent_args(
       int key,
       KeyAction action,
-      int modifiers)
+      int modifiers,
+      int waitMillis)
     {
       this();
       this.key = key;
@@ -26469,6 +28169,8 @@ public class HarnessService {
       this.action = action;
       this.modifiers = modifiers;
       setModifiersIsSet(true);
+      this.waitMillis = waitMillis;
+      setWaitMillisIsSet(true);
     }
 
     /**
@@ -26481,6 +28183,7 @@ public class HarnessService {
         this.action = other.action;
       }
       this.modifiers = other.modifiers;
+      this.waitMillis = other.waitMillis;
     }
 
     @Override
@@ -26495,6 +28198,8 @@ public class HarnessService {
       this.action = null;
       setModifiersIsSet(false);
       this.modifiers = 0;
+      setWaitMillisIsSet(false);
+      this.waitMillis = 0;
     }
 
     public int getKey() {
@@ -26576,6 +28281,29 @@ public class HarnessService {
       __isset_bitfield = org.apache.thrift.EncodingUtils.setBit(__isset_bitfield, __MODIFIERS_ISSET_ID, value);
     }
 
+    public int getWaitMillis() {
+      return this.waitMillis;
+    }
+
+    public sendKeyEvent_args setWaitMillis(int waitMillis) {
+      this.waitMillis = waitMillis;
+      setWaitMillisIsSet(true);
+      return this;
+    }
+
+    public void unsetWaitMillis() {
+      __isset_bitfield = org.apache.thrift.EncodingUtils.clearBit(__isset_bitfield, __WAITMILLIS_ISSET_ID);
+    }
+
+    /** Returns true if field waitMillis is set (has been assigned a value) and false otherwise */
+    public boolean isSetWaitMillis() {
+      return org.apache.thrift.EncodingUtils.testBit(__isset_bitfield, __WAITMILLIS_ISSET_ID);
+    }
+
+    public void setWaitMillisIsSet(boolean value) {
+      __isset_bitfield = org.apache.thrift.EncodingUtils.setBit(__isset_bitfield, __WAITMILLIS_ISSET_ID, value);
+    }
+
     @Override
     public void setFieldValue(_Fields field, @org.apache.thrift.annotation.Nullable java.lang.Object value) {
       switch (field) {
@@ -26603,6 +28331,14 @@ public class HarnessService {
         }
         break;
 
+      case WAIT_MILLIS:
+        if (value == null) {
+          unsetWaitMillis();
+        } else {
+          setWaitMillis((java.lang.Integer)value);
+        }
+        break;
+
       }
     }
 
@@ -26618,6 +28354,9 @@ public class HarnessService {
 
       case MODIFIERS:
         return getModifiers();
+
+      case WAIT_MILLIS:
+        return getWaitMillis();
 
       }
       throw new java.lang.IllegalStateException();
@@ -26637,6 +28376,8 @@ public class HarnessService {
         return isSetAction();
       case MODIFIERS:
         return isSetModifiers();
+      case WAIT_MILLIS:
+        return isSetWaitMillis();
       }
       throw new java.lang.IllegalStateException();
     }
@@ -26681,6 +28422,15 @@ public class HarnessService {
           return false;
       }
 
+      boolean this_present_waitMillis = true;
+      boolean that_present_waitMillis = true;
+      if (this_present_waitMillis || that_present_waitMillis) {
+        if (!(this_present_waitMillis && that_present_waitMillis))
+          return false;
+        if (this.waitMillis != that.waitMillis)
+          return false;
+      }
+
       return true;
     }
 
@@ -26695,6 +28445,8 @@ public class HarnessService {
         hashCode = hashCode * 8191 + action.getValue();
 
       hashCode = hashCode * 8191 + modifiers;
+
+      hashCode = hashCode * 8191 + waitMillis;
 
       return hashCode;
     }
@@ -26737,6 +28489,16 @@ public class HarnessService {
           return lastComparison;
         }
       }
+      lastComparison = java.lang.Boolean.compare(isSetWaitMillis(), other.isSetWaitMillis());
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+      if (isSetWaitMillis()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.waitMillis, other.waitMillis);
+        if (lastComparison != 0) {
+          return lastComparison;
+        }
+      }
       return 0;
     }
 
@@ -26775,6 +28537,10 @@ public class HarnessService {
       if (!first) sb.append(", ");
       sb.append("modifiers:");
       sb.append(this.modifiers);
+      first = false;
+      if (!first) sb.append(", ");
+      sb.append("waitMillis:");
+      sb.append(this.waitMillis);
       first = false;
       sb.append(")");
       return sb.toString();
@@ -26847,6 +28613,14 @@ public class HarnessService {
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
               break;
+            case 4: // WAIT_MILLIS
+              if (schemeField.type == org.apache.thrift.protocol.TType.I32) {
+                struct.waitMillis = iprot.readI32();
+                struct.setWaitMillisIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
             default:
               org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
           }
@@ -26873,6 +28647,9 @@ public class HarnessService {
         }
         oprot.writeFieldBegin(MODIFIERS_FIELD_DESC);
         oprot.writeI32(struct.modifiers);
+        oprot.writeFieldEnd();
+        oprot.writeFieldBegin(WAIT_MILLIS_FIELD_DESC);
+        oprot.writeI32(struct.waitMillis);
         oprot.writeFieldEnd();
         oprot.writeFieldStop();
         oprot.writeStructEnd();
@@ -26902,7 +28679,10 @@ public class HarnessService {
         if (struct.isSetModifiers()) {
           optionals.set(2);
         }
-        oprot.writeBitSet(optionals, 3);
+        if (struct.isSetWaitMillis()) {
+          optionals.set(3);
+        }
+        oprot.writeBitSet(optionals, 4);
         if (struct.isSetKey()) {
           oprot.writeI32(struct.key);
         }
@@ -26912,12 +28692,15 @@ public class HarnessService {
         if (struct.isSetModifiers()) {
           oprot.writeI32(struct.modifiers);
         }
+        if (struct.isSetWaitMillis()) {
+          oprot.writeI32(struct.waitMillis);
+        }
       }
 
       @Override
       public void read(org.apache.thrift.protocol.TProtocol prot, sendKeyEvent_args struct) throws org.apache.thrift.TException {
         org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
-        java.util.BitSet incoming = iprot.readBitSet(3);
+        java.util.BitSet incoming = iprot.readBitSet(4);
         if (incoming.get(0)) {
           struct.key = iprot.readI32();
           struct.setKeyIsSet(true);
@@ -26929,6 +28712,10 @@ public class HarnessService {
         if (incoming.get(2)) {
           struct.modifiers = iprot.readI32();
           struct.setModifiersIsSet(true);
+        }
+        if (incoming.get(3)) {
+          struct.waitMillis = iprot.readI32();
+          struct.setWaitMillisIsSet(true);
         }
       }
     }
@@ -26942,19 +28729,19 @@ public class HarnessService {
   public static class sendKeyEvent_result implements org.apache.thrift.TBase<sendKeyEvent_result, sendKeyEvent_result._Fields>, java.io.Serializable, Cloneable, Comparable<sendKeyEvent_result>   {
     private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("sendKeyEvent_result");
 
-    private static final org.apache.thrift.protocol.TField UNAVAILABLE_FIELD_DESC = new org.apache.thrift.protocol.TField("unavailable", org.apache.thrift.protocol.TType.STRUCT, (short)1);
-    private static final org.apache.thrift.protocol.TField INVALID_INPUT_FIELD_DESC = new org.apache.thrift.protocol.TField("invalidInput", org.apache.thrift.protocol.TType.STRUCT, (short)2);
+    private static final org.apache.thrift.protocol.TField SUCCESS_FIELD_DESC = new org.apache.thrift.protocol.TField("success", org.apache.thrift.protocol.TType.STRUCT, (short)0);
+    private static final org.apache.thrift.protocol.TField FAILURE_FIELD_DESC = new org.apache.thrift.protocol.TField("failure", org.apache.thrift.protocol.TType.STRUCT, (short)1);
 
     private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new sendKeyEvent_resultStandardSchemeFactory();
     private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new sendKeyEvent_resultTupleSchemeFactory();
 
-    public @org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable; // required
-    public @org.apache.thrift.annotation.Nullable InvalidKeyboardInput invalidInput; // required
+    public @org.apache.thrift.annotation.Nullable OperationResult success; // required
+    public @org.apache.thrift.annotation.Nullable HarnessFailure failure; // required
 
     /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
     public enum _Fields implements org.apache.thrift.TFieldIdEnum {
-      UNAVAILABLE((short)1, "unavailable"),
-      INVALID_INPUT((short)2, "invalidInput");
+      SUCCESS((short)0, "success"),
+      FAILURE((short)1, "failure");
 
       private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
 
@@ -26970,10 +28757,10 @@ public class HarnessService {
       @org.apache.thrift.annotation.Nullable
       public static _Fields findByThriftId(int fieldId) {
         switch(fieldId) {
-          case 1: // UNAVAILABLE
-            return UNAVAILABLE;
-          case 2: // INVALID_INPUT
-            return INVALID_INPUT;
+          case 0: // SUCCESS
+            return SUCCESS;
+          case 1: // FAILURE
+            return FAILURE;
           default:
             return null;
         }
@@ -27020,10 +28807,10 @@ public class HarnessService {
     public static final java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> metaDataMap;
     static {
       java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
-      tmpMap.put(_Fields.UNAVAILABLE, new org.apache.thrift.meta_data.FieldMetaData("unavailable", org.apache.thrift.TFieldRequirementType.DEFAULT, 
-          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, EndpointUnavailable.class)));
-      tmpMap.put(_Fields.INVALID_INPUT, new org.apache.thrift.meta_data.FieldMetaData("invalidInput", org.apache.thrift.TFieldRequirementType.DEFAULT, 
-          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, InvalidKeyboardInput.class)));
+      tmpMap.put(_Fields.SUCCESS, new org.apache.thrift.meta_data.FieldMetaData("success", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, OperationResult.class)));
+      tmpMap.put(_Fields.FAILURE, new org.apache.thrift.meta_data.FieldMetaData("failure", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, HarnessFailure.class)));
       metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
       org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(sendKeyEvent_result.class, metaDataMap);
     }
@@ -27032,23 +28819,23 @@ public class HarnessService {
     }
 
     public sendKeyEvent_result(
-      EndpointUnavailable unavailable,
-      InvalidKeyboardInput invalidInput)
+      OperationResult success,
+      HarnessFailure failure)
     {
       this();
-      this.unavailable = unavailable;
-      this.invalidInput = invalidInput;
+      this.success = success;
+      this.failure = failure;
     }
 
     /**
      * Performs a deep copy on <i>other</i>.
      */
     public sendKeyEvent_result(sendKeyEvent_result other) {
-      if (other.isSetUnavailable()) {
-        this.unavailable = new EndpointUnavailable(other.unavailable);
+      if (other.isSetSuccess()) {
+        this.success = new OperationResult(other.success);
       }
-      if (other.isSetInvalidInput()) {
-        this.invalidInput = new InvalidKeyboardInput(other.invalidInput);
+      if (other.isSetFailure()) {
+        this.failure = new HarnessFailure(other.failure);
       }
     }
 
@@ -27059,76 +28846,76 @@ public class HarnessService {
 
     @Override
     public void clear() {
-      this.unavailable = null;
-      this.invalidInput = null;
+      this.success = null;
+      this.failure = null;
     }
 
     @org.apache.thrift.annotation.Nullable
-    public EndpointUnavailable getUnavailable() {
-      return this.unavailable;
+    public OperationResult getSuccess() {
+      return this.success;
     }
 
-    public sendKeyEvent_result setUnavailable(@org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable) {
-      this.unavailable = unavailable;
+    public sendKeyEvent_result setSuccess(@org.apache.thrift.annotation.Nullable OperationResult success) {
+      this.success = success;
       return this;
     }
 
-    public void unsetUnavailable() {
-      this.unavailable = null;
+    public void unsetSuccess() {
+      this.success = null;
     }
 
-    /** Returns true if field unavailable is set (has been assigned a value) and false otherwise */
-    public boolean isSetUnavailable() {
-      return this.unavailable != null;
+    /** Returns true if field success is set (has been assigned a value) and false otherwise */
+    public boolean isSetSuccess() {
+      return this.success != null;
     }
 
-    public void setUnavailableIsSet(boolean value) {
+    public void setSuccessIsSet(boolean value) {
       if (!value) {
-        this.unavailable = null;
+        this.success = null;
       }
     }
 
     @org.apache.thrift.annotation.Nullable
-    public InvalidKeyboardInput getInvalidInput() {
-      return this.invalidInput;
+    public HarnessFailure getFailure() {
+      return this.failure;
     }
 
-    public sendKeyEvent_result setInvalidInput(@org.apache.thrift.annotation.Nullable InvalidKeyboardInput invalidInput) {
-      this.invalidInput = invalidInput;
+    public sendKeyEvent_result setFailure(@org.apache.thrift.annotation.Nullable HarnessFailure failure) {
+      this.failure = failure;
       return this;
     }
 
-    public void unsetInvalidInput() {
-      this.invalidInput = null;
+    public void unsetFailure() {
+      this.failure = null;
     }
 
-    /** Returns true if field invalidInput is set (has been assigned a value) and false otherwise */
-    public boolean isSetInvalidInput() {
-      return this.invalidInput != null;
+    /** Returns true if field failure is set (has been assigned a value) and false otherwise */
+    public boolean isSetFailure() {
+      return this.failure != null;
     }
 
-    public void setInvalidInputIsSet(boolean value) {
+    public void setFailureIsSet(boolean value) {
       if (!value) {
-        this.invalidInput = null;
+        this.failure = null;
       }
     }
 
     @Override
     public void setFieldValue(_Fields field, @org.apache.thrift.annotation.Nullable java.lang.Object value) {
       switch (field) {
-      case UNAVAILABLE:
+      case SUCCESS:
         if (value == null) {
-          unsetUnavailable();
+          unsetSuccess();
         } else {
-          setUnavailable((EndpointUnavailable)value);
+          setSuccess((OperationResult)value);
         }
         break;
 
-      case INVALID_INPUT:
+      case FAILURE:
         if (value == null) {
-          unsetInvalidInput();
+          unsetFailure();
         } else {
-          setInvalidInput((InvalidKeyboardInput)value);
+          setFailure((HarnessFailure)value);
         }
         break;
 
@@ -27139,11 +28926,11 @@ public class HarnessService {
     @Override
     public java.lang.Object getFieldValue(_Fields field) {
       switch (field) {
-      case UNAVAILABLE:
-        return getUnavailable();
+      case SUCCESS:
+        return getSuccess();
 
-      case INVALID_INPUT:
-        return getInvalidInput();
+      case FAILURE:
+        return getFailure();
 
       }
       throw new java.lang.IllegalStateException();
@@ -27157,10 +28944,10 @@ public class HarnessService {
       }
 
       switch (field) {
-      case UNAVAILABLE:
-        return isSetUnavailable();
-      case INVALID_INPUT:
-        return isSetInvalidInput();
+      case SUCCESS:
+        return isSetSuccess();
+      case FAILURE:
+        return isSetFailure();
       }
       throw new java.lang.IllegalStateException();
     }
@@ -27178,21 +28965,21 @@ public class HarnessService {
       if (this == that)
         return true;
 
-      boolean this_present_unavailable = true && this.isSetUnavailable();
-      boolean that_present_unavailable = true && that.isSetUnavailable();
-      if (this_present_unavailable || that_present_unavailable) {
-        if (!(this_present_unavailable && that_present_unavailable))
+      boolean this_present_success = true && this.isSetSuccess();
+      boolean that_present_success = true && that.isSetSuccess();
+      if (this_present_success || that_present_success) {
+        if (!(this_present_success && that_present_success))
           return false;
-        if (!this.unavailable.equals(that.unavailable))
+        if (!this.success.equals(that.success))
           return false;
       }
 
-      boolean this_present_invalidInput = true && this.isSetInvalidInput();
-      boolean that_present_invalidInput = true && that.isSetInvalidInput();
-      if (this_present_invalidInput || that_present_invalidInput) {
-        if (!(this_present_invalidInput && that_present_invalidInput))
+      boolean this_present_failure = true && this.isSetFailure();
+      boolean that_present_failure = true && that.isSetFailure();
+      if (this_present_failure || that_present_failure) {
+        if (!(this_present_failure && that_present_failure))
           return false;
-        if (!this.invalidInput.equals(that.invalidInput))
+        if (!this.failure.equals(that.failure))
           return false;
       }
 
@@ -27203,13 +28990,13 @@ public class HarnessService {
     public int hashCode() {
       int hashCode = 1;
 
-      hashCode = hashCode * 8191 + ((isSetUnavailable()) ? 131071 : 524287);
-      if (isSetUnavailable())
-        hashCode = hashCode * 8191 + unavailable.hashCode();
+      hashCode = hashCode * 8191 + ((isSetSuccess()) ? 131071 : 524287);
+      if (isSetSuccess())
+        hashCode = hashCode * 8191 + success.hashCode();
 
-      hashCode = hashCode * 8191 + ((isSetInvalidInput()) ? 131071 : 524287);
-      if (isSetInvalidInput())
-        hashCode = hashCode * 8191 + invalidInput.hashCode();
+      hashCode = hashCode * 8191 + ((isSetFailure()) ? 131071 : 524287);
+      if (isSetFailure())
+        hashCode = hashCode * 8191 + failure.hashCode();
 
       return hashCode;
     }
@@ -27222,22 +29009,22 @@ public class HarnessService {
 
       int lastComparison = 0;
 
-      lastComparison = java.lang.Boolean.compare(isSetUnavailable(), other.isSetUnavailable());
+      lastComparison = java.lang.Boolean.compare(isSetSuccess(), other.isSetSuccess());
       if (lastComparison != 0) {
         return lastComparison;
       }
-      if (isSetUnavailable()) {
-        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.unavailable, other.unavailable);
+      if (isSetSuccess()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.success, other.success);
         if (lastComparison != 0) {
           return lastComparison;
         }
       }
-      lastComparison = java.lang.Boolean.compare(isSetInvalidInput(), other.isSetInvalidInput());
+      lastComparison = java.lang.Boolean.compare(isSetFailure(), other.isSetFailure());
       if (lastComparison != 0) {
         return lastComparison;
       }
-      if (isSetInvalidInput()) {
-        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.invalidInput, other.invalidInput);
+      if (isSetFailure()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.failure, other.failure);
         if (lastComparison != 0) {
           return lastComparison;
         }
@@ -27265,19 +29052,19 @@ public class HarnessService {
       java.lang.StringBuilder sb = new java.lang.StringBuilder("sendKeyEvent_result(");
       boolean first = true;
 
-      sb.append("unavailable:");
-      if (this.unavailable == null) {
+      sb.append("success:");
+      if (this.success == null) {
         sb.append("null");
       } else {
-        sb.append(this.unavailable);
+        sb.append(this.success);
       }
       first = false;
       if (!first) sb.append(", ");
-      sb.append("invalidInput:");
-      if (this.invalidInput == null) {
+      sb.append("failure:");
+      if (this.failure == null) {
         sb.append("null");
       } else {
-        sb.append(this.invalidInput);
+        sb.append(this.failure);
       }
       first = false;
       sb.append(")");
@@ -27287,6 +29074,9 @@ public class HarnessService {
     public void validate() throws org.apache.thrift.TException {
       // check for required fields
       // check for sub-struct validity
+      if (success != null) {
+        success.validate();
+      }
     }
 
     private void writeObject(java.io.ObjectOutputStream out) throws java.io.IOException {
@@ -27325,20 +29115,20 @@ public class HarnessService {
             break;
           }
           switch (schemeField.id) {
-            case 1: // UNAVAILABLE
+            case 0: // SUCCESS
               if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
-                struct.unavailable = new EndpointUnavailable();
-                struct.unavailable.read(iprot);
-                struct.setUnavailableIsSet(true);
+                struct.success = new OperationResult();
+                struct.success.read(iprot);
+                struct.setSuccessIsSet(true);
               } else { 
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
               break;
-            case 2: // INVALID_INPUT
+            case 1: // FAILURE
               if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
-                struct.invalidInput = new InvalidKeyboardInput();
-                struct.invalidInput.read(iprot);
-                struct.setInvalidInputIsSet(true);
+                struct.failure = new HarnessFailure();
+                struct.failure.read(iprot);
+                struct.setFailureIsSet(true);
               } else { 
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
@@ -27359,14 +29149,14 @@ public class HarnessService {
         struct.validate();
 
         oprot.writeStructBegin(STRUCT_DESC);
-        if (struct.unavailable != null) {
-          oprot.writeFieldBegin(UNAVAILABLE_FIELD_DESC);
-          struct.unavailable.write(oprot);
+        if (struct.success != null) {
+          oprot.writeFieldBegin(SUCCESS_FIELD_DESC);
+          struct.success.write(oprot);
           oprot.writeFieldEnd();
         }
-        if (struct.invalidInput != null) {
-          oprot.writeFieldBegin(INVALID_INPUT_FIELD_DESC);
-          struct.invalidInput.write(oprot);
+        if (struct.failure != null) {
+          oprot.writeFieldBegin(FAILURE_FIELD_DESC);
+          struct.failure.write(oprot);
           oprot.writeFieldEnd();
         }
         oprot.writeFieldStop();
@@ -27388,18 +29178,18 @@ public class HarnessService {
       public void write(org.apache.thrift.protocol.TProtocol prot, sendKeyEvent_result struct) throws org.apache.thrift.TException {
         org.apache.thrift.protocol.TTupleProtocol oprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
         java.util.BitSet optionals = new java.util.BitSet();
-        if (struct.isSetUnavailable()) {
+        if (struct.isSetSuccess()) {
           optionals.set(0);
         }
-        if (struct.isSetInvalidInput()) {
+        if (struct.isSetFailure()) {
           optionals.set(1);
         }
         oprot.writeBitSet(optionals, 2);
-        if (struct.isSetUnavailable()) {
-          struct.unavailable.write(oprot);
+        if (struct.isSetSuccess()) {
+          struct.success.write(oprot);
         }
-        if (struct.isSetInvalidInput()) {
-          struct.invalidInput.write(oprot);
+        if (struct.isSetFailure()) {
+          struct.failure.write(oprot);
         }
       }
 
@@ -27408,14 +29198,14 @@ public class HarnessService {
         org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
         java.util.BitSet incoming = iprot.readBitSet(2);
         if (incoming.get(0)) {
-          struct.unavailable = new EndpointUnavailable();
-          struct.unavailable.read(iprot);
-          struct.setUnavailableIsSet(true);
+          struct.success = new OperationResult();
+          struct.success.read(iprot);
+          struct.setSuccessIsSet(true);
         }
         if (incoming.get(1)) {
-          struct.invalidInput = new InvalidKeyboardInput();
-          struct.invalidInput.read(iprot);
-          struct.setInvalidInputIsSet(true);
+          struct.failure = new HarnessFailure();
+          struct.failure.read(iprot);
+          struct.setFailureIsSet(true);
         }
       }
     }
@@ -27431,17 +29221,20 @@ public class HarnessService {
 
     private static final org.apache.thrift.protocol.TField KEY_FIELD_DESC = new org.apache.thrift.protocol.TField("key", org.apache.thrift.protocol.TType.I32, (short)1);
     private static final org.apache.thrift.protocol.TField MODIFIERS_FIELD_DESC = new org.apache.thrift.protocol.TField("modifiers", org.apache.thrift.protocol.TType.I32, (short)2);
+    private static final org.apache.thrift.protocol.TField WAIT_MILLIS_FIELD_DESC = new org.apache.thrift.protocol.TField("waitMillis", org.apache.thrift.protocol.TType.I32, (short)3);
 
     private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new clickKey_argsStandardSchemeFactory();
     private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new clickKey_argsTupleSchemeFactory();
 
     public int key; // required
     public int modifiers; // required
+    public int waitMillis; // required
 
     /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
     public enum _Fields implements org.apache.thrift.TFieldIdEnum {
       KEY((short)1, "key"),
-      MODIFIERS((short)2, "modifiers");
+      MODIFIERS((short)2, "modifiers"),
+      WAIT_MILLIS((short)3, "waitMillis");
 
       private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
 
@@ -27461,6 +29254,8 @@ public class HarnessService {
             return KEY;
           case 2: // MODIFIERS
             return MODIFIERS;
+          case 3: // WAIT_MILLIS
+            return WAIT_MILLIS;
           default:
             return null;
         }
@@ -27506,6 +29301,7 @@ public class HarnessService {
     // isset id assignments
     private static final int __KEY_ISSET_ID = 0;
     private static final int __MODIFIERS_ISSET_ID = 1;
+    private static final int __WAITMILLIS_ISSET_ID = 2;
     private byte __isset_bitfield = 0;
     public static final java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> metaDataMap;
     static {
@@ -27513,6 +29309,8 @@ public class HarnessService {
       tmpMap.put(_Fields.KEY, new org.apache.thrift.meta_data.FieldMetaData("key", org.apache.thrift.TFieldRequirementType.DEFAULT, 
           new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.I32)));
       tmpMap.put(_Fields.MODIFIERS, new org.apache.thrift.meta_data.FieldMetaData("modifiers", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.I32)));
+      tmpMap.put(_Fields.WAIT_MILLIS, new org.apache.thrift.meta_data.FieldMetaData("waitMillis", org.apache.thrift.TFieldRequirementType.DEFAULT, 
           new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.I32)));
       metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
       org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(clickKey_args.class, metaDataMap);
@@ -27523,13 +29321,16 @@ public class HarnessService {
 
     public clickKey_args(
       int key,
-      int modifiers)
+      int modifiers,
+      int waitMillis)
     {
       this();
       this.key = key;
       setKeyIsSet(true);
       this.modifiers = modifiers;
       setModifiersIsSet(true);
+      this.waitMillis = waitMillis;
+      setWaitMillisIsSet(true);
     }
 
     /**
@@ -27539,6 +29340,7 @@ public class HarnessService {
       __isset_bitfield = other.__isset_bitfield;
       this.key = other.key;
       this.modifiers = other.modifiers;
+      this.waitMillis = other.waitMillis;
     }
 
     @Override
@@ -27552,6 +29354,8 @@ public class HarnessService {
       this.key = 0;
       setModifiersIsSet(false);
       this.modifiers = 0;
+      setWaitMillisIsSet(false);
+      this.waitMillis = 0;
     }
 
     public int getKey() {
@@ -27600,6 +29404,29 @@ public class HarnessService {
       __isset_bitfield = org.apache.thrift.EncodingUtils.setBit(__isset_bitfield, __MODIFIERS_ISSET_ID, value);
     }
 
+    public int getWaitMillis() {
+      return this.waitMillis;
+    }
+
+    public clickKey_args setWaitMillis(int waitMillis) {
+      this.waitMillis = waitMillis;
+      setWaitMillisIsSet(true);
+      return this;
+    }
+
+    public void unsetWaitMillis() {
+      __isset_bitfield = org.apache.thrift.EncodingUtils.clearBit(__isset_bitfield, __WAITMILLIS_ISSET_ID);
+    }
+
+    /** Returns true if field waitMillis is set (has been assigned a value) and false otherwise */
+    public boolean isSetWaitMillis() {
+      return org.apache.thrift.EncodingUtils.testBit(__isset_bitfield, __WAITMILLIS_ISSET_ID);
+    }
+
+    public void setWaitMillisIsSet(boolean value) {
+      __isset_bitfield = org.apache.thrift.EncodingUtils.setBit(__isset_bitfield, __WAITMILLIS_ISSET_ID, value);
+    }
+
     @Override
     public void setFieldValue(_Fields field, @org.apache.thrift.annotation.Nullable java.lang.Object value) {
       switch (field) {
@@ -27619,6 +29446,14 @@ public class HarnessService {
         }
         break;
 
+      case WAIT_MILLIS:
+        if (value == null) {
+          unsetWaitMillis();
+        } else {
+          setWaitMillis((java.lang.Integer)value);
+        }
+        break;
+
       }
     }
 
@@ -27631,6 +29466,9 @@ public class HarnessService {
 
       case MODIFIERS:
         return getModifiers();
+
+      case WAIT_MILLIS:
+        return getWaitMillis();
 
       }
       throw new java.lang.IllegalStateException();
@@ -27648,6 +29486,8 @@ public class HarnessService {
         return isSetKey();
       case MODIFIERS:
         return isSetModifiers();
+      case WAIT_MILLIS:
+        return isSetWaitMillis();
       }
       throw new java.lang.IllegalStateException();
     }
@@ -27683,6 +29523,15 @@ public class HarnessService {
           return false;
       }
 
+      boolean this_present_waitMillis = true;
+      boolean that_present_waitMillis = true;
+      if (this_present_waitMillis || that_present_waitMillis) {
+        if (!(this_present_waitMillis && that_present_waitMillis))
+          return false;
+        if (this.waitMillis != that.waitMillis)
+          return false;
+      }
+
       return true;
     }
 
@@ -27693,6 +29542,8 @@ public class HarnessService {
       hashCode = hashCode * 8191 + key;
 
       hashCode = hashCode * 8191 + modifiers;
+
+      hashCode = hashCode * 8191 + waitMillis;
 
       return hashCode;
     }
@@ -27721,6 +29572,16 @@ public class HarnessService {
       }
       if (isSetModifiers()) {
         lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.modifiers, other.modifiers);
+        if (lastComparison != 0) {
+          return lastComparison;
+        }
+      }
+      lastComparison = java.lang.Boolean.compare(isSetWaitMillis(), other.isSetWaitMillis());
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+      if (isSetWaitMillis()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.waitMillis, other.waitMillis);
         if (lastComparison != 0) {
           return lastComparison;
         }
@@ -27755,6 +29616,10 @@ public class HarnessService {
       if (!first) sb.append(", ");
       sb.append("modifiers:");
       sb.append(this.modifiers);
+      first = false;
+      if (!first) sb.append(", ");
+      sb.append("waitMillis:");
+      sb.append(this.waitMillis);
       first = false;
       sb.append(")");
       return sb.toString();
@@ -27819,6 +29684,14 @@ public class HarnessService {
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
               break;
+            case 3: // WAIT_MILLIS
+              if (schemeField.type == org.apache.thrift.protocol.TType.I32) {
+                struct.waitMillis = iprot.readI32();
+                struct.setWaitMillisIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
             default:
               org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
           }
@@ -27840,6 +29713,9 @@ public class HarnessService {
         oprot.writeFieldEnd();
         oprot.writeFieldBegin(MODIFIERS_FIELD_DESC);
         oprot.writeI32(struct.modifiers);
+        oprot.writeFieldEnd();
+        oprot.writeFieldBegin(WAIT_MILLIS_FIELD_DESC);
+        oprot.writeI32(struct.waitMillis);
         oprot.writeFieldEnd();
         oprot.writeFieldStop();
         oprot.writeStructEnd();
@@ -27866,19 +29742,25 @@ public class HarnessService {
         if (struct.isSetModifiers()) {
           optionals.set(1);
         }
-        oprot.writeBitSet(optionals, 2);
+        if (struct.isSetWaitMillis()) {
+          optionals.set(2);
+        }
+        oprot.writeBitSet(optionals, 3);
         if (struct.isSetKey()) {
           oprot.writeI32(struct.key);
         }
         if (struct.isSetModifiers()) {
           oprot.writeI32(struct.modifiers);
         }
+        if (struct.isSetWaitMillis()) {
+          oprot.writeI32(struct.waitMillis);
+        }
       }
 
       @Override
       public void read(org.apache.thrift.protocol.TProtocol prot, clickKey_args struct) throws org.apache.thrift.TException {
         org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
-        java.util.BitSet incoming = iprot.readBitSet(2);
+        java.util.BitSet incoming = iprot.readBitSet(3);
         if (incoming.get(0)) {
           struct.key = iprot.readI32();
           struct.setKeyIsSet(true);
@@ -27886,6 +29768,10 @@ public class HarnessService {
         if (incoming.get(1)) {
           struct.modifiers = iprot.readI32();
           struct.setModifiersIsSet(true);
+        }
+        if (incoming.get(2)) {
+          struct.waitMillis = iprot.readI32();
+          struct.setWaitMillisIsSet(true);
         }
       }
     }
@@ -27899,19 +29785,19 @@ public class HarnessService {
   public static class clickKey_result implements org.apache.thrift.TBase<clickKey_result, clickKey_result._Fields>, java.io.Serializable, Cloneable, Comparable<clickKey_result>   {
     private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("clickKey_result");
 
-    private static final org.apache.thrift.protocol.TField UNAVAILABLE_FIELD_DESC = new org.apache.thrift.protocol.TField("unavailable", org.apache.thrift.protocol.TType.STRUCT, (short)1);
-    private static final org.apache.thrift.protocol.TField INVALID_INPUT_FIELD_DESC = new org.apache.thrift.protocol.TField("invalidInput", org.apache.thrift.protocol.TType.STRUCT, (short)2);
+    private static final org.apache.thrift.protocol.TField SUCCESS_FIELD_DESC = new org.apache.thrift.protocol.TField("success", org.apache.thrift.protocol.TType.STRUCT, (short)0);
+    private static final org.apache.thrift.protocol.TField FAILURE_FIELD_DESC = new org.apache.thrift.protocol.TField("failure", org.apache.thrift.protocol.TType.STRUCT, (short)1);
 
     private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new clickKey_resultStandardSchemeFactory();
     private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new clickKey_resultTupleSchemeFactory();
 
-    public @org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable; // required
-    public @org.apache.thrift.annotation.Nullable InvalidKeyboardInput invalidInput; // required
+    public @org.apache.thrift.annotation.Nullable OperationResult success; // required
+    public @org.apache.thrift.annotation.Nullable HarnessFailure failure; // required
 
     /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
     public enum _Fields implements org.apache.thrift.TFieldIdEnum {
-      UNAVAILABLE((short)1, "unavailable"),
-      INVALID_INPUT((short)2, "invalidInput");
+      SUCCESS((short)0, "success"),
+      FAILURE((short)1, "failure");
 
       private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
 
@@ -27927,10 +29813,10 @@ public class HarnessService {
       @org.apache.thrift.annotation.Nullable
       public static _Fields findByThriftId(int fieldId) {
         switch(fieldId) {
-          case 1: // UNAVAILABLE
-            return UNAVAILABLE;
-          case 2: // INVALID_INPUT
-            return INVALID_INPUT;
+          case 0: // SUCCESS
+            return SUCCESS;
+          case 1: // FAILURE
+            return FAILURE;
           default:
             return null;
         }
@@ -27977,10 +29863,10 @@ public class HarnessService {
     public static final java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> metaDataMap;
     static {
       java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
-      tmpMap.put(_Fields.UNAVAILABLE, new org.apache.thrift.meta_data.FieldMetaData("unavailable", org.apache.thrift.TFieldRequirementType.DEFAULT, 
-          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, EndpointUnavailable.class)));
-      tmpMap.put(_Fields.INVALID_INPUT, new org.apache.thrift.meta_data.FieldMetaData("invalidInput", org.apache.thrift.TFieldRequirementType.DEFAULT, 
-          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, InvalidKeyboardInput.class)));
+      tmpMap.put(_Fields.SUCCESS, new org.apache.thrift.meta_data.FieldMetaData("success", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, OperationResult.class)));
+      tmpMap.put(_Fields.FAILURE, new org.apache.thrift.meta_data.FieldMetaData("failure", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, HarnessFailure.class)));
       metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
       org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(clickKey_result.class, metaDataMap);
     }
@@ -27989,23 +29875,23 @@ public class HarnessService {
     }
 
     public clickKey_result(
-      EndpointUnavailable unavailable,
-      InvalidKeyboardInput invalidInput)
+      OperationResult success,
+      HarnessFailure failure)
     {
       this();
-      this.unavailable = unavailable;
-      this.invalidInput = invalidInput;
+      this.success = success;
+      this.failure = failure;
     }
 
     /**
      * Performs a deep copy on <i>other</i>.
      */
     public clickKey_result(clickKey_result other) {
-      if (other.isSetUnavailable()) {
-        this.unavailable = new EndpointUnavailable(other.unavailable);
+      if (other.isSetSuccess()) {
+        this.success = new OperationResult(other.success);
       }
-      if (other.isSetInvalidInput()) {
-        this.invalidInput = new InvalidKeyboardInput(other.invalidInput);
+      if (other.isSetFailure()) {
+        this.failure = new HarnessFailure(other.failure);
       }
     }
 
@@ -28016,76 +29902,76 @@ public class HarnessService {
 
     @Override
     public void clear() {
-      this.unavailable = null;
-      this.invalidInput = null;
+      this.success = null;
+      this.failure = null;
     }
 
     @org.apache.thrift.annotation.Nullable
-    public EndpointUnavailable getUnavailable() {
-      return this.unavailable;
+    public OperationResult getSuccess() {
+      return this.success;
     }
 
-    public clickKey_result setUnavailable(@org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable) {
-      this.unavailable = unavailable;
+    public clickKey_result setSuccess(@org.apache.thrift.annotation.Nullable OperationResult success) {
+      this.success = success;
       return this;
     }
 
-    public void unsetUnavailable() {
-      this.unavailable = null;
+    public void unsetSuccess() {
+      this.success = null;
     }
 
-    /** Returns true if field unavailable is set (has been assigned a value) and false otherwise */
-    public boolean isSetUnavailable() {
-      return this.unavailable != null;
+    /** Returns true if field success is set (has been assigned a value) and false otherwise */
+    public boolean isSetSuccess() {
+      return this.success != null;
     }
 
-    public void setUnavailableIsSet(boolean value) {
+    public void setSuccessIsSet(boolean value) {
       if (!value) {
-        this.unavailable = null;
+        this.success = null;
       }
     }
 
     @org.apache.thrift.annotation.Nullable
-    public InvalidKeyboardInput getInvalidInput() {
-      return this.invalidInput;
+    public HarnessFailure getFailure() {
+      return this.failure;
     }
 
-    public clickKey_result setInvalidInput(@org.apache.thrift.annotation.Nullable InvalidKeyboardInput invalidInput) {
-      this.invalidInput = invalidInput;
+    public clickKey_result setFailure(@org.apache.thrift.annotation.Nullable HarnessFailure failure) {
+      this.failure = failure;
       return this;
     }
 
-    public void unsetInvalidInput() {
-      this.invalidInput = null;
+    public void unsetFailure() {
+      this.failure = null;
     }
 
-    /** Returns true if field invalidInput is set (has been assigned a value) and false otherwise */
-    public boolean isSetInvalidInput() {
-      return this.invalidInput != null;
+    /** Returns true if field failure is set (has been assigned a value) and false otherwise */
+    public boolean isSetFailure() {
+      return this.failure != null;
     }
 
-    public void setInvalidInputIsSet(boolean value) {
+    public void setFailureIsSet(boolean value) {
       if (!value) {
-        this.invalidInput = null;
+        this.failure = null;
       }
     }
 
     @Override
     public void setFieldValue(_Fields field, @org.apache.thrift.annotation.Nullable java.lang.Object value) {
       switch (field) {
-      case UNAVAILABLE:
+      case SUCCESS:
         if (value == null) {
-          unsetUnavailable();
+          unsetSuccess();
         } else {
-          setUnavailable((EndpointUnavailable)value);
+          setSuccess((OperationResult)value);
         }
         break;
 
-      case INVALID_INPUT:
+      case FAILURE:
         if (value == null) {
-          unsetInvalidInput();
+          unsetFailure();
         } else {
-          setInvalidInput((InvalidKeyboardInput)value);
+          setFailure((HarnessFailure)value);
         }
         break;
 
@@ -28096,11 +29982,11 @@ public class HarnessService {
     @Override
     public java.lang.Object getFieldValue(_Fields field) {
       switch (field) {
-      case UNAVAILABLE:
-        return getUnavailable();
+      case SUCCESS:
+        return getSuccess();
 
-      case INVALID_INPUT:
-        return getInvalidInput();
+      case FAILURE:
+        return getFailure();
 
       }
       throw new java.lang.IllegalStateException();
@@ -28114,10 +30000,10 @@ public class HarnessService {
       }
 
       switch (field) {
-      case UNAVAILABLE:
-        return isSetUnavailable();
-      case INVALID_INPUT:
-        return isSetInvalidInput();
+      case SUCCESS:
+        return isSetSuccess();
+      case FAILURE:
+        return isSetFailure();
       }
       throw new java.lang.IllegalStateException();
     }
@@ -28135,21 +30021,21 @@ public class HarnessService {
       if (this == that)
         return true;
 
-      boolean this_present_unavailable = true && this.isSetUnavailable();
-      boolean that_present_unavailable = true && that.isSetUnavailable();
-      if (this_present_unavailable || that_present_unavailable) {
-        if (!(this_present_unavailable && that_present_unavailable))
+      boolean this_present_success = true && this.isSetSuccess();
+      boolean that_present_success = true && that.isSetSuccess();
+      if (this_present_success || that_present_success) {
+        if (!(this_present_success && that_present_success))
           return false;
-        if (!this.unavailable.equals(that.unavailable))
+        if (!this.success.equals(that.success))
           return false;
       }
 
-      boolean this_present_invalidInput = true && this.isSetInvalidInput();
-      boolean that_present_invalidInput = true && that.isSetInvalidInput();
-      if (this_present_invalidInput || that_present_invalidInput) {
-        if (!(this_present_invalidInput && that_present_invalidInput))
+      boolean this_present_failure = true && this.isSetFailure();
+      boolean that_present_failure = true && that.isSetFailure();
+      if (this_present_failure || that_present_failure) {
+        if (!(this_present_failure && that_present_failure))
           return false;
-        if (!this.invalidInput.equals(that.invalidInput))
+        if (!this.failure.equals(that.failure))
           return false;
       }
 
@@ -28160,13 +30046,13 @@ public class HarnessService {
     public int hashCode() {
       int hashCode = 1;
 
-      hashCode = hashCode * 8191 + ((isSetUnavailable()) ? 131071 : 524287);
-      if (isSetUnavailable())
-        hashCode = hashCode * 8191 + unavailable.hashCode();
+      hashCode = hashCode * 8191 + ((isSetSuccess()) ? 131071 : 524287);
+      if (isSetSuccess())
+        hashCode = hashCode * 8191 + success.hashCode();
 
-      hashCode = hashCode * 8191 + ((isSetInvalidInput()) ? 131071 : 524287);
-      if (isSetInvalidInput())
-        hashCode = hashCode * 8191 + invalidInput.hashCode();
+      hashCode = hashCode * 8191 + ((isSetFailure()) ? 131071 : 524287);
+      if (isSetFailure())
+        hashCode = hashCode * 8191 + failure.hashCode();
 
       return hashCode;
     }
@@ -28179,22 +30065,22 @@ public class HarnessService {
 
       int lastComparison = 0;
 
-      lastComparison = java.lang.Boolean.compare(isSetUnavailable(), other.isSetUnavailable());
+      lastComparison = java.lang.Boolean.compare(isSetSuccess(), other.isSetSuccess());
       if (lastComparison != 0) {
         return lastComparison;
       }
-      if (isSetUnavailable()) {
-        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.unavailable, other.unavailable);
+      if (isSetSuccess()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.success, other.success);
         if (lastComparison != 0) {
           return lastComparison;
         }
       }
-      lastComparison = java.lang.Boolean.compare(isSetInvalidInput(), other.isSetInvalidInput());
+      lastComparison = java.lang.Boolean.compare(isSetFailure(), other.isSetFailure());
       if (lastComparison != 0) {
         return lastComparison;
       }
-      if (isSetInvalidInput()) {
-        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.invalidInput, other.invalidInput);
+      if (isSetFailure()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.failure, other.failure);
         if (lastComparison != 0) {
           return lastComparison;
         }
@@ -28222,19 +30108,19 @@ public class HarnessService {
       java.lang.StringBuilder sb = new java.lang.StringBuilder("clickKey_result(");
       boolean first = true;
 
-      sb.append("unavailable:");
-      if (this.unavailable == null) {
+      sb.append("success:");
+      if (this.success == null) {
         sb.append("null");
       } else {
-        sb.append(this.unavailable);
+        sb.append(this.success);
       }
       first = false;
       if (!first) sb.append(", ");
-      sb.append("invalidInput:");
-      if (this.invalidInput == null) {
+      sb.append("failure:");
+      if (this.failure == null) {
         sb.append("null");
       } else {
-        sb.append(this.invalidInput);
+        sb.append(this.failure);
       }
       first = false;
       sb.append(")");
@@ -28244,6 +30130,9 @@ public class HarnessService {
     public void validate() throws org.apache.thrift.TException {
       // check for required fields
       // check for sub-struct validity
+      if (success != null) {
+        success.validate();
+      }
     }
 
     private void writeObject(java.io.ObjectOutputStream out) throws java.io.IOException {
@@ -28282,20 +30171,20 @@ public class HarnessService {
             break;
           }
           switch (schemeField.id) {
-            case 1: // UNAVAILABLE
+            case 0: // SUCCESS
               if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
-                struct.unavailable = new EndpointUnavailable();
-                struct.unavailable.read(iprot);
-                struct.setUnavailableIsSet(true);
+                struct.success = new OperationResult();
+                struct.success.read(iprot);
+                struct.setSuccessIsSet(true);
               } else { 
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
               break;
-            case 2: // INVALID_INPUT
+            case 1: // FAILURE
               if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
-                struct.invalidInput = new InvalidKeyboardInput();
-                struct.invalidInput.read(iprot);
-                struct.setInvalidInputIsSet(true);
+                struct.failure = new HarnessFailure();
+                struct.failure.read(iprot);
+                struct.setFailureIsSet(true);
               } else { 
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
@@ -28316,14 +30205,14 @@ public class HarnessService {
         struct.validate();
 
         oprot.writeStructBegin(STRUCT_DESC);
-        if (struct.unavailable != null) {
-          oprot.writeFieldBegin(UNAVAILABLE_FIELD_DESC);
-          struct.unavailable.write(oprot);
+        if (struct.success != null) {
+          oprot.writeFieldBegin(SUCCESS_FIELD_DESC);
+          struct.success.write(oprot);
           oprot.writeFieldEnd();
         }
-        if (struct.invalidInput != null) {
-          oprot.writeFieldBegin(INVALID_INPUT_FIELD_DESC);
-          struct.invalidInput.write(oprot);
+        if (struct.failure != null) {
+          oprot.writeFieldBegin(FAILURE_FIELD_DESC);
+          struct.failure.write(oprot);
           oprot.writeFieldEnd();
         }
         oprot.writeFieldStop();
@@ -28345,18 +30234,18 @@ public class HarnessService {
       public void write(org.apache.thrift.protocol.TProtocol prot, clickKey_result struct) throws org.apache.thrift.TException {
         org.apache.thrift.protocol.TTupleProtocol oprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
         java.util.BitSet optionals = new java.util.BitSet();
-        if (struct.isSetUnavailable()) {
+        if (struct.isSetSuccess()) {
           optionals.set(0);
         }
-        if (struct.isSetInvalidInput()) {
+        if (struct.isSetFailure()) {
           optionals.set(1);
         }
         oprot.writeBitSet(optionals, 2);
-        if (struct.isSetUnavailable()) {
-          struct.unavailable.write(oprot);
+        if (struct.isSetSuccess()) {
+          struct.success.write(oprot);
         }
-        if (struct.isSetInvalidInput()) {
-          struct.invalidInput.write(oprot);
+        if (struct.isSetFailure()) {
+          struct.failure.write(oprot);
         }
       }
 
@@ -28365,14 +30254,14 @@ public class HarnessService {
         org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
         java.util.BitSet incoming = iprot.readBitSet(2);
         if (incoming.get(0)) {
-          struct.unavailable = new EndpointUnavailable();
-          struct.unavailable.read(iprot);
-          struct.setUnavailableIsSet(true);
+          struct.success = new OperationResult();
+          struct.success.read(iprot);
+          struct.setSuccessIsSet(true);
         }
         if (incoming.get(1)) {
-          struct.invalidInput = new InvalidKeyboardInput();
-          struct.invalidInput.read(iprot);
-          struct.setInvalidInputIsSet(true);
+          struct.failure = new HarnessFailure();
+          struct.failure.read(iprot);
+          struct.setFailureIsSet(true);
         }
       }
     }
@@ -28387,15 +30276,18 @@ public class HarnessService {
     private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("typeText_args");
 
     private static final org.apache.thrift.protocol.TField TEXT_FIELD_DESC = new org.apache.thrift.protocol.TField("text", org.apache.thrift.protocol.TType.STRING, (short)1);
+    private static final org.apache.thrift.protocol.TField WAIT_MILLIS_FIELD_DESC = new org.apache.thrift.protocol.TField("waitMillis", org.apache.thrift.protocol.TType.I32, (short)2);
 
     private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new typeText_argsStandardSchemeFactory();
     private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new typeText_argsTupleSchemeFactory();
 
     public @org.apache.thrift.annotation.Nullable java.lang.String text; // required
+    public int waitMillis; // required
 
     /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
     public enum _Fields implements org.apache.thrift.TFieldIdEnum {
-      TEXT((short)1, "text");
+      TEXT((short)1, "text"),
+      WAIT_MILLIS((short)2, "waitMillis");
 
       private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
 
@@ -28413,6 +30305,8 @@ public class HarnessService {
         switch(fieldId) {
           case 1: // TEXT
             return TEXT;
+          case 2: // WAIT_MILLIS
+            return WAIT_MILLIS;
           default:
             return null;
         }
@@ -28456,11 +30350,15 @@ public class HarnessService {
     }
 
     // isset id assignments
+    private static final int __WAITMILLIS_ISSET_ID = 0;
+    private byte __isset_bitfield = 0;
     public static final java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> metaDataMap;
     static {
       java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
       tmpMap.put(_Fields.TEXT, new org.apache.thrift.meta_data.FieldMetaData("text", org.apache.thrift.TFieldRequirementType.DEFAULT, 
           new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.STRING)));
+      tmpMap.put(_Fields.WAIT_MILLIS, new org.apache.thrift.meta_data.FieldMetaData("waitMillis", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.I32)));
       metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
       org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(typeText_args.class, metaDataMap);
     }
@@ -28469,19 +30367,24 @@ public class HarnessService {
     }
 
     public typeText_args(
-      java.lang.String text)
+      java.lang.String text,
+      int waitMillis)
     {
       this();
       this.text = text;
+      this.waitMillis = waitMillis;
+      setWaitMillisIsSet(true);
     }
 
     /**
      * Performs a deep copy on <i>other</i>.
      */
     public typeText_args(typeText_args other) {
+      __isset_bitfield = other.__isset_bitfield;
       if (other.isSetText()) {
         this.text = other.text;
       }
+      this.waitMillis = other.waitMillis;
     }
 
     @Override
@@ -28492,6 +30395,8 @@ public class HarnessService {
     @Override
     public void clear() {
       this.text = null;
+      setWaitMillisIsSet(false);
+      this.waitMillis = 0;
     }
 
     @org.apache.thrift.annotation.Nullable
@@ -28519,6 +30424,29 @@ public class HarnessService {
       }
     }
 
+    public int getWaitMillis() {
+      return this.waitMillis;
+    }
+
+    public typeText_args setWaitMillis(int waitMillis) {
+      this.waitMillis = waitMillis;
+      setWaitMillisIsSet(true);
+      return this;
+    }
+
+    public void unsetWaitMillis() {
+      __isset_bitfield = org.apache.thrift.EncodingUtils.clearBit(__isset_bitfield, __WAITMILLIS_ISSET_ID);
+    }
+
+    /** Returns true if field waitMillis is set (has been assigned a value) and false otherwise */
+    public boolean isSetWaitMillis() {
+      return org.apache.thrift.EncodingUtils.testBit(__isset_bitfield, __WAITMILLIS_ISSET_ID);
+    }
+
+    public void setWaitMillisIsSet(boolean value) {
+      __isset_bitfield = org.apache.thrift.EncodingUtils.setBit(__isset_bitfield, __WAITMILLIS_ISSET_ID, value);
+    }
+
     @Override
     public void setFieldValue(_Fields field, @org.apache.thrift.annotation.Nullable java.lang.Object value) {
       switch (field) {
@@ -28527,6 +30455,14 @@ public class HarnessService {
           unsetText();
         } else {
           setText((java.lang.String)value);
+        }
+        break;
+
+      case WAIT_MILLIS:
+        if (value == null) {
+          unsetWaitMillis();
+        } else {
+          setWaitMillis((java.lang.Integer)value);
         }
         break;
 
@@ -28539,6 +30475,9 @@ public class HarnessService {
       switch (field) {
       case TEXT:
         return getText();
+
+      case WAIT_MILLIS:
+        return getWaitMillis();
 
       }
       throw new java.lang.IllegalStateException();
@@ -28554,6 +30493,8 @@ public class HarnessService {
       switch (field) {
       case TEXT:
         return isSetText();
+      case WAIT_MILLIS:
+        return isSetWaitMillis();
       }
       throw new java.lang.IllegalStateException();
     }
@@ -28580,6 +30521,15 @@ public class HarnessService {
           return false;
       }
 
+      boolean this_present_waitMillis = true;
+      boolean that_present_waitMillis = true;
+      if (this_present_waitMillis || that_present_waitMillis) {
+        if (!(this_present_waitMillis && that_present_waitMillis))
+          return false;
+        if (this.waitMillis != that.waitMillis)
+          return false;
+      }
+
       return true;
     }
 
@@ -28590,6 +30540,8 @@ public class HarnessService {
       hashCode = hashCode * 8191 + ((isSetText()) ? 131071 : 524287);
       if (isSetText())
         hashCode = hashCode * 8191 + text.hashCode();
+
+      hashCode = hashCode * 8191 + waitMillis;
 
       return hashCode;
     }
@@ -28608,6 +30560,16 @@ public class HarnessService {
       }
       if (isSetText()) {
         lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.text, other.text);
+        if (lastComparison != 0) {
+          return lastComparison;
+        }
+      }
+      lastComparison = java.lang.Boolean.compare(isSetWaitMillis(), other.isSetWaitMillis());
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+      if (isSetWaitMillis()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.waitMillis, other.waitMillis);
         if (lastComparison != 0) {
           return lastComparison;
         }
@@ -28643,6 +30605,10 @@ public class HarnessService {
         sb.append(this.text);
       }
       first = false;
+      if (!first) sb.append(", ");
+      sb.append("waitMillis:");
+      sb.append(this.waitMillis);
+      first = false;
       sb.append(")");
       return sb.toString();
     }
@@ -28662,6 +30628,8 @@ public class HarnessService {
 
     private void readObject(java.io.ObjectInputStream in) throws java.io.IOException, java.lang.ClassNotFoundException {
       try {
+        // it doesn't seem like you should have to do this, but java serialization is wacky, and doesn't call the default constructor.
+        __isset_bitfield = 0;
         read(new org.apache.thrift.protocol.TCompactProtocol(new org.apache.thrift.transport.TIOStreamTransport(in)));
       } catch (org.apache.thrift.TException te) {
         throw new java.io.IOException(te);
@@ -28696,6 +30664,14 @@ public class HarnessService {
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
               break;
+            case 2: // WAIT_MILLIS
+              if (schemeField.type == org.apache.thrift.protocol.TType.I32) {
+                struct.waitMillis = iprot.readI32();
+                struct.setWaitMillisIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
             default:
               org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
           }
@@ -28717,6 +30693,9 @@ public class HarnessService {
           oprot.writeString(struct.text);
           oprot.writeFieldEnd();
         }
+        oprot.writeFieldBegin(WAIT_MILLIS_FIELD_DESC);
+        oprot.writeI32(struct.waitMillis);
+        oprot.writeFieldEnd();
         oprot.writeFieldStop();
         oprot.writeStructEnd();
       }
@@ -28739,19 +30718,29 @@ public class HarnessService {
         if (struct.isSetText()) {
           optionals.set(0);
         }
-        oprot.writeBitSet(optionals, 1);
+        if (struct.isSetWaitMillis()) {
+          optionals.set(1);
+        }
+        oprot.writeBitSet(optionals, 2);
         if (struct.isSetText()) {
           oprot.writeString(struct.text);
+        }
+        if (struct.isSetWaitMillis()) {
+          oprot.writeI32(struct.waitMillis);
         }
       }
 
       @Override
       public void read(org.apache.thrift.protocol.TProtocol prot, typeText_args struct) throws org.apache.thrift.TException {
         org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
-        java.util.BitSet incoming = iprot.readBitSet(1);
+        java.util.BitSet incoming = iprot.readBitSet(2);
         if (incoming.get(0)) {
           struct.text = iprot.readString();
           struct.setTextIsSet(true);
+        }
+        if (incoming.get(1)) {
+          struct.waitMillis = iprot.readI32();
+          struct.setWaitMillisIsSet(true);
         }
       }
     }
@@ -28765,19 +30754,19 @@ public class HarnessService {
   public static class typeText_result implements org.apache.thrift.TBase<typeText_result, typeText_result._Fields>, java.io.Serializable, Cloneable, Comparable<typeText_result>   {
     private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("typeText_result");
 
-    private static final org.apache.thrift.protocol.TField UNAVAILABLE_FIELD_DESC = new org.apache.thrift.protocol.TField("unavailable", org.apache.thrift.protocol.TType.STRUCT, (short)1);
-    private static final org.apache.thrift.protocol.TField INVALID_INPUT_FIELD_DESC = new org.apache.thrift.protocol.TField("invalidInput", org.apache.thrift.protocol.TType.STRUCT, (short)2);
+    private static final org.apache.thrift.protocol.TField SUCCESS_FIELD_DESC = new org.apache.thrift.protocol.TField("success", org.apache.thrift.protocol.TType.STRUCT, (short)0);
+    private static final org.apache.thrift.protocol.TField FAILURE_FIELD_DESC = new org.apache.thrift.protocol.TField("failure", org.apache.thrift.protocol.TType.STRUCT, (short)1);
 
     private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new typeText_resultStandardSchemeFactory();
     private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new typeText_resultTupleSchemeFactory();
 
-    public @org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable; // required
-    public @org.apache.thrift.annotation.Nullable InvalidKeyboardInput invalidInput; // required
+    public @org.apache.thrift.annotation.Nullable OperationResult success; // required
+    public @org.apache.thrift.annotation.Nullable HarnessFailure failure; // required
 
     /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
     public enum _Fields implements org.apache.thrift.TFieldIdEnum {
-      UNAVAILABLE((short)1, "unavailable"),
-      INVALID_INPUT((short)2, "invalidInput");
+      SUCCESS((short)0, "success"),
+      FAILURE((short)1, "failure");
 
       private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
 
@@ -28793,10 +30782,10 @@ public class HarnessService {
       @org.apache.thrift.annotation.Nullable
       public static _Fields findByThriftId(int fieldId) {
         switch(fieldId) {
-          case 1: // UNAVAILABLE
-            return UNAVAILABLE;
-          case 2: // INVALID_INPUT
-            return INVALID_INPUT;
+          case 0: // SUCCESS
+            return SUCCESS;
+          case 1: // FAILURE
+            return FAILURE;
           default:
             return null;
         }
@@ -28843,10 +30832,10 @@ public class HarnessService {
     public static final java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> metaDataMap;
     static {
       java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
-      tmpMap.put(_Fields.UNAVAILABLE, new org.apache.thrift.meta_data.FieldMetaData("unavailable", org.apache.thrift.TFieldRequirementType.DEFAULT, 
-          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, EndpointUnavailable.class)));
-      tmpMap.put(_Fields.INVALID_INPUT, new org.apache.thrift.meta_data.FieldMetaData("invalidInput", org.apache.thrift.TFieldRequirementType.DEFAULT, 
-          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, InvalidKeyboardInput.class)));
+      tmpMap.put(_Fields.SUCCESS, new org.apache.thrift.meta_data.FieldMetaData("success", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, OperationResult.class)));
+      tmpMap.put(_Fields.FAILURE, new org.apache.thrift.meta_data.FieldMetaData("failure", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, HarnessFailure.class)));
       metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
       org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(typeText_result.class, metaDataMap);
     }
@@ -28855,23 +30844,23 @@ public class HarnessService {
     }
 
     public typeText_result(
-      EndpointUnavailable unavailable,
-      InvalidKeyboardInput invalidInput)
+      OperationResult success,
+      HarnessFailure failure)
     {
       this();
-      this.unavailable = unavailable;
-      this.invalidInput = invalidInput;
+      this.success = success;
+      this.failure = failure;
     }
 
     /**
      * Performs a deep copy on <i>other</i>.
      */
     public typeText_result(typeText_result other) {
-      if (other.isSetUnavailable()) {
-        this.unavailable = new EndpointUnavailable(other.unavailable);
+      if (other.isSetSuccess()) {
+        this.success = new OperationResult(other.success);
       }
-      if (other.isSetInvalidInput()) {
-        this.invalidInput = new InvalidKeyboardInput(other.invalidInput);
+      if (other.isSetFailure()) {
+        this.failure = new HarnessFailure(other.failure);
       }
     }
 
@@ -28882,76 +30871,76 @@ public class HarnessService {
 
     @Override
     public void clear() {
-      this.unavailable = null;
-      this.invalidInput = null;
+      this.success = null;
+      this.failure = null;
     }
 
     @org.apache.thrift.annotation.Nullable
-    public EndpointUnavailable getUnavailable() {
-      return this.unavailable;
+    public OperationResult getSuccess() {
+      return this.success;
     }
 
-    public typeText_result setUnavailable(@org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable) {
-      this.unavailable = unavailable;
+    public typeText_result setSuccess(@org.apache.thrift.annotation.Nullable OperationResult success) {
+      this.success = success;
       return this;
     }
 
-    public void unsetUnavailable() {
-      this.unavailable = null;
+    public void unsetSuccess() {
+      this.success = null;
     }
 
-    /** Returns true if field unavailable is set (has been assigned a value) and false otherwise */
-    public boolean isSetUnavailable() {
-      return this.unavailable != null;
+    /** Returns true if field success is set (has been assigned a value) and false otherwise */
+    public boolean isSetSuccess() {
+      return this.success != null;
     }
 
-    public void setUnavailableIsSet(boolean value) {
+    public void setSuccessIsSet(boolean value) {
       if (!value) {
-        this.unavailable = null;
+        this.success = null;
       }
     }
 
     @org.apache.thrift.annotation.Nullable
-    public InvalidKeyboardInput getInvalidInput() {
-      return this.invalidInput;
+    public HarnessFailure getFailure() {
+      return this.failure;
     }
 
-    public typeText_result setInvalidInput(@org.apache.thrift.annotation.Nullable InvalidKeyboardInput invalidInput) {
-      this.invalidInput = invalidInput;
+    public typeText_result setFailure(@org.apache.thrift.annotation.Nullable HarnessFailure failure) {
+      this.failure = failure;
       return this;
     }
 
-    public void unsetInvalidInput() {
-      this.invalidInput = null;
+    public void unsetFailure() {
+      this.failure = null;
     }
 
-    /** Returns true if field invalidInput is set (has been assigned a value) and false otherwise */
-    public boolean isSetInvalidInput() {
-      return this.invalidInput != null;
+    /** Returns true if field failure is set (has been assigned a value) and false otherwise */
+    public boolean isSetFailure() {
+      return this.failure != null;
     }
 
-    public void setInvalidInputIsSet(boolean value) {
+    public void setFailureIsSet(boolean value) {
       if (!value) {
-        this.invalidInput = null;
+        this.failure = null;
       }
     }
 
     @Override
     public void setFieldValue(_Fields field, @org.apache.thrift.annotation.Nullable java.lang.Object value) {
       switch (field) {
-      case UNAVAILABLE:
+      case SUCCESS:
         if (value == null) {
-          unsetUnavailable();
+          unsetSuccess();
         } else {
-          setUnavailable((EndpointUnavailable)value);
+          setSuccess((OperationResult)value);
         }
         break;
 
-      case INVALID_INPUT:
+      case FAILURE:
         if (value == null) {
-          unsetInvalidInput();
+          unsetFailure();
         } else {
-          setInvalidInput((InvalidKeyboardInput)value);
+          setFailure((HarnessFailure)value);
         }
         break;
 
@@ -28962,11 +30951,11 @@ public class HarnessService {
     @Override
     public java.lang.Object getFieldValue(_Fields field) {
       switch (field) {
-      case UNAVAILABLE:
-        return getUnavailable();
+      case SUCCESS:
+        return getSuccess();
 
-      case INVALID_INPUT:
-        return getInvalidInput();
+      case FAILURE:
+        return getFailure();
 
       }
       throw new java.lang.IllegalStateException();
@@ -28980,10 +30969,10 @@ public class HarnessService {
       }
 
       switch (field) {
-      case UNAVAILABLE:
-        return isSetUnavailable();
-      case INVALID_INPUT:
-        return isSetInvalidInput();
+      case SUCCESS:
+        return isSetSuccess();
+      case FAILURE:
+        return isSetFailure();
       }
       throw new java.lang.IllegalStateException();
     }
@@ -29001,21 +30990,21 @@ public class HarnessService {
       if (this == that)
         return true;
 
-      boolean this_present_unavailable = true && this.isSetUnavailable();
-      boolean that_present_unavailable = true && that.isSetUnavailable();
-      if (this_present_unavailable || that_present_unavailable) {
-        if (!(this_present_unavailable && that_present_unavailable))
+      boolean this_present_success = true && this.isSetSuccess();
+      boolean that_present_success = true && that.isSetSuccess();
+      if (this_present_success || that_present_success) {
+        if (!(this_present_success && that_present_success))
           return false;
-        if (!this.unavailable.equals(that.unavailable))
+        if (!this.success.equals(that.success))
           return false;
       }
 
-      boolean this_present_invalidInput = true && this.isSetInvalidInput();
-      boolean that_present_invalidInput = true && that.isSetInvalidInput();
-      if (this_present_invalidInput || that_present_invalidInput) {
-        if (!(this_present_invalidInput && that_present_invalidInput))
+      boolean this_present_failure = true && this.isSetFailure();
+      boolean that_present_failure = true && that.isSetFailure();
+      if (this_present_failure || that_present_failure) {
+        if (!(this_present_failure && that_present_failure))
           return false;
-        if (!this.invalidInput.equals(that.invalidInput))
+        if (!this.failure.equals(that.failure))
           return false;
       }
 
@@ -29026,13 +31015,13 @@ public class HarnessService {
     public int hashCode() {
       int hashCode = 1;
 
-      hashCode = hashCode * 8191 + ((isSetUnavailable()) ? 131071 : 524287);
-      if (isSetUnavailable())
-        hashCode = hashCode * 8191 + unavailable.hashCode();
+      hashCode = hashCode * 8191 + ((isSetSuccess()) ? 131071 : 524287);
+      if (isSetSuccess())
+        hashCode = hashCode * 8191 + success.hashCode();
 
-      hashCode = hashCode * 8191 + ((isSetInvalidInput()) ? 131071 : 524287);
-      if (isSetInvalidInput())
-        hashCode = hashCode * 8191 + invalidInput.hashCode();
+      hashCode = hashCode * 8191 + ((isSetFailure()) ? 131071 : 524287);
+      if (isSetFailure())
+        hashCode = hashCode * 8191 + failure.hashCode();
 
       return hashCode;
     }
@@ -29045,22 +31034,22 @@ public class HarnessService {
 
       int lastComparison = 0;
 
-      lastComparison = java.lang.Boolean.compare(isSetUnavailable(), other.isSetUnavailable());
+      lastComparison = java.lang.Boolean.compare(isSetSuccess(), other.isSetSuccess());
       if (lastComparison != 0) {
         return lastComparison;
       }
-      if (isSetUnavailable()) {
-        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.unavailable, other.unavailable);
+      if (isSetSuccess()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.success, other.success);
         if (lastComparison != 0) {
           return lastComparison;
         }
       }
-      lastComparison = java.lang.Boolean.compare(isSetInvalidInput(), other.isSetInvalidInput());
+      lastComparison = java.lang.Boolean.compare(isSetFailure(), other.isSetFailure());
       if (lastComparison != 0) {
         return lastComparison;
       }
-      if (isSetInvalidInput()) {
-        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.invalidInput, other.invalidInput);
+      if (isSetFailure()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.failure, other.failure);
         if (lastComparison != 0) {
           return lastComparison;
         }
@@ -29088,19 +31077,19 @@ public class HarnessService {
       java.lang.StringBuilder sb = new java.lang.StringBuilder("typeText_result(");
       boolean first = true;
 
-      sb.append("unavailable:");
-      if (this.unavailable == null) {
+      sb.append("success:");
+      if (this.success == null) {
         sb.append("null");
       } else {
-        sb.append(this.unavailable);
+        sb.append(this.success);
       }
       first = false;
       if (!first) sb.append(", ");
-      sb.append("invalidInput:");
-      if (this.invalidInput == null) {
+      sb.append("failure:");
+      if (this.failure == null) {
         sb.append("null");
       } else {
-        sb.append(this.invalidInput);
+        sb.append(this.failure);
       }
       first = false;
       sb.append(")");
@@ -29110,6 +31099,9 @@ public class HarnessService {
     public void validate() throws org.apache.thrift.TException {
       // check for required fields
       // check for sub-struct validity
+      if (success != null) {
+        success.validate();
+      }
     }
 
     private void writeObject(java.io.ObjectOutputStream out) throws java.io.IOException {
@@ -29148,20 +31140,20 @@ public class HarnessService {
             break;
           }
           switch (schemeField.id) {
-            case 1: // UNAVAILABLE
+            case 0: // SUCCESS
               if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
-                struct.unavailable = new EndpointUnavailable();
-                struct.unavailable.read(iprot);
-                struct.setUnavailableIsSet(true);
+                struct.success = new OperationResult();
+                struct.success.read(iprot);
+                struct.setSuccessIsSet(true);
               } else { 
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
               break;
-            case 2: // INVALID_INPUT
+            case 1: // FAILURE
               if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
-                struct.invalidInput = new InvalidKeyboardInput();
-                struct.invalidInput.read(iprot);
-                struct.setInvalidInputIsSet(true);
+                struct.failure = new HarnessFailure();
+                struct.failure.read(iprot);
+                struct.setFailureIsSet(true);
               } else { 
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
@@ -29182,14 +31174,14 @@ public class HarnessService {
         struct.validate();
 
         oprot.writeStructBegin(STRUCT_DESC);
-        if (struct.unavailable != null) {
-          oprot.writeFieldBegin(UNAVAILABLE_FIELD_DESC);
-          struct.unavailable.write(oprot);
+        if (struct.success != null) {
+          oprot.writeFieldBegin(SUCCESS_FIELD_DESC);
+          struct.success.write(oprot);
           oprot.writeFieldEnd();
         }
-        if (struct.invalidInput != null) {
-          oprot.writeFieldBegin(INVALID_INPUT_FIELD_DESC);
-          struct.invalidInput.write(oprot);
+        if (struct.failure != null) {
+          oprot.writeFieldBegin(FAILURE_FIELD_DESC);
+          struct.failure.write(oprot);
           oprot.writeFieldEnd();
         }
         oprot.writeFieldStop();
@@ -29211,18 +31203,18 @@ public class HarnessService {
       public void write(org.apache.thrift.protocol.TProtocol prot, typeText_result struct) throws org.apache.thrift.TException {
         org.apache.thrift.protocol.TTupleProtocol oprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
         java.util.BitSet optionals = new java.util.BitSet();
-        if (struct.isSetUnavailable()) {
+        if (struct.isSetSuccess()) {
           optionals.set(0);
         }
-        if (struct.isSetInvalidInput()) {
+        if (struct.isSetFailure()) {
           optionals.set(1);
         }
         oprot.writeBitSet(optionals, 2);
-        if (struct.isSetUnavailable()) {
-          struct.unavailable.write(oprot);
+        if (struct.isSetSuccess()) {
+          struct.success.write(oprot);
         }
-        if (struct.isSetInvalidInput()) {
-          struct.invalidInput.write(oprot);
+        if (struct.isSetFailure()) {
+          struct.failure.write(oprot);
         }
       }
 
@@ -29231,14 +31223,14 @@ public class HarnessService {
         org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
         java.util.BitSet incoming = iprot.readBitSet(2);
         if (incoming.get(0)) {
-          struct.unavailable = new EndpointUnavailable();
-          struct.unavailable.read(iprot);
-          struct.setUnavailableIsSet(true);
+          struct.success = new OperationResult();
+          struct.success.read(iprot);
+          struct.setSuccessIsSet(true);
         }
         if (incoming.get(1)) {
-          struct.invalidInput = new InvalidKeyboardInput();
-          struct.invalidInput.read(iprot);
-          struct.setInvalidInputIsSet(true);
+          struct.failure = new HarnessFailure();
+          struct.failure.read(iprot);
+          struct.setFailureIsSet(true);
         }
       }
     }
@@ -29519,18 +31511,18 @@ public class HarnessService {
     private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("getWindowFocus_result");
 
     private static final org.apache.thrift.protocol.TField SUCCESS_FIELD_DESC = new org.apache.thrift.protocol.TField("success", org.apache.thrift.protocol.TType.STRUCT, (short)0);
-    private static final org.apache.thrift.protocol.TField UNAVAILABLE_FIELD_DESC = new org.apache.thrift.protocol.TField("unavailable", org.apache.thrift.protocol.TType.STRUCT, (short)1);
+    private static final org.apache.thrift.protocol.TField FAILURE_FIELD_DESC = new org.apache.thrift.protocol.TField("failure", org.apache.thrift.protocol.TType.STRUCT, (short)1);
 
     private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new getWindowFocus_resultStandardSchemeFactory();
     private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new getWindowFocus_resultTupleSchemeFactory();
 
     public @org.apache.thrift.annotation.Nullable WindowFocusState success; // required
-    public @org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable; // required
+    public @org.apache.thrift.annotation.Nullable HarnessFailure failure; // required
 
     /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
     public enum _Fields implements org.apache.thrift.TFieldIdEnum {
       SUCCESS((short)0, "success"),
-      UNAVAILABLE((short)1, "unavailable");
+      FAILURE((short)1, "failure");
 
       private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
 
@@ -29548,8 +31540,8 @@ public class HarnessService {
         switch(fieldId) {
           case 0: // SUCCESS
             return SUCCESS;
-          case 1: // UNAVAILABLE
-            return UNAVAILABLE;
+          case 1: // FAILURE
+            return FAILURE;
           default:
             return null;
         }
@@ -29598,8 +31590,8 @@ public class HarnessService {
       java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
       tmpMap.put(_Fields.SUCCESS, new org.apache.thrift.meta_data.FieldMetaData("success", org.apache.thrift.TFieldRequirementType.DEFAULT, 
           new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, WindowFocusState.class)));
-      tmpMap.put(_Fields.UNAVAILABLE, new org.apache.thrift.meta_data.FieldMetaData("unavailable", org.apache.thrift.TFieldRequirementType.DEFAULT, 
-          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, EndpointUnavailable.class)));
+      tmpMap.put(_Fields.FAILURE, new org.apache.thrift.meta_data.FieldMetaData("failure", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, HarnessFailure.class)));
       metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
       org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(getWindowFocus_result.class, metaDataMap);
     }
@@ -29609,11 +31601,11 @@ public class HarnessService {
 
     public getWindowFocus_result(
       WindowFocusState success,
-      EndpointUnavailable unavailable)
+      HarnessFailure failure)
     {
       this();
       this.success = success;
-      this.unavailable = unavailable;
+      this.failure = failure;
     }
 
     /**
@@ -29623,8 +31615,8 @@ public class HarnessService {
       if (other.isSetSuccess()) {
         this.success = new WindowFocusState(other.success);
       }
-      if (other.isSetUnavailable()) {
-        this.unavailable = new EndpointUnavailable(other.unavailable);
+      if (other.isSetFailure()) {
+        this.failure = new HarnessFailure(other.failure);
       }
     }
 
@@ -29636,7 +31628,7 @@ public class HarnessService {
     @Override
     public void clear() {
       this.success = null;
-      this.unavailable = null;
+      this.failure = null;
     }
 
     @org.apache.thrift.annotation.Nullable
@@ -29665,27 +31657,27 @@ public class HarnessService {
     }
 
     @org.apache.thrift.annotation.Nullable
-    public EndpointUnavailable getUnavailable() {
-      return this.unavailable;
+    public HarnessFailure getFailure() {
+      return this.failure;
     }
 
-    public getWindowFocus_result setUnavailable(@org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable) {
-      this.unavailable = unavailable;
+    public getWindowFocus_result setFailure(@org.apache.thrift.annotation.Nullable HarnessFailure failure) {
+      this.failure = failure;
       return this;
     }
 
-    public void unsetUnavailable() {
-      this.unavailable = null;
+    public void unsetFailure() {
+      this.failure = null;
     }
 
-    /** Returns true if field unavailable is set (has been assigned a value) and false otherwise */
-    public boolean isSetUnavailable() {
-      return this.unavailable != null;
+    /** Returns true if field failure is set (has been assigned a value) and false otherwise */
+    public boolean isSetFailure() {
+      return this.failure != null;
     }
 
-    public void setUnavailableIsSet(boolean value) {
+    public void setFailureIsSet(boolean value) {
       if (!value) {
-        this.unavailable = null;
+        this.failure = null;
       }
     }
 
@@ -29700,11 +31692,11 @@ public class HarnessService {
         }
         break;
 
-      case UNAVAILABLE:
+      case FAILURE:
         if (value == null) {
-          unsetUnavailable();
+          unsetFailure();
         } else {
-          setUnavailable((EndpointUnavailable)value);
+          setFailure((HarnessFailure)value);
         }
         break;
 
@@ -29718,8 +31710,8 @@ public class HarnessService {
       case SUCCESS:
         return getSuccess();
 
-      case UNAVAILABLE:
-        return getUnavailable();
+      case FAILURE:
+        return getFailure();
 
       }
       throw new java.lang.IllegalStateException();
@@ -29735,8 +31727,8 @@ public class HarnessService {
       switch (field) {
       case SUCCESS:
         return isSetSuccess();
-      case UNAVAILABLE:
-        return isSetUnavailable();
+      case FAILURE:
+        return isSetFailure();
       }
       throw new java.lang.IllegalStateException();
     }
@@ -29763,12 +31755,12 @@ public class HarnessService {
           return false;
       }
 
-      boolean this_present_unavailable = true && this.isSetUnavailable();
-      boolean that_present_unavailable = true && that.isSetUnavailable();
-      if (this_present_unavailable || that_present_unavailable) {
-        if (!(this_present_unavailable && that_present_unavailable))
+      boolean this_present_failure = true && this.isSetFailure();
+      boolean that_present_failure = true && that.isSetFailure();
+      if (this_present_failure || that_present_failure) {
+        if (!(this_present_failure && that_present_failure))
           return false;
-        if (!this.unavailable.equals(that.unavailable))
+        if (!this.failure.equals(that.failure))
           return false;
       }
 
@@ -29783,9 +31775,9 @@ public class HarnessService {
       if (isSetSuccess())
         hashCode = hashCode * 8191 + success.hashCode();
 
-      hashCode = hashCode * 8191 + ((isSetUnavailable()) ? 131071 : 524287);
-      if (isSetUnavailable())
-        hashCode = hashCode * 8191 + unavailable.hashCode();
+      hashCode = hashCode * 8191 + ((isSetFailure()) ? 131071 : 524287);
+      if (isSetFailure())
+        hashCode = hashCode * 8191 + failure.hashCode();
 
       return hashCode;
     }
@@ -29808,12 +31800,12 @@ public class HarnessService {
           return lastComparison;
         }
       }
-      lastComparison = java.lang.Boolean.compare(isSetUnavailable(), other.isSetUnavailable());
+      lastComparison = java.lang.Boolean.compare(isSetFailure(), other.isSetFailure());
       if (lastComparison != 0) {
         return lastComparison;
       }
-      if (isSetUnavailable()) {
-        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.unavailable, other.unavailable);
+      if (isSetFailure()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.failure, other.failure);
         if (lastComparison != 0) {
           return lastComparison;
         }
@@ -29849,11 +31841,11 @@ public class HarnessService {
       }
       first = false;
       if (!first) sb.append(", ");
-      sb.append("unavailable:");
-      if (this.unavailable == null) {
+      sb.append("failure:");
+      if (this.failure == null) {
         sb.append("null");
       } else {
-        sb.append(this.unavailable);
+        sb.append(this.failure);
       }
       first = false;
       sb.append(")");
@@ -29913,11 +31905,11 @@ public class HarnessService {
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
               break;
-            case 1: // UNAVAILABLE
+            case 1: // FAILURE
               if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
-                struct.unavailable = new EndpointUnavailable();
-                struct.unavailable.read(iprot);
-                struct.setUnavailableIsSet(true);
+                struct.failure = new HarnessFailure();
+                struct.failure.read(iprot);
+                struct.setFailureIsSet(true);
               } else { 
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
@@ -29943,9 +31935,9 @@ public class HarnessService {
           struct.success.write(oprot);
           oprot.writeFieldEnd();
         }
-        if (struct.unavailable != null) {
-          oprot.writeFieldBegin(UNAVAILABLE_FIELD_DESC);
-          struct.unavailable.write(oprot);
+        if (struct.failure != null) {
+          oprot.writeFieldBegin(FAILURE_FIELD_DESC);
+          struct.failure.write(oprot);
           oprot.writeFieldEnd();
         }
         oprot.writeFieldStop();
@@ -29970,15 +31962,15 @@ public class HarnessService {
         if (struct.isSetSuccess()) {
           optionals.set(0);
         }
-        if (struct.isSetUnavailable()) {
+        if (struct.isSetFailure()) {
           optionals.set(1);
         }
         oprot.writeBitSet(optionals, 2);
         if (struct.isSetSuccess()) {
           struct.success.write(oprot);
         }
-        if (struct.isSetUnavailable()) {
-          struct.unavailable.write(oprot);
+        if (struct.isSetFailure()) {
+          struct.failure.write(oprot);
         }
       }
 
@@ -29992,9 +31984,9 @@ public class HarnessService {
           struct.setSuccessIsSet(true);
         }
         if (incoming.get(1)) {
-          struct.unavailable = new EndpointUnavailable();
-          struct.unavailable.read(iprot);
-          struct.setUnavailableIsSet(true);
+          struct.failure = new HarnessFailure();
+          struct.failure.read(iprot);
+          struct.setFailureIsSet(true);
         }
       }
     }
@@ -30009,15 +32001,18 @@ public class HarnessService {
     private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("setWindowFocus_args");
 
     private static final org.apache.thrift.protocol.TField FOCUSED_FIELD_DESC = new org.apache.thrift.protocol.TField("focused", org.apache.thrift.protocol.TType.BOOL, (short)1);
+    private static final org.apache.thrift.protocol.TField WAIT_MILLIS_FIELD_DESC = new org.apache.thrift.protocol.TField("waitMillis", org.apache.thrift.protocol.TType.I32, (short)2);
 
     private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new setWindowFocus_argsStandardSchemeFactory();
     private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new setWindowFocus_argsTupleSchemeFactory();
 
     public boolean focused; // required
+    public int waitMillis; // required
 
     /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
     public enum _Fields implements org.apache.thrift.TFieldIdEnum {
-      FOCUSED((short)1, "focused");
+      FOCUSED((short)1, "focused"),
+      WAIT_MILLIS((short)2, "waitMillis");
 
       private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
 
@@ -30035,6 +32030,8 @@ public class HarnessService {
         switch(fieldId) {
           case 1: // FOCUSED
             return FOCUSED;
+          case 2: // WAIT_MILLIS
+            return WAIT_MILLIS;
           default:
             return null;
         }
@@ -30079,12 +32076,15 @@ public class HarnessService {
 
     // isset id assignments
     private static final int __FOCUSED_ISSET_ID = 0;
+    private static final int __WAITMILLIS_ISSET_ID = 1;
     private byte __isset_bitfield = 0;
     public static final java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> metaDataMap;
     static {
       java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
       tmpMap.put(_Fields.FOCUSED, new org.apache.thrift.meta_data.FieldMetaData("focused", org.apache.thrift.TFieldRequirementType.DEFAULT, 
           new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.BOOL)));
+      tmpMap.put(_Fields.WAIT_MILLIS, new org.apache.thrift.meta_data.FieldMetaData("waitMillis", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.I32)));
       metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
       org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(setWindowFocus_args.class, metaDataMap);
     }
@@ -30093,11 +32093,14 @@ public class HarnessService {
     }
 
     public setWindowFocus_args(
-      boolean focused)
+      boolean focused,
+      int waitMillis)
     {
       this();
       this.focused = focused;
       setFocusedIsSet(true);
+      this.waitMillis = waitMillis;
+      setWaitMillisIsSet(true);
     }
 
     /**
@@ -30106,6 +32109,7 @@ public class HarnessService {
     public setWindowFocus_args(setWindowFocus_args other) {
       __isset_bitfield = other.__isset_bitfield;
       this.focused = other.focused;
+      this.waitMillis = other.waitMillis;
     }
 
     @Override
@@ -30117,6 +32121,8 @@ public class HarnessService {
     public void clear() {
       setFocusedIsSet(false);
       this.focused = false;
+      setWaitMillisIsSet(false);
+      this.waitMillis = 0;
     }
 
     public boolean isFocused() {
@@ -30142,6 +32148,29 @@ public class HarnessService {
       __isset_bitfield = org.apache.thrift.EncodingUtils.setBit(__isset_bitfield, __FOCUSED_ISSET_ID, value);
     }
 
+    public int getWaitMillis() {
+      return this.waitMillis;
+    }
+
+    public setWindowFocus_args setWaitMillis(int waitMillis) {
+      this.waitMillis = waitMillis;
+      setWaitMillisIsSet(true);
+      return this;
+    }
+
+    public void unsetWaitMillis() {
+      __isset_bitfield = org.apache.thrift.EncodingUtils.clearBit(__isset_bitfield, __WAITMILLIS_ISSET_ID);
+    }
+
+    /** Returns true if field waitMillis is set (has been assigned a value) and false otherwise */
+    public boolean isSetWaitMillis() {
+      return org.apache.thrift.EncodingUtils.testBit(__isset_bitfield, __WAITMILLIS_ISSET_ID);
+    }
+
+    public void setWaitMillisIsSet(boolean value) {
+      __isset_bitfield = org.apache.thrift.EncodingUtils.setBit(__isset_bitfield, __WAITMILLIS_ISSET_ID, value);
+    }
+
     @Override
     public void setFieldValue(_Fields field, @org.apache.thrift.annotation.Nullable java.lang.Object value) {
       switch (field) {
@@ -30150,6 +32179,14 @@ public class HarnessService {
           unsetFocused();
         } else {
           setFocused((java.lang.Boolean)value);
+        }
+        break;
+
+      case WAIT_MILLIS:
+        if (value == null) {
+          unsetWaitMillis();
+        } else {
+          setWaitMillis((java.lang.Integer)value);
         }
         break;
 
@@ -30162,6 +32199,9 @@ public class HarnessService {
       switch (field) {
       case FOCUSED:
         return isFocused();
+
+      case WAIT_MILLIS:
+        return getWaitMillis();
 
       }
       throw new java.lang.IllegalStateException();
@@ -30177,6 +32217,8 @@ public class HarnessService {
       switch (field) {
       case FOCUSED:
         return isSetFocused();
+      case WAIT_MILLIS:
+        return isSetWaitMillis();
       }
       throw new java.lang.IllegalStateException();
     }
@@ -30203,6 +32245,15 @@ public class HarnessService {
           return false;
       }
 
+      boolean this_present_waitMillis = true;
+      boolean that_present_waitMillis = true;
+      if (this_present_waitMillis || that_present_waitMillis) {
+        if (!(this_present_waitMillis && that_present_waitMillis))
+          return false;
+        if (this.waitMillis != that.waitMillis)
+          return false;
+      }
+
       return true;
     }
 
@@ -30211,6 +32262,8 @@ public class HarnessService {
       int hashCode = 1;
 
       hashCode = hashCode * 8191 + ((focused) ? 131071 : 524287);
+
+      hashCode = hashCode * 8191 + waitMillis;
 
       return hashCode;
     }
@@ -30229,6 +32282,16 @@ public class HarnessService {
       }
       if (isSetFocused()) {
         lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.focused, other.focused);
+        if (lastComparison != 0) {
+          return lastComparison;
+        }
+      }
+      lastComparison = java.lang.Boolean.compare(isSetWaitMillis(), other.isSetWaitMillis());
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+      if (isSetWaitMillis()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.waitMillis, other.waitMillis);
         if (lastComparison != 0) {
           return lastComparison;
         }
@@ -30259,6 +32322,10 @@ public class HarnessService {
 
       sb.append("focused:");
       sb.append(this.focused);
+      first = false;
+      if (!first) sb.append(", ");
+      sb.append("waitMillis:");
+      sb.append(this.waitMillis);
       first = false;
       sb.append(")");
       return sb.toString();
@@ -30315,6 +32382,14 @@ public class HarnessService {
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
               break;
+            case 2: // WAIT_MILLIS
+              if (schemeField.type == org.apache.thrift.protocol.TType.I32) {
+                struct.waitMillis = iprot.readI32();
+                struct.setWaitMillisIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
             default:
               org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
           }
@@ -30333,6 +32408,9 @@ public class HarnessService {
         oprot.writeStructBegin(STRUCT_DESC);
         oprot.writeFieldBegin(FOCUSED_FIELD_DESC);
         oprot.writeBool(struct.focused);
+        oprot.writeFieldEnd();
+        oprot.writeFieldBegin(WAIT_MILLIS_FIELD_DESC);
+        oprot.writeI32(struct.waitMillis);
         oprot.writeFieldEnd();
         oprot.writeFieldStop();
         oprot.writeStructEnd();
@@ -30356,19 +32434,29 @@ public class HarnessService {
         if (struct.isSetFocused()) {
           optionals.set(0);
         }
-        oprot.writeBitSet(optionals, 1);
+        if (struct.isSetWaitMillis()) {
+          optionals.set(1);
+        }
+        oprot.writeBitSet(optionals, 2);
         if (struct.isSetFocused()) {
           oprot.writeBool(struct.focused);
+        }
+        if (struct.isSetWaitMillis()) {
+          oprot.writeI32(struct.waitMillis);
         }
       }
 
       @Override
       public void read(org.apache.thrift.protocol.TProtocol prot, setWindowFocus_args struct) throws org.apache.thrift.TException {
         org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
-        java.util.BitSet incoming = iprot.readBitSet(1);
+        java.util.BitSet incoming = iprot.readBitSet(2);
         if (incoming.get(0)) {
           struct.focused = iprot.readBool();
           struct.setFocusedIsSet(true);
+        }
+        if (incoming.get(1)) {
+          struct.waitMillis = iprot.readI32();
+          struct.setWaitMillisIsSet(true);
         }
       }
     }
@@ -30383,18 +32471,18 @@ public class HarnessService {
     private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("setWindowFocus_result");
 
     private static final org.apache.thrift.protocol.TField SUCCESS_FIELD_DESC = new org.apache.thrift.protocol.TField("success", org.apache.thrift.protocol.TType.STRUCT, (short)0);
-    private static final org.apache.thrift.protocol.TField UNAVAILABLE_FIELD_DESC = new org.apache.thrift.protocol.TField("unavailable", org.apache.thrift.protocol.TType.STRUCT, (short)1);
+    private static final org.apache.thrift.protocol.TField FAILURE_FIELD_DESC = new org.apache.thrift.protocol.TField("failure", org.apache.thrift.protocol.TType.STRUCT, (short)1);
 
     private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new setWindowFocus_resultStandardSchemeFactory();
     private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new setWindowFocus_resultTupleSchemeFactory();
 
-    public @org.apache.thrift.annotation.Nullable WindowFocusState success; // required
-    public @org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable; // required
+    public @org.apache.thrift.annotation.Nullable OperationResult success; // required
+    public @org.apache.thrift.annotation.Nullable HarnessFailure failure; // required
 
     /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
     public enum _Fields implements org.apache.thrift.TFieldIdEnum {
       SUCCESS((short)0, "success"),
-      UNAVAILABLE((short)1, "unavailable");
+      FAILURE((short)1, "failure");
 
       private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
 
@@ -30412,8 +32500,8 @@ public class HarnessService {
         switch(fieldId) {
           case 0: // SUCCESS
             return SUCCESS;
-          case 1: // UNAVAILABLE
-            return UNAVAILABLE;
+          case 1: // FAILURE
+            return FAILURE;
           default:
             return null;
         }
@@ -30461,9 +32549,9 @@ public class HarnessService {
     static {
       java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
       tmpMap.put(_Fields.SUCCESS, new org.apache.thrift.meta_data.FieldMetaData("success", org.apache.thrift.TFieldRequirementType.DEFAULT, 
-          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, WindowFocusState.class)));
-      tmpMap.put(_Fields.UNAVAILABLE, new org.apache.thrift.meta_data.FieldMetaData("unavailable", org.apache.thrift.TFieldRequirementType.DEFAULT, 
-          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, EndpointUnavailable.class)));
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, OperationResult.class)));
+      tmpMap.put(_Fields.FAILURE, new org.apache.thrift.meta_data.FieldMetaData("failure", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, HarnessFailure.class)));
       metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
       org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(setWindowFocus_result.class, metaDataMap);
     }
@@ -30472,12 +32560,12 @@ public class HarnessService {
     }
 
     public setWindowFocus_result(
-      WindowFocusState success,
-      EndpointUnavailable unavailable)
+      OperationResult success,
+      HarnessFailure failure)
     {
       this();
       this.success = success;
-      this.unavailable = unavailable;
+      this.failure = failure;
     }
 
     /**
@@ -30485,10 +32573,10 @@ public class HarnessService {
      */
     public setWindowFocus_result(setWindowFocus_result other) {
       if (other.isSetSuccess()) {
-        this.success = new WindowFocusState(other.success);
+        this.success = new OperationResult(other.success);
       }
-      if (other.isSetUnavailable()) {
-        this.unavailable = new EndpointUnavailable(other.unavailable);
+      if (other.isSetFailure()) {
+        this.failure = new HarnessFailure(other.failure);
       }
     }
 
@@ -30500,15 +32588,15 @@ public class HarnessService {
     @Override
     public void clear() {
       this.success = null;
-      this.unavailable = null;
+      this.failure = null;
     }
 
     @org.apache.thrift.annotation.Nullable
-    public WindowFocusState getSuccess() {
+    public OperationResult getSuccess() {
       return this.success;
     }
 
-    public setWindowFocus_result setSuccess(@org.apache.thrift.annotation.Nullable WindowFocusState success) {
+    public setWindowFocus_result setSuccess(@org.apache.thrift.annotation.Nullable OperationResult success) {
       this.success = success;
       return this;
     }
@@ -30529,27 +32617,27 @@ public class HarnessService {
     }
 
     @org.apache.thrift.annotation.Nullable
-    public EndpointUnavailable getUnavailable() {
-      return this.unavailable;
+    public HarnessFailure getFailure() {
+      return this.failure;
     }
 
-    public setWindowFocus_result setUnavailable(@org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable) {
-      this.unavailable = unavailable;
+    public setWindowFocus_result setFailure(@org.apache.thrift.annotation.Nullable HarnessFailure failure) {
+      this.failure = failure;
       return this;
     }
 
-    public void unsetUnavailable() {
-      this.unavailable = null;
+    public void unsetFailure() {
+      this.failure = null;
     }
 
-    /** Returns true if field unavailable is set (has been assigned a value) and false otherwise */
-    public boolean isSetUnavailable() {
-      return this.unavailable != null;
+    /** Returns true if field failure is set (has been assigned a value) and false otherwise */
+    public boolean isSetFailure() {
+      return this.failure != null;
     }
 
-    public void setUnavailableIsSet(boolean value) {
+    public void setFailureIsSet(boolean value) {
       if (!value) {
-        this.unavailable = null;
+        this.failure = null;
       }
     }
 
@@ -30560,15 +32648,15 @@ public class HarnessService {
         if (value == null) {
           unsetSuccess();
         } else {
-          setSuccess((WindowFocusState)value);
+          setSuccess((OperationResult)value);
         }
         break;
 
-      case UNAVAILABLE:
+      case FAILURE:
         if (value == null) {
-          unsetUnavailable();
+          unsetFailure();
         } else {
-          setUnavailable((EndpointUnavailable)value);
+          setFailure((HarnessFailure)value);
         }
         break;
 
@@ -30582,8 +32670,8 @@ public class HarnessService {
       case SUCCESS:
         return getSuccess();
 
-      case UNAVAILABLE:
-        return getUnavailable();
+      case FAILURE:
+        return getFailure();
 
       }
       throw new java.lang.IllegalStateException();
@@ -30599,8 +32687,8 @@ public class HarnessService {
       switch (field) {
       case SUCCESS:
         return isSetSuccess();
-      case UNAVAILABLE:
-        return isSetUnavailable();
+      case FAILURE:
+        return isSetFailure();
       }
       throw new java.lang.IllegalStateException();
     }
@@ -30627,12 +32715,12 @@ public class HarnessService {
           return false;
       }
 
-      boolean this_present_unavailable = true && this.isSetUnavailable();
-      boolean that_present_unavailable = true && that.isSetUnavailable();
-      if (this_present_unavailable || that_present_unavailable) {
-        if (!(this_present_unavailable && that_present_unavailable))
+      boolean this_present_failure = true && this.isSetFailure();
+      boolean that_present_failure = true && that.isSetFailure();
+      if (this_present_failure || that_present_failure) {
+        if (!(this_present_failure && that_present_failure))
           return false;
-        if (!this.unavailable.equals(that.unavailable))
+        if (!this.failure.equals(that.failure))
           return false;
       }
 
@@ -30647,9 +32735,9 @@ public class HarnessService {
       if (isSetSuccess())
         hashCode = hashCode * 8191 + success.hashCode();
 
-      hashCode = hashCode * 8191 + ((isSetUnavailable()) ? 131071 : 524287);
-      if (isSetUnavailable())
-        hashCode = hashCode * 8191 + unavailable.hashCode();
+      hashCode = hashCode * 8191 + ((isSetFailure()) ? 131071 : 524287);
+      if (isSetFailure())
+        hashCode = hashCode * 8191 + failure.hashCode();
 
       return hashCode;
     }
@@ -30672,12 +32760,12 @@ public class HarnessService {
           return lastComparison;
         }
       }
-      lastComparison = java.lang.Boolean.compare(isSetUnavailable(), other.isSetUnavailable());
+      lastComparison = java.lang.Boolean.compare(isSetFailure(), other.isSetFailure());
       if (lastComparison != 0) {
         return lastComparison;
       }
-      if (isSetUnavailable()) {
-        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.unavailable, other.unavailable);
+      if (isSetFailure()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.failure, other.failure);
         if (lastComparison != 0) {
           return lastComparison;
         }
@@ -30713,11 +32801,11 @@ public class HarnessService {
       }
       first = false;
       if (!first) sb.append(", ");
-      sb.append("unavailable:");
-      if (this.unavailable == null) {
+      sb.append("failure:");
+      if (this.failure == null) {
         sb.append("null");
       } else {
-        sb.append(this.unavailable);
+        sb.append(this.failure);
       }
       first = false;
       sb.append(")");
@@ -30770,18 +32858,18 @@ public class HarnessService {
           switch (schemeField.id) {
             case 0: // SUCCESS
               if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
-                struct.success = new WindowFocusState();
+                struct.success = new OperationResult();
                 struct.success.read(iprot);
                 struct.setSuccessIsSet(true);
               } else { 
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
               break;
-            case 1: // UNAVAILABLE
+            case 1: // FAILURE
               if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
-                struct.unavailable = new EndpointUnavailable();
-                struct.unavailable.read(iprot);
-                struct.setUnavailableIsSet(true);
+                struct.failure = new HarnessFailure();
+                struct.failure.read(iprot);
+                struct.setFailureIsSet(true);
               } else { 
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
@@ -30807,9 +32895,9 @@ public class HarnessService {
           struct.success.write(oprot);
           oprot.writeFieldEnd();
         }
-        if (struct.unavailable != null) {
-          oprot.writeFieldBegin(UNAVAILABLE_FIELD_DESC);
-          struct.unavailable.write(oprot);
+        if (struct.failure != null) {
+          oprot.writeFieldBegin(FAILURE_FIELD_DESC);
+          struct.failure.write(oprot);
           oprot.writeFieldEnd();
         }
         oprot.writeFieldStop();
@@ -30834,15 +32922,15 @@ public class HarnessService {
         if (struct.isSetSuccess()) {
           optionals.set(0);
         }
-        if (struct.isSetUnavailable()) {
+        if (struct.isSetFailure()) {
           optionals.set(1);
         }
         oprot.writeBitSet(optionals, 2);
         if (struct.isSetSuccess()) {
           struct.success.write(oprot);
         }
-        if (struct.isSetUnavailable()) {
-          struct.unavailable.write(oprot);
+        if (struct.isSetFailure()) {
+          struct.failure.write(oprot);
         }
       }
 
@@ -30851,14 +32939,14 @@ public class HarnessService {
         org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
         java.util.BitSet incoming = iprot.readBitSet(2);
         if (incoming.get(0)) {
-          struct.success = new WindowFocusState();
+          struct.success = new OperationResult();
           struct.success.read(iprot);
           struct.setSuccessIsSet(true);
         }
         if (incoming.get(1)) {
-          struct.unavailable = new EndpointUnavailable();
-          struct.unavailable.read(iprot);
-          struct.setUnavailableIsSet(true);
+          struct.failure = new HarnessFailure();
+          struct.failure.read(iprot);
+          struct.setFailureIsSet(true);
         }
       }
     }
@@ -30872,14 +32960,16 @@ public class HarnessService {
   public static class clearWindowFocus_args implements org.apache.thrift.TBase<clearWindowFocus_args, clearWindowFocus_args._Fields>, java.io.Serializable, Cloneable, Comparable<clearWindowFocus_args>   {
     private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("clearWindowFocus_args");
 
+    private static final org.apache.thrift.protocol.TField WAIT_MILLIS_FIELD_DESC = new org.apache.thrift.protocol.TField("waitMillis", org.apache.thrift.protocol.TType.I32, (short)1);
 
     private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new clearWindowFocus_argsStandardSchemeFactory();
     private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new clearWindowFocus_argsTupleSchemeFactory();
 
+    public int waitMillis; // required
 
     /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
     public enum _Fields implements org.apache.thrift.TFieldIdEnum {
-;
+      WAIT_MILLIS((short)1, "waitMillis");
 
       private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
 
@@ -30895,6 +32985,8 @@ public class HarnessService {
       @org.apache.thrift.annotation.Nullable
       public static _Fields findByThriftId(int fieldId) {
         switch(fieldId) {
+          case 1: // WAIT_MILLIS
+            return WAIT_MILLIS;
           default:
             return null;
         }
@@ -30936,9 +33028,15 @@ public class HarnessService {
         return _fieldName;
       }
     }
+
+    // isset id assignments
+    private static final int __WAITMILLIS_ISSET_ID = 0;
+    private byte __isset_bitfield = 0;
     public static final java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> metaDataMap;
     static {
       java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
+      tmpMap.put(_Fields.WAIT_MILLIS, new org.apache.thrift.meta_data.FieldMetaData("waitMillis", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.I32)));
       metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
       org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(clearWindowFocus_args.class, metaDataMap);
     }
@@ -30946,10 +33044,20 @@ public class HarnessService {
     public clearWindowFocus_args() {
     }
 
+    public clearWindowFocus_args(
+      int waitMillis)
+    {
+      this();
+      this.waitMillis = waitMillis;
+      setWaitMillisIsSet(true);
+    }
+
     /**
      * Performs a deep copy on <i>other</i>.
      */
     public clearWindowFocus_args(clearWindowFocus_args other) {
+      __isset_bitfield = other.__isset_bitfield;
+      this.waitMillis = other.waitMillis;
     }
 
     @Override
@@ -30959,11 +33067,44 @@ public class HarnessService {
 
     @Override
     public void clear() {
+      setWaitMillisIsSet(false);
+      this.waitMillis = 0;
+    }
+
+    public int getWaitMillis() {
+      return this.waitMillis;
+    }
+
+    public clearWindowFocus_args setWaitMillis(int waitMillis) {
+      this.waitMillis = waitMillis;
+      setWaitMillisIsSet(true);
+      return this;
+    }
+
+    public void unsetWaitMillis() {
+      __isset_bitfield = org.apache.thrift.EncodingUtils.clearBit(__isset_bitfield, __WAITMILLIS_ISSET_ID);
+    }
+
+    /** Returns true if field waitMillis is set (has been assigned a value) and false otherwise */
+    public boolean isSetWaitMillis() {
+      return org.apache.thrift.EncodingUtils.testBit(__isset_bitfield, __WAITMILLIS_ISSET_ID);
+    }
+
+    public void setWaitMillisIsSet(boolean value) {
+      __isset_bitfield = org.apache.thrift.EncodingUtils.setBit(__isset_bitfield, __WAITMILLIS_ISSET_ID, value);
     }
 
     @Override
     public void setFieldValue(_Fields field, @org.apache.thrift.annotation.Nullable java.lang.Object value) {
       switch (field) {
+      case WAIT_MILLIS:
+        if (value == null) {
+          unsetWaitMillis();
+        } else {
+          setWaitMillis((java.lang.Integer)value);
+        }
+        break;
+
       }
     }
 
@@ -30971,6 +33112,9 @@ public class HarnessService {
     @Override
     public java.lang.Object getFieldValue(_Fields field) {
       switch (field) {
+      case WAIT_MILLIS:
+        return getWaitMillis();
+
       }
       throw new java.lang.IllegalStateException();
     }
@@ -30983,6 +33127,8 @@ public class HarnessService {
       }
 
       switch (field) {
+      case WAIT_MILLIS:
+        return isSetWaitMillis();
       }
       throw new java.lang.IllegalStateException();
     }
@@ -31000,12 +33146,23 @@ public class HarnessService {
       if (this == that)
         return true;
 
+      boolean this_present_waitMillis = true;
+      boolean that_present_waitMillis = true;
+      if (this_present_waitMillis || that_present_waitMillis) {
+        if (!(this_present_waitMillis && that_present_waitMillis))
+          return false;
+        if (this.waitMillis != that.waitMillis)
+          return false;
+      }
+
       return true;
     }
 
     @Override
     public int hashCode() {
       int hashCode = 1;
+
+      hashCode = hashCode * 8191 + waitMillis;
 
       return hashCode;
     }
@@ -31018,6 +33175,16 @@ public class HarnessService {
 
       int lastComparison = 0;
 
+      lastComparison = java.lang.Boolean.compare(isSetWaitMillis(), other.isSetWaitMillis());
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+      if (isSetWaitMillis()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.waitMillis, other.waitMillis);
+        if (lastComparison != 0) {
+          return lastComparison;
+        }
+      }
       return 0;
     }
 
@@ -31042,6 +33209,9 @@ public class HarnessService {
       java.lang.StringBuilder sb = new java.lang.StringBuilder("clearWindowFocus_args(");
       boolean first = true;
 
+      sb.append("waitMillis:");
+      sb.append(this.waitMillis);
+      first = false;
       sb.append(")");
       return sb.toString();
     }
@@ -31061,6 +33231,8 @@ public class HarnessService {
 
     private void readObject(java.io.ObjectInputStream in) throws java.io.IOException, java.lang.ClassNotFoundException {
       try {
+        // it doesn't seem like you should have to do this, but java serialization is wacky, and doesn't call the default constructor.
+        __isset_bitfield = 0;
         read(new org.apache.thrift.protocol.TCompactProtocol(new org.apache.thrift.transport.TIOStreamTransport(in)));
       } catch (org.apache.thrift.TException te) {
         throw new java.io.IOException(te);
@@ -31087,6 +33259,14 @@ public class HarnessService {
             break;
           }
           switch (schemeField.id) {
+            case 1: // WAIT_MILLIS
+              if (schemeField.type == org.apache.thrift.protocol.TType.I32) {
+                struct.waitMillis = iprot.readI32();
+                struct.setWaitMillisIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
             default:
               org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
           }
@@ -31103,6 +33283,9 @@ public class HarnessService {
         struct.validate();
 
         oprot.writeStructBegin(STRUCT_DESC);
+        oprot.writeFieldBegin(WAIT_MILLIS_FIELD_DESC);
+        oprot.writeI32(struct.waitMillis);
+        oprot.writeFieldEnd();
         oprot.writeFieldStop();
         oprot.writeStructEnd();
       }
@@ -31121,11 +33304,24 @@ public class HarnessService {
       @Override
       public void write(org.apache.thrift.protocol.TProtocol prot, clearWindowFocus_args struct) throws org.apache.thrift.TException {
         org.apache.thrift.protocol.TTupleProtocol oprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
+        java.util.BitSet optionals = new java.util.BitSet();
+        if (struct.isSetWaitMillis()) {
+          optionals.set(0);
+        }
+        oprot.writeBitSet(optionals, 1);
+        if (struct.isSetWaitMillis()) {
+          oprot.writeI32(struct.waitMillis);
+        }
       }
 
       @Override
       public void read(org.apache.thrift.protocol.TProtocol prot, clearWindowFocus_args struct) throws org.apache.thrift.TException {
         org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
+        java.util.BitSet incoming = iprot.readBitSet(1);
+        if (incoming.get(0)) {
+          struct.waitMillis = iprot.readI32();
+          struct.setWaitMillisIsSet(true);
+        }
       }
     }
 
@@ -31139,18 +33335,18 @@ public class HarnessService {
     private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("clearWindowFocus_result");
 
     private static final org.apache.thrift.protocol.TField SUCCESS_FIELD_DESC = new org.apache.thrift.protocol.TField("success", org.apache.thrift.protocol.TType.STRUCT, (short)0);
-    private static final org.apache.thrift.protocol.TField UNAVAILABLE_FIELD_DESC = new org.apache.thrift.protocol.TField("unavailable", org.apache.thrift.protocol.TType.STRUCT, (short)1);
+    private static final org.apache.thrift.protocol.TField FAILURE_FIELD_DESC = new org.apache.thrift.protocol.TField("failure", org.apache.thrift.protocol.TType.STRUCT, (short)1);
 
     private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new clearWindowFocus_resultStandardSchemeFactory();
     private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new clearWindowFocus_resultTupleSchemeFactory();
 
-    public @org.apache.thrift.annotation.Nullable WindowFocusState success; // required
-    public @org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable; // required
+    public @org.apache.thrift.annotation.Nullable OperationResult success; // required
+    public @org.apache.thrift.annotation.Nullable HarnessFailure failure; // required
 
     /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
     public enum _Fields implements org.apache.thrift.TFieldIdEnum {
       SUCCESS((short)0, "success"),
-      UNAVAILABLE((short)1, "unavailable");
+      FAILURE((short)1, "failure");
 
       private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
 
@@ -31168,8 +33364,8 @@ public class HarnessService {
         switch(fieldId) {
           case 0: // SUCCESS
             return SUCCESS;
-          case 1: // UNAVAILABLE
-            return UNAVAILABLE;
+          case 1: // FAILURE
+            return FAILURE;
           default:
             return null;
         }
@@ -31217,9 +33413,9 @@ public class HarnessService {
     static {
       java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
       tmpMap.put(_Fields.SUCCESS, new org.apache.thrift.meta_data.FieldMetaData("success", org.apache.thrift.TFieldRequirementType.DEFAULT, 
-          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, WindowFocusState.class)));
-      tmpMap.put(_Fields.UNAVAILABLE, new org.apache.thrift.meta_data.FieldMetaData("unavailable", org.apache.thrift.TFieldRequirementType.DEFAULT, 
-          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, EndpointUnavailable.class)));
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, OperationResult.class)));
+      tmpMap.put(_Fields.FAILURE, new org.apache.thrift.meta_data.FieldMetaData("failure", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, HarnessFailure.class)));
       metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
       org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(clearWindowFocus_result.class, metaDataMap);
     }
@@ -31228,12 +33424,12 @@ public class HarnessService {
     }
 
     public clearWindowFocus_result(
-      WindowFocusState success,
-      EndpointUnavailable unavailable)
+      OperationResult success,
+      HarnessFailure failure)
     {
       this();
       this.success = success;
-      this.unavailable = unavailable;
+      this.failure = failure;
     }
 
     /**
@@ -31241,10 +33437,10 @@ public class HarnessService {
      */
     public clearWindowFocus_result(clearWindowFocus_result other) {
       if (other.isSetSuccess()) {
-        this.success = new WindowFocusState(other.success);
+        this.success = new OperationResult(other.success);
       }
-      if (other.isSetUnavailable()) {
-        this.unavailable = new EndpointUnavailable(other.unavailable);
+      if (other.isSetFailure()) {
+        this.failure = new HarnessFailure(other.failure);
       }
     }
 
@@ -31256,15 +33452,15 @@ public class HarnessService {
     @Override
     public void clear() {
       this.success = null;
-      this.unavailable = null;
+      this.failure = null;
     }
 
     @org.apache.thrift.annotation.Nullable
-    public WindowFocusState getSuccess() {
+    public OperationResult getSuccess() {
       return this.success;
     }
 
-    public clearWindowFocus_result setSuccess(@org.apache.thrift.annotation.Nullable WindowFocusState success) {
+    public clearWindowFocus_result setSuccess(@org.apache.thrift.annotation.Nullable OperationResult success) {
       this.success = success;
       return this;
     }
@@ -31285,27 +33481,27 @@ public class HarnessService {
     }
 
     @org.apache.thrift.annotation.Nullable
-    public EndpointUnavailable getUnavailable() {
-      return this.unavailable;
+    public HarnessFailure getFailure() {
+      return this.failure;
     }
 
-    public clearWindowFocus_result setUnavailable(@org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable) {
-      this.unavailable = unavailable;
+    public clearWindowFocus_result setFailure(@org.apache.thrift.annotation.Nullable HarnessFailure failure) {
+      this.failure = failure;
       return this;
     }
 
-    public void unsetUnavailable() {
-      this.unavailable = null;
+    public void unsetFailure() {
+      this.failure = null;
     }
 
-    /** Returns true if field unavailable is set (has been assigned a value) and false otherwise */
-    public boolean isSetUnavailable() {
-      return this.unavailable != null;
+    /** Returns true if field failure is set (has been assigned a value) and false otherwise */
+    public boolean isSetFailure() {
+      return this.failure != null;
     }
 
-    public void setUnavailableIsSet(boolean value) {
+    public void setFailureIsSet(boolean value) {
       if (!value) {
-        this.unavailable = null;
+        this.failure = null;
       }
     }
 
@@ -31316,15 +33512,15 @@ public class HarnessService {
         if (value == null) {
           unsetSuccess();
         } else {
-          setSuccess((WindowFocusState)value);
+          setSuccess((OperationResult)value);
         }
         break;
 
-      case UNAVAILABLE:
+      case FAILURE:
         if (value == null) {
-          unsetUnavailable();
+          unsetFailure();
         } else {
-          setUnavailable((EndpointUnavailable)value);
+          setFailure((HarnessFailure)value);
         }
         break;
 
@@ -31338,8 +33534,8 @@ public class HarnessService {
       case SUCCESS:
         return getSuccess();
 
-      case UNAVAILABLE:
-        return getUnavailable();
+      case FAILURE:
+        return getFailure();
 
       }
       throw new java.lang.IllegalStateException();
@@ -31355,8 +33551,8 @@ public class HarnessService {
       switch (field) {
       case SUCCESS:
         return isSetSuccess();
-      case UNAVAILABLE:
-        return isSetUnavailable();
+      case FAILURE:
+        return isSetFailure();
       }
       throw new java.lang.IllegalStateException();
     }
@@ -31383,12 +33579,12 @@ public class HarnessService {
           return false;
       }
 
-      boolean this_present_unavailable = true && this.isSetUnavailable();
-      boolean that_present_unavailable = true && that.isSetUnavailable();
-      if (this_present_unavailable || that_present_unavailable) {
-        if (!(this_present_unavailable && that_present_unavailable))
+      boolean this_present_failure = true && this.isSetFailure();
+      boolean that_present_failure = true && that.isSetFailure();
+      if (this_present_failure || that_present_failure) {
+        if (!(this_present_failure && that_present_failure))
           return false;
-        if (!this.unavailable.equals(that.unavailable))
+        if (!this.failure.equals(that.failure))
           return false;
       }
 
@@ -31403,9 +33599,9 @@ public class HarnessService {
       if (isSetSuccess())
         hashCode = hashCode * 8191 + success.hashCode();
 
-      hashCode = hashCode * 8191 + ((isSetUnavailable()) ? 131071 : 524287);
-      if (isSetUnavailable())
-        hashCode = hashCode * 8191 + unavailable.hashCode();
+      hashCode = hashCode * 8191 + ((isSetFailure()) ? 131071 : 524287);
+      if (isSetFailure())
+        hashCode = hashCode * 8191 + failure.hashCode();
 
       return hashCode;
     }
@@ -31428,12 +33624,12 @@ public class HarnessService {
           return lastComparison;
         }
       }
-      lastComparison = java.lang.Boolean.compare(isSetUnavailable(), other.isSetUnavailable());
+      lastComparison = java.lang.Boolean.compare(isSetFailure(), other.isSetFailure());
       if (lastComparison != 0) {
         return lastComparison;
       }
-      if (isSetUnavailable()) {
-        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.unavailable, other.unavailable);
+      if (isSetFailure()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.failure, other.failure);
         if (lastComparison != 0) {
           return lastComparison;
         }
@@ -31469,11 +33665,11 @@ public class HarnessService {
       }
       first = false;
       if (!first) sb.append(", ");
-      sb.append("unavailable:");
-      if (this.unavailable == null) {
+      sb.append("failure:");
+      if (this.failure == null) {
         sb.append("null");
       } else {
-        sb.append(this.unavailable);
+        sb.append(this.failure);
       }
       first = false;
       sb.append(")");
@@ -31526,18 +33722,18 @@ public class HarnessService {
           switch (schemeField.id) {
             case 0: // SUCCESS
               if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
-                struct.success = new WindowFocusState();
+                struct.success = new OperationResult();
                 struct.success.read(iprot);
                 struct.setSuccessIsSet(true);
               } else { 
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
               break;
-            case 1: // UNAVAILABLE
+            case 1: // FAILURE
               if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
-                struct.unavailable = new EndpointUnavailable();
-                struct.unavailable.read(iprot);
-                struct.setUnavailableIsSet(true);
+                struct.failure = new HarnessFailure();
+                struct.failure.read(iprot);
+                struct.setFailureIsSet(true);
               } else { 
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
@@ -31563,9 +33759,9 @@ public class HarnessService {
           struct.success.write(oprot);
           oprot.writeFieldEnd();
         }
-        if (struct.unavailable != null) {
-          oprot.writeFieldBegin(UNAVAILABLE_FIELD_DESC);
-          struct.unavailable.write(oprot);
+        if (struct.failure != null) {
+          oprot.writeFieldBegin(FAILURE_FIELD_DESC);
+          struct.failure.write(oprot);
           oprot.writeFieldEnd();
         }
         oprot.writeFieldStop();
@@ -31590,15 +33786,15 @@ public class HarnessService {
         if (struct.isSetSuccess()) {
           optionals.set(0);
         }
-        if (struct.isSetUnavailable()) {
+        if (struct.isSetFailure()) {
           optionals.set(1);
         }
         oprot.writeBitSet(optionals, 2);
         if (struct.isSetSuccess()) {
           struct.success.write(oprot);
         }
-        if (struct.isSetUnavailable()) {
-          struct.unavailable.write(oprot);
+        if (struct.isSetFailure()) {
+          struct.failure.write(oprot);
         }
       }
 
@@ -31607,14 +33803,14 @@ public class HarnessService {
         org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
         java.util.BitSet incoming = iprot.readBitSet(2);
         if (incoming.get(0)) {
-          struct.success = new WindowFocusState();
+          struct.success = new OperationResult();
           struct.success.read(iprot);
           struct.setSuccessIsSet(true);
         }
         if (incoming.get(1)) {
-          struct.unavailable = new EndpointUnavailable();
-          struct.unavailable.read(iprot);
-          struct.setUnavailableIsSet(true);
+          struct.failure = new HarnessFailure();
+          struct.failure.read(iprot);
+          struct.setFailureIsSet(true);
         }
       }
     }
@@ -31895,18 +34091,18 @@ public class HarnessService {
     private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("takeScreenshot_result");
 
     private static final org.apache.thrift.protocol.TField SUCCESS_FIELD_DESC = new org.apache.thrift.protocol.TField("success", org.apache.thrift.protocol.TType.STRING, (short)0);
-    private static final org.apache.thrift.protocol.TField UNAVAILABLE_FIELD_DESC = new org.apache.thrift.protocol.TField("unavailable", org.apache.thrift.protocol.TType.STRUCT, (short)1);
+    private static final org.apache.thrift.protocol.TField FAILURE_FIELD_DESC = new org.apache.thrift.protocol.TField("failure", org.apache.thrift.protocol.TType.STRUCT, (short)1);
 
     private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new takeScreenshot_resultStandardSchemeFactory();
     private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new takeScreenshot_resultTupleSchemeFactory();
 
     public @org.apache.thrift.annotation.Nullable java.nio.ByteBuffer success; // required
-    public @org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable; // required
+    public @org.apache.thrift.annotation.Nullable HarnessFailure failure; // required
 
     /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
     public enum _Fields implements org.apache.thrift.TFieldIdEnum {
       SUCCESS((short)0, "success"),
-      UNAVAILABLE((short)1, "unavailable");
+      FAILURE((short)1, "failure");
 
       private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
 
@@ -31924,8 +34120,8 @@ public class HarnessService {
         switch(fieldId) {
           case 0: // SUCCESS
             return SUCCESS;
-          case 1: // UNAVAILABLE
-            return UNAVAILABLE;
+          case 1: // FAILURE
+            return FAILURE;
           default:
             return null;
         }
@@ -31974,8 +34170,8 @@ public class HarnessService {
       java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
       tmpMap.put(_Fields.SUCCESS, new org.apache.thrift.meta_data.FieldMetaData("success", org.apache.thrift.TFieldRequirementType.DEFAULT, 
           new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.STRING          , true)));
-      tmpMap.put(_Fields.UNAVAILABLE, new org.apache.thrift.meta_data.FieldMetaData("unavailable", org.apache.thrift.TFieldRequirementType.DEFAULT, 
-          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, EndpointUnavailable.class)));
+      tmpMap.put(_Fields.FAILURE, new org.apache.thrift.meta_data.FieldMetaData("failure", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, HarnessFailure.class)));
       metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
       org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(takeScreenshot_result.class, metaDataMap);
     }
@@ -31985,11 +34181,11 @@ public class HarnessService {
 
     public takeScreenshot_result(
       java.nio.ByteBuffer success,
-      EndpointUnavailable unavailable)
+      HarnessFailure failure)
     {
       this();
       this.success = org.apache.thrift.TBaseHelper.copyBinary(success);
-      this.unavailable = unavailable;
+      this.failure = failure;
     }
 
     /**
@@ -31999,8 +34195,8 @@ public class HarnessService {
       if (other.isSetSuccess()) {
         this.success = org.apache.thrift.TBaseHelper.copyBinary(other.success);
       }
-      if (other.isSetUnavailable()) {
-        this.unavailable = new EndpointUnavailable(other.unavailable);
+      if (other.isSetFailure()) {
+        this.failure = new HarnessFailure(other.failure);
       }
     }
 
@@ -32012,7 +34208,7 @@ public class HarnessService {
     @Override
     public void clear() {
       this.success = null;
-      this.unavailable = null;
+      this.failure = null;
     }
 
     public byte[] getSuccess() {
@@ -32050,27 +34246,27 @@ public class HarnessService {
     }
 
     @org.apache.thrift.annotation.Nullable
-    public EndpointUnavailable getUnavailable() {
-      return this.unavailable;
+    public HarnessFailure getFailure() {
+      return this.failure;
     }
 
-    public takeScreenshot_result setUnavailable(@org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable) {
-      this.unavailable = unavailable;
+    public takeScreenshot_result setFailure(@org.apache.thrift.annotation.Nullable HarnessFailure failure) {
+      this.failure = failure;
       return this;
     }
 
-    public void unsetUnavailable() {
-      this.unavailable = null;
+    public void unsetFailure() {
+      this.failure = null;
     }
 
-    /** Returns true if field unavailable is set (has been assigned a value) and false otherwise */
-    public boolean isSetUnavailable() {
-      return this.unavailable != null;
+    /** Returns true if field failure is set (has been assigned a value) and false otherwise */
+    public boolean isSetFailure() {
+      return this.failure != null;
     }
 
-    public void setUnavailableIsSet(boolean value) {
+    public void setFailureIsSet(boolean value) {
       if (!value) {
-        this.unavailable = null;
+        this.failure = null;
       }
     }
 
@@ -32089,11 +34285,11 @@ public class HarnessService {
         }
         break;
 
-      case UNAVAILABLE:
+      case FAILURE:
         if (value == null) {
-          unsetUnavailable();
+          unsetFailure();
         } else {
-          setUnavailable((EndpointUnavailable)value);
+          setFailure((HarnessFailure)value);
         }
         break;
 
@@ -32107,8 +34303,8 @@ public class HarnessService {
       case SUCCESS:
         return getSuccess();
 
-      case UNAVAILABLE:
-        return getUnavailable();
+      case FAILURE:
+        return getFailure();
 
       }
       throw new java.lang.IllegalStateException();
@@ -32124,8 +34320,8 @@ public class HarnessService {
       switch (field) {
       case SUCCESS:
         return isSetSuccess();
-      case UNAVAILABLE:
-        return isSetUnavailable();
+      case FAILURE:
+        return isSetFailure();
       }
       throw new java.lang.IllegalStateException();
     }
@@ -32152,12 +34348,12 @@ public class HarnessService {
           return false;
       }
 
-      boolean this_present_unavailable = true && this.isSetUnavailable();
-      boolean that_present_unavailable = true && that.isSetUnavailable();
-      if (this_present_unavailable || that_present_unavailable) {
-        if (!(this_present_unavailable && that_present_unavailable))
+      boolean this_present_failure = true && this.isSetFailure();
+      boolean that_present_failure = true && that.isSetFailure();
+      if (this_present_failure || that_present_failure) {
+        if (!(this_present_failure && that_present_failure))
           return false;
-        if (!this.unavailable.equals(that.unavailable))
+        if (!this.failure.equals(that.failure))
           return false;
       }
 
@@ -32172,9 +34368,9 @@ public class HarnessService {
       if (isSetSuccess())
         hashCode = hashCode * 8191 + success.hashCode();
 
-      hashCode = hashCode * 8191 + ((isSetUnavailable()) ? 131071 : 524287);
-      if (isSetUnavailable())
-        hashCode = hashCode * 8191 + unavailable.hashCode();
+      hashCode = hashCode * 8191 + ((isSetFailure()) ? 131071 : 524287);
+      if (isSetFailure())
+        hashCode = hashCode * 8191 + failure.hashCode();
 
       return hashCode;
     }
@@ -32197,12 +34393,12 @@ public class HarnessService {
           return lastComparison;
         }
       }
-      lastComparison = java.lang.Boolean.compare(isSetUnavailable(), other.isSetUnavailable());
+      lastComparison = java.lang.Boolean.compare(isSetFailure(), other.isSetFailure());
       if (lastComparison != 0) {
         return lastComparison;
       }
-      if (isSetUnavailable()) {
-        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.unavailable, other.unavailable);
+      if (isSetFailure()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.failure, other.failure);
         if (lastComparison != 0) {
           return lastComparison;
         }
@@ -32238,11 +34434,11 @@ public class HarnessService {
       }
       first = false;
       if (!first) sb.append(", ");
-      sb.append("unavailable:");
-      if (this.unavailable == null) {
+      sb.append("failure:");
+      if (this.failure == null) {
         sb.append("null");
       } else {
-        sb.append(this.unavailable);
+        sb.append(this.failure);
       }
       first = false;
       sb.append(")");
@@ -32298,11 +34494,11 @@ public class HarnessService {
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
               break;
-            case 1: // UNAVAILABLE
+            case 1: // FAILURE
               if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
-                struct.unavailable = new EndpointUnavailable();
-                struct.unavailable.read(iprot);
-                struct.setUnavailableIsSet(true);
+                struct.failure = new HarnessFailure();
+                struct.failure.read(iprot);
+                struct.setFailureIsSet(true);
               } else { 
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
@@ -32328,9 +34524,9 @@ public class HarnessService {
           oprot.writeBinary(struct.success);
           oprot.writeFieldEnd();
         }
-        if (struct.unavailable != null) {
-          oprot.writeFieldBegin(UNAVAILABLE_FIELD_DESC);
-          struct.unavailable.write(oprot);
+        if (struct.failure != null) {
+          oprot.writeFieldBegin(FAILURE_FIELD_DESC);
+          struct.failure.write(oprot);
           oprot.writeFieldEnd();
         }
         oprot.writeFieldStop();
@@ -32355,15 +34551,15 @@ public class HarnessService {
         if (struct.isSetSuccess()) {
           optionals.set(0);
         }
-        if (struct.isSetUnavailable()) {
+        if (struct.isSetFailure()) {
           optionals.set(1);
         }
         oprot.writeBitSet(optionals, 2);
         if (struct.isSetSuccess()) {
           oprot.writeBinary(struct.success);
         }
-        if (struct.isSetUnavailable()) {
-          struct.unavailable.write(oprot);
+        if (struct.isSetFailure()) {
+          struct.failure.write(oprot);
         }
       }
 
@@ -32376,9 +34572,9 @@ public class HarnessService {
           struct.setSuccessIsSet(true);
         }
         if (incoming.get(1)) {
-          struct.unavailable = new EndpointUnavailable();
-          struct.unavailable.read(iprot);
-          struct.setUnavailableIsSet(true);
+          struct.failure = new HarnessFailure();
+          struct.failure.read(iprot);
+          struct.setFailureIsSet(true);
         }
       }
     }
@@ -33055,21 +35251,18 @@ public class HarnessService {
     private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("takeScreenshotRegion_result");
 
     private static final org.apache.thrift.protocol.TField SUCCESS_FIELD_DESC = new org.apache.thrift.protocol.TField("success", org.apache.thrift.protocol.TType.STRING, (short)0);
-    private static final org.apache.thrift.protocol.TField UNAVAILABLE_FIELD_DESC = new org.apache.thrift.protocol.TField("unavailable", org.apache.thrift.protocol.TType.STRUCT, (short)1);
-    private static final org.apache.thrift.protocol.TField INVALID_REGION_FIELD_DESC = new org.apache.thrift.protocol.TField("invalidRegion", org.apache.thrift.protocol.TType.STRUCT, (short)2);
+    private static final org.apache.thrift.protocol.TField FAILURE_FIELD_DESC = new org.apache.thrift.protocol.TField("failure", org.apache.thrift.protocol.TType.STRUCT, (short)1);
 
     private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new takeScreenshotRegion_resultStandardSchemeFactory();
     private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new takeScreenshotRegion_resultTupleSchemeFactory();
 
     public @org.apache.thrift.annotation.Nullable java.nio.ByteBuffer success; // required
-    public @org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable; // required
-    public @org.apache.thrift.annotation.Nullable InvalidScreenshotRegion invalidRegion; // required
+    public @org.apache.thrift.annotation.Nullable HarnessFailure failure; // required
 
     /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
     public enum _Fields implements org.apache.thrift.TFieldIdEnum {
       SUCCESS((short)0, "success"),
-      UNAVAILABLE((short)1, "unavailable"),
-      INVALID_REGION((short)2, "invalidRegion");
+      FAILURE((short)1, "failure");
 
       private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
 
@@ -33087,10 +35280,8 @@ public class HarnessService {
         switch(fieldId) {
           case 0: // SUCCESS
             return SUCCESS;
-          case 1: // UNAVAILABLE
-            return UNAVAILABLE;
-          case 2: // INVALID_REGION
-            return INVALID_REGION;
+          case 1: // FAILURE
+            return FAILURE;
           default:
             return null;
         }
@@ -33139,10 +35330,8 @@ public class HarnessService {
       java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
       tmpMap.put(_Fields.SUCCESS, new org.apache.thrift.meta_data.FieldMetaData("success", org.apache.thrift.TFieldRequirementType.DEFAULT, 
           new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.STRING          , true)));
-      tmpMap.put(_Fields.UNAVAILABLE, new org.apache.thrift.meta_data.FieldMetaData("unavailable", org.apache.thrift.TFieldRequirementType.DEFAULT, 
-          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, EndpointUnavailable.class)));
-      tmpMap.put(_Fields.INVALID_REGION, new org.apache.thrift.meta_data.FieldMetaData("invalidRegion", org.apache.thrift.TFieldRequirementType.DEFAULT, 
-          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, InvalidScreenshotRegion.class)));
+      tmpMap.put(_Fields.FAILURE, new org.apache.thrift.meta_data.FieldMetaData("failure", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, HarnessFailure.class)));
       metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
       org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(takeScreenshotRegion_result.class, metaDataMap);
     }
@@ -33152,13 +35341,11 @@ public class HarnessService {
 
     public takeScreenshotRegion_result(
       java.nio.ByteBuffer success,
-      EndpointUnavailable unavailable,
-      InvalidScreenshotRegion invalidRegion)
+      HarnessFailure failure)
     {
       this();
       this.success = org.apache.thrift.TBaseHelper.copyBinary(success);
-      this.unavailable = unavailable;
-      this.invalidRegion = invalidRegion;
+      this.failure = failure;
     }
 
     /**
@@ -33168,11 +35355,8 @@ public class HarnessService {
       if (other.isSetSuccess()) {
         this.success = org.apache.thrift.TBaseHelper.copyBinary(other.success);
       }
-      if (other.isSetUnavailable()) {
-        this.unavailable = new EndpointUnavailable(other.unavailable);
-      }
-      if (other.isSetInvalidRegion()) {
-        this.invalidRegion = new InvalidScreenshotRegion(other.invalidRegion);
+      if (other.isSetFailure()) {
+        this.failure = new HarnessFailure(other.failure);
       }
     }
 
@@ -33184,8 +35368,7 @@ public class HarnessService {
     @Override
     public void clear() {
       this.success = null;
-      this.unavailable = null;
-      this.invalidRegion = null;
+      this.failure = null;
     }
 
     public byte[] getSuccess() {
@@ -33223,52 +35406,27 @@ public class HarnessService {
     }
 
     @org.apache.thrift.annotation.Nullable
-    public EndpointUnavailable getUnavailable() {
-      return this.unavailable;
+    public HarnessFailure getFailure() {
+      return this.failure;
     }
 
-    public takeScreenshotRegion_result setUnavailable(@org.apache.thrift.annotation.Nullable EndpointUnavailable unavailable) {
-      this.unavailable = unavailable;
+    public takeScreenshotRegion_result setFailure(@org.apache.thrift.annotation.Nullable HarnessFailure failure) {
+      this.failure = failure;
       return this;
     }
 
-    public void unsetUnavailable() {
-      this.unavailable = null;
+    public void unsetFailure() {
+      this.failure = null;
     }
 
-    /** Returns true if field unavailable is set (has been assigned a value) and false otherwise */
-    public boolean isSetUnavailable() {
-      return this.unavailable != null;
+    /** Returns true if field failure is set (has been assigned a value) and false otherwise */
+    public boolean isSetFailure() {
+      return this.failure != null;
     }
 
-    public void setUnavailableIsSet(boolean value) {
+    public void setFailureIsSet(boolean value) {
       if (!value) {
-        this.unavailable = null;
-      }
-    }
-
-    @org.apache.thrift.annotation.Nullable
-    public InvalidScreenshotRegion getInvalidRegion() {
-      return this.invalidRegion;
-    }
-
-    public takeScreenshotRegion_result setInvalidRegion(@org.apache.thrift.annotation.Nullable InvalidScreenshotRegion invalidRegion) {
-      this.invalidRegion = invalidRegion;
-      return this;
-    }
-
-    public void unsetInvalidRegion() {
-      this.invalidRegion = null;
-    }
-
-    /** Returns true if field invalidRegion is set (has been assigned a value) and false otherwise */
-    public boolean isSetInvalidRegion() {
-      return this.invalidRegion != null;
-    }
-
-    public void setInvalidRegionIsSet(boolean value) {
-      if (!value) {
-        this.invalidRegion = null;
+        this.failure = null;
       }
     }
 
@@ -33287,19 +35445,11 @@ public class HarnessService {
         }
         break;
 
-      case UNAVAILABLE:
+      case FAILURE:
         if (value == null) {
-          unsetUnavailable();
+          unsetFailure();
         } else {
-          setUnavailable((EndpointUnavailable)value);
-        }
-        break;
-
-      case INVALID_REGION:
-        if (value == null) {
-          unsetInvalidRegion();
-        } else {
-          setInvalidRegion((InvalidScreenshotRegion)value);
+          setFailure((HarnessFailure)value);
         }
         break;
 
@@ -33313,11 +35463,8 @@ public class HarnessService {
       case SUCCESS:
         return getSuccess();
 
-      case UNAVAILABLE:
-        return getUnavailable();
-
-      case INVALID_REGION:
-        return getInvalidRegion();
+      case FAILURE:
+        return getFailure();
 
       }
       throw new java.lang.IllegalStateException();
@@ -33333,10 +35480,8 @@ public class HarnessService {
       switch (field) {
       case SUCCESS:
         return isSetSuccess();
-      case UNAVAILABLE:
-        return isSetUnavailable();
-      case INVALID_REGION:
-        return isSetInvalidRegion();
+      case FAILURE:
+        return isSetFailure();
       }
       throw new java.lang.IllegalStateException();
     }
@@ -33363,21 +35508,12 @@ public class HarnessService {
           return false;
       }
 
-      boolean this_present_unavailable = true && this.isSetUnavailable();
-      boolean that_present_unavailable = true && that.isSetUnavailable();
-      if (this_present_unavailable || that_present_unavailable) {
-        if (!(this_present_unavailable && that_present_unavailable))
+      boolean this_present_failure = true && this.isSetFailure();
+      boolean that_present_failure = true && that.isSetFailure();
+      if (this_present_failure || that_present_failure) {
+        if (!(this_present_failure && that_present_failure))
           return false;
-        if (!this.unavailable.equals(that.unavailable))
-          return false;
-      }
-
-      boolean this_present_invalidRegion = true && this.isSetInvalidRegion();
-      boolean that_present_invalidRegion = true && that.isSetInvalidRegion();
-      if (this_present_invalidRegion || that_present_invalidRegion) {
-        if (!(this_present_invalidRegion && that_present_invalidRegion))
-          return false;
-        if (!this.invalidRegion.equals(that.invalidRegion))
+        if (!this.failure.equals(that.failure))
           return false;
       }
 
@@ -33392,13 +35528,9 @@ public class HarnessService {
       if (isSetSuccess())
         hashCode = hashCode * 8191 + success.hashCode();
 
-      hashCode = hashCode * 8191 + ((isSetUnavailable()) ? 131071 : 524287);
-      if (isSetUnavailable())
-        hashCode = hashCode * 8191 + unavailable.hashCode();
-
-      hashCode = hashCode * 8191 + ((isSetInvalidRegion()) ? 131071 : 524287);
-      if (isSetInvalidRegion())
-        hashCode = hashCode * 8191 + invalidRegion.hashCode();
+      hashCode = hashCode * 8191 + ((isSetFailure()) ? 131071 : 524287);
+      if (isSetFailure())
+        hashCode = hashCode * 8191 + failure.hashCode();
 
       return hashCode;
     }
@@ -33421,22 +35553,12 @@ public class HarnessService {
           return lastComparison;
         }
       }
-      lastComparison = java.lang.Boolean.compare(isSetUnavailable(), other.isSetUnavailable());
+      lastComparison = java.lang.Boolean.compare(isSetFailure(), other.isSetFailure());
       if (lastComparison != 0) {
         return lastComparison;
       }
-      if (isSetUnavailable()) {
-        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.unavailable, other.unavailable);
-        if (lastComparison != 0) {
-          return lastComparison;
-        }
-      }
-      lastComparison = java.lang.Boolean.compare(isSetInvalidRegion(), other.isSetInvalidRegion());
-      if (lastComparison != 0) {
-        return lastComparison;
-      }
-      if (isSetInvalidRegion()) {
-        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.invalidRegion, other.invalidRegion);
+      if (isSetFailure()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.failure, other.failure);
         if (lastComparison != 0) {
           return lastComparison;
         }
@@ -33472,19 +35594,11 @@ public class HarnessService {
       }
       first = false;
       if (!first) sb.append(", ");
-      sb.append("unavailable:");
-      if (this.unavailable == null) {
+      sb.append("failure:");
+      if (this.failure == null) {
         sb.append("null");
       } else {
-        sb.append(this.unavailable);
-      }
-      first = false;
-      if (!first) sb.append(", ");
-      sb.append("invalidRegion:");
-      if (this.invalidRegion == null) {
-        sb.append("null");
-      } else {
-        sb.append(this.invalidRegion);
+        sb.append(this.failure);
       }
       first = false;
       sb.append(")");
@@ -33540,20 +35654,11 @@ public class HarnessService {
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
               break;
-            case 1: // UNAVAILABLE
+            case 1: // FAILURE
               if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
-                struct.unavailable = new EndpointUnavailable();
-                struct.unavailable.read(iprot);
-                struct.setUnavailableIsSet(true);
-              } else { 
-                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
-              }
-              break;
-            case 2: // INVALID_REGION
-              if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
-                struct.invalidRegion = new InvalidScreenshotRegion();
-                struct.invalidRegion.read(iprot);
-                struct.setInvalidRegionIsSet(true);
+                struct.failure = new HarnessFailure();
+                struct.failure.read(iprot);
+                struct.setFailureIsSet(true);
               } else { 
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
@@ -33579,14 +35684,9 @@ public class HarnessService {
           oprot.writeBinary(struct.success);
           oprot.writeFieldEnd();
         }
-        if (struct.unavailable != null) {
-          oprot.writeFieldBegin(UNAVAILABLE_FIELD_DESC);
-          struct.unavailable.write(oprot);
-          oprot.writeFieldEnd();
-        }
-        if (struct.invalidRegion != null) {
-          oprot.writeFieldBegin(INVALID_REGION_FIELD_DESC);
-          struct.invalidRegion.write(oprot);
+        if (struct.failure != null) {
+          oprot.writeFieldBegin(FAILURE_FIELD_DESC);
+          struct.failure.write(oprot);
           oprot.writeFieldEnd();
         }
         oprot.writeFieldStop();
@@ -33611,41 +35711,30 @@ public class HarnessService {
         if (struct.isSetSuccess()) {
           optionals.set(0);
         }
-        if (struct.isSetUnavailable()) {
+        if (struct.isSetFailure()) {
           optionals.set(1);
         }
-        if (struct.isSetInvalidRegion()) {
-          optionals.set(2);
-        }
-        oprot.writeBitSet(optionals, 3);
+        oprot.writeBitSet(optionals, 2);
         if (struct.isSetSuccess()) {
           oprot.writeBinary(struct.success);
         }
-        if (struct.isSetUnavailable()) {
-          struct.unavailable.write(oprot);
-        }
-        if (struct.isSetInvalidRegion()) {
-          struct.invalidRegion.write(oprot);
+        if (struct.isSetFailure()) {
+          struct.failure.write(oprot);
         }
       }
 
       @Override
       public void read(org.apache.thrift.protocol.TProtocol prot, takeScreenshotRegion_result struct) throws org.apache.thrift.TException {
         org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
-        java.util.BitSet incoming = iprot.readBitSet(3);
+        java.util.BitSet incoming = iprot.readBitSet(2);
         if (incoming.get(0)) {
           struct.success = iprot.readBinary();
           struct.setSuccessIsSet(true);
         }
         if (incoming.get(1)) {
-          struct.unavailable = new EndpointUnavailable();
-          struct.unavailable.read(iprot);
-          struct.setUnavailableIsSet(true);
-        }
-        if (incoming.get(2)) {
-          struct.invalidRegion = new InvalidScreenshotRegion();
-          struct.invalidRegion.read(iprot);
-          struct.setInvalidRegionIsSet(true);
+          struct.failure = new HarnessFailure();
+          struct.failure.read(iprot);
+          struct.setFailureIsSet(true);
         }
       }
     }
@@ -33926,15 +36015,18 @@ public class HarnessService {
     private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("getEndpoints_result");
 
     private static final org.apache.thrift.protocol.TField SUCCESS_FIELD_DESC = new org.apache.thrift.protocol.TField("success", org.apache.thrift.protocol.TType.STRUCT, (short)0);
+    private static final org.apache.thrift.protocol.TField FAILURE_FIELD_DESC = new org.apache.thrift.protocol.TField("failure", org.apache.thrift.protocol.TType.STRUCT, (short)1);
 
     private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new getEndpoints_resultStandardSchemeFactory();
     private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new getEndpoints_resultTupleSchemeFactory();
 
     public @org.apache.thrift.annotation.Nullable EndpointCatalog success; // required
+    public @org.apache.thrift.annotation.Nullable HarnessFailure failure; // required
 
     /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
     public enum _Fields implements org.apache.thrift.TFieldIdEnum {
-      SUCCESS((short)0, "success");
+      SUCCESS((short)0, "success"),
+      FAILURE((short)1, "failure");
 
       private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
 
@@ -33952,6 +36044,8 @@ public class HarnessService {
         switch(fieldId) {
           case 0: // SUCCESS
             return SUCCESS;
+          case 1: // FAILURE
+            return FAILURE;
           default:
             return null;
         }
@@ -34000,6 +36094,8 @@ public class HarnessService {
       java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
       tmpMap.put(_Fields.SUCCESS, new org.apache.thrift.meta_data.FieldMetaData("success", org.apache.thrift.TFieldRequirementType.DEFAULT, 
           new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, EndpointCatalog.class)));
+      tmpMap.put(_Fields.FAILURE, new org.apache.thrift.meta_data.FieldMetaData("failure", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+          new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, HarnessFailure.class)));
       metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
       org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(getEndpoints_result.class, metaDataMap);
     }
@@ -34008,10 +36104,12 @@ public class HarnessService {
     }
 
     public getEndpoints_result(
-      EndpointCatalog success)
+      EndpointCatalog success,
+      HarnessFailure failure)
     {
       this();
       this.success = success;
+      this.failure = failure;
     }
 
     /**
@@ -34020,6 +36118,9 @@ public class HarnessService {
     public getEndpoints_result(getEndpoints_result other) {
       if (other.isSetSuccess()) {
         this.success = new EndpointCatalog(other.success);
+      }
+      if (other.isSetFailure()) {
+        this.failure = new HarnessFailure(other.failure);
       }
     }
 
@@ -34031,6 +36132,7 @@ public class HarnessService {
     @Override
     public void clear() {
       this.success = null;
+      this.failure = null;
     }
 
     @org.apache.thrift.annotation.Nullable
@@ -34058,6 +36160,31 @@ public class HarnessService {
       }
     }
 
+    @org.apache.thrift.annotation.Nullable
+    public HarnessFailure getFailure() {
+      return this.failure;
+    }
+
+    public getEndpoints_result setFailure(@org.apache.thrift.annotation.Nullable HarnessFailure failure) {
+      this.failure = failure;
+      return this;
+    }
+
+    public void unsetFailure() {
+      this.failure = null;
+    }
+
+    /** Returns true if field failure is set (has been assigned a value) and false otherwise */
+    public boolean isSetFailure() {
+      return this.failure != null;
+    }
+
+    public void setFailureIsSet(boolean value) {
+      if (!value) {
+        this.failure = null;
+      }
+    }
+
     @Override
     public void setFieldValue(_Fields field, @org.apache.thrift.annotation.Nullable java.lang.Object value) {
       switch (field) {
@@ -34066,6 +36193,14 @@ public class HarnessService {
           unsetSuccess();
         } else {
           setSuccess((EndpointCatalog)value);
+        }
+        break;
+
+      case FAILURE:
+        if (value == null) {
+          unsetFailure();
+        } else {
+          setFailure((HarnessFailure)value);
         }
         break;
 
@@ -34078,6 +36213,9 @@ public class HarnessService {
       switch (field) {
       case SUCCESS:
         return getSuccess();
+
+      case FAILURE:
+        return getFailure();
 
       }
       throw new java.lang.IllegalStateException();
@@ -34093,6 +36231,8 @@ public class HarnessService {
       switch (field) {
       case SUCCESS:
         return isSetSuccess();
+      case FAILURE:
+        return isSetFailure();
       }
       throw new java.lang.IllegalStateException();
     }
@@ -34119,6 +36259,15 @@ public class HarnessService {
           return false;
       }
 
+      boolean this_present_failure = true && this.isSetFailure();
+      boolean that_present_failure = true && that.isSetFailure();
+      if (this_present_failure || that_present_failure) {
+        if (!(this_present_failure && that_present_failure))
+          return false;
+        if (!this.failure.equals(that.failure))
+          return false;
+      }
+
       return true;
     }
 
@@ -34129,6 +36278,10 @@ public class HarnessService {
       hashCode = hashCode * 8191 + ((isSetSuccess()) ? 131071 : 524287);
       if (isSetSuccess())
         hashCode = hashCode * 8191 + success.hashCode();
+
+      hashCode = hashCode * 8191 + ((isSetFailure()) ? 131071 : 524287);
+      if (isSetFailure())
+        hashCode = hashCode * 8191 + failure.hashCode();
 
       return hashCode;
     }
@@ -34147,6 +36300,16 @@ public class HarnessService {
       }
       if (isSetSuccess()) {
         lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.success, other.success);
+        if (lastComparison != 0) {
+          return lastComparison;
+        }
+      }
+      lastComparison = java.lang.Boolean.compare(isSetFailure(), other.isSetFailure());
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+      if (isSetFailure()) {
+        lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.failure, other.failure);
         if (lastComparison != 0) {
           return lastComparison;
         }
@@ -34179,6 +36342,14 @@ public class HarnessService {
         sb.append("null");
       } else {
         sb.append(this.success);
+      }
+      first = false;
+      if (!first) sb.append(", ");
+      sb.append("failure:");
+      if (this.failure == null) {
+        sb.append("null");
+      } else {
+        sb.append(this.failure);
       }
       first = false;
       sb.append(")");
@@ -34238,6 +36409,15 @@ public class HarnessService {
                 org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
               }
               break;
+            case 1: // FAILURE
+              if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
+                struct.failure = new HarnessFailure();
+                struct.failure.read(iprot);
+                struct.setFailureIsSet(true);
+              } else { 
+                org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+              }
+              break;
             default:
               org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
           }
@@ -34257,6 +36437,11 @@ public class HarnessService {
         if (struct.success != null) {
           oprot.writeFieldBegin(SUCCESS_FIELD_DESC);
           struct.success.write(oprot);
+          oprot.writeFieldEnd();
+        }
+        if (struct.failure != null) {
+          oprot.writeFieldBegin(FAILURE_FIELD_DESC);
+          struct.failure.write(oprot);
           oprot.writeFieldEnd();
         }
         oprot.writeFieldStop();
@@ -34281,20 +36466,31 @@ public class HarnessService {
         if (struct.isSetSuccess()) {
           optionals.set(0);
         }
-        oprot.writeBitSet(optionals, 1);
+        if (struct.isSetFailure()) {
+          optionals.set(1);
+        }
+        oprot.writeBitSet(optionals, 2);
         if (struct.isSetSuccess()) {
           struct.success.write(oprot);
+        }
+        if (struct.isSetFailure()) {
+          struct.failure.write(oprot);
         }
       }
 
       @Override
       public void read(org.apache.thrift.protocol.TProtocol prot, getEndpoints_result struct) throws org.apache.thrift.TException {
         org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
-        java.util.BitSet incoming = iprot.readBitSet(1);
+        java.util.BitSet incoming = iprot.readBitSet(2);
         if (incoming.get(0)) {
           struct.success = new EndpointCatalog();
           struct.success.read(iprot);
           struct.setSuccessIsSet(true);
+        }
+        if (incoming.get(1)) {
+          struct.failure = new HarnessFailure();
+          struct.failure.read(iprot);
+          struct.setFailureIsSet(true);
         }
       }
     }

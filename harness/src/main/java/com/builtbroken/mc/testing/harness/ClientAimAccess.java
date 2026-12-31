@@ -1,6 +1,7 @@
 package com.builtbroken.mc.testing.harness;
 
 import com.builtbroken.mc.testing.harness.thrift.PlayerAim;
+import com.builtbroken.mc.testing.harness.thrift.harnessConstants;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
 import lombok.AccessLevel;
@@ -26,15 +27,19 @@ final class ClientAimAccess
 		MinecraftForge.EVENT_BUS.addListener(ClientAimAccess::onTick);
 	}
 
-	/** @return the running turn, or null when no world is loaded */
+	/**
+	 * @return completed when the turn is; fails with a {@link HarnessRefusal} when
+	 *         no world is loaded
+	 */
+	@SuppressWarnings("PMD.CloseResource") // Minecraft is a process-wide client singleton managed by Forge.
 	static CompletableFuture<PlayerAim> turn(Function<Vec3d, AimAngles> target, int durationTicks)
 	{
-		return ClientMouseCheck.callOnClientThread(() ->
+		return GameThreadTasks.submitAsync(Minecraft.getInstance(), () ->
 		{
 			final ClientPlayerEntity player = Minecraft.getInstance().player;
 			if (player == null || Minecraft.getInstance().playerController == null)
 			{
-				return null;
+				throw HarnessErrors.refusal(harnessConstants.ERROR_WORLD_NOT_LOADED, "There is no local player");
 			}
 			final LocalView view = new LocalView(player);
 			return CONTROLLER.start(player.getUniqueID(), view, target.apply(view.aim().getEyePosition()),

@@ -15,6 +15,56 @@
 namespace java com.builtbroken.mc.testing.harness.thrift
 namespace py testkit_harness
 
+/*
+ * Error keys carried by HarnessError.key. Scripts match on these; a published key is never renamed or reused.
+ */
+const string ERROR_GAME_NOT_READY = "error.game.not_ready"
+const string ERROR_GAME_LOADING_FAILED = "error.game.loading_failed"
+const string ERROR_GAME_STOPPING = "error.game.stopping"
+const string ERROR_SERVER_NOT_RUNNING = "error.server.not_running"
+const string ERROR_SERVER_STOPPING = "error.server.stopping"
+const string ERROR_WORLD_NOT_LOADED = "error.world.not_loaded"
+const string ERROR_DIMENSION_UNKNOWN = "error.dimension.unknown"
+const string ERROR_DIMENSION_NOT_LOADED = "error.dimension.not_loaded"
+const string ERROR_PLAYER_NOT_FOUND = "error.player.not_found"
+const string ERROR_ENTITY_NOT_FOUND = "error.entity.not_found"
+const string ERROR_SCREEN_NO_CONTAINER = "error.screen.no_container"
+const string ERROR_GAMERULE_UNKNOWN = "error.gamerule.unknown"
+const string ERROR_GAMERULE_INVALID_VALUE = "error.gamerule.invalid_value"
+const string ERROR_INPUT_NO_TARGET = "error.input.no_target"
+const string ERROR_INPUT_POSITION_MISMATCH = "error.input.position_mismatch"
+const string ERROR_INPUT_INVALID_KEY = "error.input.invalid_key"
+const string ERROR_INPUT_INVALID_BUTTON = "error.input.invalid_button"
+const string ERROR_INPUT_INVALID_SCROLL = "error.input.invalid_scroll"
+const string ERROR_WINDOW_UNAVAILABLE = "error.window.unavailable"
+const string ERROR_REQUEST_INVALID = "error.request.invalid"
+const string ERROR_ENDPOINT_UNSUPPORTED_ENVIRONMENT = "error.endpoint.unsupported_environment"
+const string ERROR_OPERATION_TIMEOUT = "error.operation.timeout"
+const string ERROR_OPERATION_CANCELLED = "error.operation.cancelled"
+const string ERROR_OPERATION_UNKNOWN = "error.operation.unknown"
+const string ERROR_OPERATION_CAPACITY = "error.operation.capacity"
+const string ERROR_INTERNAL = "error.internal"
+
+/** Why something could not be done. */
+struct HarnessError {
+    /** Stable identifier for scripts, one of the ERROR_ constants, for example error.game.stopping. */
+    1: string key,
+    /** English sentence for people; its wording may change. */
+    2: string message,
+    /** Values a script may need, for example ruleName or dimensionId; empty when there are none. */
+    3: map<string, string> details
+}
+
+/**
+ * Thrown when a call is refused or a read fails. Nothing was changed unless the error says otherwise. An accepted
+ * action that fails does not throw: it returns an OperationResult with state FAILED and the error.
+ */
+exception HarnessFailure {
+    /** Name of the endpoint that was called. */
+    1: string endpoint,
+    2: HarnessError error
+}
+
 /**
  * One change of the game's lifecycle phase as seen by the harness mod.
  */
@@ -442,67 +492,6 @@ struct RaytraceResult {
     6: optional EntityInfo entity
 }
 
-/**
- * Thrown when an entity, player or world request cannot be carried out, for example when the player is not online,
- * the entity is not loaded, or coordinates are not valid. Nothing was changed.
- */
-exception InvalidWorldRequest {
-    1: string reason
-}
-
-/** Thrown when no active container screen is available to inspect. */
-exception InvalidContainerRequest {
-    1: string reason
-}
-
-/**
- * Thrown when an endpoint is called in a game environment it cannot work in, for example a client-only call made
- * against a dedicated server. HarnessService.getEndpoints() lists which calls are usable before calling them.
- */
-exception EndpointUnavailable {
-    /** Name of the endpoint that was called. */
-    1: string endpoint,
-    /** Why the endpoint cannot be used right now. */
-    2: string reason
-}
-
-/** Thrown when a requested screenshot rectangle is empty or outside the active framebuffer. */
-exception InvalidScreenshotRegion {
-    1: string reason
-}
-
-/**
- * Thrown when a guarded press or click was not sent because the cursor was not at the expected position. Nothing
- * was pressed. Not thrown for releases.
- */
-exception MousePositionMismatch {
-    1: MousePosition expected,
-    /** Cursor position that was sampled instead. */
-    2: MousePosition actual,
-    /** True when the cursor is captured by gameplay, so no expected position can be honoured. */
-    3: bool cursorGrabbed
-}
-
-/** Thrown when a mouse button number is not a supported GLFW button. */
-exception InvalidMouseButton {
-    1: i32 button,
-    2: string reason
-}
-
-/** Thrown when mouse wheel offsets are non-finite. No scroll event was sent. */
-exception InvalidMouseScroll {
-    1: double horizontal,
-    2: double vertical,
-    3: string reason
-}
-
-/**
- * Thrown when a keyboard call was not sent because its input is not valid: a key outside the supported GLFW key range,
- * modifier bits outside the GLFW modifier mask, a missing action, or empty text. Nothing was sent.
- */
-exception InvalidKeyboardInput {
-    1: string reason
-}
 
 /**
  * One harness endpoint and where it works.
@@ -532,7 +521,194 @@ struct EndpointCatalog {
     2: list<EndpointInfo> endpoints
 }
 
+/** How far an operation has got. */
+enum OperationState {
+    /** Accepted, but its game thread has not started it. */
+    QUEUED = 1,
+    /** Started and not finished. */
+    RUNNING = 2,
+    SUCCEEDED = 3,
+    FAILED = 4
+}
+
+/** A game rule after setGameRule. */
+struct GameRuleResult {
+    1: string ruleName,
+    2: string previousValue,
+    3: string currentValue,
+    /** False when the rule already had the value. */
+    4: bool changed
+}
+
+/** What the client screen was around an input event; empty names mean no screen. */
+struct InputResult {
+    1: string screenBefore,
+    2: string screenAfter
+}
+
+/** The payload of one sequence step; the same as OperationPayload, without sequence. */
+union StepPayload {
+    1: GameRuleResult gameRule,
+    2: PlayerInfo player,
+    3: PlayerAim aim,
+    4: MouseButtonResult mouseButton,
+    5: WindowFocusState windowFocus,
+    6: InputResult input,
+    7: MousePosition mousePosition
+}
+
+enum StepOutcome {
+    SUCCEEDED = 1,
+    FAILED = 2,
+    /** Not run, because an earlier step failed. */
+    SKIPPED = 3
+}
+
+struct SequenceStepResult {
+    /** Position of the step in the request, from 0. */
+    1: i32 index,
+    2: StepOutcome outcome,
+    /** Set for SUCCEEDED. A wait step has input, the screen when it began and when it was satisfied. */
+    3: optional StepPayload payload,
+    /** Set for FAILED. */
+    4: optional HarnessError error
+}
+
+/** One result for every step of a sequence, in order. */
+struct SequenceResult {
+    1: list<SequenceStepResult> steps
+}
+
+/** The result of a successful operation; which field is set depends on the endpoint. */
+union OperationPayload {
+    1: GameRuleResult gameRule,
+    2: PlayerInfo player,
+    3: PlayerAim aim,
+    4: MouseButtonResult mouseButton,
+    5: WindowFocusState windowFocus,
+    6: InputResult input,
+    7: MousePosition mousePosition,
+    8: SequenceResult sequence
+}
+
+/** An accepted change of the game and what became of it. */
+struct OperationResult {
+    /** Pass to waitForOperation. */
+    1: string operationId,
+    2: OperationState state,
+    /** Set for SUCCEEDED, and for a sequence that FAILED because of one of its steps. */
+    3: optional OperationPayload payload,
+    /** Set for FAILED; for a sequence, the error of the step that failed. */
+    4: optional HarnessError error
+}
+
+/* Sequence steps. Each action step takes the arguments of the endpoint of the same name. */
+
+struct SetGameRuleStep {
+    1: string dimensionId,
+    2: string ruleName,
+    3: string value
+}
+
+struct TeleportPlayerStep {
+    1: Vec3d position,
+    2: optional string player
+}
+
+struct SetMousePositionStep {
+    1: double x,
+    2: double y
+}
+
+struct SendMouseButtonEventStep {
+    1: i32 button,
+    2: MouseButtonAction action,
+    3: optional MousePosition expectedPosition
+}
+
+struct ClickMouseButtonStep {
+    1: i32 button,
+    2: optional MousePosition expectedPosition
+}
+
+struct ScrollMouseWheelStep {
+    1: double horizontal,
+    2: double vertical
+}
+
+struct SendKeyEventStep {
+    1: i32 key,
+    2: KeyAction action,
+    3: i32 modifiers
+}
+
+struct ClickKeyStep {
+    1: i32 key,
+    2: i32 modifiers
+}
+
+struct TypeTextStep {
+    1: string text
+}
+
+struct SetWindowFocusStep {
+    1: bool focused
+}
+
+struct ClearWindowFocusStep {
+}
+
+/** Waits until the client shows a screen. */
+struct AwaitScreenStep {
+    /** Simple class name as in ScreenInfo.screen; empty for no screen. */
+    1: string screen,
+    /** 1 to 600000. */
+    2: i32 timeoutMillis
+}
+
+/** Waits until the client has a world and a player, or no world. */
+struct AwaitWorldStep {
+    /** 1 to 600000. */
+    1: i32 timeoutMillis
+}
+
+/** One step of a sequence; set exactly one field. */
+union SequenceStep {
+    1: SetGameRuleStep setGameRule,
+    2: TeleportPlayerStep teleportPlayer,
+    3: AimRequest setPlayerAim,
+    4: AimAtRequest aimAt,
+    5: SetMousePositionStep setMousePosition,
+    6: SendMouseButtonEventStep sendMouseButtonEvent,
+    7: ClickMouseButtonStep clickMouseButton,
+    8: ScrollMouseWheelStep scrollMouseWheel,
+    9: SendKeyEventStep sendKeyEvent,
+    10: ClickKeyStep clickKey,
+    11: TypeTextStep typeText,
+    12: SetWindowFocusStep setWindowFocus,
+    13: ClearWindowFocusStep clearWindowFocus,
+    14: AwaitScreenStep awaitScreen,
+    15: AwaitWorldStep awaitWorldLoaded,
+    16: AwaitWorldStep awaitWorldUnloaded
+}
+
 service HarnessService {
+
+    /**
+     * Runs up to 100 steps in order, each after the one before has succeeded. The first step that fails ends the
+     * sequence; later steps are SKIPPED. Each action is checked when its turn comes, like a call of that endpoint.
+     * The wait steps only work in a physical client and fail with error.operation.timeout. The payload is sequence.
+     * Waits for at most waitMillis (0 returns at once, capped at 60000); use waitForOperation for longer sequences.
+     */
+    OperationResult runSequence(1: list<SequenceStep> steps, 2: i32 waitMillis) throws (1: HarnessFailure failure)
+
+    /**
+     * Waits for an operation to finish, for at most timeoutMillis (0 to read its state now, capped at 60000).
+     * An operation that is still unfinished is returned as QUEUED or RUNNING and continues. Finished operations are
+     * kept for 5 minutes, at most 256 operations in all; an unknown id fails with error.operation.unknown.
+     */
+    OperationResult waitForOperation(1: string operationId, 2: i32 timeoutMillis)
+        throws (1: HarnessFailure failure)
 
     /**
      * Reports whether the game is fully loaded.
@@ -540,33 +716,34 @@ service HarnessService {
      * Returns false while Forge is still loading mods (and, on the client, while the loading
      * overlay is still shown) and true once loading has completed.
      */
-    bool isReady() throws (1: EndpointUnavailable unavailable)
+    bool isReady() throws (1: HarnessFailure failure)
 
     /**
      * Reports how far the game has got in starting up: the current lifecycle phase, a timeline of phase
      * changes, and Forge's own startup messages. Can be called as soon as the harness mod has been constructed.
      */
-    GameStatus getStatus() throws (1: EndpointUnavailable unavailable)
+    GameStatus getStatus() throws (1: HarnessFailure failure)
 
     /** Reports the local player's world and its current settings and game rules. Only works in a physical client. */
-    WorldSnapshot getCurrentPlayerWorld() throws (1: EndpointUnavailable unavailable)
+    WorldSnapshot getCurrentPlayerWorld() throws (1: HarnessFailure failure)
 
     /**
      * Reports the specified server dimension's settings and current game rules. The dimensionId is its registry name.
      * Works on an integrated or dedicated server; returns loaded=false when that dimension is not loaded.
      */
-    WorldSnapshot getWorldInfo(1: string dimensionId) throws (1: EndpointUnavailable unavailable)
+    WorldSnapshot getWorldInfo(1: string dimensionId) throws (1: HarnessFailure failure)
 
     /** Lists all registered server dimensions, including those that are not currently loaded. */
-    list<WorldReference> getWorlds() throws (1: EndpointUnavailable unavailable)
+    list<WorldReference> getWorlds() throws (1: HarnessFailure failure)
 
     /**
-     * Sets one registered game rule on a loaded server dimension. The value is supplied as its game-rule string;
-     * returns false when the dimension is not loaded, the rule is unknown, or the value is invalid. Only works on an
+     * Sets one registered game rule on a loaded server dimension. The value is supplied as its game-rule string. An
+     * unknown or unloaded dimension, an unknown rule or an invalid value fails the operation and changes nothing.
+     * The payload is gameRule. Waits for at most waitMillis (0 returns at once, capped at 60000). Only works on an
      * integrated or dedicated server.
      */
-    bool setGameRule(1: string dimensionId, 2: string ruleName, 3: string value)
-        throws (1: EndpointUnavailable unavailable)
+    OperationResult setGameRule(1: string dimensionId, 2: string ruleName, 3: string value, 4: i32 waitMillis)
+        throws (1: HarnessFailure failure)
 
     /**
      * Reports the basic state of one entity. The entity is a UUID, with or without dashes, or the name of an online
@@ -574,105 +751,106 @@ service HarnessService {
      * to read the local player as the client sees it, which only works in a physical client.
      */
     EntityInfo getEntity(1: string entity)
-        throws (1: EndpointUnavailable unavailable, 2: InvalidWorldRequest invalidRequest)
+        throws (1: HarnessFailure failure)
 
     /**
      * Reports the state of one player: the same as getEntity plus player-only details. The player is a name or UUID,
      * and is resolved as in getEntity.
      */
     PlayerInfo getPlayer(1: string player)
-        throws (1: EndpointUnavailable unavailable, 2: InvalidWorldRequest invalidRequest)
+        throws (1: HarnessFailure failure)
 
     /**
      * Moves a player to the position of their feet within their current dimension, keeping their look angles. The
      * player is a name or UUID; leave it empty for the local player of a client hosting an integrated server. Works
      * on an integrated or dedicated server, not on a client connected to another server without a player name.
-     * Returns the player as the server sees them after the move. For the local player it also waits, for up to 5
-     * seconds, until the client has moved.
+     * The payload is player, as the server sees them after the move. For the local player the operation succeeds only
+     * once the client has moved too, and fails with error.operation.timeout if that takes over 5 seconds, although
+     * the server has moved the player. Waits for at most waitMillis (0 returns at once, capped at 60000).
      */
-    PlayerInfo teleportPlayer(1: Vec3d position, 2: string player)
-        throws (1: EndpointUnavailable unavailable, 2: InvalidWorldRequest invalidRequest)
+    OperationResult teleportPlayer(1: Vec3d position, 2: string player, 3: i32 waitMillis)
+        throws (1: HarnessFailure failure)
 
     /**
      * Where a player is looking. An empty player reads the local client player (CLIENT only); a player name or UUID
      * is read from the server.
      */
     PlayerAim getPlayerAim(1: string player)
-        throws (1: EndpointUnavailable unavailable, 2: InvalidWorldRequest invalidRequest)
+        throws (1: HarnessFailure failure)
 
     /**
-     * Turns a player's view, taking the shortest way round, and returns once the game has applied it. A newer
-     * request for the same player cancels an unfinished one, which gets InvalidWorldRequest.
+     * Turns a player's view, taking the shortest way round; the operation succeeds once the game has applied it, with
+     * the payload aim. A newer request for the same player cancels an unfinished one, which fails with
+     * error.operation.cancelled. Waits for at most waitMillis (0 returns at once, capped at 60000).
      */
-    PlayerAim setPlayerAim(1: AimRequest request)
-        throws (1: EndpointUnavailable unavailable, 2: InvalidWorldRequest invalidRequest)
+    OperationResult setPlayerAim(1: AimRequest request, 2: i32 waitMillis)
+        throws (1: HarnessFailure failure)
 
     /**
      * Turns a player to look from their eyes at a point; otherwise behaves like setPlayerAim.
      */
-    PlayerAim aimAt(1: AimAtRequest request)
-        throws (1: EndpointUnavailable unavailable, 2: InvalidWorldRequest invalidRequest)
+    OperationResult aimAt(1: AimAtRequest request, 2: i32 waitMillis)
+        throws (1: HarnessFailure failure)
 
     /** Reads one block from the local client's world or from a server world. */
     BlockInfo getBlock(1: BlockQuery query)
-        throws (1: EndpointUnavailable unavailable, 2: InvalidWorldRequest invalidRequest)
+        throws (1: HarnessFailure failure)
 
     /** Finds blocks in an area of the local client's world or of a server world. */
     BlockScanResult scanBlocks(1: BlockScanRequest request)
-        throws (1: EndpointUnavailable unavailable, 2: InvalidWorldRequest invalidRequest)
+        throws (1: HarnessFailure failure)
 
     /**
      * What a player's line of sight meets, without moving their view. The line stops at chunks that are not loaded.
      */
     RaytraceResult raytrace(1: RaytraceRequest request)
-        throws (1: EndpointUnavailable unavailable, 2: InvalidWorldRequest invalidRequest)
+        throws (1: HarnessFailure failure)
 
     /**
      * Reports the active client screen and its inspectable child UI items. Only works in a physical client.
      */
-    ScreenInfo getScreen() throws (1: EndpointUnavailable unavailable)
+    ScreenInfo getScreen() throws (1: HarnessFailure failure)
 
     /** Reports every slot in the active container screen's menu. Only works in a physical client. */
-    ContainerSlots getContainerSlots() throws (1: EndpointUnavailable unavailable,
-                                               2: InvalidContainerRequest invalidRequest)
+    ContainerSlots getContainerSlots() throws (1: HarnessFailure failure)
 
     /** Reports the mouse cursor position in Minecraft GUI-scaled screen coordinates. Only works in a physical client. */
-    MousePosition getMousePosition() throws (1: EndpointUnavailable unavailable)
+    MousePosition getMousePosition() throws (1: HarnessFailure failure)
 
     /**
      * Moves the game's mouse cursor to the given Minecraft GUI-scaled screen coordinates. The move is delivered to
-     * the game's own mouse handler, so the operating system cursor does not move. Only works in a physical client.
+     * the game's own mouse handler, so the operating system cursor does not move. The payload is mousePosition. Waits
+     * for at most waitMillis (0 returns at once, capped at 60000). Only works in a physical client.
      */
-    void setMousePosition(1: double x, 2: double y) throws (1: EndpointUnavailable unavailable)
+    OperationResult setMousePosition(1: double x, 2: double y, 3: i32 waitMillis) throws (1: HarnessFailure failure)
 
     /**
      * Presses or releases a mouse button at the game's current cursor position, using GLFW button numbers (0 left,
      * 1 right, 2 middle, up to 7). The event is delivered to the game's own mouse handler, so no operating system
-     * input is sent. Returns the cursor position sampled immediately before the transition and, for a press, the
+     * input is sent. The payload mouseButton has the cursor position sampled immediately before the transition and, for a press, the
      * target observed at that moment. When expectedPosition is set on a PRESS, the cursor must be within one
-     * GUI-scaled pixel of it, or nothing is pressed and MousePositionMismatch is thrown; a RELEASE is never blocked.
-     * expectedPosition may be left unset to skip the check. Only works in a physical client.
+     * GUI-scaled pixel of it, or nothing is pressed and the call fails with error.input.position_mismatch; a RELEASE
+     * is never blocked. expectedPosition may be left unset to skip the check. Waits for at most waitMillis (0 returns
+     * at once, capped at 60000). Only works in a physical client.
      */
-    MouseButtonResult sendMouseButtonEvent(1: i32 button, 2: MouseButtonAction action,
-            3: MousePosition expectedPosition)
-        throws (1: EndpointUnavailable unavailable, 2: MousePositionMismatch positionMismatch,
-                3: InvalidMouseButton invalidButton)
+    OperationResult sendMouseButtonEvent(1: i32 button, 2: MouseButtonAction action,
+            3: MousePosition expectedPosition, 4: i32 waitMillis)
+        throws (1: HarnessFailure failure)
 
     /**
      * Presses and then releases a mouse button at the game's current cursor position. The release is attempted even
-     * if the press fails. Returns the press position and target. expectedPosition is checked like a PRESS in
-     * sendMouseButtonEvent. Only works in a physical client.
+     * if the press fails. The payload mouseButton has the press position and target. expectedPosition is checked like
+     * a PRESS in sendMouseButtonEvent. Only works in a physical client.
      */
-    MouseButtonResult clickMouseButton(1: i32 button, 2: MousePosition expectedPosition)
-        throws (1: EndpointUnavailable unavailable, 2: MousePositionMismatch positionMismatch,
-                3: InvalidMouseButton invalidButton)
+    OperationResult clickMouseButton(1: i32 button, 2: MousePosition expectedPosition, 3: i32 waitMillis)
+        throws (1: HarnessFailure failure)
 
     /**
      * Scrolls the mouse wheel by the given GLFW horizontal and vertical offsets. The event is delivered to the game's
-     * own mouse handler, so no operating system input is sent. Only works in a physical client.
+     * own mouse handler, so no operating system input is sent. The payload is input. Only works in a physical client.
      */
-    void scrollMouseWheel(1: double horizontal, 2: double vertical)
-        throws (1: EndpointUnavailable unavailable, 2: InvalidMouseScroll invalidScroll)
+    OperationResult scrollMouseWheel(1: double horizontal, 2: double vertical, 3: i32 waitMillis)
+        throws (1: HarnessFailure failure)
 
     /**
      * Presses or releases a keyboard key, using GLFW key codes (for example 69 for E, 256 for Escape, 340 for left
@@ -680,57 +858,57 @@ service HarnessService {
      * The event is delivered to the game's own keyboard handler, so no operating system input is sent and the key
      * binding or screen reacts as it would to a real key. The modifiers are passed to the handler as given; they are
      * not tracked or held for later calls. Minecraft 1.14.4 reads Control, Shift and similar keys for shortcuts such as
-     * Ctrl+A by polling the real keyboard, so a modifier here does not make those shortcuts work. Only works in a
-     * physical client.
+     * Ctrl+A by polling the real keyboard, so a modifier here does not make those shortcuts work. The payload is
+     * input; success means the client processed the event. Only works in a physical client.
      */
-    void sendKeyEvent(1: i32 key, 2: KeyAction action, 3: i32 modifiers)
-        throws (1: EndpointUnavailable unavailable, 2: InvalidKeyboardInput invalidInput)
+    OperationResult sendKeyEvent(1: i32 key, 2: KeyAction action, 3: i32 modifiers, 4: i32 waitMillis)
+        throws (1: HarnessFailure failure)
 
     /**
      * Presses and then releases a keyboard key in one call. The release is attempted even if the press fails.
      * key and modifiers are as in sendKeyEvent. Only works in a physical client.
      */
-    void clickKey(1: i32 key, 2: i32 modifiers)
-        throws (1: EndpointUnavailable unavailable, 2: InvalidKeyboardInput invalidInput)
+    OperationResult clickKey(1: i32 key, 2: i32 modifiers, 3: i32 waitMillis)
+        throws (1: HarnessFailure failure)
 
     /**
      * Types text into whatever the game currently accepts typed characters in, such as the chat box or a text field
      * on the open screen, one Unicode code point at a time through the game's own character handler. This is separate
-     * from key presses: it does not press any key. Text the game is not accepting characters for is dropped by the
-     * game. Only works in a physical client.
+     * from key presses: it does not press any key. With no screen open it fails with error.input.no_target; a screen
+     * with no focused text field still drops the text. The payload is input. Only works in a physical client.
      */
-    void typeText(1: string text)
-        throws (1: EndpointUnavailable unavailable, 2: InvalidKeyboardInput invalidInput)
+    OperationResult typeText(1: string text, 2: i32 waitMillis)
+        throws (1: HarnessFailure failure)
 
     /** Reports whether the game treats its window as focused, whether that is faked, and the real operating system focus. Only works in a physical client. */
-    WindowFocusState getWindowFocus() throws (1: EndpointUnavailable unavailable)
+    WindowFocusState getWindowFocus() throws (1: HarnessFailure failure)
 
     /**
      * Makes the game treat its window as focused (true) or unfocused (false) regardless of the operating system, so a
      * window that is in the background or has its operating system input blocked keeps behaving as focused: it does
      * not pause on lost focus and can capture the cursor. The game's own window focus events are ignored until
-     * clearWindowFocus is called. Calling it again only changes the faked value. Returns the resulting state. Only
-     * works in a physical client.
+     * clearWindowFocus is called. Calling it again only changes the faked value. The payload is windowFocus, the
+     * resulting state. Only works in a physical client.
      */
-    WindowFocusState setWindowFocus(1: bool focused) throws (1: EndpointUnavailable unavailable)
+    OperationResult setWindowFocus(1: bool focused, 2: i32 waitMillis) throws (1: HarnessFailure failure)
 
     /**
      * Stops faking the window focus: the game's own focus events are restored and the game takes the real operating
-     * system focus again. Does nothing when focus is not faked. Returns the resulting state. Only works in a physical
-     * client.
+     * system focus again. Does nothing when focus is not faked. The payload is windowFocus, the resulting state. Only
+     * works in a physical client.
      */
-    WindowFocusState clearWindowFocus() throws (1: EndpointUnavailable unavailable)
+    OperationResult clearWindowFocus(1: i32 waitMillis) throws (1: HarnessFailure failure)
 
     /** Captures the current client window as PNG bytes. Only works in a physical client. */
-    binary takeScreenshot() throws (1: EndpointUnavailable unavailable)
+    binary takeScreenshot() throws (1: HarnessFailure failure)
 
     /** Captures a framebuffer-pixel rectangle as PNG bytes; end coordinates are exclusive. Only works in a client. */
     binary takeScreenshotRegion(1: i32 startX, 2: i32 startY, 3: i32 endX, 4: i32 endY)
-        throws (1: EndpointUnavailable unavailable, 2: InvalidScreenshotRegion invalidRegion)
+        throws (1: HarnessFailure failure)
 
     /**
      * Lists every endpoint with the environments it supports and whether it can be called right now, so a test
      * runner can skip calls that cannot work. Always available.
      */
-    EndpointCatalog getEndpoints()
+    EndpointCatalog getEndpoints() throws (1: HarnessFailure failure)
 }

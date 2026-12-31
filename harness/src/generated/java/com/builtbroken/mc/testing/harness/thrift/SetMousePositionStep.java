@@ -6,26 +6,23 @@
  */
 package com.builtbroken.mc.testing.harness.thrift;
 
-/**
- * Thrown when a mouse button number is not a supported GLFW button.
- */
 @SuppressWarnings({"cast", "rawtypes", "serial", "unchecked", "unused"})
-public class InvalidMouseButton extends org.apache.thrift.TException implements org.apache.thrift.TBase<InvalidMouseButton, InvalidMouseButton._Fields>, java.io.Serializable, Cloneable, Comparable<InvalidMouseButton> {
-  private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("InvalidMouseButton");
+public class SetMousePositionStep implements org.apache.thrift.TBase<SetMousePositionStep, SetMousePositionStep._Fields>, java.io.Serializable, Cloneable, Comparable<SetMousePositionStep> {
+  private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("SetMousePositionStep");
 
-  private static final org.apache.thrift.protocol.TField BUTTON_FIELD_DESC = new org.apache.thrift.protocol.TField("button", org.apache.thrift.protocol.TType.I32, (short)1);
-  private static final org.apache.thrift.protocol.TField REASON_FIELD_DESC = new org.apache.thrift.protocol.TField("reason", org.apache.thrift.protocol.TType.STRING, (short)2);
+  private static final org.apache.thrift.protocol.TField X_FIELD_DESC = new org.apache.thrift.protocol.TField("x", org.apache.thrift.protocol.TType.DOUBLE, (short)1);
+  private static final org.apache.thrift.protocol.TField Y_FIELD_DESC = new org.apache.thrift.protocol.TField("y", org.apache.thrift.protocol.TType.DOUBLE, (short)2);
 
-  private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new InvalidMouseButtonStandardSchemeFactory();
-  private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new InvalidMouseButtonTupleSchemeFactory();
+  private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new SetMousePositionStepStandardSchemeFactory();
+  private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new SetMousePositionStepTupleSchemeFactory();
 
-  public int button; // required
-  public @org.apache.thrift.annotation.Nullable java.lang.String reason; // required
+  public double x; // required
+  public double y; // required
 
   /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
   public enum _Fields implements org.apache.thrift.TFieldIdEnum {
-    BUTTON((short)1, "button"),
-    REASON((short)2, "reason");
+    X((short)1, "x"),
+    Y((short)2, "y");
 
     private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
 
@@ -41,10 +38,10 @@ public class InvalidMouseButton extends org.apache.thrift.TException implements 
     @org.apache.thrift.annotation.Nullable
     public static _Fields findByThriftId(int fieldId) {
       switch(fieldId) {
-        case 1: // BUTTON
-          return BUTTON;
-        case 2: // REASON
-          return REASON;
+        case 1: // X
+          return X;
+        case 2: // Y
+          return Y;
         default:
           return null;
       }
@@ -88,119 +85,118 @@ public class InvalidMouseButton extends org.apache.thrift.TException implements 
   }
 
   // isset id assignments
-  private static final int __BUTTON_ISSET_ID = 0;
+  private static final int __X_ISSET_ID = 0;
+  private static final int __Y_ISSET_ID = 1;
   private byte __isset_bitfield = 0;
   public static final java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> metaDataMap;
   static {
     java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
-    tmpMap.put(_Fields.BUTTON, new org.apache.thrift.meta_data.FieldMetaData("button", org.apache.thrift.TFieldRequirementType.DEFAULT, 
-        new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.I32)));
-    tmpMap.put(_Fields.REASON, new org.apache.thrift.meta_data.FieldMetaData("reason", org.apache.thrift.TFieldRequirementType.DEFAULT, 
-        new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.STRING)));
+    tmpMap.put(_Fields.X, new org.apache.thrift.meta_data.FieldMetaData("x", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+        new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.DOUBLE)));
+    tmpMap.put(_Fields.Y, new org.apache.thrift.meta_data.FieldMetaData("y", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+        new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.DOUBLE)));
     metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
-    org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(InvalidMouseButton.class, metaDataMap);
+    org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(SetMousePositionStep.class, metaDataMap);
   }
 
-  public InvalidMouseButton() {
+  public SetMousePositionStep() {
   }
 
-  public InvalidMouseButton(
-    int button,
-    java.lang.String reason)
+  public SetMousePositionStep(
+    double x,
+    double y)
   {
     this();
-    this.button = button;
-    setButtonIsSet(true);
-    this.reason = reason;
+    this.x = x;
+    setXIsSet(true);
+    this.y = y;
+    setYIsSet(true);
   }
 
   /**
    * Performs a deep copy on <i>other</i>.
    */
-  public InvalidMouseButton(InvalidMouseButton other) {
+  public SetMousePositionStep(SetMousePositionStep other) {
     __isset_bitfield = other.__isset_bitfield;
-    this.button = other.button;
-    if (other.isSetReason()) {
-      this.reason = other.reason;
-    }
+    this.x = other.x;
+    this.y = other.y;
   }
 
   @Override
-  public InvalidMouseButton deepCopy() {
-    return new InvalidMouseButton(this);
+  public SetMousePositionStep deepCopy() {
+    return new SetMousePositionStep(this);
   }
 
   @Override
   public void clear() {
-    setButtonIsSet(false);
-    this.button = 0;
-    this.reason = null;
+    setXIsSet(false);
+    this.x = 0.0;
+    setYIsSet(false);
+    this.y = 0.0;
   }
 
-  public int getButton() {
-    return this.button;
+  public double getX() {
+    return this.x;
   }
 
-  public InvalidMouseButton setButton(int button) {
-    this.button = button;
-    setButtonIsSet(true);
+  public SetMousePositionStep setX(double x) {
+    this.x = x;
+    setXIsSet(true);
     return this;
   }
 
-  public void unsetButton() {
-    __isset_bitfield = org.apache.thrift.EncodingUtils.clearBit(__isset_bitfield, __BUTTON_ISSET_ID);
+  public void unsetX() {
+    __isset_bitfield = org.apache.thrift.EncodingUtils.clearBit(__isset_bitfield, __X_ISSET_ID);
   }
 
-  /** Returns true if field button is set (has been assigned a value) and false otherwise */
-  public boolean isSetButton() {
-    return org.apache.thrift.EncodingUtils.testBit(__isset_bitfield, __BUTTON_ISSET_ID);
+  /** Returns true if field x is set (has been assigned a value) and false otherwise */
+  public boolean isSetX() {
+    return org.apache.thrift.EncodingUtils.testBit(__isset_bitfield, __X_ISSET_ID);
   }
 
-  public void setButtonIsSet(boolean value) {
-    __isset_bitfield = org.apache.thrift.EncodingUtils.setBit(__isset_bitfield, __BUTTON_ISSET_ID, value);
+  public void setXIsSet(boolean value) {
+    __isset_bitfield = org.apache.thrift.EncodingUtils.setBit(__isset_bitfield, __X_ISSET_ID, value);
   }
 
-  @org.apache.thrift.annotation.Nullable
-  public java.lang.String getReason() {
-    return this.reason;
+  public double getY() {
+    return this.y;
   }
 
-  public InvalidMouseButton setReason(@org.apache.thrift.annotation.Nullable java.lang.String reason) {
-    this.reason = reason;
+  public SetMousePositionStep setY(double y) {
+    this.y = y;
+    setYIsSet(true);
     return this;
   }
 
-  public void unsetReason() {
-    this.reason = null;
+  public void unsetY() {
+    __isset_bitfield = org.apache.thrift.EncodingUtils.clearBit(__isset_bitfield, __Y_ISSET_ID);
   }
 
-  /** Returns true if field reason is set (has been assigned a value) and false otherwise */
-  public boolean isSetReason() {
-    return this.reason != null;
+  /** Returns true if field y is set (has been assigned a value) and false otherwise */
+  public boolean isSetY() {
+    return org.apache.thrift.EncodingUtils.testBit(__isset_bitfield, __Y_ISSET_ID);
   }
 
-  public void setReasonIsSet(boolean value) {
-    if (!value) {
-      this.reason = null;
-    }
+  public void setYIsSet(boolean value) {
+    __isset_bitfield = org.apache.thrift.EncodingUtils.setBit(__isset_bitfield, __Y_ISSET_ID, value);
   }
 
   @Override
   public void setFieldValue(_Fields field, @org.apache.thrift.annotation.Nullable java.lang.Object value) {
     switch (field) {
-    case BUTTON:
+    case X:
       if (value == null) {
-        unsetButton();
+        unsetX();
       } else {
-        setButton((java.lang.Integer)value);
+        setX((java.lang.Double)value);
       }
       break;
 
-    case REASON:
+    case Y:
       if (value == null) {
-        unsetReason();
+        unsetY();
       } else {
-        setReason((java.lang.String)value);
+        setY((java.lang.Double)value);
       }
       break;
 
@@ -211,11 +207,11 @@ public class InvalidMouseButton extends org.apache.thrift.TException implements 
   @Override
   public java.lang.Object getFieldValue(_Fields field) {
     switch (field) {
-    case BUTTON:
-      return getButton();
+    case X:
+      return getX();
 
-    case REASON:
-      return getReason();
+    case Y:
+      return getY();
 
     }
     throw new java.lang.IllegalStateException();
@@ -229,42 +225,42 @@ public class InvalidMouseButton extends org.apache.thrift.TException implements 
     }
 
     switch (field) {
-    case BUTTON:
-      return isSetButton();
-    case REASON:
-      return isSetReason();
+    case X:
+      return isSetX();
+    case Y:
+      return isSetY();
     }
     throw new java.lang.IllegalStateException();
   }
 
   @Override
   public boolean equals(java.lang.Object that) {
-    if (that instanceof InvalidMouseButton)
-      return this.equals((InvalidMouseButton)that);
+    if (that instanceof SetMousePositionStep)
+      return this.equals((SetMousePositionStep)that);
     return false;
   }
 
-  public boolean equals(InvalidMouseButton that) {
+  public boolean equals(SetMousePositionStep that) {
     if (that == null)
       return false;
     if (this == that)
       return true;
 
-    boolean this_present_button = true;
-    boolean that_present_button = true;
-    if (this_present_button || that_present_button) {
-      if (!(this_present_button && that_present_button))
+    boolean this_present_x = true;
+    boolean that_present_x = true;
+    if (this_present_x || that_present_x) {
+      if (!(this_present_x && that_present_x))
         return false;
-      if (this.button != that.button)
+      if (this.x != that.x)
         return false;
     }
 
-    boolean this_present_reason = true && this.isSetReason();
-    boolean that_present_reason = true && that.isSetReason();
-    if (this_present_reason || that_present_reason) {
-      if (!(this_present_reason && that_present_reason))
+    boolean this_present_y = true;
+    boolean that_present_y = true;
+    if (this_present_y || that_present_y) {
+      if (!(this_present_y && that_present_y))
         return false;
-      if (!this.reason.equals(that.reason))
+      if (this.y != that.y)
         return false;
     }
 
@@ -275,39 +271,37 @@ public class InvalidMouseButton extends org.apache.thrift.TException implements 
   public int hashCode() {
     int hashCode = 1;
 
-    hashCode = hashCode * 8191 + button;
+    hashCode = hashCode * 8191 + org.apache.thrift.TBaseHelper.hashCode(x);
 
-    hashCode = hashCode * 8191 + ((isSetReason()) ? 131071 : 524287);
-    if (isSetReason())
-      hashCode = hashCode * 8191 + reason.hashCode();
+    hashCode = hashCode * 8191 + org.apache.thrift.TBaseHelper.hashCode(y);
 
     return hashCode;
   }
 
   @Override
-  public int compareTo(InvalidMouseButton other) {
+  public int compareTo(SetMousePositionStep other) {
     if (!getClass().equals(other.getClass())) {
       return getClass().getName().compareTo(other.getClass().getName());
     }
 
     int lastComparison = 0;
 
-    lastComparison = java.lang.Boolean.compare(isSetButton(), other.isSetButton());
+    lastComparison = java.lang.Boolean.compare(isSetX(), other.isSetX());
     if (lastComparison != 0) {
       return lastComparison;
     }
-    if (isSetButton()) {
-      lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.button, other.button);
+    if (isSetX()) {
+      lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.x, other.x);
       if (lastComparison != 0) {
         return lastComparison;
       }
     }
-    lastComparison = java.lang.Boolean.compare(isSetReason(), other.isSetReason());
+    lastComparison = java.lang.Boolean.compare(isSetY(), other.isSetY());
     if (lastComparison != 0) {
       return lastComparison;
     }
-    if (isSetReason()) {
-      lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.reason, other.reason);
+    if (isSetY()) {
+      lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.y, other.y);
       if (lastComparison != 0) {
         return lastComparison;
       }
@@ -333,19 +327,15 @@ public class InvalidMouseButton extends org.apache.thrift.TException implements 
 
   @Override
   public java.lang.String toString() {
-    java.lang.StringBuilder sb = new java.lang.StringBuilder("InvalidMouseButton(");
+    java.lang.StringBuilder sb = new java.lang.StringBuilder("SetMousePositionStep(");
     boolean first = true;
 
-    sb.append("button:");
-    sb.append(this.button);
+    sb.append("x:");
+    sb.append(this.x);
     first = false;
     if (!first) sb.append(", ");
-    sb.append("reason:");
-    if (this.reason == null) {
-      sb.append("null");
-    } else {
-      sb.append(this.reason);
-    }
+    sb.append("y:");
+    sb.append(this.y);
     first = false;
     sb.append(")");
     return sb.toString();
@@ -374,17 +364,17 @@ public class InvalidMouseButton extends org.apache.thrift.TException implements 
     }
   }
 
-  private static class InvalidMouseButtonStandardSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+  private static class SetMousePositionStepStandardSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
     @Override
-    public InvalidMouseButtonStandardScheme getScheme() {
-      return new InvalidMouseButtonStandardScheme();
+    public SetMousePositionStepStandardScheme getScheme() {
+      return new SetMousePositionStepStandardScheme();
     }
   }
 
-  private static class InvalidMouseButtonStandardScheme extends org.apache.thrift.scheme.StandardScheme<InvalidMouseButton> {
+  private static class SetMousePositionStepStandardScheme extends org.apache.thrift.scheme.StandardScheme<SetMousePositionStep> {
 
     @Override
-    public void read(org.apache.thrift.protocol.TProtocol iprot, InvalidMouseButton struct) throws org.apache.thrift.TException {
+    public void read(org.apache.thrift.protocol.TProtocol iprot, SetMousePositionStep struct) throws org.apache.thrift.TException {
       org.apache.thrift.protocol.TField schemeField;
       iprot.readStructBegin();
       while (true)
@@ -394,18 +384,18 @@ public class InvalidMouseButton extends org.apache.thrift.TException implements 
           break;
         }
         switch (schemeField.id) {
-          case 1: // BUTTON
-            if (schemeField.type == org.apache.thrift.protocol.TType.I32) {
-              struct.button = iprot.readI32();
-              struct.setButtonIsSet(true);
+          case 1: // X
+            if (schemeField.type == org.apache.thrift.protocol.TType.DOUBLE) {
+              struct.x = iprot.readDouble();
+              struct.setXIsSet(true);
             } else { 
               org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
             }
             break;
-          case 2: // REASON
-            if (schemeField.type == org.apache.thrift.protocol.TType.STRING) {
-              struct.reason = iprot.readString();
-              struct.setReasonIsSet(true);
+          case 2: // Y
+            if (schemeField.type == org.apache.thrift.protocol.TType.DOUBLE) {
+              struct.y = iprot.readDouble();
+              struct.setYIsSet(true);
             } else { 
               org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
             }
@@ -422,63 +412,61 @@ public class InvalidMouseButton extends org.apache.thrift.TException implements 
     }
 
     @Override
-    public void write(org.apache.thrift.protocol.TProtocol oprot, InvalidMouseButton struct) throws org.apache.thrift.TException {
+    public void write(org.apache.thrift.protocol.TProtocol oprot, SetMousePositionStep struct) throws org.apache.thrift.TException {
       struct.validate();
 
       oprot.writeStructBegin(STRUCT_DESC);
-      oprot.writeFieldBegin(BUTTON_FIELD_DESC);
-      oprot.writeI32(struct.button);
+      oprot.writeFieldBegin(X_FIELD_DESC);
+      oprot.writeDouble(struct.x);
       oprot.writeFieldEnd();
-      if (struct.reason != null) {
-        oprot.writeFieldBegin(REASON_FIELD_DESC);
-        oprot.writeString(struct.reason);
-        oprot.writeFieldEnd();
-      }
+      oprot.writeFieldBegin(Y_FIELD_DESC);
+      oprot.writeDouble(struct.y);
+      oprot.writeFieldEnd();
       oprot.writeFieldStop();
       oprot.writeStructEnd();
     }
 
   }
 
-  private static class InvalidMouseButtonTupleSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+  private static class SetMousePositionStepTupleSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
     @Override
-    public InvalidMouseButtonTupleScheme getScheme() {
-      return new InvalidMouseButtonTupleScheme();
+    public SetMousePositionStepTupleScheme getScheme() {
+      return new SetMousePositionStepTupleScheme();
     }
   }
 
-  private static class InvalidMouseButtonTupleScheme extends org.apache.thrift.scheme.TupleScheme<InvalidMouseButton> {
+  private static class SetMousePositionStepTupleScheme extends org.apache.thrift.scheme.TupleScheme<SetMousePositionStep> {
 
     @Override
-    public void write(org.apache.thrift.protocol.TProtocol prot, InvalidMouseButton struct) throws org.apache.thrift.TException {
+    public void write(org.apache.thrift.protocol.TProtocol prot, SetMousePositionStep struct) throws org.apache.thrift.TException {
       org.apache.thrift.protocol.TTupleProtocol oprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
       java.util.BitSet optionals = new java.util.BitSet();
-      if (struct.isSetButton()) {
+      if (struct.isSetX()) {
         optionals.set(0);
       }
-      if (struct.isSetReason()) {
+      if (struct.isSetY()) {
         optionals.set(1);
       }
       oprot.writeBitSet(optionals, 2);
-      if (struct.isSetButton()) {
-        oprot.writeI32(struct.button);
+      if (struct.isSetX()) {
+        oprot.writeDouble(struct.x);
       }
-      if (struct.isSetReason()) {
-        oprot.writeString(struct.reason);
+      if (struct.isSetY()) {
+        oprot.writeDouble(struct.y);
       }
     }
 
     @Override
-    public void read(org.apache.thrift.protocol.TProtocol prot, InvalidMouseButton struct) throws org.apache.thrift.TException {
+    public void read(org.apache.thrift.protocol.TProtocol prot, SetMousePositionStep struct) throws org.apache.thrift.TException {
       org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
       java.util.BitSet incoming = iprot.readBitSet(2);
       if (incoming.get(0)) {
-        struct.button = iprot.readI32();
-        struct.setButtonIsSet(true);
+        struct.x = iprot.readDouble();
+        struct.setXIsSet(true);
       }
       if (incoming.get(1)) {
-        struct.reason = iprot.readString();
-        struct.setReasonIsSet(true);
+        struct.y = iprot.readDouble();
+        struct.setYIsSet(true);
       }
     }
   }

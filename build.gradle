@@ -159,7 +159,7 @@ check.dependsOn testPythonExamples
 
 task pythonHelpersZip(type: Zip) {
     group = 'build'
-    description = 'Bundles the Python harness helpers, generated Thrift bindings and the example check for use in other workspaces.'
+    description = 'Bundles the Python harness helpers, generated Thrift bindings and the example checks for use in other workspaces.'
     classifier = 'python'
     exclude '**/__pycache__/**'
     into('testkit-python') {
@@ -175,7 +175,7 @@ task pythonHelpersZip(type: Zip) {
             include 'testkit_harness/**'
         }
         from('examples/python') {
-            include 'check_client_world.py'
+            include 'check_client_world.py', 'check_operations.py'
             into 'examples'
         }
         from('docs/harness/python-helpers.md') {

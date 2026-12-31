@@ -5,12 +5,14 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.builtbroken.mc.testing.harness.thrift.InvalidWorldRequest;
 import com.builtbroken.mc.testing.harness.thrift.PlayerAim;
+import com.builtbroken.mc.testing.harness.thrift.harnessConstants;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -80,7 +82,8 @@ class AimControllerTest
 		controller.start(PLAYER, subject, new AimAngles(0, 0), 0);
 
 		// Assert
-		assertThrows(InvalidWorldRequest.class, () -> AimController.await(older, 20), "The older turn is cancelled");
+		assertEquals(harnessConstants.ERROR_OPERATION_CANCELLED, failureKey(older),
+				"The older turn must be reported as cancelled");
 	}
 
 	@Test
@@ -96,6 +99,18 @@ class AimControllerTest
 
 		// Assert
 		assertTrue(result.isCompletedExceptionally(), "The turn cannot continue without the player");
+	}
+
+	// False positive: the failure is read by the rethrowing lambda.
+	@SuppressWarnings("PMD.DataflowAnomalyAnalysis")
+	private static String failureKey(CompletableFuture<?> turn)
+	{
+		final ExecutionException failure = assertThrows(ExecutionException.class, () -> turn.get(1, TimeUnit.SECONDS),
+				"The turn must have failed");
+		return assertThrows(HarnessRefusal.class, () ->
+		{
+			throw failure.getCause();
+		}, "The turn must fail with a refusal").getError().getKey();
 	}
 
 	private void tick()

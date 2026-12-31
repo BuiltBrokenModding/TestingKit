@@ -7,23 +7,28 @@
 package com.builtbroken.mc.testing.harness.thrift;
 
 /**
- * Thrown when an entity, player or world request cannot be carried out, for example when the player is not online,
- * the entity is not loaded, or coordinates are not valid. Nothing was changed.
+ * Waits until the client has a world and a player, or no world.
  */
 @SuppressWarnings({"cast", "rawtypes", "serial", "unchecked", "unused"})
-public class InvalidWorldRequest extends org.apache.thrift.TException implements org.apache.thrift.TBase<InvalidWorldRequest, InvalidWorldRequest._Fields>, java.io.Serializable, Cloneable, Comparable<InvalidWorldRequest> {
-  private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("InvalidWorldRequest");
+public class AwaitWorldStep implements org.apache.thrift.TBase<AwaitWorldStep, AwaitWorldStep._Fields>, java.io.Serializable, Cloneable, Comparable<AwaitWorldStep> {
+  private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("AwaitWorldStep");
 
-  private static final org.apache.thrift.protocol.TField REASON_FIELD_DESC = new org.apache.thrift.protocol.TField("reason", org.apache.thrift.protocol.TType.STRING, (short)1);
+  private static final org.apache.thrift.protocol.TField TIMEOUT_MILLIS_FIELD_DESC = new org.apache.thrift.protocol.TField("timeoutMillis", org.apache.thrift.protocol.TType.I32, (short)1);
 
-  private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new InvalidWorldRequestStandardSchemeFactory();
-  private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new InvalidWorldRequestTupleSchemeFactory();
+  private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new AwaitWorldStepStandardSchemeFactory();
+  private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new AwaitWorldStepTupleSchemeFactory();
 
-  public @org.apache.thrift.annotation.Nullable java.lang.String reason; // required
+  /**
+   * 1 to 600000.
+   */
+  public int timeoutMillis; // required
 
   /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
   public enum _Fields implements org.apache.thrift.TFieldIdEnum {
-    REASON((short)1, "reason");
+    /**
+     * 1 to 600000.
+     */
+    TIMEOUT_MILLIS((short)1, "timeoutMillis");
 
     private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
 
@@ -39,8 +44,8 @@ public class InvalidWorldRequest extends org.apache.thrift.TException implements
     @org.apache.thrift.annotation.Nullable
     public static _Fields findByThriftId(int fieldId) {
       switch(fieldId) {
-        case 1: // REASON
-          return REASON;
+        case 1: // TIMEOUT_MILLIS
+          return TIMEOUT_MILLIS;
         default:
           return null;
       }
@@ -84,77 +89,84 @@ public class InvalidWorldRequest extends org.apache.thrift.TException implements
   }
 
   // isset id assignments
+  private static final int __TIMEOUTMILLIS_ISSET_ID = 0;
+  private byte __isset_bitfield = 0;
   public static final java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> metaDataMap;
   static {
     java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
-    tmpMap.put(_Fields.REASON, new org.apache.thrift.meta_data.FieldMetaData("reason", org.apache.thrift.TFieldRequirementType.DEFAULT, 
-        new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.STRING)));
+    tmpMap.put(_Fields.TIMEOUT_MILLIS, new org.apache.thrift.meta_data.FieldMetaData("timeoutMillis", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+        new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.I32)));
     metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
-    org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(InvalidWorldRequest.class, metaDataMap);
+    org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(AwaitWorldStep.class, metaDataMap);
   }
 
-  public InvalidWorldRequest() {
+  public AwaitWorldStep() {
   }
 
-  public InvalidWorldRequest(
-    java.lang.String reason)
+  public AwaitWorldStep(
+    int timeoutMillis)
   {
     this();
-    this.reason = reason;
+    this.timeoutMillis = timeoutMillis;
+    setTimeoutMillisIsSet(true);
   }
 
   /**
    * Performs a deep copy on <i>other</i>.
    */
-  public InvalidWorldRequest(InvalidWorldRequest other) {
-    if (other.isSetReason()) {
-      this.reason = other.reason;
-    }
+  public AwaitWorldStep(AwaitWorldStep other) {
+    __isset_bitfield = other.__isset_bitfield;
+    this.timeoutMillis = other.timeoutMillis;
   }
 
   @Override
-  public InvalidWorldRequest deepCopy() {
-    return new InvalidWorldRequest(this);
+  public AwaitWorldStep deepCopy() {
+    return new AwaitWorldStep(this);
   }
 
   @Override
   public void clear() {
-    this.reason = null;
+    setTimeoutMillisIsSet(false);
+    this.timeoutMillis = 0;
   }
 
-  @org.apache.thrift.annotation.Nullable
-  public java.lang.String getReason() {
-    return this.reason;
+  /**
+   * 1 to 600000.
+   */
+  public int getTimeoutMillis() {
+    return this.timeoutMillis;
   }
 
-  public InvalidWorldRequest setReason(@org.apache.thrift.annotation.Nullable java.lang.String reason) {
-    this.reason = reason;
+  /**
+   * 1 to 600000.
+   */
+  public AwaitWorldStep setTimeoutMillis(int timeoutMillis) {
+    this.timeoutMillis = timeoutMillis;
+    setTimeoutMillisIsSet(true);
     return this;
   }
 
-  public void unsetReason() {
-    this.reason = null;
+  public void unsetTimeoutMillis() {
+    __isset_bitfield = org.apache.thrift.EncodingUtils.clearBit(__isset_bitfield, __TIMEOUTMILLIS_ISSET_ID);
   }
 
-  /** Returns true if field reason is set (has been assigned a value) and false otherwise */
-  public boolean isSetReason() {
-    return this.reason != null;
+  /** Returns true if field timeoutMillis is set (has been assigned a value) and false otherwise */
+  public boolean isSetTimeoutMillis() {
+    return org.apache.thrift.EncodingUtils.testBit(__isset_bitfield, __TIMEOUTMILLIS_ISSET_ID);
   }
 
-  public void setReasonIsSet(boolean value) {
-    if (!value) {
-      this.reason = null;
-    }
+  public void setTimeoutMillisIsSet(boolean value) {
+    __isset_bitfield = org.apache.thrift.EncodingUtils.setBit(__isset_bitfield, __TIMEOUTMILLIS_ISSET_ID, value);
   }
 
   @Override
   public void setFieldValue(_Fields field, @org.apache.thrift.annotation.Nullable java.lang.Object value) {
     switch (field) {
-    case REASON:
+    case TIMEOUT_MILLIS:
       if (value == null) {
-        unsetReason();
+        unsetTimeoutMillis();
       } else {
-        setReason((java.lang.String)value);
+        setTimeoutMillis((java.lang.Integer)value);
       }
       break;
 
@@ -165,8 +177,8 @@ public class InvalidWorldRequest extends org.apache.thrift.TException implements
   @Override
   public java.lang.Object getFieldValue(_Fields field) {
     switch (field) {
-    case REASON:
-      return getReason();
+    case TIMEOUT_MILLIS:
+      return getTimeoutMillis();
 
     }
     throw new java.lang.IllegalStateException();
@@ -180,31 +192,31 @@ public class InvalidWorldRequest extends org.apache.thrift.TException implements
     }
 
     switch (field) {
-    case REASON:
-      return isSetReason();
+    case TIMEOUT_MILLIS:
+      return isSetTimeoutMillis();
     }
     throw new java.lang.IllegalStateException();
   }
 
   @Override
   public boolean equals(java.lang.Object that) {
-    if (that instanceof InvalidWorldRequest)
-      return this.equals((InvalidWorldRequest)that);
+    if (that instanceof AwaitWorldStep)
+      return this.equals((AwaitWorldStep)that);
     return false;
   }
 
-  public boolean equals(InvalidWorldRequest that) {
+  public boolean equals(AwaitWorldStep that) {
     if (that == null)
       return false;
     if (this == that)
       return true;
 
-    boolean this_present_reason = true && this.isSetReason();
-    boolean that_present_reason = true && that.isSetReason();
-    if (this_present_reason || that_present_reason) {
-      if (!(this_present_reason && that_present_reason))
+    boolean this_present_timeoutMillis = true;
+    boolean that_present_timeoutMillis = true;
+    if (this_present_timeoutMillis || that_present_timeoutMillis) {
+      if (!(this_present_timeoutMillis && that_present_timeoutMillis))
         return false;
-      if (!this.reason.equals(that.reason))
+      if (this.timeoutMillis != that.timeoutMillis)
         return false;
     }
 
@@ -215,27 +227,25 @@ public class InvalidWorldRequest extends org.apache.thrift.TException implements
   public int hashCode() {
     int hashCode = 1;
 
-    hashCode = hashCode * 8191 + ((isSetReason()) ? 131071 : 524287);
-    if (isSetReason())
-      hashCode = hashCode * 8191 + reason.hashCode();
+    hashCode = hashCode * 8191 + timeoutMillis;
 
     return hashCode;
   }
 
   @Override
-  public int compareTo(InvalidWorldRequest other) {
+  public int compareTo(AwaitWorldStep other) {
     if (!getClass().equals(other.getClass())) {
       return getClass().getName().compareTo(other.getClass().getName());
     }
 
     int lastComparison = 0;
 
-    lastComparison = java.lang.Boolean.compare(isSetReason(), other.isSetReason());
+    lastComparison = java.lang.Boolean.compare(isSetTimeoutMillis(), other.isSetTimeoutMillis());
     if (lastComparison != 0) {
       return lastComparison;
     }
-    if (isSetReason()) {
-      lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.reason, other.reason);
+    if (isSetTimeoutMillis()) {
+      lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.timeoutMillis, other.timeoutMillis);
       if (lastComparison != 0) {
         return lastComparison;
       }
@@ -261,15 +271,11 @@ public class InvalidWorldRequest extends org.apache.thrift.TException implements
 
   @Override
   public java.lang.String toString() {
-    java.lang.StringBuilder sb = new java.lang.StringBuilder("InvalidWorldRequest(");
+    java.lang.StringBuilder sb = new java.lang.StringBuilder("AwaitWorldStep(");
     boolean first = true;
 
-    sb.append("reason:");
-    if (this.reason == null) {
-      sb.append("null");
-    } else {
-      sb.append(this.reason);
-    }
+    sb.append("timeoutMillis:");
+    sb.append(this.timeoutMillis);
     first = false;
     sb.append(")");
     return sb.toString();
@@ -290,23 +296,25 @@ public class InvalidWorldRequest extends org.apache.thrift.TException implements
 
   private void readObject(java.io.ObjectInputStream in) throws java.io.IOException, java.lang.ClassNotFoundException {
     try {
+      // it doesn't seem like you should have to do this, but java serialization is wacky, and doesn't call the default constructor.
+      __isset_bitfield = 0;
       read(new org.apache.thrift.protocol.TCompactProtocol(new org.apache.thrift.transport.TIOStreamTransport(in)));
     } catch (org.apache.thrift.TException te) {
       throw new java.io.IOException(te);
     }
   }
 
-  private static class InvalidWorldRequestStandardSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+  private static class AwaitWorldStepStandardSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
     @Override
-    public InvalidWorldRequestStandardScheme getScheme() {
-      return new InvalidWorldRequestStandardScheme();
+    public AwaitWorldStepStandardScheme getScheme() {
+      return new AwaitWorldStepStandardScheme();
     }
   }
 
-  private static class InvalidWorldRequestStandardScheme extends org.apache.thrift.scheme.StandardScheme<InvalidWorldRequest> {
+  private static class AwaitWorldStepStandardScheme extends org.apache.thrift.scheme.StandardScheme<AwaitWorldStep> {
 
     @Override
-    public void read(org.apache.thrift.protocol.TProtocol iprot, InvalidWorldRequest struct) throws org.apache.thrift.TException {
+    public void read(org.apache.thrift.protocol.TProtocol iprot, AwaitWorldStep struct) throws org.apache.thrift.TException {
       org.apache.thrift.protocol.TField schemeField;
       iprot.readStructBegin();
       while (true)
@@ -316,10 +324,10 @@ public class InvalidWorldRequest extends org.apache.thrift.TException implements
           break;
         }
         switch (schemeField.id) {
-          case 1: // REASON
-            if (schemeField.type == org.apache.thrift.protocol.TType.STRING) {
-              struct.reason = iprot.readString();
-              struct.setReasonIsSet(true);
+          case 1: // TIMEOUT_MILLIS
+            if (schemeField.type == org.apache.thrift.protocol.TType.I32) {
+              struct.timeoutMillis = iprot.readI32();
+              struct.setTimeoutMillisIsSet(true);
             } else { 
               org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
             }
@@ -336,50 +344,48 @@ public class InvalidWorldRequest extends org.apache.thrift.TException implements
     }
 
     @Override
-    public void write(org.apache.thrift.protocol.TProtocol oprot, InvalidWorldRequest struct) throws org.apache.thrift.TException {
+    public void write(org.apache.thrift.protocol.TProtocol oprot, AwaitWorldStep struct) throws org.apache.thrift.TException {
       struct.validate();
 
       oprot.writeStructBegin(STRUCT_DESC);
-      if (struct.reason != null) {
-        oprot.writeFieldBegin(REASON_FIELD_DESC);
-        oprot.writeString(struct.reason);
-        oprot.writeFieldEnd();
-      }
+      oprot.writeFieldBegin(TIMEOUT_MILLIS_FIELD_DESC);
+      oprot.writeI32(struct.timeoutMillis);
+      oprot.writeFieldEnd();
       oprot.writeFieldStop();
       oprot.writeStructEnd();
     }
 
   }
 
-  private static class InvalidWorldRequestTupleSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+  private static class AwaitWorldStepTupleSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
     @Override
-    public InvalidWorldRequestTupleScheme getScheme() {
-      return new InvalidWorldRequestTupleScheme();
+    public AwaitWorldStepTupleScheme getScheme() {
+      return new AwaitWorldStepTupleScheme();
     }
   }
 
-  private static class InvalidWorldRequestTupleScheme extends org.apache.thrift.scheme.TupleScheme<InvalidWorldRequest> {
+  private static class AwaitWorldStepTupleScheme extends org.apache.thrift.scheme.TupleScheme<AwaitWorldStep> {
 
     @Override
-    public void write(org.apache.thrift.protocol.TProtocol prot, InvalidWorldRequest struct) throws org.apache.thrift.TException {
+    public void write(org.apache.thrift.protocol.TProtocol prot, AwaitWorldStep struct) throws org.apache.thrift.TException {
       org.apache.thrift.protocol.TTupleProtocol oprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
       java.util.BitSet optionals = new java.util.BitSet();
-      if (struct.isSetReason()) {
+      if (struct.isSetTimeoutMillis()) {
         optionals.set(0);
       }
       oprot.writeBitSet(optionals, 1);
-      if (struct.isSetReason()) {
-        oprot.writeString(struct.reason);
+      if (struct.isSetTimeoutMillis()) {
+        oprot.writeI32(struct.timeoutMillis);
       }
     }
 
     @Override
-    public void read(org.apache.thrift.protocol.TProtocol prot, InvalidWorldRequest struct) throws org.apache.thrift.TException {
+    public void read(org.apache.thrift.protocol.TProtocol prot, AwaitWorldStep struct) throws org.apache.thrift.TException {
       org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
       java.util.BitSet incoming = iprot.readBitSet(1);
       if (incoming.get(0)) {
-        struct.reason = iprot.readString();
-        struct.setReasonIsSet(true);
+        struct.timeoutMillis = iprot.readI32();
+        struct.setTimeoutMillisIsSet(true);
       }
     }
   }

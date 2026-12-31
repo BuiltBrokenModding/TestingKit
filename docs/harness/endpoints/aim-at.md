@@ -5,8 +5,8 @@ Turns a player to look at a point in the world. Back to the [harness overview](.
 ## Signature
 
 ```thrift
-PlayerAim aimAt(1: AimAtRequest request)
-    throws (1: EndpointUnavailable unavailable, 2: InvalidWorldRequest invalidRequest)
+OperationResult aimAt(1: AimAtRequest request, 2: i32 waitMillis)
+    throws (1: HarnessFailure failure)
 ```
 
 ## AimAtRequest fields
@@ -17,7 +17,7 @@ PlayerAim aimAt(1: AimAtRequest request)
 | `player` | `string`, optional | Name or UUID for a server player; unset or empty for the local client player |
 | `durationTicks` | `i32`, optional | Ticks to turn over, `0` to `200`; unset or `0` snaps |
 
-The angles are worked out from the player's eye position when the call starts. Turning, cancelling and the returned [PlayerAim](get-player-aim.md#playeraim-fields) work as in [setPlayerAim](set-player-aim.md#behavior).
+The angles are worked out from the player's eye position when the turn starts. `waitMillis`, turning, cancelling, the `aim` payload and the [errors](set-player-aim.md#errors) work as in [setPlayerAim](set-player-aim.md#behavior). `error.request.invalid` also covers a missing or out-of-range `target`.
 
 Aiming does not check that the point is visible or in reach.
 
@@ -26,9 +26,11 @@ Aiming does not check that the point is visible or in reach.
 The middle of the top face of the block at `2, 3, 0`:
 
 ```python
+from harness_client import ACTION_WAIT_MILLIS, require_success
 from testkit_harness.ttypes import AimAtRequest, Vec3d
 
-harness.aimAt(AimAtRequest(target=Vec3d(2.5, 4.0, 0.5)))
+result = harness.aimAt(AimAtRequest(target=Vec3d(2.5, 4.0, 0.5)), ACTION_WAIT_MILLIS)
+require_success(result, "aimAt")
 ```
 
 ## Source and tests

@@ -1,6 +1,9 @@
 package com.builtbroken.mc.testing.harness;
 
+import com.builtbroken.mc.testing.harness.thrift.InputResult;
 import com.builtbroken.mc.testing.harness.thrift.KeyAction;
+import com.builtbroken.mc.testing.harness.thrift.harnessConstants;
+import java.util.concurrent.CompletableFuture;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import net.minecraft.client.Minecraft;
@@ -33,38 +36,26 @@ final class ClientKeyboardCheck
 	 * @param modifiers
 	 *            GLFW modifier bits, within {@link #MODIFIER_MASK}
 	 */
-	static void sendKey(int key, KeyAction action, int modifiers)
+	static CompletableFuture<InputResult> sendKey(int key, KeyAction action, int modifiers)
 	{
 		validateKey(key, modifiers);
-		ClientMouseCheck.callOnClientThread(() ->
-		{
-			performTransition(new ClientSurface(), key, action, modifiers);
-			return null;
-		});
+		return ClientMouseCheck.submitInput(() -> performTransition(new ClientSurface(), key, action, modifiers));
 	}
 
 	/** Presses and then releases a key in one client-thread task. */
-	static void click(int key, int modifiers)
+	static CompletableFuture<InputResult> click(int key, int modifiers)
 	{
 		validateKey(key, modifiers);
-		ClientMouseCheck.callOnClientThread(() ->
-		{
-			performClick(new ClientSurface(), key, modifiers);
-			return null;
-		});
+		return ClientMouseCheck.submitInput(() -> performClick(new ClientSurface(), key, modifiers));
 	}
 
 	/**
 	 * Types text, one code point at a time, in one client-thread task.
 	 */
-	static void type(String text)
+	static CompletableFuture<InputResult> type(String text)
 	{
 		validateText(text);
-		ClientMouseCheck.callOnClientThread(() ->
-		{
-			performType(new ClientSurface(), text);
-			return null;
-		});
+		return ClientMouseCheck.submitInput(() -> performType(new ClientSurface(), text));
 	}
 
 	/**
@@ -78,6 +69,9 @@ final class ClientKeyboardCheck
 
 		/** Delivers a typed character to Minecraft's keyboard handling. */
 		void dispatchCharacter(int codePoint);
+
+		/** @return false when typed characters would reach nothing at all */
+		boolean acceptsText();
 	}
 
 	static void performTransition(KeySurface surface, int key, KeyAction action, int modifiers)
@@ -85,7 +79,7 @@ final class ClientKeyboardCheck
 		validateKey(key, modifiers);
 		if (action == null)
 		{
-			throw new IllegalArgumentException("A key action is required");
+			throw HarnessErrors.refusal(harnessConstants.ERROR_INPUT_INVALID_KEY, "A key action is required");
 		}
 		surface.dispatchKey(key, action == KeyAction.PRESS, modifiers);
 	}
@@ -123,6 +117,10 @@ final class ClientKeyboardCheck
 	static void performType(KeySurface surface, String text)
 	{
 		validateText(text);
+		if (!surface.acceptsText())
+		{
+			throw HarnessErrors.refusal(harnessConstants.ERROR_INPUT_NO_TARGET, "No screen is open");
+		}
 		text.codePoints().forEach(surface::dispatchCharacter);
 	}
 
@@ -130,11 +128,14 @@ final class ClientKeyboardCheck
 	{
 		if (key < 0 || key > MAX_KEY)
 		{
-			throw new IllegalArgumentException("Key must be between 0 and " + MAX_KEY);
+			throw HarnessErrors.refusal(harnessConstants.ERROR_INPUT_INVALID_KEY,
+					"Key must be between 0 and " + MAX_KEY, "key", String.valueOf(key));
 		}
 		if (modifiers < 0 || (modifiers & ~MODIFIER_MASK) != 0)
 		{
-			throw new IllegalArgumentException("Modifiers must only use the GLFW modifier bits, 0 to " + MODIFIER_MASK);
+			throw HarnessErrors.refusal(harnessConstants.ERROR_INPUT_INVALID_KEY,
+					"Modifiers must only use the GLFW modifier bits, 0 to " + MODIFIER_MASK, "modifiers",
+					String.valueOf(modifiers));
 		}
 	}
 
@@ -142,11 +143,12 @@ final class ClientKeyboardCheck
 	{
 		if (text == null || text.isEmpty())
 		{
-			throw new IllegalArgumentException("Text must not be empty");
+			throw HarnessErrors.refusal(harnessConstants.ERROR_REQUEST_INVALID, "Text must not be empty");
 		}
 		if (text.codePoints().anyMatch(ClientKeyboardCheck::isSurrogate))
 		{
-			throw new IllegalArgumentException("Text must not contain an unpaired surrogate");
+			throw HarnessErrors.refusal(harnessConstants.ERROR_REQUEST_INVALID,
+					"Text must not contain an unpaired surrogate");
 		}
 	}
 
@@ -171,6 +173,12 @@ final class ClientKeyboardCheck
 		{
 			Minecraft.getInstance().keyboardListener.onCharEvent(windowHandle(), codePoint, 0);
 		}
+
+		@Override
+		public boolean acceptsText()
+		{
+			return Minecraft.getInstance().currentScreen != null;
+		}
 	}
 
 	@SuppressWarnings("PMD.CloseResource") // Minecraft is a process-wide client singleton managed by Forge.
@@ -179,7 +187,7 @@ final class ClientKeyboardCheck
 		final Minecraft minecraft = Minecraft.getInstance();
 		if (minecraft.mainWindow == null || minecraft.mainWindow.getHandle() == 0)
 		{
-			throw new IllegalStateException("The Minecraft window is not available");
+			throw HarnessErrors.refusal(harnessConstants.ERROR_WINDOW_UNAVAILABLE);
 		}
 		return minecraft.mainWindow.getHandle();
 	}

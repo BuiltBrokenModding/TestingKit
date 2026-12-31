@@ -6,8 +6,13 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.builtbroken.mc.testing.harness.thrift.MouseButtonAction;
 import com.builtbroken.mc.testing.harness.thrift.MousePosition;
+import com.builtbroken.mc.testing.harness.thrift.harnessConstants;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
 
 @DisplayName("Client mouse position conversion")
 class ClientMouseCheckTest
@@ -41,7 +46,7 @@ class ClientMouseCheckTest
 	@DisplayName("rejects positions outside the scaled window")
 	void rejectsOutOfBoundsWindowCoordinates()
 	{
-		assertThrows(IllegalArgumentException.class, () -> ClientMouseCheck.toWindowCoordinate(-1, 1280, 640),
+		assertRefused(harnessConstants.ERROR_REQUEST_INVALID, () -> ClientMouseCheck.toWindowCoordinate(-1, 1280, 640),
 				"A cursor position before the window must not move the OS cursor outside the game");
 	}
 
@@ -49,7 +54,7 @@ class ClientMouseCheckTest
 	@DisplayName("rejects positions beyond the scaled window")
 	void rejectsCoordinatesBeyondTheWindow()
 	{
-		assertThrows(IllegalArgumentException.class, () -> ClientMouseCheck.toWindowCoordinate(641, 1280, 640),
+		assertRefused(harnessConstants.ERROR_REQUEST_INVALID, () -> ClientMouseCheck.toWindowCoordinate(641, 1280, 640),
 				"A cursor position after the window must not move the OS cursor outside the game");
 	}
 
@@ -57,8 +62,7 @@ class ClientMouseCheckTest
 	@DisplayName("rejects a negative mouse button")
 	void rejectsNegativeButton()
 	{
-		assertThrows(IllegalArgumentException.class,
-				() -> ClientMouseCheck.sendButton(-1, MouseButtonAction.PRESS, null),
+		assertButtonRefused("-1", () -> ClientMouseCheck.sendButton(-1, MouseButtonAction.PRESS, null),
 				"A negative button must be rejected before accessing Minecraft");
 	}
 
@@ -66,8 +70,7 @@ class ClientMouseCheckTest
 	@DisplayName("rejects a mouse button beyond the GLFW range")
 	void rejectsButtonBeyondGlfwRange()
 	{
-		assertThrows(IllegalArgumentException.class,
-				() -> ClientMouseCheck.sendButton(8, MouseButtonAction.PRESS, null),
+		assertButtonRefused("8", () -> ClientMouseCheck.sendButton(8, MouseButtonAction.PRESS, null),
 				"GLFW defines buttons 0 to 7, so a larger button must be rejected");
 	}
 
@@ -75,7 +78,7 @@ class ClientMouseCheckTest
 	@DisplayName("rejects an unsupported button for a click")
 	void rejectsInvalidClickButton()
 	{
-		assertThrows(IllegalArgumentException.class, () -> ClientMouseCheck.click(8, null),
+		assertButtonRefused("8", () -> ClientMouseCheck.click(8, null),
 				"A click must validate its button before accessing Minecraft");
 	}
 
@@ -83,7 +86,7 @@ class ClientMouseCheckTest
 	@DisplayName("rejects non-finite cursor positions")
 	void rejectsNonFiniteCoordinates()
 	{
-		assertThrows(IllegalArgumentException.class, () -> ClientMouseCheck.setPosition(Double.NaN, 0),
+		assertRefused(harnessConstants.ERROR_REQUEST_INVALID, () -> ClientMouseCheck.setPosition(Double.NaN, 0),
 				"A non-finite cursor position must be rejected before accessing Minecraft");
 	}
 
@@ -99,7 +102,7 @@ class ClientMouseCheckTest
 	@DisplayName("rejects a non-finite horizontal scroll offset")
 	void rejectsNonFiniteHorizontalScrollOffset()
 	{
-		assertThrows(IllegalArgumentException.class, () -> ClientMouseCheck.validateScroll(Double.NaN, 0),
+		assertScrollRefused("NaN", "0.0", () -> ClientMouseCheck.validateScroll(Double.NaN, 0),
 				"A non-finite horizontal scroll offset must be rejected before accessing Minecraft");
 	}
 
@@ -107,7 +110,29 @@ class ClientMouseCheckTest
 	@DisplayName("rejects a non-finite vertical scroll offset")
 	void rejectsNonFiniteVerticalScrollOffset()
 	{
-		assertThrows(IllegalArgumentException.class, () -> ClientMouseCheck.validateScroll(0, Double.POSITIVE_INFINITY),
+		assertScrollRefused("0.0", "Infinity", () -> ClientMouseCheck.validateScroll(0, Double.POSITIVE_INFINITY),
 				"A non-finite vertical scroll offset must be rejected before accessing Minecraft");
+	}
+
+	private static HarnessRefusal assertRefused(String key, Executable call, String message)
+	{
+		final HarnessRefusal refusal = assertThrows(HarnessRefusal.class, call, message);
+		assertEquals(key, refusal.getError().getKey(), message);
+		return refusal;
+	}
+
+	private static void assertButtonRefused(String button, Executable call, String message)
+	{
+		final HarnessRefusal refusal = assertRefused(harnessConstants.ERROR_INPUT_INVALID_BUTTON, call, message);
+		assertEquals(Collections.singletonMap("button", button), refusal.getError().getDetails(), message);
+	}
+
+	private static void assertScrollRefused(String horizontal, String vertical, Executable call, String message)
+	{
+		final HarnessRefusal refusal = assertRefused(harnessConstants.ERROR_INPUT_INVALID_SCROLL, call, message);
+		final Map<String, String> details = new HashMap<>();
+		details.put("horizontal", horizontal);
+		details.put("vertical", vertical);
+		assertEquals(details, refusal.getError().getDetails(), message);
 	}
 }

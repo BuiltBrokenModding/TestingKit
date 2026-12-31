@@ -2,10 +2,10 @@ package com.builtbroken.mc.testing.harness;
 
 import com.builtbroken.mc.testing.harness.thrift.ContainerSlot;
 import com.builtbroken.mc.testing.harness.thrift.ContainerSlots;
-import com.builtbroken.mc.testing.harness.thrift.InvalidContainerRequest;
 import com.builtbroken.mc.testing.harness.thrift.Item;
 import com.builtbroken.mc.testing.harness.thrift.ItemStack;
 import com.builtbroken.mc.testing.harness.thrift.ScreenBounds;
+import com.builtbroken.mc.testing.harness.thrift.harnessConstants;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -34,12 +34,14 @@ final class ClientContainerSlotCheck
 		});
 	}
 
-	static ContainerSlots containerSlots(Screen screen) throws InvalidContainerRequest
+	static ContainerSlots containerSlots(Screen screen)
 	{
 		if (!(screen instanceof ContainerScreen))
 		{
 			final String screenName = screen == null ? "no screen is open" : screen.getClass().getSimpleName();
-			throw new InvalidContainerRequest("The active screen is not a container screen: " + screenName);
+			throw HarnessErrors.refusal(harnessConstants.ERROR_SCREEN_NO_CONTAINER,
+					"The active screen is not a container screen: " + screenName, "screen",
+					screen == null ? "" : screen.getClass().getSimpleName());
 		}
 		return containerSlots((ContainerScreen<?>) screen);
 	}

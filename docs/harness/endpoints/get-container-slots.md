@@ -6,11 +6,10 @@ Reports every slot in the active container screen's menu. Back to the [harness o
 
 ```thrift
 ContainerSlots getContainerSlots()
-    throws (1: EndpointUnavailable unavailable,
-            2: InvalidContainerRequest invalidRequest)
+    throws (1: HarnessFailure failure)
 ```
 
-Takes no arguments and targets the active client screen. It is available only in a physical `CLIENT` environment, including a client hosting an integrated server. On a dedicated server, the call is refused with `EndpointUnavailable`; see [getEndpoints](get-endpoints.md).
+Takes no arguments and targets the active client screen. It is available only in a physical `CLIENT` environment, including a client hosting an integrated server. On a dedicated server, the call is refused with `error.endpoint.unsupported_environment`; see [getEndpoints](get-endpoints.md) and [Harness errors](../errors.md).
 
 ## Target and slot indexes
 
@@ -18,7 +17,7 @@ The endpoint reads the container returned by the active `ContainerScreen.getCont
 
 Each slot includes `bounds`, the slot's 16-by-16 interaction area in GUI-scaled screen coordinates. The top-left uses the slot's menu-relative position offset by the container screen's GUI origin; right and bottom edges are exclusive. Bounds are present for empty slots too.
 
-If no container screen is active, the call throws `InvalidContainerRequest` with a reason instead of returning an empty slot list. Screen and container access is performed on the client thread.
+If no container screen is active, the call throws `HarnessFailure` with `error.screen.no_container` instead of returning an empty slot list. Screen and container access is performed on the client thread.
 
 The returned contents are the client's synchronized view. They are not an authoritative server-side inventory snapshot, including in remote multiplayer or integrated-server play.
 

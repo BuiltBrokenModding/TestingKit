@@ -6,13 +6,12 @@ import com.builtbroken.mc.testing.harness.thrift.BlockScanRequest;
 import com.builtbroken.mc.testing.harness.thrift.BlockScanResult;
 import com.builtbroken.mc.testing.harness.thrift.ContainerSlots;
 import com.builtbroken.mc.testing.harness.thrift.EntityInfo;
-import com.builtbroken.mc.testing.harness.thrift.InvalidContainerRequest;
-import com.builtbroken.mc.testing.harness.thrift.InvalidWorldRequest;
+import com.builtbroken.mc.testing.harness.thrift.GameRuleResult;
+import com.builtbroken.mc.testing.harness.thrift.InputResult;
 import com.builtbroken.mc.testing.harness.thrift.KeyAction;
 import com.builtbroken.mc.testing.harness.thrift.MouseButtonAction;
 import com.builtbroken.mc.testing.harness.thrift.MouseButtonResult;
 import com.builtbroken.mc.testing.harness.thrift.MousePosition;
-import com.builtbroken.mc.testing.harness.thrift.MousePositionMismatch;
 import com.builtbroken.mc.testing.harness.thrift.PlayerAim;
 import com.builtbroken.mc.testing.harness.thrift.PlayerInfo;
 import com.builtbroken.mc.testing.harness.thrift.RaytraceRequest;
@@ -23,6 +22,7 @@ import com.builtbroken.mc.testing.harness.thrift.Vec3d;
 import com.builtbroken.mc.testing.harness.thrift.WindowFocusState;
 import com.builtbroken.mc.testing.harness.thrift.WorldReference;
 import com.builtbroken.mc.testing.harness.thrift.WorldSnapshot;
+import com.builtbroken.mc.testing.harness.thrift.harnessConstants;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -33,10 +33,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ExecutionException;
 import java.util.concurrent.FutureTask;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import net.minecraft.server.MinecraftServer;
@@ -60,7 +57,6 @@ import org.apache.commons.lang3.tuple.Pair;
 public class ForgeEnvironmentProbe implements EnvironmentProbe
 {
 	private static final int SERVER_THREAD_TIMEOUT_SECONDS = 10;
-	private static final String NO_ONLINE_PLAYER = "No online player matches ";
 	/**
 	 * A dedicated server is only {@code DEDICATED_SERVER}. A client is always
 	 * {@code CLIENT}, and also {@code LAN_SERVER} while it hosts an integrated
@@ -112,21 +108,17 @@ public class ForgeEnvironmentProbe implements EnvironmentProbe
 	}
 
 	@Override
-	public boolean setGameRule(String dimensionId, String ruleName, String value)
+	public CompletableFuture<GameRuleResult> setGameRule(String dimensionId, String ruleName, String value)
 	{
-		final MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
-		if (server == null)
-		{
-			return false;
-		}
-		return callOnServerThread(server, () -> setGameRule(server, dimensionId, ruleName, value));
+		final MinecraftServer server = currentServer();
+		return GameThreadTasks.submit(server, () -> setGameRule(server, dimensionId, ruleName, value));
 	}
 
-	private static boolean setGameRule(MinecraftServer server, String dimensionId, String ruleName, String value)
+	private static GameRuleResult setGameRule(MinecraftServer server, String dimensionId, String ruleName, String value)
 	{
 		if (dimensionId == null)
 		{
-			return false;
+			throw HarnessErrors.refusal(harnessConstants.ERROR_REQUEST_INVALID, "A dimensionId is required");
 		}
 		for (ServerWorld world : server.getWorlds())
 		{
@@ -135,7 +127,20 @@ public class ForgeEnvironmentProbe implements EnvironmentProbe
 				return GameRuleUpdater.set(world.getGameRules(), ruleName, value);
 			}
 		}
-		return false;
+		throw dimensionNotAvailable(dimensionId);
+	}
+
+	private static HarnessRefusal dimensionNotAvailable(String dimensionId)
+	{
+		for (DimensionType dimensionType : DimensionType.getAll())
+		{
+			if (dimensionId.equals(WorldSnapshotFactory.dimensionId(dimensionType)))
+			{
+				return HarnessErrors.refusal(harnessConstants.ERROR_DIMENSION_NOT_LOADED, dimensionId, "dimensionId",
+						dimensionId);
+			}
+		}
+		return HarnessErrors.refusal(harnessConstants.ERROR_DIMENSION_UNKNOWN, dimensionId, "dimensionId", dimensionId);
 	}
 
 	@Override
@@ -177,90 +182,94 @@ public class ForgeEnvironmentProbe implements EnvironmentProbe
 	}
 
 	@Override
-	public EntityInfo entity(String entity) throws InvalidWorldRequest
+	public EntityInfo entity(String entity)
 	{
 		if (entity == null)
 		{
 			return requireLocalPlayer(
 					DistExecutor.runForDist(() -> () -> ClientEntityAccess.localEntity(), () -> () -> null));
 		}
-		return requireFound(onServer(server -> ServerEntityAccess.entity(server, entity)),
-				"No loaded entity or online player matches " + entity);
+		final EntityInfo found = onServer(server -> ServerEntityAccess.entity(server, entity));
+		if (found == null)
+		{
+			throw HarnessErrors.refusal(harnessConstants.ERROR_ENTITY_NOT_FOUND, entity, "entity", entity);
+		}
+		return found;
 	}
 
 	@Override
-	public PlayerInfo player(String player) throws InvalidWorldRequest
+	public PlayerInfo player(String player)
 	{
 		if (player == null)
 		{
 			return localPlayer();
 		}
-		return requireFound(onServer(server -> ServerEntityAccess.player(server, player)), NO_ONLINE_PLAYER + player);
+		return requirePlayer(onServer(server -> ServerEntityAccess.player(server, player)), player);
 	}
 
 	@Override
-	public PlayerInfo teleportPlayer(Vec3d position, String player) throws InvalidWorldRequest
+	@SuppressWarnings("PMD.DataflowAnomalyAnalysis") // Reports the final local the server task uses
+	public CompletableFuture<PlayerInfo> teleportPlayer(Vec3d position, String player)
 	{
 		final String target = player == null ? localPlayer().getEntity().getUuid() : player;
-		final PlayerInfo moved = requireFound(onServer(server -> ServerEntityAccess.teleport(server, position, target)),
-				NO_ONLINE_PLAYER + target);
-		if (player == null && FMLEnvironment.dist == Dist.CLIENT)
+		final MinecraftServer server = currentServer();
+		return GameThreadTasks.submitAsync(server, () ->
 		{
-			ClientEntityAccess.awaitArrival(position);
-		}
-		return moved;
+			final PlayerInfo moved = requirePlayer(ServerEntityAccess.teleport(server, position, target), target);
+			if (player != null || FMLEnvironment.dist != Dist.CLIENT)
+			{
+				return CompletableFuture.completedFuture(moved);
+			}
+			return DistExecutor.runForDist(() -> () -> ClientEntityAccess.arrival(position),
+					() -> () -> CompletableFuture.<Void>completedFuture(null)).thenApply(arrived -> moved);
+		});
 	}
 
 	@Override
-	public PlayerAim playerAim(String player) throws InvalidWorldRequest
+	public PlayerAim playerAim(String player)
 	{
 		if (player == null)
 		{
 			return requireLocalPlayer(
 					DistExecutor.runForDist(() -> () -> ClientEntityAccess.localAim(), () -> () -> null));
 		}
-		return requireFound(onServer(server -> ServerEntityAccess.aim(server, player)), NO_ONLINE_PLAYER + player);
+		return requirePlayer(onServer(server -> ServerEntityAccess.aim(server, player)), player);
 	}
 
 	@Override
-	public PlayerAim turnPlayer(Function<Vec3d, AimAngles> target, int durationTicks, String player)
-			throws InvalidWorldRequest
+	public CompletableFuture<PlayerAim> turnPlayer(Function<Vec3d, AimAngles> target, int durationTicks, String player)
 	{
-		final CompletableFuture<PlayerAim> turn;
 		if (player == null)
 		{
-			turn = requireLocalPlayer(
-					DistExecutor.runForDist(() -> () -> ClientAimAccess.turn(target, durationTicks), () -> () -> null));
-		} else
-		{
-			turn = requireFound(onServer(server -> ServerAimAccess.turn(server, player, target, durationTicks)),
-					NO_ONLINE_PLAYER + player);
+			requireClient();
+			return DistExecutor.runForDist(() -> () -> ClientAimAccess.turn(target, durationTicks), () -> () -> null);
 		}
-		return AimController.await(turn, durationTicks);
+		final MinecraftServer server = currentServer();
+		return GameThreadTasks.submitAsync(server,
+				() -> requirePlayer(ServerAimAccess.turn(server, player, target, durationTicks), player));
 	}
 
 	@Override
-	public BlockInfo block(BlockPosition position, WorldTarget target) throws InvalidWorldRequest
+	public BlockInfo block(BlockPosition position, WorldTarget target)
 	{
 		return readWorld(target, world -> BlockInspector.describe(world, toBlockPos(position)));
 	}
 
 	@Override
-	public BlockScanResult scanBlocks(BlockScanRequest request, WorldTarget target) throws InvalidWorldRequest
+	public BlockScanResult scanBlocks(BlockScanRequest request, WorldTarget target)
 	{
 		return readWorld(target, world -> BlockScanner.scan(world, request));
 	}
 
 	@Override
-	public RaytraceResult raytrace(RaytraceRequest request, String player) throws InvalidWorldRequest
+	public RaytraceResult raytrace(RaytraceRequest request, String player)
 	{
 		if (player == null)
 		{
 			return requireLocalPlayer(
 					DistExecutor.runForDist(() -> () -> ClientEntityAccess.raytrace(request), () -> () -> null));
 		}
-		return requireFound(onServer(server -> ServerEntityAccess.raytrace(server, player, request)),
-				NO_ONLINE_PLAYER + player);
+		return requirePlayer(onServer(server -> ServerEntityAccess.raytrace(server, player, request)), player);
 	}
 
 	private static BlockPos toBlockPos(BlockPosition position)
@@ -268,42 +277,67 @@ public class ForgeEnvironmentProbe implements EnvironmentProbe
 		return new BlockPos(position.getX(), position.getY(), position.getZ());
 	}
 
-	private static <T> T readWorld(WorldTarget target, Function<World, T> read) throws InvalidWorldRequest
+	private static <T> T readWorld(WorldTarget target, Function<World, T> read)
 	{
 		if (target.getPlayer() == null && target.getDimensionId() == null)
 		{
 			return requireLocalPlayer(
 					DistExecutor.runForDist(() -> () -> ClientEntityAccess.readWorld(read), () -> () -> null));
 		}
-		return requireFound(onServer(server -> ServerEntityAccess.readWorld(server, target, read)),
-				target.getPlayer() == null
-						? "No loaded dimension matches " + target.getDimensionId()
-						: NO_ONLINE_PLAYER + target.getPlayer());
+		final T result = onServer(server -> ServerEntityAccess.readWorld(server, target, read));
+		if (result != null)
+		{
+			return result;
+		}
+		if (target.getPlayer() == null)
+		{
+			throw dimensionNotAvailable(target.getDimensionId());
+		}
+		throw playerNotFound(target.getPlayer());
 	}
 
-	private static PlayerInfo localPlayer() throws InvalidWorldRequest
+	private static PlayerInfo localPlayer()
 	{
 		return requireLocalPlayer(
 				DistExecutor.runForDist(() -> () -> ClientEntityAccess.localPlayer(), () -> () -> null));
 	}
 
-	private static <T> T requireLocalPlayer(T player) throws InvalidWorldRequest
+	private static <T> T requireLocalPlayer(T player)
 	{
-		return requireFound(player, "There is no local player because no world is loaded");
+		if (player == null)
+		{
+			throw HarnessErrors.refusal(harnessConstants.ERROR_WORLD_NOT_LOADED, "There is no local player");
+		}
+		return player;
 	}
 
-	private static <T> T requireFound(T result, String reason) throws InvalidWorldRequest
+	private static <T> T requirePlayer(T result, String player)
 	{
 		if (result == null)
 		{
-			throw new InvalidWorldRequest(reason);
+			throw playerNotFound(player);
 		}
 		return result;
 	}
 
-	private static <T> T onServer(Function<MinecraftServer, T> operation) throws InvalidWorldRequest
+	private static HarnessRefusal playerNotFound(String player)
 	{
-		final MinecraftServer server = requireFound(ServerLifecycleHooks.getCurrentServer(), "No server is running");
+		return HarnessErrors.refusal(harnessConstants.ERROR_PLAYER_NOT_FOUND, player, "player", player);
+	}
+
+	private static MinecraftServer currentServer()
+	{
+		final MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+		if (server == null)
+		{
+			throw HarnessErrors.refusal(harnessConstants.ERROR_SERVER_NOT_RUNNING);
+		}
+		return server;
+	}
+
+	private static <T> T onServer(Function<MinecraftServer, T> operation)
+	{
+		final MinecraftServer server = currentServer();
 		return callOnServerThread(server, () -> operation.apply(server));
 	}
 
@@ -315,29 +349,7 @@ public class ForgeEnvironmentProbe implements EnvironmentProbe
 		}
 		final FutureTask<T> task = new FutureTask<>(operation::get);
 		server.execute(task);
-		try
-		{
-			return task.get(SERVER_THREAD_TIMEOUT_SECONDS, TimeUnit.SECONDS);
-		} catch (InterruptedException e)
-		{
-			Thread.currentThread().interrupt();
-			throw new IllegalStateException("Interrupted while waiting for the Minecraft server thread", e);
-		} catch (ExecutionException e)
-		{
-			final Throwable cause = e.getCause();
-			if (cause instanceof RuntimeException)
-			{
-				throw (RuntimeException) cause;
-			}
-			if (cause instanceof Error)
-			{
-				throw (Error) cause;
-			}
-			throw new IllegalStateException("Unable to run the request on the Minecraft server thread", e);
-		} catch (TimeoutException e)
-		{
-			throw new IllegalStateException("Timed out waiting for the Minecraft server thread", e);
-		}
+		return GameThreadTasks.await(task, SERVER_THREAD_TIMEOUT_SECONDS, "server");
 	}
 
 	@Override
@@ -360,13 +372,13 @@ public class ForgeEnvironmentProbe implements EnvironmentProbe
 	}
 
 	@Override
-	public ContainerSlots currentContainerSlots() throws InvalidContainerRequest
+	public ContainerSlots currentContainerSlots()
 	{
 		final Optional<ContainerSlots> slots = DistExecutor
 				.runForDist(() -> () -> ClientContainerSlotCheck.currentContainerSlots(), () -> () -> Optional.empty());
 		if (!slots.isPresent())
 		{
-			throw new InvalidContainerRequest("No active client container screen is available");
+			throw HarnessErrors.refusal(harnessConstants.ERROR_SCREEN_NO_CONTAINER);
 		}
 		return slots.get();
 	}
@@ -379,69 +391,74 @@ public class ForgeEnvironmentProbe implements EnvironmentProbe
 	}
 
 	@Override
-	public void setMousePosition(double x, double y)
+	public CompletableFuture<MousePosition> setMousePosition(double x, double y)
 	{
-		DistExecutor.runForDist(() -> () ->
-		{
-			ClientMouseCheck.setPosition(x, y);
-			return null;
-		}, () -> () -> null);
+		requireClient();
+		return ClientMouseCheck.setPosition(x, y);
 	}
 
 	@Override
-	public void scrollMouseWheel(double horizontal, double vertical)
+	public CompletableFuture<InputResult> scrollMouseWheel(double horizontal, double vertical)
 	{
-		if (FMLEnvironment.dist == Dist.CLIENT)
-		{
-			ClientMouseCheck.scroll(horizontal, vertical);
-		}
+		requireClient();
+		return ClientMouseCheck.scroll(horizontal, vertical);
 	}
 
 	@Override
-	public MouseButtonResult sendMouseButtonEvent(int button, MouseButtonAction action, MousePosition expected)
-			throws MousePositionMismatch
+	public CompletableFuture<MouseButtonResult> sendMouseButtonEvent(int button, MouseButtonAction action,
+			MousePosition expected)
 	{
-		if (FMLEnvironment.dist != Dist.CLIENT)
-		{
-			return EnvironmentProbe.super.sendMouseButtonEvent(button, action, expected);
-		}
+		requireClient();
 		return ClientMouseCheck.sendButton(button, action, expected);
 	}
 
 	@Override
-	public MouseButtonResult clickMouseButton(int button, MousePosition expected) throws MousePositionMismatch
+	public CompletableFuture<MouseButtonResult> clickMouseButton(int button, MousePosition expected)
 	{
-		if (FMLEnvironment.dist != Dist.CLIENT)
-		{
-			return EnvironmentProbe.super.clickMouseButton(button, expected);
-		}
+		requireClient();
 		return ClientMouseCheck.click(button, expected);
 	}
 
 	@Override
-	public void sendKeyEvent(int key, KeyAction action, int modifiers)
+	public CompletableFuture<InputResult> sendKeyEvent(int key, KeyAction action, int modifiers)
 	{
-		if (FMLEnvironment.dist == Dist.CLIENT)
-		{
-			ClientKeyboardCheck.sendKey(key, action, modifiers);
-		}
+		requireClient();
+		return ClientKeyboardCheck.sendKey(key, action, modifiers);
 	}
 
 	@Override
-	public void clickKey(int key, int modifiers)
+	public CompletableFuture<InputResult> clickKey(int key, int modifiers)
 	{
-		if (FMLEnvironment.dist == Dist.CLIENT)
-		{
-			ClientKeyboardCheck.click(key, modifiers);
-		}
+		requireClient();
+		return ClientKeyboardCheck.click(key, modifiers);
 	}
 
 	@Override
-	public void typeText(String text)
+	public CompletableFuture<InputResult> typeText(String text)
 	{
-		if (FMLEnvironment.dist == Dist.CLIENT)
+		requireClient();
+		return ClientKeyboardCheck.type(text);
+	}
+
+	@Override
+	public CompletableFuture<InputResult> awaitScreen(String screen, long timeoutMillis)
+	{
+		requireClient();
+		return DistExecutor.runForDist(() -> () -> ClientTransitions.screen(screen, timeoutMillis), () -> () -> null);
+	}
+
+	@Override
+	public CompletableFuture<InputResult> awaitWorld(boolean loaded, long timeoutMillis)
+	{
+		requireClient();
+		return DistExecutor.runForDist(() -> () -> ClientTransitions.world(loaded, timeoutMillis), () -> () -> null);
+	}
+
+	private static void requireClient()
+	{
+		if (FMLEnvironment.dist != Dist.CLIENT)
 		{
-			ClientKeyboardCheck.type(text);
+			throw HarnessErrors.refusal(harnessConstants.ERROR_ENDPOINT_UNSUPPORTED_ENVIRONMENT);
 		}
 	}
 
@@ -452,15 +469,17 @@ public class ForgeEnvironmentProbe implements EnvironmentProbe
 	}
 
 	@Override
-	public WindowFocusState setWindowFocus(boolean focused)
+	public CompletableFuture<WindowFocusState> setWindowFocus(boolean focused)
 	{
-		return DistExecutor.runForDist(() -> () -> ClientWindowFocus.set(focused), () -> () -> new WindowFocusState());
+		requireClient();
+		return DistExecutor.runForDist(() -> () -> ClientWindowFocus.set(focused), () -> () -> null);
 	}
 
 	@Override
-	public WindowFocusState clearWindowFocus()
+	public CompletableFuture<WindowFocusState> clearWindowFocus()
 	{
-		return DistExecutor.runForDist(() -> () -> ClientWindowFocus.clear(), () -> () -> new WindowFocusState());
+		requireClient();
+		return DistExecutor.runForDist(() -> () -> ClientWindowFocus.clear(), () -> () -> null);
 	}
 
 	@Override

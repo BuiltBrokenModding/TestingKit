@@ -5,7 +5,7 @@ Returns a snapshot of the physical client's current player world, including its 
 ## Signature
 
 ```thrift
-WorldSnapshot getCurrentPlayerWorld() throws (1: EndpointUnavailable unavailable)
+WorldSnapshot getCurrentPlayerWorld() throws (1: HarnessFailure failure)
 ```
 
 Takes no arguments. It is available in `CLIENT`, including a client that is also hosting an integrated server. If no player world is active (for example, at the main menu), `loaded` is false and the world settings are unset. It is unavailable on a dedicated server. See [getEndpoints](get-endpoints.md).

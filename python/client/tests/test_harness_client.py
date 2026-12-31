@@ -69,6 +69,32 @@ class HarnessClientTest(unittest.TestCase):
 
         self.socket.open.assert_not_called()
 
+    def test_exposes_the_failure_and_its_keys_to_scripts(self):
+        failure = harness_client.HarnessFailure(endpoint="typeText", error=Mock(
+                key=harness_client.error_keys.ERROR_GAME_STOPPING))
+
+        self.assertEqual("error.game.stopping", failure.error.key)
+
+    def test_require_success_returns_the_payload(self):
+        result = SimpleNamespace(state=harness_client.OperationState.SUCCEEDED, payload="payload")
+
+        self.assertEqual("payload", harness_client.require_success(result, "setGameRule"))
+
+    def test_require_success_raises_the_error_of_a_failed_operation(self):
+        error = SimpleNamespace(key=harness_client.error_keys.ERROR_GAMERULE_UNKNOWN)
+        result = SimpleNamespace(state=harness_client.OperationState.FAILED, error=error)
+
+        with self.assertRaises(harness_client.HarnessFailure) as raised:
+            harness_client.require_success(result, "setGameRule")
+
+        self.assertEqual(("setGameRule", error), (raised.exception.endpoint, raised.exception.error))
+
+    def test_require_success_reports_an_unfinished_operation_as_a_timeout(self):
+        result = SimpleNamespace(state=harness_client.OperationState.RUNNING, operationId="abc")
+
+        with self.assertRaisesRegex(TimeoutError, "abc"):
+            harness_client.require_success(result, "setGameRule")
+
     def test_context_manager_closes_transport(self):
         with patch.object(harness_client.TSocket, "TSocket", return_value=self.socket):
             with patch.object(harness_client.TTransport, "TBufferedTransport", return_value=self.transport):

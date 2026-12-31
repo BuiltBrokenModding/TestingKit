@@ -5,10 +5,10 @@ Captures the active Minecraft client framebuffer and returns its PNG-encoded byt
 ## Signature
 
 ```thrift
-binary takeScreenshot() throws (1: EndpointUnavailable unavailable)
+binary takeScreenshot() throws (1: HarnessFailure failure)
 ```
 
-Takes no arguments and is available only in a physical `CLIENT` environment. A client hosting an integrated server is also a `CLIENT`. A dedicated server call is refused with `EndpointUnavailable`; see [getEndpoints](get-endpoints.md).
+Takes no arguments and is available only in a physical `CLIENT` environment. A client hosting an integrated server is also a `CLIENT`. A dedicated server call is refused with `error.endpoint.unsupported_environment`; see [getEndpoints](get-endpoints.md). Without a window or framebuffer it fails with `error.window.unavailable`; see [Harness errors](../errors.md).
 
 ## Image data
 

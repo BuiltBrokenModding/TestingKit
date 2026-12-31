@@ -616,14 +616,14 @@ public class BlockScanResult implements org.apache.thrift.TBase<BlockScanResult,
           case 1: // BLOCKS
             if (schemeField.type == org.apache.thrift.protocol.TType.LIST) {
               {
-                org.apache.thrift.protocol.TList _list98 = iprot.readListBegin();
-                struct.blocks = new java.util.ArrayList<BlockInfo>(_list98.size);
-                @org.apache.thrift.annotation.Nullable BlockInfo _elem99;
-                for (int _i100 = 0; _i100 < _list98.size; ++_i100)
+                org.apache.thrift.protocol.TList _list108 = iprot.readListBegin();
+                struct.blocks = new java.util.ArrayList<BlockInfo>(_list108.size);
+                @org.apache.thrift.annotation.Nullable BlockInfo _elem109;
+                for (int _i110 = 0; _i110 < _list108.size; ++_i110)
                 {
-                  _elem99 = new BlockInfo();
-                  _elem99.read(iprot);
-                  struct.blocks.add(_elem99);
+                  _elem109 = new BlockInfo();
+                  _elem109.read(iprot);
+                  struct.blocks.add(_elem109);
                 }
                 iprot.readListEnd();
               }
@@ -676,9 +676,9 @@ public class BlockScanResult implements org.apache.thrift.TBase<BlockScanResult,
         oprot.writeFieldBegin(BLOCKS_FIELD_DESC);
         {
           oprot.writeListBegin(new org.apache.thrift.protocol.TList(org.apache.thrift.protocol.TType.STRUCT, struct.blocks.size()));
-          for (BlockInfo _iter101 : struct.blocks)
+          for (BlockInfo _iter111 : struct.blocks)
           {
-            _iter101.write(oprot);
+            _iter111.write(oprot);
           }
           oprot.writeListEnd();
         }
@@ -728,9 +728,9 @@ public class BlockScanResult implements org.apache.thrift.TBase<BlockScanResult,
       if (struct.isSetBlocks()) {
         {
           oprot.writeI32(struct.blocks.size());
-          for (BlockInfo _iter102 : struct.blocks)
+          for (BlockInfo _iter112 : struct.blocks)
           {
-            _iter102.write(oprot);
+            _iter112.write(oprot);
           }
         }
       }
@@ -751,14 +751,14 @@ public class BlockScanResult implements org.apache.thrift.TBase<BlockScanResult,
       java.util.BitSet incoming = iprot.readBitSet(4);
       if (incoming.get(0)) {
         {
-          org.apache.thrift.protocol.TList _list103 = iprot.readListBegin(org.apache.thrift.protocol.TType.STRUCT);
-          struct.blocks = new java.util.ArrayList<BlockInfo>(_list103.size);
-          @org.apache.thrift.annotation.Nullable BlockInfo _elem104;
-          for (int _i105 = 0; _i105 < _list103.size; ++_i105)
+          org.apache.thrift.protocol.TList _list113 = iprot.readListBegin(org.apache.thrift.protocol.TType.STRUCT);
+          struct.blocks = new java.util.ArrayList<BlockInfo>(_list113.size);
+          @org.apache.thrift.annotation.Nullable BlockInfo _elem114;
+          for (int _i115 = 0; _i115 < _list113.size; ++_i115)
           {
-            _elem104 = new BlockInfo();
-            _elem104.read(iprot);
-            struct.blocks.add(_elem104);
+            _elem114 = new BlockInfo();
+            _elem114.read(iprot);
+            struct.blocks.add(_elem114);
           }
         }
         struct.setBlocksIsSet(true);

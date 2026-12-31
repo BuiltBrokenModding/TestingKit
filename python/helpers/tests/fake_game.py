@@ -8,6 +8,11 @@ creative inventory. Positions are GUI-scaled pixels on a 427x240 screen.
 
 from types import SimpleNamespace
 
+from harness_client import ACTION_WAIT_MILLIS
+from testkit_harness import constants
+from testkit_harness.ttypes import (HarnessError, InputResult, MouseButtonResult, MousePosition, OperationPayload,
+		OperationResult, OperationState, SequenceResult, SequenceStepResult, StepOutcome, StepPayload, WindowFocusState)
+
 KEY_BACKSPACE = 259
 KEY_ENTER = 257
 KEY_ESCAPE = 256
@@ -33,6 +38,18 @@ def button(label, x0, y0, x1, y1, clickable=True):
 	return element(BUTTON, x0, y0, x1, y1, clickable, label)
 
 
+def succeeded(wait_millis, **payload):
+	"""The result of an action; the steps must always wait for actions to finish."""
+	if wait_millis != ACTION_WAIT_MILLIS:
+		raise AssertionError("Expected to wait {} ms, not {}".format(ACTION_WAIT_MILLIS, wait_millis))
+	return OperationResult(operationId="1", state=OperationState.SUCCEEDED, payload=OperationPayload(**payload))
+
+
+def failed(key, payload=None):
+	return OperationResult(operationId="1", state=OperationState.FAILED, payload=payload,
+			error=HarnessError(key=key, message=key, details={}))
+
+
 def tab_rectangle(slot):
 	column = slot % 6
 	x = CREATIVE_LEFT + (141 if slot == 4 else 169 if slot == 5 else 195 - 28 * (6 - column) + 2 if slot == 11 else 29 * column)
@@ -41,7 +58,12 @@ def tab_rectangle(slot):
 
 
 class FakeGame:
-	"""Records every call in `calls` and keeps just enough game state for the flows the steps drive."""
+	"""Records every call in `calls` and keeps just enough game state for the flows the steps drive.
+
+	`sequences` lists the step names of every sequence run. The game changes at once, so a wait step whose condition
+	does not hold fails as timed out. A sequence is answered as unfinished `unfinished_answers` times before its
+	result, as a long one is by the harness.
+	"""
 
 	def __init__(self, worlds=(), game_directory=None):
 		self.screen_name = "MainMenuScreen"
@@ -62,6 +84,9 @@ class FakeGame:
 		self.current_world = None
 		self.selected_tab = None
 		self.screenshot_count = 0
+		self.sequences = []
+		self.unfinished_answers = 0
+		self._unfinished = {}
 
 	# Harness calls.
 
@@ -71,20 +96,84 @@ class FakeGame:
 	def getScreen(self):
 		return SimpleNamespace(screen=self.screen_name, elements=self._elements())
 
-	def setMousePosition(self, x, y):
+	def setMousePosition(self, x, y, wait_millis):
 		self.mouse = (x, y)
+		return succeeded(wait_millis, mousePosition=MousePosition(x=x, y=y))
 
-	def clickMouseButton(self, mouse_button, expected_position=None):
+	def clickMouseButton(self, mouse_button, expected_position, wait_millis):
 		self.calls.append(("click", self.mouse))
 		self._click(*self.mouse)
-		return SimpleNamespace(cursorGrabbed=False)
+		return succeeded(wait_millis, mouseButton=MouseButtonResult(cursorGrabbed=False))
 
-	def clickKey(self, key, modifiers=0):
+	def clickKey(self, key, modifiers, wait_millis):
 		self.calls.append(("key", key))
+		before = self.screen_name
 		self._key(key)
+		return succeeded(wait_millis, input=InputResult(screenBefore=before, screenAfter=self.screen_name))
 
-	def typeText(self, text):
+	def runSequence(self, steps, wait_millis):
+		if wait_millis != ACTION_WAIT_MILLIS:
+			raise AssertionError("Expected to wait {} ms, not {}".format(ACTION_WAIT_MILLIS, wait_millis))
+		if not 1 <= len(steps) <= 100:
+			raise AssertionError("A sequence needs 1 to 100 steps")
+		names, outcomes, error = [], [], None
+		for index, step in enumerate(steps):
+			[(name, arguments)] = [(name, value) for name, value in vars(step).items() if value is not None]
+			names.append(name)
+			if error is not None:
+				outcomes.append(SequenceStepResult(index=index, outcome=StepOutcome.SKIPPED))
+				continue
+			result = self._run_step(name, arguments)
+			if result.state == OperationState.FAILED:
+				error = result.error
+				outcomes.append(SequenceStepResult(index=index, outcome=StepOutcome.FAILED, error=error))
+			else:
+				payload = StepPayload(**{field: value for field, value in vars(result.payload).items()
+						if value is not None})
+				outcomes.append(SequenceStepResult(index=index, outcome=StepOutcome.SUCCEEDED, payload=payload))
+		self.sequences.append(names)
+		result = OperationResult(operationId="sequence-{}".format(len(self.sequences)),
+				state=OperationState.SUCCEEDED if error is None else OperationState.FAILED,
+				payload=OperationPayload(sequence=SequenceResult(steps=outcomes)), error=error)
+		return self._answer(result, self.unfinished_answers)
+
+	def waitForOperation(self, operation_id, timeout_millis):
+		if not 0 <= timeout_millis <= ACTION_WAIT_MILLIS:
+			raise AssertionError("Unexpected wait of {} ms".format(timeout_millis))
+		if operation_id not in self._unfinished:
+			return failed(constants.ERROR_OPERATION_UNKNOWN)
+		return self._answer(*self._unfinished[operation_id])
+
+	def _answer(self, result, unfinished_answers):
+		if not unfinished_answers:
+			return result
+		self._unfinished[result.operationId] = (result, unfinished_answers - 1)
+		return OperationResult(operationId=result.operationId, state=OperationState.RUNNING)
+
+	def _run_step(self, name, arguments):
+		if name in ("awaitScreen", "awaitWorldLoaded", "awaitWorldUnloaded"):
+			if not 1 <= arguments.timeoutMillis <= 600000:
+				raise AssertionError("A wait step needs a timeout of 1 to 600000 ms")
+			if name == "awaitScreen":
+				met = self.screen_name == arguments.screen
+			else:
+				met = (self.current_world is not None) == (name == "awaitWorldLoaded")
+			if not met:
+				return failed(constants.ERROR_OPERATION_TIMEOUT)
+			return succeeded(ACTION_WAIT_MILLIS,
+					input=InputResult(screenBefore=self.screen_name, screenAfter=self.screen_name))
+		if name == "clickKey":
+			return self.clickKey(arguments.key, arguments.modifiers, ACTION_WAIT_MILLIS)
+		if name == "typeText":
+			return self.typeText(arguments.text, ACTION_WAIT_MILLIS)
+		if name == "setWindowFocus":
+			return self.setWindowFocus(arguments.focused, ACTION_WAIT_MILLIS)
+		raise AssertionError("The fake game does not support the step {}".format(name))
+
+	def typeText(self, text, wait_millis):
 		self.calls.append(("type", text))
+		if self.screen_name == IN_WORLD:
+			return failed(constants.ERROR_INPUT_NO_TARGET)
 		if self.screen_name == "ChatScreen":
 			self.chat += text
 		elif self.focused_field == "search":
@@ -92,9 +181,11 @@ class FakeGame:
 			self.selected = None
 		elif self.focused_field == "name":
 			self.create_name += text
+		return succeeded(wait_millis, input=InputResult(screenBefore=self.screen_name, screenAfter=self.screen_name))
 
-	def setWindowFocus(self, focused):
+	def setWindowFocus(self, focused, wait_millis):
 		self.focus = focused
+		return succeeded(wait_millis, windowFocus=WindowFocusState(focused=focused, overridden=True))
 
 	def takeScreenshot(self):
 		self.screenshot_count += 1

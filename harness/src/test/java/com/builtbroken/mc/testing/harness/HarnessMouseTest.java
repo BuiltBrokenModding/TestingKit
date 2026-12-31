@@ -2,25 +2,29 @@ package com.builtbroken.mc.testing.harness;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.builtbroken.mc.testing.harness.thrift.HarnessFailure;
 import com.builtbroken.mc.testing.harness.thrift.HarnessService;
-import com.builtbroken.mc.testing.harness.thrift.InvalidMouseButton;
-import com.builtbroken.mc.testing.harness.thrift.InvalidMouseScroll;
+import com.builtbroken.mc.testing.harness.thrift.InputResult;
 import com.builtbroken.mc.testing.harness.thrift.MouseButtonAction;
 import com.builtbroken.mc.testing.harness.thrift.MouseButtonResult;
 import com.builtbroken.mc.testing.harness.thrift.MouseButtonTarget;
 import com.builtbroken.mc.testing.harness.thrift.MousePosition;
-import com.builtbroken.mc.testing.harness.thrift.MousePositionMismatch;
 import com.builtbroken.mc.testing.harness.thrift.MouseTargetType;
+import com.builtbroken.mc.testing.harness.thrift.OperationResult;
+import com.builtbroken.mc.testing.harness.thrift.OperationState;
 import com.builtbroken.mc.testing.harness.thrift.StartupMessage;
+import com.builtbroken.mc.testing.harness.thrift.harnessConstants;
 import java.net.InetAddress;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import org.apache.thrift.transport.TSocket;
 import org.apache.thrift.transport.TTransport;
 import org.apache.thrift.transport.TTransportException;
@@ -43,7 +47,9 @@ class HarnessMouseTest
 	void setUp()
 	{
 		probe = new FakeProbe();
-		handler = new HarnessServiceHandler(new GameLoadState(), new GamePhaseTracker(), probe);
+		final GameLoadState loadState = new GameLoadState();
+		loadState.markLoaded();
+		handler = new HarnessServiceHandler(loadState, new GamePhaseTracker(), probe);
 	}
 
 	@Test
@@ -65,11 +71,13 @@ class HarnessMouseTest
 	void changesMousePosition() throws Exception
 	{
 		// Act
-		handler.setMousePosition(45.5, 87.25);
+		final OperationResult result = handler.setMousePosition(45.5, 87.25, 0);
 
 		// Assert
-		assertEquals(new MousePosition().setX(45.5).setY(87.25), probe.position,
-				"The endpoint must pass both requested coordinates to the probe");
+		assertEquals(
+				Arrays.asList(new MousePosition().setX(45.5).setY(87.25), OperationState.SUCCEEDED, probe.position),
+				Arrays.asList(probe.position, result.getState(), result.getPayload().getMousePosition()),
+				"Both requested coordinates must reach the probe and the new cursor position must be returned");
 	}
 
 	@Test
@@ -77,11 +85,13 @@ class HarnessMouseTest
 	void scrollsMouseWheel() throws Exception
 	{
 		// Act
-		handler.scrollMouseWheel(-0.25, 1.5);
+		final OperationResult result = handler.scrollMouseWheel(-0.25, 1.5, 0);
 
 		// Assert
-		assertEquals(Arrays.asList(-0.25, 1.5), probe.scrollOffsets,
-				"Both scroll offsets must reach the probe unchanged");
+		assertEquals(
+				Arrays.asList(Arrays.asList(-0.25, 1.5), OperationState.SUCCEEDED, new InputResult("before", "after")),
+				Arrays.asList(probe.scrollOffsets, result.getState(), result.getPayload().getInput()),
+				"Both scroll offsets must reach the probe unchanged and the input result must be returned");
 	}
 
 	@Test
@@ -89,12 +99,11 @@ class HarnessMouseTest
 	void rejectsNonFiniteScrollOffsets()
 	{
 		// Act
-		final InvalidMouseScroll thrown = thrownBy(InvalidMouseScroll.class,
-				() -> handler.scrollMouseWheel(0, Double.POSITIVE_INFINITY));
+		final HarnessFailure thrown = thrownBy(HarnessFailure.class,
+				() -> handler.scrollMouseWheel(0, Double.POSITIVE_INFINITY, 0));
 
 		// Assert
-		assertEquals(new InvalidMouseScroll().setHorizontal(0).setVertical(Double.POSITIVE_INFINITY).setReason(
-				SCROLL_RANGE_MESSAGE), thrown, "The typed error must include rejected offsets and the reason");
+		assertEquals(infiniteScrollFailure(), thrown, "The typed error must include rejected offsets and the reason");
 	}
 
 	@Test
@@ -102,10 +111,12 @@ class HarnessMouseTest
 	void doesNotDelegateNonFiniteScrollOffsets()
 	{
 		// Act
-		thrownBy(InvalidMouseScroll.class, () -> handler.scrollMouseWheel(Double.NaN, 0));
+		final HarnessFailure thrown = thrownBy(HarnessFailure.class, () -> handler.scrollMouseWheel(Double.NaN, 0, 0));
 
 		// Assert
-		assertTrue(probe.scrollOffsets.isEmpty(), "Invalid scroll offsets must not reach the environment probe");
+		assertEquals(Arrays.asList(harnessConstants.ERROR_INPUT_INVALID_SCROLL, Collections.emptyList()),
+				Arrays.asList(thrown.getError().getKey(), probe.scrollOffsets),
+				"Invalid scroll offsets must be refused and not reach the environment probe");
 	}
 
 	@Test
@@ -113,7 +124,7 @@ class HarnessMouseTest
 	void pressesMouseButton() throws Exception
 	{
 		// Act
-		handler.sendMouseButtonEvent(1, MouseButtonAction.PRESS, null);
+		handler.sendMouseButtonEvent(1, MouseButtonAction.PRESS, null, 0);
 
 		// Assert
 		assertEquals(Arrays.asList("1:PRESS"), probe.buttonEvents,
@@ -125,8 +136,8 @@ class HarnessMouseTest
 	void releasesMouseButton() throws Exception
 	{
 		// Act
-		handler.sendMouseButtonEvent(0, MouseButtonAction.PRESS, null);
-		handler.sendMouseButtonEvent(0, MouseButtonAction.RELEASE, null);
+		handler.sendMouseButtonEvent(0, MouseButtonAction.PRESS, null, 0);
+		handler.sendMouseButtonEvent(0, MouseButtonAction.RELEASE, null, 0);
 
 		// Assert
 		assertEquals(Arrays.asList("0:PRESS", "0:RELEASE"), probe.buttonEvents,
@@ -142,10 +153,11 @@ class HarnessMouseTest
 				.setTarget(new MouseButtonTarget().setType(MouseTargetType.SCREEN_ELEMENT).setIdentifier("Button"));
 
 		// Act
-		final MouseButtonResult result = handler.sendMouseButtonEvent(0, MouseButtonAction.PRESS, null);
+		final OperationResult result = handler.sendMouseButtonEvent(0, MouseButtonAction.PRESS, null, 0);
 
 		// Assert
-		assertEquals(probe.result, result, "The sampled position and target must reach the caller unchanged");
+		assertEquals(probe.result, result.getPayload().getMouseButton(),
+				"The sampled position and target must reach the caller unchanged");
 	}
 
 	@Test
@@ -156,7 +168,7 @@ class HarnessMouseTest
 		final MousePosition expected = new MousePosition().setX(30).setY(40);
 
 		// Act
-		handler.sendMouseButtonEvent(0, MouseButtonAction.PRESS, expected);
+		handler.sendMouseButtonEvent(0, MouseButtonAction.PRESS, expected, 0);
 
 		// Assert
 		assertEquals(expected, probe.expectedPosition, "The precondition must reach the probe so it can be checked");
@@ -167,7 +179,7 @@ class HarnessMouseTest
 	void clicksMouseButton() throws Exception
 	{
 		// Act
-		handler.clickMouseButton(2, null);
+		handler.clickMouseButton(2, null, 0);
 
 		// Assert
 		assertEquals(Arrays.asList("2:CLICK"), probe.buttonEvents, "A click must reach the probe as one operation");
@@ -181,10 +193,10 @@ class HarnessMouseTest
 		probe.result = new MouseButtonResult().setPosition(new MousePosition().setX(5).setY(6)).setCursorGrabbed(true);
 
 		// Act
-		final MouseButtonResult result = handler.clickMouseButton(0, null);
+		final OperationResult result = handler.clickMouseButton(0, null, 0);
 
 		// Assert
-		assertEquals(probe.result, result, "A click must report the result of its press");
+		assertEquals(probe.result, result.getPayload().getMouseButton(), "A click must report the result of its press");
 	}
 
 	@Test
@@ -195,7 +207,7 @@ class HarnessMouseTest
 		final MousePosition expected = new MousePosition().setX(7).setY(8);
 
 		// Act
-		handler.clickMouseButton(0, expected);
+		handler.clickMouseButton(0, expected, 0);
 
 		// Assert
 		assertEquals(expected, probe.expectedPosition, "The click precondition must reach the probe");
@@ -203,64 +215,61 @@ class HarnessMouseTest
 
 	@Test
 	@DisplayName("reports a position mismatch from a guarded press")
-	void reportsPositionMismatch()
+	void reportsPositionMismatch() throws Exception
 	{
 		// Arrange
-		probe.mismatch = new MousePositionMismatch().setExpected(new MousePosition().setX(1).setY(1))
-				.setActual(new MousePosition().setX(9).setY(9)).setCursorGrabbed(false);
+		probe.asyncFailure = mismatch("1.0", "9.0", false);
 
 		// Act
-		final MousePositionMismatch thrown = thrownBy(MousePositionMismatch.class,
-				() -> handler.sendMouseButtonEvent(0, MouseButtonAction.PRESS, new MousePosition().setX(1).setY(1)));
+		final OperationResult result = handler.sendMouseButtonEvent(0, MouseButtonAction.PRESS,
+				new MousePosition().setX(1).setY(1), 0);
 
 		// Assert
-		assertEquals(probe.mismatch, thrown, "The expected and actual positions must reach the caller");
+		assertFailed(probe.asyncFailure, result, "The expected and actual positions must reach the caller");
 	}
 
 	@Test
 	@DisplayName("reports a position mismatch from a guarded click")
-	void reportsClickPositionMismatch()
+	void reportsClickPositionMismatch() throws Exception
 	{
 		// Arrange
-		probe.mismatch = new MousePositionMismatch().setExpected(new MousePosition().setX(2).setY(2))
-				.setActual(new MousePosition().setX(3).setY(3)).setCursorGrabbed(true);
+		probe.asyncFailure = mismatch("2.0", "3.0", true);
 
 		// Act
-		final MousePositionMismatch thrown = thrownBy(MousePositionMismatch.class,
-				() -> handler.clickMouseButton(0, new MousePosition().setX(2).setY(2)));
+		final OperationResult result = handler.clickMouseButton(0, new MousePosition().setX(2).setY(2), 0);
 
 		// Assert
-		assertEquals(probe.mismatch, thrown, "A click mismatch must reach the caller with the grabbed flag");
+		assertFailed(probe.asyncFailure, result, "A click mismatch must reach the caller with the grabbed flag");
 	}
 
 	@Test
-	@DisplayName("maps an unsupported button on a transition to InvalidMouseButton")
+	@DisplayName("maps an unsupported button on a transition to the invalid button error")
 	void rejectsInvalidTransitionButton()
 	{
 		// Arrange
-		probe.failure = new IllegalArgumentException(BUTTON_RANGE_MESSAGE);
+		probe.failure = invalidButton(BUTTON_RANGE_MESSAGE, "9");
 
 		// Act
-		final InvalidMouseButton thrown = thrownBy(InvalidMouseButton.class,
-				() -> handler.sendMouseButtonEvent(9, MouseButtonAction.PRESS, null));
+		final HarnessFailure thrown = thrownBy(HarnessFailure.class,
+				() -> handler.sendMouseButtonEvent(9, MouseButtonAction.PRESS, null, 0));
 
 		// Assert
-		assertEquals(new InvalidMouseButton().setButton(9).setReason(BUTTON_RANGE_MESSAGE), thrown,
-				"The probe's argument error must become the typed exception with the rejected button");
+		assertEquals(new HarnessFailure(EndpointRegistry.SEND_MOUSE_BUTTON_EVENT, probe.failure.getError()), thrown,
+				"The probe's refusal must become the typed exception with the rejected button");
 	}
 
 	@Test
-	@DisplayName("maps an unsupported button on a click to InvalidMouseButton")
+	@DisplayName("maps an unsupported button on a click to the invalid button error")
 	void rejectsInvalidClickButton()
 	{
 		// Arrange
-		probe.failure = new IllegalArgumentException(BUTTON_RANGE_MESSAGE);
+		probe.failure = invalidButton(BUTTON_RANGE_MESSAGE, "-1");
 
 		// Act
-		final InvalidMouseButton thrown = thrownBy(InvalidMouseButton.class, () -> handler.clickMouseButton(-1, null));
+		final HarnessFailure thrown = thrownBy(HarnessFailure.class, () -> handler.clickMouseButton(-1, null, 0));
 
 		// Assert
-		assertEquals(new InvalidMouseButton().setButton(-1).setReason(BUTTON_RANGE_MESSAGE), thrown,
+		assertEquals(new HarnessFailure(EndpointRegistry.CLICK_MOUSE_BUTTON, probe.failure.getError()), thrown,
 				"A click must report an invalid button the same way as a transition");
 	}
 
@@ -276,11 +285,12 @@ class HarnessMouseTest
 				.setCursorGrabbed(true);
 
 		// Act
-		final MouseButtonResult result = overThrift(
-				client -> client.sendMouseButtonEvent(2, MouseButtonAction.PRESS, new MousePosition().setX(1).setY(2)));
+		final OperationResult result = overThrift(client -> client.sendMouseButtonEvent(2, MouseButtonAction.PRESS,
+				new MousePosition().setX(1).setY(2), 1000));
 
 		// Assert
-		assertEquals(probe.result, result, "The result, including its target, must survive the Thrift wire");
+		assertEquals(probe.result, result.getPayload().getMouseButton(),
+				"The result, including its target, must survive the Thrift wire");
 	}
 
 	@Test
@@ -291,9 +301,9 @@ class HarnessMouseTest
 		// Act
 		overThrift(client ->
 		{
-			client.sendMouseButtonEvent(2, MouseButtonAction.PRESS, null);
-			client.sendMouseButtonEvent(2, MouseButtonAction.RELEASE, null);
-			return client.clickMouseButton(1, null);
+			client.sendMouseButtonEvent(2, MouseButtonAction.PRESS, null, 1000);
+			client.sendMouseButtonEvent(2, MouseButtonAction.RELEASE, null, 1000);
+			return client.clickMouseButton(1, null, 1000);
 		});
 
 		// Assert
@@ -304,19 +314,20 @@ class HarnessMouseTest
 	@Test
 	@Tag(INTEGRATION)
 	@DisplayName("clicks and reports a mismatch over Thrift")
+	// False positive: the expected position is read by the client call lambda.
+	@SuppressWarnings("PMD.DataflowAnomalyAnalysis")
 	void clickAndMismatchSurviveAThriftRoundTrip() throws Exception
 	{
 		// Arrange
 		final MousePosition expected = new MousePosition().setX(4).setY(5);
-		probe.mismatch = new MousePositionMismatch().setExpected(expected)
-				.setActual(new MousePosition().setX(8).setY(9)).setCursorGrabbed(true);
+		probe.asyncFailure = mismatch("4.0", "8.0", true);
 
 		// Act
-		final MousePositionMismatch thrown = overThrift(
-				client -> thrownBy(MousePositionMismatch.class, () -> client.clickMouseButton(0, expected)));
+		final OperationResult result = overThrift(client -> client.clickMouseButton(0, expected, 1000));
 
 		// Assert
-		assertEquals(probe.mismatch, thrown, "The mismatch positions and grabbed flag must survive the Thrift wire");
+		assertFailed(probe.asyncFailure, result,
+				"The mismatch positions and grabbed flag must survive the Thrift wire");
 	}
 
 	@Test
@@ -325,14 +336,14 @@ class HarnessMouseTest
 	void invalidButtonSurvivesAThriftRoundTrip() throws Exception
 	{
 		// Arrange
-		probe.failure = new IllegalArgumentException("bad button");
+		probe.failure = invalidButton("bad button", "42");
 
 		// Act
-		final InvalidMouseButton thrown = overThrift(client -> thrownBy(InvalidMouseButton.class,
-				() -> client.sendMouseButtonEvent(42, MouseButtonAction.PRESS, null)));
+		final HarnessFailure thrown = overThrift(client -> thrownBy(HarnessFailure.class,
+				() -> client.sendMouseButtonEvent(42, MouseButtonAction.PRESS, null, 1000)));
 
 		// Assert
-		assertEquals(new InvalidMouseButton().setButton(42).setReason("bad button"), thrown,
+		assertEquals(new HarnessFailure(EndpointRegistry.SEND_MOUSE_BUTTON_EVENT, probe.failure.getError()), thrown,
 				"The typed invalid-button error must survive the Thrift wire");
 	}
 
@@ -351,7 +362,7 @@ class HarnessMouseTest
 		{
 			final HarnessService.Client client = HarnessThriftTestClient.authenticated(transport,
 					HarnessThriftTestClient.TEST_TOKEN);
-			client.setMousePosition(123.5, 64.25);
+			client.setMousePosition(123.5, 64.25, 1000);
 			position = client.getMousePosition();
 		} finally
 		{
@@ -371,7 +382,7 @@ class HarnessMouseTest
 		// Act
 		overThrift(client ->
 		{
-			client.scrollMouseWheel(-0.25, 1.5);
+			client.scrollMouseWheel(-0.25, 1.5, 1000);
 			return null;
 		});
 
@@ -386,14 +397,12 @@ class HarnessMouseTest
 	void invalidScrollOffsetsSurviveAThriftRoundTrip() throws Exception
 	{
 		// Act
-		final InvalidMouseScroll thrown = overThrift(client -> thrownBy(InvalidMouseScroll.class,
-				() -> client.scrollMouseWheel(0, Double.POSITIVE_INFINITY)));
+		final HarnessFailure thrown = overThrift(client -> thrownBy(HarnessFailure.class,
+				() -> client.scrollMouseWheel(0, Double.POSITIVE_INFINITY, 1000)));
 
 		// Assert
-		assertEquals(
-				new InvalidMouseScroll().setHorizontal(0).setVertical(Double.POSITIVE_INFINITY)
-						.setReason(SCROLL_RANGE_MESSAGE),
-				thrown, "The typed error must preserve rejected offsets and the reason across the wire");
+		assertEquals(infiniteScrollFailure(), thrown,
+				"The typed error must preserve rejected offsets and the reason across the wire");
 	}
 
 	@Test
@@ -402,19 +411,46 @@ class HarnessMouseTest
 	void invalidScrollOffsetsAreNotDelegatedOverAThriftRoundTrip() throws Exception
 	{
 		// Act
-		overThrift(client ->
-		{
-			thrownBy(InvalidMouseScroll.class, () -> client.scrollMouseWheel(0, Double.POSITIVE_INFINITY));
-			return null;
-		});
+		final HarnessFailure thrown = overThrift(client -> thrownBy(HarnessFailure.class,
+				() -> client.scrollMouseWheel(0, Double.POSITIVE_INFINITY, 1000)));
 
 		// Assert
-		assertTrue(probe.scrollOffsets.isEmpty(), "Invalid wire offsets must not reach the environment probe");
+		assertEquals(Arrays.asList(harnessConstants.ERROR_INPUT_INVALID_SCROLL, Collections.emptyList()),
+				Arrays.asList(thrown.getError().getKey(), probe.scrollOffsets),
+				"Invalid wire offsets must be refused and not reach the environment probe");
 	}
 
 	private static <T extends Exception> T thrownBy(Class<T> type, Executable call)
 	{
 		return assertThrows(type, call, "The call must fail with " + type.getSimpleName());
+	}
+
+	private static void assertFailed(HarnessRefusal expected, OperationResult result, String message)
+	{
+		assertEquals(Arrays.asList(OperationState.FAILED, expected.getError()),
+				Arrays.asList(result.getState(), result.getError()), message);
+	}
+
+	private static HarnessFailure infiniteScrollFailure()
+	{
+		final Map<String, String> details = new HashMap<>();
+		details.put("horizontal", "0.0");
+		details.put("vertical", "Infinity");
+		return new HarnessFailure(EndpointRegistry.SCROLL_MOUSE_WHEEL,
+				HarnessErrors.error(harnessConstants.ERROR_INPUT_INVALID_SCROLL, SCROLL_RANGE_MESSAGE, details));
+	}
+
+	private static HarnessRefusal invalidButton(String reason, String button)
+	{
+		return HarnessErrors.refusal(harnessConstants.ERROR_INPUT_INVALID_BUTTON, reason, "button", button);
+	}
+
+	/** A refused press, with the same value on both axes of each position. */
+	private static HarnessRefusal mismatch(String expected, String actual, boolean cursorGrabbed)
+	{
+		return HarnessErrors.refusal(harnessConstants.ERROR_INPUT_POSITION_MISMATCH, null, "expectedX", expected,
+				"expectedY", expected, "actualX", actual, "actualY", actual, "cursorGrabbed",
+				String.valueOf(cursorGrabbed));
 	}
 
 	/** Runs the call against an authenticated client of a started test server. */
@@ -451,8 +487,8 @@ class HarnessMouseTest
 		private final List<String> buttonEvents = new ArrayList<>();
 		private MouseButtonResult result = new MouseButtonResult().setPosition(new MousePosition().setX(0).setY(0));
 		private MousePosition expectedPosition;
-		private MousePositionMismatch mismatch;
-		private IllegalArgumentException failure;
+		private HarnessRefusal failure;
+		private HarnessRefusal asyncFailure;
 
 		@Override
 		public Set<HarnessEnvironment> activeEnvironments()
@@ -479,44 +515,49 @@ class HarnessMouseTest
 		}
 
 		@Override
-		public void setMousePosition(double x, double y)
+		public CompletableFuture<MousePosition> setMousePosition(double x, double y)
 		{
 			position = new MousePosition().setX(x).setY(y);
+			return CompletableFuture.completedFuture(position);
 		}
 
 		@Override
-		public void scrollMouseWheel(double horizontal, double vertical)
+		public CompletableFuture<InputResult> scrollMouseWheel(double horizontal, double vertical)
 		{
 			scrollOffsets.add(horizontal);
 			scrollOffsets.add(vertical);
+			return CompletableFuture.completedFuture(new InputResult("before", "after"));
 		}
 
 		@Override
-		public MouseButtonResult sendMouseButtonEvent(int button, MouseButtonAction action, MousePosition expected)
-				throws MousePositionMismatch
+		public CompletableFuture<MouseButtonResult> sendMouseButtonEvent(int button, MouseButtonAction action,
+				MousePosition expected)
 		{
 			return record(button + ":" + action, expected);
 		}
 
 		@Override
-		public MouseButtonResult clickMouseButton(int button, MousePosition expected) throws MousePositionMismatch
+		public CompletableFuture<MouseButtonResult> clickMouseButton(int button, MousePosition expected)
 		{
 			return record(button + ":CLICK", expected);
 		}
 
-		private MouseButtonResult record(String event, MousePosition expected) throws MousePositionMismatch
+		private CompletableFuture<MouseButtonResult> record(String event, MousePosition expected)
 		{
 			if (failure != null)
 			{
 				throw failure;
 			}
-			if (mismatch != null)
+			final CompletableFuture<MouseButtonResult> reply = new CompletableFuture<>();
+			if (asyncFailure != null)
 			{
-				throw mismatch;
+				reply.completeExceptionally(asyncFailure);
+				return reply;
 			}
 			expectedPosition = expected;
 			buttonEvents.add(event);
-			return result;
+			reply.complete(result);
+			return reply;
 		}
 
 		@Override

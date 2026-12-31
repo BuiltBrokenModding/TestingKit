@@ -11,10 +11,12 @@ import time
 from contextlib import contextmanager
 
 if __package__:
+	from ..client.harness_client import ACTION_WAIT_MILLIS, require_success
 	from ..client.testkit_harness.ttypes import (AimAtRequest, BlockFace, BlockPosition, BlockQuery, BlockScanRequest,
 		HitType, KeyAction, MouseButtonAction, RaytraceRequest, Vec3d)
 	from .harness_sections import section
 else:
+	from harness_client import ACTION_WAIT_MILLIS, require_success
 	from testkit_harness.ttypes import (AimAtRequest, BlockFace, BlockPosition, BlockQuery, BlockScanRequest, HitType,
 		KeyAction, MouseButtonAction, RaytraceRequest, Vec3d)
 	from harness_sections import section
@@ -109,15 +111,15 @@ class HarnessBlocks:
 		if not before.isReplaceable:
 			raise BlockError("not_replaceable", "{} already holds {}".format(_text(position), before.key))
 		with self._focused():
-			self.harness.sendKeyEvent(KEY_LEFT_SHIFT, KeyAction.PRESS, 0)
+			self._shift(KeyAction.PRESS)
 			try:
 				# Sneaking lowers the eyes, so it has to take effect before aiming
 				self.sleep(INPUT_SECONDS)
 				self._aim_at_support(position)
-				self.harness.clickMouseButton(RIGHT_BUTTON, None)
+				require_success(self.harness.clickMouseButton(RIGHT_BUTTON, None, ACTION_WAIT_MILLIS), "clickMouseButton")
 				self.sleep(INPUT_SECONDS)
 			finally:
-				self.harness.sendKeyEvent(KEY_LEFT_SHIFT, KeyAction.RELEASE, 0)
+				self._shift(KeyAction.RELEASE)
 			return self._wait_for_change(position, lambda block: block.key != before.key, self.timeout)
 
 	def break_block(self, position, timeout=30.0):
@@ -139,12 +141,19 @@ class HarnessBlocks:
 			def gone(block):
 				return block.key != before.key
 
-			self.harness.sendMouseButtonEvent(LEFT_BUTTON, MouseButtonAction.PRESS, None)
+			self._attack_button(MouseButtonAction.PRESS)
 			try:
 				self._poll(position, gone, timeout)
 			finally:
-				self.harness.sendMouseButtonEvent(LEFT_BUTTON, MouseButtonAction.RELEASE, None)
+				self._attack_button(MouseButtonAction.RELEASE)
 			return self._wait_for_change(position, gone, self.timeout)
+
+	def _shift(self, action):
+		require_success(self.harness.sendKeyEvent(KEY_LEFT_SHIFT, action, 0, ACTION_WAIT_MILLIS), "sendKeyEvent")
+
+	def _attack_button(self, action):
+		result = self.harness.sendMouseButtonEvent(LEFT_BUTTON, action, None, ACTION_WAIT_MILLIS)
+		require_success(result, "sendMouseButtonEvent")
 
 	def _aim_at_support(self, position):
 		"""Put the crosshair on a face of a neighbor that looks into `position`."""
@@ -167,7 +176,7 @@ class HarnessBlocks:
 		raise failure
 
 	def _aim(self, point, position, face=None):
-		self.harness.aimAt(AimAtRequest(target=point))
+		require_success(self.harness.aimAt(AimAtRequest(target=point), ACTION_WAIT_MILLIS), "aimAt")
 		hit = self.harness.raytrace(RaytraceRequest())
 		if (hit.type == HitType.BLOCK and hit.block.position == position
 				and (face is None or hit.face == face)):
@@ -192,15 +201,18 @@ class HarnessBlocks:
 	def _focused(self):
 		"""The game only acts on a held button while it has the mouse, which needs window focus."""
 		before = self.harness.getWindowFocus()
-		self.harness.setWindowFocus(True)
+		self._focus(True)
 		try:
 			self.sleep(INPUT_SECONDS)
 			yield
 		finally:
 			if before.overridden:
-				self.harness.setWindowFocus(before.focused)
+				self._focus(before.focused)
 			else:
-				self.harness.clearWindowFocus()
+				require_success(self.harness.clearWindowFocus(ACTION_WAIT_MILLIS), "clearWindowFocus")
+
+	def _focus(self, focused):
+		require_success(self.harness.setWindowFocus(focused, ACTION_WAIT_MILLIS), "setWindowFocus")
 
 	def _poll(self, position, condition, timeout):
 		deadline = self.clock() + timeout

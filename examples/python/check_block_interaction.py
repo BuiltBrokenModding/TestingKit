@@ -13,9 +13,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "python" / "tools")
 import checkout_paths  # noqa: F401
 from container_suite import suite_main
 from harness_blocks import BlockError, HarnessBlocks
+from harness_client import ACTION_WAIT_MILLIS, require_success
 from harness_steps import HarnessSteps, WorldSettings
 from testkit_harness.ttypes import (AimAtRequest, AimRequest, BlockFace, BlockPosition, BlockQuery, BlockScanRequest,
-		HitType, InvalidWorldRequest, MouseTargetType, RaytraceRequest, Vec3d)
+		HarnessFailure, HitType, MouseTargetType, RaytraceRequest, Vec3d)
 
 WORLD_NAME = "block interaction"
 WORLD_COMMANDS = ("/gamemode creative", "/difficulty peaceful", "/time set day", "/gamerule doDaylightCycle false",
@@ -55,7 +56,7 @@ class BlockFlow:
 	def stage_set_player_aim(self):
 		harness, report = self.harness, self.report
 		start = harness.getPlayer("").entity.position
-		aim = harness.setPlayerAim(AimRequest(yaw=90, pitch=30))
+		aim = self.set_player_aim(AimRequest(yaw=90, pitch=30))
 		report.check("setPlayerAim snaps the local view", abs(aim.yaw - 90) < 0.01 and abs(aim.pitch - 30) < 0.01,
 				repr(aim))
 		time.sleep(0.5)
@@ -65,25 +66,25 @@ class BlockFlow:
 		report.check("the crosshair targets the ground after the turn", self.crosshair_is_on_a_block())
 
 		began = time.monotonic()
-		aim = harness.setPlayerAim(AimRequest(yaw=-90, pitch=-20, durationTicks=40))
+		aim = self.set_player_aim(AimRequest(yaw=-90, pitch=-20, durationTicks=40))
 		elapsed = time.monotonic() - began
 		report.check("a smooth turn takes its duration", 1.5 < elapsed < 5, elapsed)
 		report.check("a smooth turn ends on the requested view",
 				self.same_angle(aim.yaw, -90) and abs(aim.pitch + 20) < 0.01, repr(aim))
 
 		name = harness.getPlayer("").name
-		harness.setPlayerAim(AimRequest(yaw=180, pitch=45, player=name))
+		self.set_player_aim(AimRequest(yaw=180, pitch=45, player=name))
 		time.sleep(0.5)
 		client = harness.getPlayerAim("")
 		report.check("a server turn reaches the client",
 				self.same_angle(client.yaw, 180) and abs(client.pitch - 45) < 1, repr(client))
 		report.check("a server turn keeps the position", harness.getPlayer("").entity.position == start)
 		report.check("setPlayerAim rejects a pitch past straight down",
-				self.is_rejected(harness.setPlayerAim, AimRequest(yaw=0, pitch=91)))
+				self.is_rejected(self.set_player_aim, AimRequest(yaw=0, pitch=91)))
 
 	def stage_aim_at(self):
 		harness, report = self.harness, self.report
-		harness.aimAt(AimAtRequest(target=Vec3d(2.5, 4.0, 0.5)))
+		self.aim_at(AimAtRequest(target=Vec3d(2.5, 4.0, 0.5)))
 		player = harness.getPlayer("")
 		report.check("aimAt looks down towards a ground block east of the player",
 				self.same_angle(player.entity.yaw, -90) and abs(player.entity.pitch - 39.0) < 1, repr(player.entity))
@@ -91,7 +92,7 @@ class BlockFlow:
 		report.check("the crosshair is on the block that was aimed at", self.is_block_at(target, 2, 3, 0),
 				repr(target))
 
-		harness.aimAt(AimAtRequest(target=Vec3d(0.5, 4.0, 3.5), player=player.name, durationTicks=10))
+		self.aim_at(AimAtRequest(target=Vec3d(0.5, 4.0, 3.5), player=player.name, durationTicks=10))
 		time.sleep(0.5)
 		target = self.crosshair_target()
 		report.check("a smooth server aimAt moves the client crosshair to its block",
@@ -110,7 +111,7 @@ class BlockFlow:
 				and "minecraft:slabs" in slab.tags and not slab.isAir and not slab.hasTileEntity, repr(slab))
 		report.check("the aim point of a slab is inside its lower half", slab.aimPoint == Vec3d(2.5, 4.25, 2.5),
 				repr(slab.aimPoint))
-		harness.aimAt(AimAtRequest(target=slab.aimPoint))
+		self.aim_at(AimAtRequest(target=slab.aimPoint))
 		target = self.crosshair_target()
 		report.check("aiming at the aim point targets the slab", self.is_block_at(target, 2, 4, 2), repr(target))
 
@@ -171,7 +172,7 @@ class BlockFlow:
 				and dry.block.key == "minecraft:grass_block", "{} / {}".format(water, dry))
 		report.check("raytrace leaves the view alone", harness.getPlayerAim("") == before)
 
-		harness.aimAt(AimAtRequest(target=Vec3d(2.5, 4.25, 2.5)))
+		self.aim_at(AimAtRequest(target=Vec3d(2.5, 4.25, 2.5)))
 		aimed = harness.raytrace(RaytraceRequest())
 		report.check("raytrace follows the current view after aimAt", aimed.type == HitType.BLOCK
 				and aimed.block.position == BlockPosition(2, 4, 2), repr(aimed))
@@ -203,12 +204,12 @@ class BlockFlow:
 		report.check("place_block builds on a slab", on_slab.key == "minecraft:stone", repr(on_slab))
 
 		start = harness.getPlayer("").entity.position
-		harness.teleportPlayer(Vec3d(-1.5, 4, 0.5), "")
+		self.teleport(Vec3d(-1.5, 4, 0.5))
 		time.sleep(0.5)
 		on_chest = blocks.place_block(BlockPosition(-2, 5, 2))
 		report.check("place_block builds on a chest without opening it", on_chest.key == "minecraft:stone"
 				and not harness.getScreen().screen, repr(on_chest))
-		harness.teleportPlayer(start, "")
+		self.teleport(start)
 		time.sleep(0.5)
 
 		report.check("look_at reports a block out of reach",
@@ -241,9 +242,19 @@ class BlockFlow:
 	def block(self, x, y, z, **target):
 		return self.harness.getBlock(BlockQuery(position=BlockPosition(x, y, z), **target))
 
+	def set_player_aim(self, request):
+		return require_success(self.harness.setPlayerAim(request, ACTION_WAIT_MILLIS), "setPlayerAim").aim
+
+	def aim_at(self, request):
+		require_success(self.harness.aimAt(request, ACTION_WAIT_MILLIS), "aimAt")
+
+	def teleport(self, position):
+		require_success(self.harness.teleportPlayer(position, "", ACTION_WAIT_MILLIS), "teleportPlayer")
+
 	def crosshair_target(self):
 		# A right click with an empty hand does nothing to plain ground, and reports the crosshair target
-		return self.harness.clickMouseButton(1, None).target
+		result = self.harness.clickMouseButton(1, None, ACTION_WAIT_MILLIS)
+		return require_success(result, "clickMouseButton").mouseButton.target
 
 	def crosshair_is_on_a_block(self):
 		target = self.crosshair_target()
@@ -262,7 +273,7 @@ class BlockFlow:
 	def is_rejected(call, *arguments):
 		try:
 			call(*arguments)
-		except InvalidWorldRequest:
+		except HarnessFailure:
 			return True
 		return False
 

@@ -1,5 +1,6 @@
 package com.builtbroken.mc.testing.harness;
 
+import com.builtbroken.mc.testing.harness.thrift.harnessConstants;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -57,8 +58,9 @@ final class ScreenshotPngEncoder
 		if (framebufferWidth <= 0 || framebufferHeight <= 0 || startX < 0 || startY < 0 || endX <= startX
 				|| endY <= startY || endX > framebufferWidth || endY > framebufferHeight)
 		{
-			throw new IllegalArgumentException(
-					"Screenshot region must be a non-empty rectangle inside the framebuffer");
+			throw HarnessErrors.refusal(harnessConstants.ERROR_REQUEST_INVALID,
+					"Screenshot region must be a non-empty rectangle inside the framebuffer", "framebufferWidth",
+					String.valueOf(framebufferWidth), "framebufferHeight", String.valueOf(framebufferHeight));
 		}
 	}
 }

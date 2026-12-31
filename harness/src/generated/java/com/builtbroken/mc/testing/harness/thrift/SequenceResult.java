@@ -7,22 +7,22 @@
 package com.builtbroken.mc.testing.harness.thrift;
 
 /**
- * Thrown when no active container screen is available to inspect.
+ * One result for every step of a sequence, in order.
  */
 @SuppressWarnings({"cast", "rawtypes", "serial", "unchecked", "unused"})
-public class InvalidContainerRequest extends org.apache.thrift.TException implements org.apache.thrift.TBase<InvalidContainerRequest, InvalidContainerRequest._Fields>, java.io.Serializable, Cloneable, Comparable<InvalidContainerRequest> {
-  private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("InvalidContainerRequest");
+public class SequenceResult implements org.apache.thrift.TBase<SequenceResult, SequenceResult._Fields>, java.io.Serializable, Cloneable, Comparable<SequenceResult> {
+  private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("SequenceResult");
 
-  private static final org.apache.thrift.protocol.TField REASON_FIELD_DESC = new org.apache.thrift.protocol.TField("reason", org.apache.thrift.protocol.TType.STRING, (short)1);
+  private static final org.apache.thrift.protocol.TField STEPS_FIELD_DESC = new org.apache.thrift.protocol.TField("steps", org.apache.thrift.protocol.TType.LIST, (short)1);
 
-  private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new InvalidContainerRequestStandardSchemeFactory();
-  private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new InvalidContainerRequestTupleSchemeFactory();
+  private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new SequenceResultStandardSchemeFactory();
+  private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new SequenceResultTupleSchemeFactory();
 
-  public @org.apache.thrift.annotation.Nullable java.lang.String reason; // required
+  public @org.apache.thrift.annotation.Nullable java.util.List<SequenceStepResult> steps; // required
 
   /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
   public enum _Fields implements org.apache.thrift.TFieldIdEnum {
-    REASON((short)1, "reason");
+    STEPS((short)1, "steps");
 
     private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
 
@@ -38,8 +38,8 @@ public class InvalidContainerRequest extends org.apache.thrift.TException implem
     @org.apache.thrift.annotation.Nullable
     public static _Fields findByThriftId(int fieldId) {
       switch(fieldId) {
-        case 1: // REASON
-          return REASON;
+        case 1: // STEPS
+          return STEPS;
         default:
           return null;
       }
@@ -86,74 +86,95 @@ public class InvalidContainerRequest extends org.apache.thrift.TException implem
   public static final java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> metaDataMap;
   static {
     java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
-    tmpMap.put(_Fields.REASON, new org.apache.thrift.meta_data.FieldMetaData("reason", org.apache.thrift.TFieldRequirementType.DEFAULT, 
-        new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.STRING)));
+    tmpMap.put(_Fields.STEPS, new org.apache.thrift.meta_data.FieldMetaData("steps", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+        new org.apache.thrift.meta_data.ListMetaData(org.apache.thrift.protocol.TType.LIST, 
+            new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, SequenceStepResult.class))));
     metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
-    org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(InvalidContainerRequest.class, metaDataMap);
+    org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(SequenceResult.class, metaDataMap);
   }
 
-  public InvalidContainerRequest() {
+  public SequenceResult() {
   }
 
-  public InvalidContainerRequest(
-    java.lang.String reason)
+  public SequenceResult(
+    java.util.List<SequenceStepResult> steps)
   {
     this();
-    this.reason = reason;
+    this.steps = steps;
   }
 
   /**
    * Performs a deep copy on <i>other</i>.
    */
-  public InvalidContainerRequest(InvalidContainerRequest other) {
-    if (other.isSetReason()) {
-      this.reason = other.reason;
+  public SequenceResult(SequenceResult other) {
+    if (other.isSetSteps()) {
+      java.util.List<SequenceStepResult> __this__steps = new java.util.ArrayList<SequenceStepResult>(other.steps.size());
+      for (SequenceStepResult other_element : other.steps) {
+        __this__steps.add(new SequenceStepResult(other_element));
+      }
+      this.steps = __this__steps;
     }
   }
 
   @Override
-  public InvalidContainerRequest deepCopy() {
-    return new InvalidContainerRequest(this);
+  public SequenceResult deepCopy() {
+    return new SequenceResult(this);
   }
 
   @Override
   public void clear() {
-    this.reason = null;
+    this.steps = null;
+  }
+
+  public int getStepsSize() {
+    return (this.steps == null) ? 0 : this.steps.size();
   }
 
   @org.apache.thrift.annotation.Nullable
-  public java.lang.String getReason() {
-    return this.reason;
+  public java.util.Iterator<SequenceStepResult> getStepsIterator() {
+    return (this.steps == null) ? null : this.steps.iterator();
   }
 
-  public InvalidContainerRequest setReason(@org.apache.thrift.annotation.Nullable java.lang.String reason) {
-    this.reason = reason;
+  public void addToSteps(SequenceStepResult elem) {
+    if (this.steps == null) {
+      this.steps = new java.util.ArrayList<SequenceStepResult>();
+    }
+    this.steps.add(elem);
+  }
+
+  @org.apache.thrift.annotation.Nullable
+  public java.util.List<SequenceStepResult> getSteps() {
+    return this.steps;
+  }
+
+  public SequenceResult setSteps(@org.apache.thrift.annotation.Nullable java.util.List<SequenceStepResult> steps) {
+    this.steps = steps;
     return this;
   }
 
-  public void unsetReason() {
-    this.reason = null;
+  public void unsetSteps() {
+    this.steps = null;
   }
 
-  /** Returns true if field reason is set (has been assigned a value) and false otherwise */
-  public boolean isSetReason() {
-    return this.reason != null;
+  /** Returns true if field steps is set (has been assigned a value) and false otherwise */
+  public boolean isSetSteps() {
+    return this.steps != null;
   }
 
-  public void setReasonIsSet(boolean value) {
+  public void setStepsIsSet(boolean value) {
     if (!value) {
-      this.reason = null;
+      this.steps = null;
     }
   }
 
   @Override
   public void setFieldValue(_Fields field, @org.apache.thrift.annotation.Nullable java.lang.Object value) {
     switch (field) {
-    case REASON:
+    case STEPS:
       if (value == null) {
-        unsetReason();
+        unsetSteps();
       } else {
-        setReason((java.lang.String)value);
+        setSteps((java.util.List<SequenceStepResult>)value);
       }
       break;
 
@@ -164,8 +185,8 @@ public class InvalidContainerRequest extends org.apache.thrift.TException implem
   @Override
   public java.lang.Object getFieldValue(_Fields field) {
     switch (field) {
-    case REASON:
-      return getReason();
+    case STEPS:
+      return getSteps();
 
     }
     throw new java.lang.IllegalStateException();
@@ -179,31 +200,31 @@ public class InvalidContainerRequest extends org.apache.thrift.TException implem
     }
 
     switch (field) {
-    case REASON:
-      return isSetReason();
+    case STEPS:
+      return isSetSteps();
     }
     throw new java.lang.IllegalStateException();
   }
 
   @Override
   public boolean equals(java.lang.Object that) {
-    if (that instanceof InvalidContainerRequest)
-      return this.equals((InvalidContainerRequest)that);
+    if (that instanceof SequenceResult)
+      return this.equals((SequenceResult)that);
     return false;
   }
 
-  public boolean equals(InvalidContainerRequest that) {
+  public boolean equals(SequenceResult that) {
     if (that == null)
       return false;
     if (this == that)
       return true;
 
-    boolean this_present_reason = true && this.isSetReason();
-    boolean that_present_reason = true && that.isSetReason();
-    if (this_present_reason || that_present_reason) {
-      if (!(this_present_reason && that_present_reason))
+    boolean this_present_steps = true && this.isSetSteps();
+    boolean that_present_steps = true && that.isSetSteps();
+    if (this_present_steps || that_present_steps) {
+      if (!(this_present_steps && that_present_steps))
         return false;
-      if (!this.reason.equals(that.reason))
+      if (!this.steps.equals(that.steps))
         return false;
     }
 
@@ -214,27 +235,27 @@ public class InvalidContainerRequest extends org.apache.thrift.TException implem
   public int hashCode() {
     int hashCode = 1;
 
-    hashCode = hashCode * 8191 + ((isSetReason()) ? 131071 : 524287);
-    if (isSetReason())
-      hashCode = hashCode * 8191 + reason.hashCode();
+    hashCode = hashCode * 8191 + ((isSetSteps()) ? 131071 : 524287);
+    if (isSetSteps())
+      hashCode = hashCode * 8191 + steps.hashCode();
 
     return hashCode;
   }
 
   @Override
-  public int compareTo(InvalidContainerRequest other) {
+  public int compareTo(SequenceResult other) {
     if (!getClass().equals(other.getClass())) {
       return getClass().getName().compareTo(other.getClass().getName());
     }
 
     int lastComparison = 0;
 
-    lastComparison = java.lang.Boolean.compare(isSetReason(), other.isSetReason());
+    lastComparison = java.lang.Boolean.compare(isSetSteps(), other.isSetSteps());
     if (lastComparison != 0) {
       return lastComparison;
     }
-    if (isSetReason()) {
-      lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.reason, other.reason);
+    if (isSetSteps()) {
+      lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.steps, other.steps);
       if (lastComparison != 0) {
         return lastComparison;
       }
@@ -260,14 +281,14 @@ public class InvalidContainerRequest extends org.apache.thrift.TException implem
 
   @Override
   public java.lang.String toString() {
-    java.lang.StringBuilder sb = new java.lang.StringBuilder("InvalidContainerRequest(");
+    java.lang.StringBuilder sb = new java.lang.StringBuilder("SequenceResult(");
     boolean first = true;
 
-    sb.append("reason:");
-    if (this.reason == null) {
+    sb.append("steps:");
+    if (this.steps == null) {
       sb.append("null");
     } else {
-      sb.append(this.reason);
+      sb.append(this.steps);
     }
     first = false;
     sb.append(")");
@@ -295,17 +316,17 @@ public class InvalidContainerRequest extends org.apache.thrift.TException implem
     }
   }
 
-  private static class InvalidContainerRequestStandardSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+  private static class SequenceResultStandardSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
     @Override
-    public InvalidContainerRequestStandardScheme getScheme() {
-      return new InvalidContainerRequestStandardScheme();
+    public SequenceResultStandardScheme getScheme() {
+      return new SequenceResultStandardScheme();
     }
   }
 
-  private static class InvalidContainerRequestStandardScheme extends org.apache.thrift.scheme.StandardScheme<InvalidContainerRequest> {
+  private static class SequenceResultStandardScheme extends org.apache.thrift.scheme.StandardScheme<SequenceResult> {
 
     @Override
-    public void read(org.apache.thrift.protocol.TProtocol iprot, InvalidContainerRequest struct) throws org.apache.thrift.TException {
+    public void read(org.apache.thrift.protocol.TProtocol iprot, SequenceResult struct) throws org.apache.thrift.TException {
       org.apache.thrift.protocol.TField schemeField;
       iprot.readStructBegin();
       while (true)
@@ -315,10 +336,21 @@ public class InvalidContainerRequest extends org.apache.thrift.TException implem
           break;
         }
         switch (schemeField.id) {
-          case 1: // REASON
-            if (schemeField.type == org.apache.thrift.protocol.TType.STRING) {
-              struct.reason = iprot.readString();
-              struct.setReasonIsSet(true);
+          case 1: // STEPS
+            if (schemeField.type == org.apache.thrift.protocol.TType.LIST) {
+              {
+                org.apache.thrift.protocol.TList _list140 = iprot.readListBegin();
+                struct.steps = new java.util.ArrayList<SequenceStepResult>(_list140.size);
+                @org.apache.thrift.annotation.Nullable SequenceStepResult _elem141;
+                for (int _i142 = 0; _i142 < _list140.size; ++_i142)
+                {
+                  _elem141 = new SequenceStepResult();
+                  _elem141.read(iprot);
+                  struct.steps.add(_elem141);
+                }
+                iprot.readListEnd();
+              }
+              struct.setStepsIsSet(true);
             } else { 
               org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
             }
@@ -335,13 +367,20 @@ public class InvalidContainerRequest extends org.apache.thrift.TException implem
     }
 
     @Override
-    public void write(org.apache.thrift.protocol.TProtocol oprot, InvalidContainerRequest struct) throws org.apache.thrift.TException {
+    public void write(org.apache.thrift.protocol.TProtocol oprot, SequenceResult struct) throws org.apache.thrift.TException {
       struct.validate();
 
       oprot.writeStructBegin(STRUCT_DESC);
-      if (struct.reason != null) {
-        oprot.writeFieldBegin(REASON_FIELD_DESC);
-        oprot.writeString(struct.reason);
+      if (struct.steps != null) {
+        oprot.writeFieldBegin(STEPS_FIELD_DESC);
+        {
+          oprot.writeListBegin(new org.apache.thrift.protocol.TList(org.apache.thrift.protocol.TType.STRUCT, struct.steps.size()));
+          for (SequenceStepResult _iter143 : struct.steps)
+          {
+            _iter143.write(oprot);
+          }
+          oprot.writeListEnd();
+        }
         oprot.writeFieldEnd();
       }
       oprot.writeFieldStop();
@@ -350,35 +389,51 @@ public class InvalidContainerRequest extends org.apache.thrift.TException implem
 
   }
 
-  private static class InvalidContainerRequestTupleSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+  private static class SequenceResultTupleSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
     @Override
-    public InvalidContainerRequestTupleScheme getScheme() {
-      return new InvalidContainerRequestTupleScheme();
+    public SequenceResultTupleScheme getScheme() {
+      return new SequenceResultTupleScheme();
     }
   }
 
-  private static class InvalidContainerRequestTupleScheme extends org.apache.thrift.scheme.TupleScheme<InvalidContainerRequest> {
+  private static class SequenceResultTupleScheme extends org.apache.thrift.scheme.TupleScheme<SequenceResult> {
 
     @Override
-    public void write(org.apache.thrift.protocol.TProtocol prot, InvalidContainerRequest struct) throws org.apache.thrift.TException {
+    public void write(org.apache.thrift.protocol.TProtocol prot, SequenceResult struct) throws org.apache.thrift.TException {
       org.apache.thrift.protocol.TTupleProtocol oprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
       java.util.BitSet optionals = new java.util.BitSet();
-      if (struct.isSetReason()) {
+      if (struct.isSetSteps()) {
         optionals.set(0);
       }
       oprot.writeBitSet(optionals, 1);
-      if (struct.isSetReason()) {
-        oprot.writeString(struct.reason);
+      if (struct.isSetSteps()) {
+        {
+          oprot.writeI32(struct.steps.size());
+          for (SequenceStepResult _iter144 : struct.steps)
+          {
+            _iter144.write(oprot);
+          }
+        }
       }
     }
 
     @Override
-    public void read(org.apache.thrift.protocol.TProtocol prot, InvalidContainerRequest struct) throws org.apache.thrift.TException {
+    public void read(org.apache.thrift.protocol.TProtocol prot, SequenceResult struct) throws org.apache.thrift.TException {
       org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
       java.util.BitSet incoming = iprot.readBitSet(1);
       if (incoming.get(0)) {
-        struct.reason = iprot.readString();
-        struct.setReasonIsSet(true);
+        {
+          org.apache.thrift.protocol.TList _list145 = iprot.readListBegin(org.apache.thrift.protocol.TType.STRUCT);
+          struct.steps = new java.util.ArrayList<SequenceStepResult>(_list145.size);
+          @org.apache.thrift.annotation.Nullable SequenceStepResult _elem146;
+          for (int _i147 = 0; _i147 < _list145.size; ++_i147)
+          {
+            _elem146 = new SequenceStepResult();
+            _elem146.read(iprot);
+            struct.steps.add(_elem146);
+          }
+        }
+        struct.setStepsIsSet(true);
       }
     }
   }

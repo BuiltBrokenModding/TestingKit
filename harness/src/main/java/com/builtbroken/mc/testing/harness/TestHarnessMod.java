@@ -14,7 +14,10 @@ import net.minecraftforge.fml.event.lifecycle.InterModEnqueueEvent;
 import net.minecraftforge.fml.event.lifecycle.InterModProcessEvent;
 import net.minecraftforge.fml.event.server.FMLServerStartedEvent;
 import net.minecraftforge.fml.event.server.FMLServerStartingEvent;
+import net.minecraftforge.fml.event.server.FMLServerStoppedEvent;
+import net.minecraftforge.fml.event.server.FMLServerStoppingEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.minecraftforge.fml.loading.FMLEnvironment;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -47,6 +50,7 @@ public class TestHarnessMod
 	private final GameLoadState loadState;
 	private final GamePhaseTracker phaseTracker = new GamePhaseTracker();
 	private HarnessThriftServer thriftServer;
+	private final HarnessServiceHandler handler;
 
 	public TestHarnessMod()
 	{
@@ -54,7 +58,10 @@ public class TestHarnessMod
 
 		final BooleanSupplier distributionCheck = DistExecutor
 				.runForDist(() -> () -> ClientLoadCheck::isLoadingOverlayGone, () -> () -> () -> true);
-		loadState = new GameLoadState(distributionCheck);
+		final BooleanSupplier shutdownCheck = DistExecutor.runForDist(() -> () -> ClientLoadCheck::isShuttingDown,
+				() -> () -> () -> false);
+		loadState = new GameLoadState(distributionCheck, shutdownCheck);
+		handler = new HarnessServiceHandler(loadState, phaseTracker, new ForgeEnvironmentProbe());
 
 		registerPhaseListeners(FMLJavaModLoadingContext.get().getModEventBus());
 		startThriftServer();
@@ -75,12 +82,37 @@ public class TestHarnessMod
 		DistExecutor.runWhenOn(Dist.CLIENT, () -> () -> ClientPhaseHooks.register(phaseTracker, modEventBus));
 		DistExecutor.runWhenOn(Dist.DEDICATED_SERVER, () -> () -> ServerPhaseHooks.register(phaseTracker, modEventBus));
 		DistExecutor.runWhenOn(Dist.CLIENT, () -> () -> ClientAimAccess.register());
+		DistExecutor.runWhenOn(Dist.CLIENT, () -> () -> ClientTickWaits.register(this::afterClientTick));
 		ServerAimAccess.register();
 
 		MinecraftForge.EVENT_BUS
 				.addListener((FMLServerStartingEvent event) -> phaseTracker.record(GamePhase.SERVER_STARTING));
 		MinecraftForge.EVENT_BUS
 				.addListener((FMLServerStartedEvent event) -> phaseTracker.record(GamePhase.SERVER_STARTED));
+		MinecraftForge.EVENT_BUS.addListener(this::onServerStopping);
+		MinecraftForge.EVENT_BUS.addListener((FMLServerStoppedEvent event) -> loadState.markServerStopped());
+	}
+
+	@SuppressWarnings("PMD.UnusedFormalParameter") // Forge event listeners must accept the event
+	private void onServerStopping(FMLServerStoppingEvent event)
+	{
+		loadState.markServerStopping();
+		// A dedicated server is the game, so it does not come back
+		if (FMLEnvironment.dist == Dist.DEDICATED_SERVER)
+		{
+			loadState.markStopping();
+			handler.onGameStopping();
+		}
+		handler.onServerStopping();
+	}
+
+	/** The client has no shutdown event, so the flag is looked at every tick. */
+	private void afterClientTick()
+	{
+		if (loadState.isStopping())
+		{
+			handler.onGameStopping();
+		}
 	}
 
 	private void startThriftServer()
@@ -93,11 +125,14 @@ public class TestHarnessMod
 		}
 		try
 		{
-			thriftServer = new HarnessThriftServer(Integer.parseInt(portProperty.trim()),
-					new HarnessServiceHandler(loadState, phaseTracker, new ForgeEnvironmentProbe()),
+			thriftServer = new HarnessThriftServer(Integer.parseInt(portProperty.trim()), handler,
 					System.getenv(HarnessThriftServer.TOKEN_ENVIRONMENT_VARIABLE));
 			thriftServer.start();
-			Runtime.getRuntime().addShutdownHook(new Thread(thriftServer::stop, "testkit-harness-thrift-shutdown"));
+			Runtime.getRuntime().addShutdownHook(new Thread(() ->
+			{
+				handler.onGameStopping();
+				thriftServer.stop();
+			}, "testkit-harness-thrift-shutdown"));
 			if (LOGGER.isInfoEnabled())
 			{
 				LOGGER.info("Harness Thrift server listening on port {}", thriftServer.getPort());

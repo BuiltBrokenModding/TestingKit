@@ -5,10 +5,10 @@ Reports how far the game has got in starting up. Back to the [harness overview](
 ## Signature
 
 ```thrift
-GameStatus getStatus()
+GameStatus getStatus() throws (1: HarnessFailure failure)
 ```
 
-Takes no arguments. It can be called as soon as the harness mod has been constructed, so it also works during loading, before the game reaches the main menu. It works in every environment; if an environment ever stops supporting it, the call is refused with `EndpointUnavailable`. See [getEndpoints](get-endpoints.md).
+Takes no arguments. It can be called as soon as the harness mod has been constructed, so it also works during loading, before the game reaches the main menu. It still answers after mod loading failed and while the game is stopping. It works in every environment; if an environment ever stops supporting it, the call is refused with `error.endpoint.unsupported_environment`. See [getEndpoints](get-endpoints.md).
 
 ## GameStatus fields
 

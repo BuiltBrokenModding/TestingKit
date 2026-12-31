@@ -5,8 +5,17 @@ Record of version changes for developers
 
 ## Unreleased
 
-Breaking change for harness users: the harness moved to its own artifact, and the Python wheel has new import paths.
+Breaking change for harness users: the harness moved to its own artifact, the Python wheel has new import paths, and the Thrift API changed how calls report results and failures.
 
+* Changed: Breaking harness API change. Every problem is reported as a `HarnessError` (stable `key`, `message`, `details`), replacing typed exceptions: a refused call or failed read throws `HarnessFailure` with the endpoint name, and an accepted action that fails returns it in its result without throwing; see `docs/harness/errors.md`
+* Changed: Breaking harness API change. Every call that changes the game takes a last argument `waitMillis` and returns an `OperationResult` (`operationId`, `state`, `payload`, `error`); `setGameRule` reports the previous value, the current value and whether it changed
+* Changed: `teleportPlayer` of the local player succeeds only once the client has moved too, and `typeText` with no screen open fails with `error.input.no_target`
+* Changed: Calls that change the game are refused while the game is not ready or after mod loading failed, and calls are refused while the game is stopping; `isReady`, `getStatus`, `getEndpoints` and `waitForOperation` still answer
+* Added: Harness `waitForOperation` call; finished operations are kept for 5 minutes, at most 256 operations in all, and one wait is capped at 60 seconds
+* Added: Harness `runSequence` call that runs up to 100 actions and waits (`awaitScreen`, `awaitWorldLoaded`, `awaitWorldUnloaded`) in order, skipping the rest after a failed step
+* Added: Python `require_success`, `run_sequence`, `ACTION_WAIT_MILLIS`, `HarnessFailure` and `error_keys` in `harness_client`
+* Added: `check_operations.py` example in the Python helpers zip, showing how to handle results, error keys, unfinished operations and sequences; see `docs/harness/usage.md`
+* Changed: The Python `HarnessSteps` game-rule helpers return a `GameRuleResult`, several steps wait with sequences instead of fixed sleeps, and `wait_in_world` no longer takes `settle`
 * Fixed: Fake server and world factory names cannot resolve outside the configured fake-world root; names that stay under the root continue to work.
 
 * Changed: The project is split into `junit` and `harness` Gradle modules. `testkit-forge` now only holds the JUnit helpers, without the `testkit_harness` mod or `libthrift`; add `com.builtbroken.modding.mc:testkit-harness-forge` to use the harness. The Python helpers zip is published with the harness artifact, and the Thrift definition moved to `protocol/harness.thrift`
@@ -21,7 +30,7 @@ Breaking change for harness users: the harness moved to its own artifact, and th
 * Added: Harness `getStatus` call reporting the lifecycle phase the game has reached (`MOD_CONSTRUCT` to `MAIN_MENU`, plus `SERVER_STARTING` and `SERVER_STARTED`), a timeline of phase changes with time since JVM start, Forge's own startup messages (which cover the phases before any mod runs), and loading failure and warning state
 * Changed: `getWorldInfo(dimensionId)` reads the explicitly selected server dimension instead of defaulting to the overworld; added client-only `getCurrentPlayerWorld` and server `getWorlds` calls to identify the player's dimension and list registered dimensions with loaded status
 * Added: Server-only `setGameRule(dimensionId, ruleName, value)` for validated updates to a registered rule in a selected loaded dimension, plus Python `HarnessSteps.turn_off_weather()` and `turn_off_day_cycle()` helpers
-* Added: Harness `getEntity` and `getPlayer` calls that read position and state for the local player, or by UUID or player name from the server, and `teleportPlayer` to move a player within their dimension, with a typed `InvalidWorldRequest` exception for unknown targets and invalid positions
+* Added: Harness `getEntity` and `getPlayer` calls that read position and state for the local player, or by UUID or player name from the server, and `teleportPlayer` to move a player within their dimension, with error keys for unknown targets and invalid positions
 * Added: Harness `getPlayerAim` call returning a player's look angles, eye position and block reach
 * Added: Harness `setPlayerAim` call that snaps or smoothly turns a player's view and returns once the game has applied it
 * Added: Harness `aimAt` call that turns a player to look at a point in the world
@@ -32,21 +41,21 @@ Breaking change for harness users: the harness moved to its own artifact, and th
 * Added: Client-only `getContainerSlots()` snapshot returning every global menu slot for the active container screen, with GUI-scaled slot bounds, registry/localized item details, counts, and optional damage fields; empty slots include bounds but omit their stack, and NBT is not included
 * Added: Client-only `getMousePosition` and `setMousePosition` Thrift calls for reading and moving the cursor in GUI-scaled coordinates
 * Added: Client-only `sendMouseButtonEvent` (`PRESS`/`RELEASE`) and `clickMouseButton` Thrift calls that press, release or click a mouse button in the game without sending operating system input
-* Added: Client-only `scrollMouseWheel(horizontal, vertical)` Thrift call that sends GLFW wheel offsets to the game's mouse handler without operating system input, with typed rejection of non-finite offsets
+* Added: Client-only `scrollMouseWheel(horizontal, vertical)` Thrift call that sends GLFW wheel offsets to the game's mouse handler without operating system input, refusing non-finite offsets
 * Added: Mouse button calls return a `MouseButtonResult` with the GUI-scaled cursor position sampled before the action, a best-effort `MouseButtonTarget` (screen widget, block or entity) and a `cursorGrabbed` flag
-* Added: Optional expected position for a press or click; a cursor more than one GUI-scaled pixel away, or a grabbed cursor, refuses the press with the new `MousePositionMismatch` exception, and a release is never refused
-* Added: Typed `InvalidMouseButton` Thrift exception for buttons outside GLFW's `0` to `7`
+* Added: Optional expected position for a press or click; a cursor more than one GUI-scaled pixel away, or a grabbed cursor, refuses the press with `error.input.position_mismatch`, and a release is never refused
+* Added: Mouse buttons outside GLFW's `0` to `7` are refused with `error.input.invalid_button`
 * Added: Client-only `sendKeyEvent` (`PRESS`/`RELEASE`), `clickKey` and `typeText` Thrift calls that press, release or click a keyboard key and type text in the game through its own keyboard handler, without sending operating system input. Control and Shift shortcuts such as Ctrl+A do not work through the `modifiers` argument because Minecraft reads those keys by polling
-* Added: `KeyAction` Thrift enum and typed `InvalidKeyboardInput` exception for a key outside GLFW's `0` to `348`, modifier bits outside the GLFW mask, a missing action, or empty or invalid text
+* Added: `KeyAction` Thrift enum; a key outside GLFW's `0` to `348`, modifier bits outside the GLFW mask, a missing action, or empty or invalid text is rejected with an error key
 * Added: Client-only `getWindowFocus`, `setWindowFocus` and `clearWindowFocus` Thrift calls and a `WindowFocusState` type that fake the game's window focus, so a background or OS-input-blocked window does not pause a world and still captures the cursor
 * Changed: `setMousePosition` and `getMousePosition` now go through Minecraft's own mouse handler instead of GLFW's cursor, so a harness move no longer moves the operating system cursor
 * Added: Client-only `takeScreenshot` Thrift call returning a PNG capture of the active Minecraft window
 * Added: Client-only `takeScreenshotRegion` call for capturing a framebuffer-pixel rectangle with exclusive end coordinates
-* Added: Typed `InvalidScreenshotRegion` Thrift exception for empty, negative, reversed, or out-of-frame screenshot crops
+* Added: Empty, negative, reversed, or out-of-frame screenshot crops are rejected with `error.request.invalid`
 * Added: Harness documentation in `docs/harness`: how to start it, how to make calls, and one page per endpoint (`isReady`, `getStatus`, `getCurrentPlayerWorld`, `getWorldInfo`, `getWorlds`, `setGameRule`, `getScreen`, `getContainerSlots`, `getMousePosition`, `setMousePosition`, `sendMouseButtonEvent`, `clickMouseButton`, `scrollMouseWheel`, `sendKeyEvent`, `clickKey`, `typeText`, `getWindowFocus`, `setWindowFocus`, `clearWindowFocus`, `takeScreenshot`, `takeScreenshotRegion`)
-* Added: Harness environment detection (`CLIENT`, `LAN_SERVER` for a client hosting an integrated server, `DEDICATED_SERVER`) and a `getEndpoints` call that lists each endpoint with its supported environments and whether it can be called now; calls the active environment cannot support are refused with the new `EndpointUnavailable` exception
+* Added: Harness environment detection (`CLIENT`, `LAN_SERVER` for a client hosting an integrated server, `DEDICATED_SERVER`) and a `getEndpoints` call that lists each endpoint with its supported environments and whether it can be called now; calls the active environment cannot support are refused with `error.endpoint.unsupported_environment`
 * Changed: Harness Thrift connections now require a launcher-supplied token in `TESTKIT_HARNESS_TOKEN`; the game server no longer generates or stores the token, and each connection must send it before any RPC, including `getEndpoints`
-* Changed: `isReady`, `getStatus`, `getCurrentPlayerWorld`, `getWorldInfo`, `getWorlds`, `setGameRule`, `getScreen`, `getContainerSlots`, `getMousePosition`, `setMousePosition`, `sendMouseButtonEvent`, `clickMouseButton`, `scrollMouseWheel`, `sendKeyEvent`, `clickKey`, `typeText`, `getWindowFocus`, `setWindowFocus`, `clearWindowFocus`, `takeScreenshot`, and `takeScreenshotRegion` declare `EndpointUnavailable` in the Thrift service; container-slot inspection also declares `InvalidContainerRequest` when no container screen is active; player-world, screen, container-slot, mouse, keyboard, window focus, and screenshot calls are client-only, world inspection and game-rule changes require an integrated or dedicated server, and the other calls work in every environment
+* Changed: Container-slot inspection fails with `error.screen.no_container` when no container screen is active; player-world, screen, container-slot, mouse, keyboard, window focus, and screenshot calls are client-only, world inspection and game-rule changes require an integrated or dedicated server, and the other calls work in every environment
 * Added: Python `HarnessClient` can log every call (method, arguments, timing, result or error) to a JSON Lines file through its `action_log` argument or the `TESTKIT_HARNESS_ACTION_LOG` environment variable
 * Added: Python example scripts that record the Minecraft window with ffmpeg, log keys, mouse input, and harness calls, and render an annotated replay video; see `docs/harness/recording.md`
 * Changed: The recording overlay also draws the cursor and click rings for harness `setMousePosition`, `sendMouseButtonEvent` and `clickMouseButton` calls, which the input log cannot see

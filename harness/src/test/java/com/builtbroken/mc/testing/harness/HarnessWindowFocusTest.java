@@ -12,6 +12,7 @@ import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import org.apache.thrift.transport.TSocket;
 import org.apache.thrift.transport.TTransport;
 import org.apache.thrift.transport.TTransportException;
@@ -30,7 +31,9 @@ class HarnessWindowFocusTest
 	void setUp()
 	{
 		probe = new FakeProbe();
-		handler = new HarnessServiceHandler(new GameLoadState(), new GamePhaseTracker(), probe);
+		final GameLoadState loadState = new GameLoadState();
+		loadState.markLoaded();
+		handler = new HarnessServiceHandler(loadState, new GamePhaseTracker(), probe);
 	}
 
 	@Test
@@ -52,8 +55,8 @@ class HarnessWindowFocusTest
 	void forwardsFocusValue() throws Exception
 	{
 		// Act
-		handler.setWindowFocus(true);
-		handler.setWindowFocus(false);
+		handler.setWindowFocus(true, 0);
+		handler.setWindowFocus(false, 0);
 
 		// Assert
 		assertEquals(Arrays.asList("set:true", "set:false"), probe.calls,
@@ -65,7 +68,7 @@ class HarnessWindowFocusTest
 	void returnsStateAfterSet() throws Exception
 	{
 		// Act
-		final WindowFocusState state = handler.setWindowFocus(true);
+		final WindowFocusState state = handler.setWindowFocus(true, 0).getPayload().getWindowFocus();
 
 		// Assert
 		assertEquals(new WindowFocusState().setFocused(true).setOverridden(true).setOsFocused(false), state,
@@ -77,7 +80,7 @@ class HarnessWindowFocusTest
 	void clearsFocusOverride() throws Exception
 	{
 		// Act
-		handler.clearWindowFocus();
+		handler.clearWindowFocus(0);
 
 		// Assert
 		assertEquals(Arrays.asList("clear"), probe.calls, "Clearing must reach the probe");
@@ -88,7 +91,7 @@ class HarnessWindowFocusTest
 	void returnsStateAfterClear() throws Exception
 	{
 		// Act
-		final WindowFocusState state = handler.clearWindowFocus();
+		final WindowFocusState state = handler.clearWindowFocus(0).getPayload().getWindowFocus();
 
 		// Assert
 		assertEquals(new WindowFocusState().setFocused(false).setOverridden(false).setOsFocused(false), state,
@@ -110,7 +113,8 @@ class HarnessWindowFocusTest
 		{
 			final HarnessService.Client client = HarnessThriftTestClient.authenticated(transport,
 					HarnessThriftTestClient.TEST_TOKEN);
-			states = Arrays.asList(client.setWindowFocus(true), client.getWindowFocus(), client.clearWindowFocus());
+			states = Arrays.asList(client.setWindowFocus(true, 1000).getPayload().getWindowFocus(),
+					client.getWindowFocus(), client.clearWindowFocus(1000).getPayload().getWindowFocus());
 		} finally
 		{
 			server.stop();
@@ -162,19 +166,19 @@ class HarnessWindowFocusTest
 		}
 
 		@Override
-		public WindowFocusState setWindowFocus(boolean focused)
+		public CompletableFuture<WindowFocusState> setWindowFocus(boolean focused)
 		{
 			calls.add("set:" + focused);
 			state = new WindowFocusState().setFocused(focused).setOverridden(true).setOsFocused(false);
-			return state;
+			return CompletableFuture.completedFuture(state);
 		}
 
 		@Override
-		public WindowFocusState clearWindowFocus()
+		public CompletableFuture<WindowFocusState> clearWindowFocus()
 		{
 			calls.add("clear");
 			state = new WindowFocusState().setFocused(false).setOverridden(false).setOsFocused(false);
-			return state;
+			return CompletableFuture.completedFuture(state);
 		}
 
 		@Override

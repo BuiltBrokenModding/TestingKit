@@ -6,7 +6,7 @@ Finds blocks in an area. Back to the [harness overview](../README.md).
 
 ```thrift
 BlockScanResult scanBlocks(1: BlockScanRequest request)
-    throws (1: EndpointUnavailable unavailable, 2: InvalidWorldRequest invalidRequest)
+    throws (1: HarnessFailure failure)
 ```
 
 ## BlockScanRequest fields
@@ -28,6 +28,10 @@ BlockScanResult scanBlocks(1: BlockScanRequest request)
 | `scanned` | `i32` | Loaded positions looked at |
 | `unloaded` | `i32` | Positions skipped because the chunk is not loaded; chunks are never loaded by a scan |
 | `truncated` | `bool` | More blocks matched than `maxResults` |
+
+## Errors
+
+The call throws `HarnessFailure` with the keys of [getBlock](get-block.md#errors). `error.request.invalid` also covers an area of more than 32768 positions and `maxResults` out of range.
 
 ## Example
 

@@ -5,13 +5,14 @@ Presses and then releases a keyboard key inside the game in one call, without se
 ## Signature
 
 ```thrift
-void clickKey(
+OperationResult clickKey(
     1: i32 key,
-    2: i32 modifiers
-) throws (1: EndpointUnavailable unavailable, 2: InvalidKeyboardInput invalidInput)
+    2: i32 modifiers,
+    3: i32 waitMillis
+) throws (1: HarnessFailure failure)
 ```
 
-`key` is a GLFW key code from `0` to `348` and `modifiers` is a GLFW modifier bit mask from `0` to `63`; both are described in [sendKeyEvent](send-key-event.md#signature).
+`key` is a GLFW key code from `0` to `348` and `modifiers` is a GLFW modifier bit mask from `0` to `63`; both are described in [sendKeyEvent](send-key-event.md#signature). `waitMillis` is described in [operation results](wait-for-operation.md#operation-results), and the payload is [`input`](wait-for-operation.md#operation-results).
 
 The whole click runs as one task on the Minecraft client thread. The release is attempted even if the press fails, so a key is not left held. If both fail, the press failure is the one reported and the release failure is attached to it as a suppressed exception. The press and the release carry the same `modifiers`. Use [sendKeyEvent](send-key-event.md) when you need to hold a key.
 
@@ -19,21 +20,24 @@ The click is a press and release with no pause between them. Minecraft handles a
 
 ## Errors
 
-- `EndpointUnavailable`: not a physical client; see Environments.
-- `InvalidKeyboardInput`: `key` is outside `0` to `348`, or `modifiers` has a bit outside `0` to `63`. Nothing was sent, not even a release.
+Besides the [common keys](wait-for-operation.md#errors), the call throws `HarnessFailure` with `error.input.invalid_key` when `key` is outside `0` to `348` or `modifiers` has a bit outside `0` to `63`. Nothing was sent, not even a release. A `FAILED` result can have `error.window.unavailable`.
 
 ## Environments
 
-This endpoint is available only in a physical `CLIENT` environment, including a client hosting an integrated server. A dedicated server call is refused with `EndpointUnavailable`; see [getEndpoints](get-endpoints.md).
+This endpoint is available only in a physical `CLIENT` environment, including a client hosting an integrated server. A dedicated server call is refused with `error.endpoint.unsupported_environment`; see [getEndpoints](get-endpoints.md).
 
 ## Example
 
+`requireSuccess` in the Java example is the helper in [Recommended usage](../usage.md#java).
+
 ```java
-client.clickKey(256, 0); // Escape
+requireSuccess("clickKey", client.clickKey(256, 0, 2000)); // Escape
 ```
 
 ```python
-harness.clickKey(256, 0)  # Escape
+from harness_client import ACTION_WAIT_MILLIS, require_success
+
+require_success(harness.clickKey(256, 0, ACTION_WAIT_MILLIS), "clickKey")  # Escape
 ```
 
 ## Limits

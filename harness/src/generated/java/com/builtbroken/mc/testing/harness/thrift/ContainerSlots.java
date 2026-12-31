@@ -453,14 +453,14 @@ public class ContainerSlots implements org.apache.thrift.TBase<ContainerSlots, C
           case 2: // SLOTS
             if (schemeField.type == org.apache.thrift.protocol.TType.LIST) {
               {
-                org.apache.thrift.protocol.TList _list18 = iprot.readListBegin();
-                struct.slots = new java.util.ArrayList<ContainerSlot>(_list18.size);
-                @org.apache.thrift.annotation.Nullable ContainerSlot _elem19;
-                for (int _i20 = 0; _i20 < _list18.size; ++_i20)
+                org.apache.thrift.protocol.TList _list28 = iprot.readListBegin();
+                struct.slots = new java.util.ArrayList<ContainerSlot>(_list28.size);
+                @org.apache.thrift.annotation.Nullable ContainerSlot _elem29;
+                for (int _i30 = 0; _i30 < _list28.size; ++_i30)
                 {
-                  _elem19 = new ContainerSlot();
-                  _elem19.read(iprot);
-                  struct.slots.add(_elem19);
+                  _elem29 = new ContainerSlot();
+                  _elem29.read(iprot);
+                  struct.slots.add(_elem29);
                 }
                 iprot.readListEnd();
               }
@@ -494,9 +494,9 @@ public class ContainerSlots implements org.apache.thrift.TBase<ContainerSlots, C
         oprot.writeFieldBegin(SLOTS_FIELD_DESC);
         {
           oprot.writeListBegin(new org.apache.thrift.protocol.TList(org.apache.thrift.protocol.TType.STRUCT, struct.slots.size()));
-          for (ContainerSlot _iter21 : struct.slots)
+          for (ContainerSlot _iter31 : struct.slots)
           {
-            _iter21.write(oprot);
+            _iter31.write(oprot);
           }
           oprot.writeListEnd();
         }
@@ -534,9 +534,9 @@ public class ContainerSlots implements org.apache.thrift.TBase<ContainerSlots, C
       if (struct.isSetSlots()) {
         {
           oprot.writeI32(struct.slots.size());
-          for (ContainerSlot _iter22 : struct.slots)
+          for (ContainerSlot _iter32 : struct.slots)
           {
-            _iter22.write(oprot);
+            _iter32.write(oprot);
           }
         }
       }
@@ -552,14 +552,14 @@ public class ContainerSlots implements org.apache.thrift.TBase<ContainerSlots, C
       }
       if (incoming.get(1)) {
         {
-          org.apache.thrift.protocol.TList _list23 = iprot.readListBegin(org.apache.thrift.protocol.TType.STRUCT);
-          struct.slots = new java.util.ArrayList<ContainerSlot>(_list23.size);
-          @org.apache.thrift.annotation.Nullable ContainerSlot _elem24;
-          for (int _i25 = 0; _i25 < _list23.size; ++_i25)
+          org.apache.thrift.protocol.TList _list33 = iprot.readListBegin(org.apache.thrift.protocol.TType.STRUCT);
+          struct.slots = new java.util.ArrayList<ContainerSlot>(_list33.size);
+          @org.apache.thrift.annotation.Nullable ContainerSlot _elem34;
+          for (int _i35 = 0; _i35 < _list33.size; ++_i35)
           {
-            _elem24 = new ContainerSlot();
-            _elem24.read(iprot);
-            struct.slots.add(_elem24);
+            _elem34 = new ContainerSlot();
+            _elem34.read(iprot);
+            struct.slots.add(_elem34);
           }
         }
         struct.setSlotsIsSet(true);

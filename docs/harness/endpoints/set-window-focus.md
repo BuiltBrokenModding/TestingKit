@@ -5,10 +5,10 @@ Makes the game treat its window as focused (or unfocused) whatever the operating
 ## Signature
 
 ```thrift
-WindowFocusState setWindowFocus(1: bool focused) throws (1: EndpointUnavailable unavailable)
+OperationResult setWindowFocus(1: bool focused, 2: i32 waitMillis) throws (1: HarnessFailure failure)
 ```
 
-`focused` is the focus the game should see. The call returns the resulting [`WindowFocusState`](get-window-focus.md#result). Undo it with [clearWindowFocus](clear-window-focus.md); read it with [getWindowFocus](get-window-focus.md).
+`focused` is the focus the game should see. `waitMillis` is described in [operation results](wait-for-operation.md#operation-results). The payload is `windowFocus`, the resulting [`WindowFocusState`](get-window-focus.md#result). Undo it with [clearWindowFocus](clear-window-focus.md); read it with [getWindowFocus](get-window-focus.md).
 
 ## What it changes
 
@@ -26,26 +26,35 @@ Checked in a running client with OS input blocked and `pauseOnLostFocus` left on
 
 ## Errors
 
-- `EndpointUnavailable`: not a physical client; see Environments.
-- A failure to reach the window (for example before it exists) is reported as a server error, not a typed exception.
+The call throws `HarnessFailure` with the [common keys](wait-for-operation.md#errors). A `FAILED` result can have `error.window.unavailable`, for example before the window exists.
 
 ## Environments
 
-Available only in a physical `CLIENT` environment, including a client hosting an integrated server. A dedicated server call is refused with `EndpointUnavailable`; see [getEndpoints](get-endpoints.md).
+Available only in a physical `CLIENT` environment, including a client hosting an integrated server. A dedicated server call is refused with `error.endpoint.unsupported_environment`; see [getEndpoints](get-endpoints.md).
 
 ## Example
 
+`requireSuccess` in the Java example is the helper in [Recommended usage](../usage.md#java).
+
 ```java
-client.setWindowFocus(true);   // do this at the main menu, before opening a world
-// ... drive the game with setMousePosition and clickMouseButton ...
-client.clearWindowFocus();
+// do this at the main menu, before opening a world
+requireSuccess("setWindowFocus", client.setWindowFocus(true, 2000));
+try
+{
+	// ... drive the game with setMousePosition and clickMouseButton ...
+} finally
+{
+	requireSuccess("clearWindowFocus", client.clearWindowFocus(2000));
+}
 ```
 
 ```python
-harness.setWindowFocus(True)
-state = harness.getWindowFocus()
+from harness_client import ACTION_WAIT_MILLIS, require_success
+
+result = harness.setWindowFocus(True, ACTION_WAIT_MILLIS)
+state = require_success(result, "setWindowFocus").windowFocus
 print(state.focused, state.overridden, state.osFocused)
-harness.clearWindowFocus()
+require_success(harness.clearWindowFocus(ACTION_WAIT_MILLIS), "clearWindowFocus")
 ```
 
 ## Limits
@@ -53,7 +62,7 @@ harness.clearWindowFocus()
 - Call it before the game would pause. A world that is already paused because focus was lost stays on the pause menu until you resume it, for example with a click on its resume button.
 - Checked live on Windows only. Whether other systems behave the same has not been checked.
 - The window was never moved to the background by hand in these runs. With OS input blocked it never had keyboard focus, which is the case that was checked; a window covered by another one while input is not blocked has not been run.
-- Only the focus flag is faked. Other input is unchanged: with blocking on there is still no keyboard endpoint.
+- Only the focus flag is faked. Other input is unchanged; send keys with [sendKeyEvent](send-key-event.md) or [clickKey](click-key.md).
 
 ## Source and tests
 

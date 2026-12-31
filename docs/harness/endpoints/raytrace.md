@@ -6,7 +6,7 @@ Reports what a player's line of sight meets, without moving their view. Back to 
 
 ```thrift
 RaytraceResult raytrace(1: RaytraceRequest request)
-    throws (1: EndpointUnavailable unavailable, 2: InvalidWorldRequest invalidRequest)
+    throws (1: HarnessFailure failure)
 ```
 
 ## RaytraceRequest fields
@@ -33,6 +33,15 @@ Every field is optional.
 | `entity` | `EntityInfo` | [Entity details](get-entity.md#entityinfo-fields), for `ENTITY` |
 
 Blocks are hit by their outline shape, as with the crosshair. The line stops at the first chunk that is not loaded, so a miss there is shorter than `distance`. No chunk is loaded.
+
+## Errors
+
+The call throws `HarnessFailure`, see [Harness errors](../errors.md):
+
+- `error.request.invalid`: the request is missing, or yaw, pitch or distance is out of range
+- `error.world.not_loaded`: the local player is used and there is none
+- `error.player.not_found`: no online player matches
+- `error.endpoint.unsupported_environment`, `error.server.not_running`, `error.server.stopping` or `error.game.stopping`
 
 ## Example
 

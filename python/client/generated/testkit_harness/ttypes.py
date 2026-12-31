@@ -140,6 +140,230 @@ class BlockFace(object):
     }
 
 
+class OperationState(object):
+    """
+    How far an operation has got.
+
+    """
+    QUEUED = 1
+    RUNNING = 2
+    SUCCEEDED = 3
+    FAILED = 4
+
+    _VALUES_TO_NAMES = {
+        1: "QUEUED",
+        2: "RUNNING",
+        3: "SUCCEEDED",
+        4: "FAILED",
+    }
+
+    _NAMES_TO_VALUES = {
+        "QUEUED": 1,
+        "RUNNING": 2,
+        "SUCCEEDED": 3,
+        "FAILED": 4,
+    }
+
+
+class StepOutcome(object):
+    SUCCEEDED = 1
+    FAILED = 2
+    SKIPPED = 3
+
+    _VALUES_TO_NAMES = {
+        1: "SUCCEEDED",
+        2: "FAILED",
+        3: "SKIPPED",
+    }
+
+    _NAMES_TO_VALUES = {
+        "SUCCEEDED": 1,
+        "FAILED": 2,
+        "SKIPPED": 3,
+    }
+
+
+class HarnessError(object):
+    """
+    Why something could not be done.
+
+    Attributes:
+     - key: Stable identifier for scripts, one of the ERROR_ constants, for example error.game.stopping.
+     - message: English sentence for people; its wording may change.
+     - details: Values a script may need, for example ruleName or dimensionId; empty when there are none.
+
+    """
+
+
+    def __init__(self, key=None, message=None, details=None,):
+        self.key = key
+        self.message = message
+        self.details = details
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 1:
+                if ftype == TType.STRING:
+                    self.key = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 2:
+                if ftype == TType.STRING:
+                    self.message = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 3:
+                if ftype == TType.MAP:
+                    self.details = {}
+                    (_ktype1, _vtype2, _size0) = iprot.readMapBegin()
+                    for _i4 in range(_size0):
+                        _key5 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        _val6 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        self.details[_key5] = _val6
+                    iprot.readMapEnd()
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('HarnessError')
+        if self.key is not None:
+            oprot.writeFieldBegin('key', TType.STRING, 1)
+            oprot.writeString(self.key.encode('utf-8') if sys.version_info[0] == 2 else self.key)
+            oprot.writeFieldEnd()
+        if self.message is not None:
+            oprot.writeFieldBegin('message', TType.STRING, 2)
+            oprot.writeString(self.message.encode('utf-8') if sys.version_info[0] == 2 else self.message)
+            oprot.writeFieldEnd()
+        if self.details is not None:
+            oprot.writeFieldBegin('details', TType.MAP, 3)
+            oprot.writeMapBegin(TType.STRING, TType.STRING, len(self.details))
+            for kiter7, viter8 in self.details.items():
+                oprot.writeString(kiter7.encode('utf-8') if sys.version_info[0] == 2 else kiter7)
+                oprot.writeString(viter8.encode('utf-8') if sys.version_info[0] == 2 else viter8)
+            oprot.writeMapEnd()
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+
+
+class HarnessFailure(TException):
+    """
+    Thrown when a call is refused or a read fails. Nothing was changed unless the error says otherwise. An accepted
+    action that fails does not throw: it returns an OperationResult with state FAILED and the error.
+
+    Attributes:
+     - endpoint: Name of the endpoint that was called.
+     - error
+
+    """
+
+
+    def __init__(self, endpoint=None, error=None,):
+        super(HarnessFailure, self).__setattr__('endpoint', endpoint)
+        super(HarnessFailure, self).__setattr__('error', error)
+
+    def __setattr__(self, *args):
+        raise TypeError("can't modify immutable instance")
+
+    def __delattr__(self, *args):
+        raise TypeError("can't modify immutable instance")
+
+    def __hash__(self):
+        return hash(self.__class__) ^ hash((self.endpoint, self.error, ))
+
+    @classmethod
+    def read(cls, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and cls.thrift_spec is not None:
+            return iprot._fast_decode(None, iprot, [cls, cls.thrift_spec])
+        iprot.readStructBegin()
+        endpoint = None
+        error = None
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 1:
+                if ftype == TType.STRING:
+                    endpoint = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 2:
+                if ftype == TType.STRUCT:
+                    error = HarnessError()
+                    error.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+        return cls(
+            endpoint=endpoint,
+            error=error,
+        )
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('HarnessFailure')
+        if self.endpoint is not None:
+            oprot.writeFieldBegin('endpoint', TType.STRING, 1)
+            oprot.writeString(self.endpoint.encode('utf-8') if sys.version_info[0] == 2 else self.endpoint)
+            oprot.writeFieldEnd()
+        if self.error is not None:
+            oprot.writeFieldBegin('error', TType.STRUCT, 2)
+            self.error.write(oprot)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __str__(self):
+        return repr(self)
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+
+
 class PhaseTransition(object):
     """
     One change of the game's lifecycle phase as seen by the harness mod.
@@ -452,11 +676,11 @@ class ScreenElement(object):
             elif fid == 7:
                 if ftype == TType.MAP:
                     self.properties = {}
-                    (_ktype1, _vtype2, _size0) = iprot.readMapBegin()
-                    for _i4 in range(_size0):
-                        _key5 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                        _val6 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                        self.properties[_key5] = _val6
+                    (_ktype10, _vtype11, _size9) = iprot.readMapBegin()
+                    for _i13 in range(_size9):
+                        _key14 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        _val15 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        self.properties[_key14] = _val15
                     iprot.readMapEnd()
                 else:
                     iprot.skip(ftype)
@@ -497,9 +721,9 @@ class ScreenElement(object):
         if self.properties is not None:
             oprot.writeFieldBegin('properties', TType.MAP, 7)
             oprot.writeMapBegin(TType.STRING, TType.STRING, len(self.properties))
-            for kiter7, viter8 in self.properties.items():
-                oprot.writeString(kiter7.encode('utf-8') if sys.version_info[0] == 2 else kiter7)
-                oprot.writeString(viter8.encode('utf-8') if sys.version_info[0] == 2 else viter8)
+            for kiter16, viter17 in self.properties.items():
+                oprot.writeString(kiter16.encode('utf-8') if sys.version_info[0] == 2 else kiter16)
+                oprot.writeString(viter17.encode('utf-8') if sys.version_info[0] == 2 else viter17)
             oprot.writeMapEnd()
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
@@ -552,11 +776,11 @@ class ScreenInfo(object):
             elif fid == 2:
                 if ftype == TType.LIST:
                     self.elements = []
-                    (_etype12, _size9) = iprot.readListBegin()
-                    for _i13 in range(_size9):
-                        _elem14 = ScreenElement()
-                        _elem14.read(iprot)
-                        self.elements.append(_elem14)
+                    (_etype21, _size18) = iprot.readListBegin()
+                    for _i22 in range(_size18):
+                        _elem23 = ScreenElement()
+                        _elem23.read(iprot)
+                        self.elements.append(_elem23)
                     iprot.readListEnd()
                 else:
                     iprot.skip(ftype)
@@ -577,8 +801,8 @@ class ScreenInfo(object):
         if self.elements is not None:
             oprot.writeFieldBegin('elements', TType.LIST, 2)
             oprot.writeListBegin(TType.STRUCT, len(self.elements))
-            for iter15 in self.elements:
-                iter15.write(oprot)
+            for iter24 in self.elements:
+                iter24.write(oprot)
             oprot.writeListEnd()
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
@@ -631,11 +855,11 @@ class ContainerSlots(object):
             elif fid == 2:
                 if ftype == TType.LIST:
                     self.slots = []
-                    (_etype19, _size16) = iprot.readListBegin()
-                    for _i20 in range(_size16):
-                        _elem21 = ContainerSlot()
-                        _elem21.read(iprot)
-                        self.slots.append(_elem21)
+                    (_etype28, _size25) = iprot.readListBegin()
+                    for _i29 in range(_size25):
+                        _elem30 = ContainerSlot()
+                        _elem30.read(iprot)
+                        self.slots.append(_elem30)
                     iprot.readListEnd()
                 else:
                     iprot.skip(ftype)
@@ -656,8 +880,8 @@ class ContainerSlots(object):
         if self.slots is not None:
             oprot.writeFieldBegin('slots', TType.LIST, 2)
             oprot.writeListBegin(TType.STRUCT, len(self.slots))
-            for iter22 in self.slots:
-                iter22.write(oprot)
+            for iter31 in self.slots:
+                iter31.write(oprot)
             oprot.writeListEnd()
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
@@ -1327,22 +1551,22 @@ class GameStatus(object):
             elif fid == 5:
                 if ftype == TType.LIST:
                     self.phases = []
-                    (_etype26, _size23) = iprot.readListBegin()
-                    for _i27 in range(_size23):
-                        _elem28 = PhaseTransition()
-                        _elem28.read(iprot)
-                        self.phases.append(_elem28)
+                    (_etype35, _size32) = iprot.readListBegin()
+                    for _i36 in range(_size32):
+                        _elem37 = PhaseTransition()
+                        _elem37.read(iprot)
+                        self.phases.append(_elem37)
                     iprot.readListEnd()
                 else:
                     iprot.skip(ftype)
             elif fid == 6:
                 if ftype == TType.LIST:
                     self.startupMessages = []
-                    (_etype32, _size29) = iprot.readListBegin()
-                    for _i33 in range(_size29):
-                        _elem34 = StartupMessage()
-                        _elem34.read(iprot)
-                        self.startupMessages.append(_elem34)
+                    (_etype41, _size38) = iprot.readListBegin()
+                    for _i42 in range(_size38):
+                        _elem43 = StartupMessage()
+                        _elem43.read(iprot)
+                        self.startupMessages.append(_elem43)
                     iprot.readListEnd()
                 else:
                     iprot.skip(ftype)
@@ -1385,15 +1609,15 @@ class GameStatus(object):
         if self.phases is not None:
             oprot.writeFieldBegin('phases', TType.LIST, 5)
             oprot.writeListBegin(TType.STRUCT, len(self.phases))
-            for iter35 in self.phases:
-                iter35.write(oprot)
+            for iter44 in self.phases:
+                iter44.write(oprot)
             oprot.writeListEnd()
             oprot.writeFieldEnd()
         if self.startupMessages is not None:
             oprot.writeFieldBegin('startupMessages', TType.LIST, 6)
             oprot.writeListBegin(TType.STRUCT, len(self.startupMessages))
-            for iter36 in self.startupMessages:
-                iter36.write(oprot)
+            for iter45 in self.startupMessages:
+                iter45.write(oprot)
             oprot.writeListEnd()
             oprot.writeFieldEnd()
         if self.loadingFailed is not None:
@@ -1596,11 +1820,11 @@ class WorldSnapshot(object):
             elif fid == 12:
                 if ftype == TType.MAP:
                     self.gameRules = {}
-                    (_ktype38, _vtype39, _size37) = iprot.readMapBegin()
-                    for _i41 in range(_size37):
-                        _key42 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                        _val43 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                        self.gameRules[_key42] = _val43
+                    (_ktype47, _vtype48, _size46) = iprot.readMapBegin()
+                    for _i50 in range(_size46):
+                        _key51 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        _val52 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        self.gameRules[_key51] = _val52
                     iprot.readMapEnd()
                 else:
                     iprot.skip(ftype)
@@ -1666,9 +1890,9 @@ class WorldSnapshot(object):
         if self.gameRules is not None:
             oprot.writeFieldBegin('gameRules', TType.MAP, 12)
             oprot.writeMapBegin(TType.STRING, TType.STRING, len(self.gameRules))
-            for kiter44, viter45 in self.gameRules.items():
-                oprot.writeString(kiter44.encode('utf-8') if sys.version_info[0] == 2 else kiter44)
-                oprot.writeString(viter45.encode('utf-8') if sys.version_info[0] == 2 else viter45)
+            for kiter53, viter54 in self.gameRules.items():
+                oprot.writeString(kiter53.encode('utf-8') if sys.version_info[0] == 2 else kiter53)
+                oprot.writeString(viter54.encode('utf-8') if sys.version_info[0] == 2 else viter54)
             oprot.writeMapEnd()
             oprot.writeFieldEnd()
         if self.dimensionId is not None:
@@ -1873,11 +2097,11 @@ class EntityInfo(object):
             elif fid == 11:
                 if ftype == TType.MAP:
                     self.properties = {}
-                    (_ktype47, _vtype48, _size46) = iprot.readMapBegin()
-                    for _i50 in range(_size46):
-                        _key51 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                        _val52 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                        self.properties[_key51] = _val52
+                    (_ktype56, _vtype57, _size55) = iprot.readMapBegin()
+                    for _i59 in range(_size55):
+                        _key60 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        _val61 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        self.properties[_key60] = _val61
                     iprot.readMapEnd()
                 else:
                     iprot.skip(ftype)
@@ -1939,9 +2163,9 @@ class EntityInfo(object):
         if self.properties is not None:
             oprot.writeFieldBegin('properties', TType.MAP, 11)
             oprot.writeMapBegin(TType.STRING, TType.STRING, len(self.properties))
-            for kiter53, viter54 in self.properties.items():
-                oprot.writeString(kiter53.encode('utf-8') if sys.version_info[0] == 2 else kiter53)
-                oprot.writeString(viter54.encode('utf-8') if sys.version_info[0] == 2 else viter54)
+            for kiter62, viter63 in self.properties.items():
+                oprot.writeString(kiter62.encode('utf-8') if sys.version_info[0] == 2 else kiter62)
+                oprot.writeString(viter63.encode('utf-8') if sys.version_info[0] == 2 else viter63)
             oprot.writeMapEnd()
             oprot.writeFieldEnd()
         if self.isFlying is not None:
@@ -2539,21 +2763,21 @@ class BlockInfo(object):
             elif fid == 5:
                 if ftype == TType.MAP:
                     self.properties = {}
-                    (_ktype56, _vtype57, _size55) = iprot.readMapBegin()
-                    for _i59 in range(_size55):
-                        _key60 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                        _val61 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                        self.properties[_key60] = _val61
+                    (_ktype65, _vtype66, _size64) = iprot.readMapBegin()
+                    for _i68 in range(_size64):
+                        _key69 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        _val70 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        self.properties[_key69] = _val70
                     iprot.readMapEnd()
                 else:
                     iprot.skip(ftype)
             elif fid == 6:
                 if ftype == TType.LIST:
                     self.tags = []
-                    (_etype65, _size62) = iprot.readListBegin()
-                    for _i66 in range(_size62):
-                        _elem67 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                        self.tags.append(_elem67)
+                    (_etype74, _size71) = iprot.readListBegin()
+                    for _i75 in range(_size71):
+                        _elem76 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        self.tags.append(_elem76)
                     iprot.readListEnd()
                 else:
                     iprot.skip(ftype)
@@ -2612,16 +2836,16 @@ class BlockInfo(object):
         if self.properties is not None:
             oprot.writeFieldBegin('properties', TType.MAP, 5)
             oprot.writeMapBegin(TType.STRING, TType.STRING, len(self.properties))
-            for kiter68, viter69 in self.properties.items():
-                oprot.writeString(kiter68.encode('utf-8') if sys.version_info[0] == 2 else kiter68)
-                oprot.writeString(viter69.encode('utf-8') if sys.version_info[0] == 2 else viter69)
+            for kiter77, viter78 in self.properties.items():
+                oprot.writeString(kiter77.encode('utf-8') if sys.version_info[0] == 2 else kiter77)
+                oprot.writeString(viter78.encode('utf-8') if sys.version_info[0] == 2 else viter78)
             oprot.writeMapEnd()
             oprot.writeFieldEnd()
         if self.tags is not None:
             oprot.writeFieldBegin('tags', TType.LIST, 6)
             oprot.writeListBegin(TType.STRING, len(self.tags))
-            for iter70 in self.tags:
-                oprot.writeString(iter70.encode('utf-8') if sys.version_info[0] == 2 else iter70)
+            for iter79 in self.tags:
+                oprot.writeString(iter79.encode('utf-8') if sys.version_info[0] == 2 else iter79)
             oprot.writeListEnd()
             oprot.writeFieldEnd()
         if self.isAir is not None:
@@ -2796,21 +3020,21 @@ class BlockScanRequest(object):
             elif fid == 3:
                 if ftype == TType.LIST:
                     self.keys = []
-                    (_etype74, _size71) = iprot.readListBegin()
-                    for _i75 in range(_size71):
-                        _elem76 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                        self.keys.append(_elem76)
+                    (_etype83, _size80) = iprot.readListBegin()
+                    for _i84 in range(_size80):
+                        _elem85 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        self.keys.append(_elem85)
                     iprot.readListEnd()
                 else:
                     iprot.skip(ftype)
             elif fid == 4:
                 if ftype == TType.MAP:
                     self.properties = {}
-                    (_ktype78, _vtype79, _size77) = iprot.readMapBegin()
-                    for _i81 in range(_size77):
-                        _key82 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                        _val83 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                        self.properties[_key82] = _val83
+                    (_ktype87, _vtype88, _size86) = iprot.readMapBegin()
+                    for _i90 in range(_size86):
+                        _key91 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        _val92 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        self.properties[_key91] = _val92
                     iprot.readMapEnd()
                 else:
                     iprot.skip(ftype)
@@ -2855,16 +3079,16 @@ class BlockScanRequest(object):
         if self.keys is not None:
             oprot.writeFieldBegin('keys', TType.LIST, 3)
             oprot.writeListBegin(TType.STRING, len(self.keys))
-            for iter84 in self.keys:
-                oprot.writeString(iter84.encode('utf-8') if sys.version_info[0] == 2 else iter84)
+            for iter93 in self.keys:
+                oprot.writeString(iter93.encode('utf-8') if sys.version_info[0] == 2 else iter93)
             oprot.writeListEnd()
             oprot.writeFieldEnd()
         if self.properties is not None:
             oprot.writeFieldBegin('properties', TType.MAP, 4)
             oprot.writeMapBegin(TType.STRING, TType.STRING, len(self.properties))
-            for kiter85, viter86 in self.properties.items():
-                oprot.writeString(kiter85.encode('utf-8') if sys.version_info[0] == 2 else kiter85)
-                oprot.writeString(viter86.encode('utf-8') if sys.version_info[0] == 2 else viter86)
+            for kiter94, viter95 in self.properties.items():
+                oprot.writeString(kiter94.encode('utf-8') if sys.version_info[0] == 2 else kiter94)
+                oprot.writeString(viter95.encode('utf-8') if sys.version_info[0] == 2 else viter95)
             oprot.writeMapEnd()
             oprot.writeFieldEnd()
         if self.includeAir is not None:
@@ -2932,11 +3156,11 @@ class BlockScanResult(object):
             if fid == 1:
                 if ftype == TType.LIST:
                     self.blocks = []
-                    (_etype90, _size87) = iprot.readListBegin()
-                    for _i91 in range(_size87):
-                        _elem92 = BlockInfo()
-                        _elem92.read(iprot)
-                        self.blocks.append(_elem92)
+                    (_etype99, _size96) = iprot.readListBegin()
+                    for _i100 in range(_size96):
+                        _elem101 = BlockInfo()
+                        _elem101.read(iprot)
+                        self.blocks.append(_elem101)
                     iprot.readListEnd()
                 else:
                     iprot.skip(ftype)
@@ -2968,8 +3192,8 @@ class BlockScanResult(object):
         if self.blocks is not None:
             oprot.writeFieldBegin('blocks', TType.LIST, 1)
             oprot.writeListBegin(TType.STRUCT, len(self.blocks))
-            for iter93 in self.blocks:
-                iter93.write(oprot)
+            for iter102 in self.blocks:
+                iter102.write(oprot)
             oprot.writeListEnd()
             oprot.writeFieldEnd()
         if self.scanned is not None:
@@ -3233,690 +3457,6 @@ class RaytraceResult(object):
         return not (self == other)
 
 
-class InvalidWorldRequest(TException):
-    """
-    Thrown when an entity, player or world request cannot be carried out, for example when the player is not online,
-    the entity is not loaded, or coordinates are not valid. Nothing was changed.
-
-    Attributes:
-     - reason
-
-    """
-
-
-    def __init__(self, reason=None,):
-        super(InvalidWorldRequest, self).__setattr__('reason', reason)
-
-    def __setattr__(self, *args):
-        raise TypeError("can't modify immutable instance")
-
-    def __delattr__(self, *args):
-        raise TypeError("can't modify immutable instance")
-
-    def __hash__(self):
-        return hash(self.__class__) ^ hash((self.reason, ))
-
-    @classmethod
-    def read(cls, iprot):
-        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and cls.thrift_spec is not None:
-            return iprot._fast_decode(None, iprot, [cls, cls.thrift_spec])
-        iprot.readStructBegin()
-        reason = None
-        while True:
-            (fname, ftype, fid) = iprot.readFieldBegin()
-            if ftype == TType.STOP:
-                break
-            if fid == 1:
-                if ftype == TType.STRING:
-                    reason = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                else:
-                    iprot.skip(ftype)
-            else:
-                iprot.skip(ftype)
-            iprot.readFieldEnd()
-        iprot.readStructEnd()
-        return cls(
-            reason=reason,
-        )
-
-    def write(self, oprot):
-        if oprot._fast_encode is not None and self.thrift_spec is not None:
-            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
-            return
-        oprot.writeStructBegin('InvalidWorldRequest')
-        if self.reason is not None:
-            oprot.writeFieldBegin('reason', TType.STRING, 1)
-            oprot.writeString(self.reason.encode('utf-8') if sys.version_info[0] == 2 else self.reason)
-            oprot.writeFieldEnd()
-        oprot.writeFieldStop()
-        oprot.writeStructEnd()
-
-    def validate(self):
-        return
-
-    def __str__(self):
-        return repr(self)
-
-    def __repr__(self):
-        L = ['%s=%r' % (key, value)
-             for key, value in self.__dict__.items()]
-        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
-
-    def __eq__(self, other):
-        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
-
-    def __ne__(self, other):
-        return not (self == other)
-
-
-class InvalidContainerRequest(TException):
-    """
-    Thrown when no active container screen is available to inspect.
-
-    Attributes:
-     - reason
-
-    """
-
-
-    def __init__(self, reason=None,):
-        super(InvalidContainerRequest, self).__setattr__('reason', reason)
-
-    def __setattr__(self, *args):
-        raise TypeError("can't modify immutable instance")
-
-    def __delattr__(self, *args):
-        raise TypeError("can't modify immutable instance")
-
-    def __hash__(self):
-        return hash(self.__class__) ^ hash((self.reason, ))
-
-    @classmethod
-    def read(cls, iprot):
-        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and cls.thrift_spec is not None:
-            return iprot._fast_decode(None, iprot, [cls, cls.thrift_spec])
-        iprot.readStructBegin()
-        reason = None
-        while True:
-            (fname, ftype, fid) = iprot.readFieldBegin()
-            if ftype == TType.STOP:
-                break
-            if fid == 1:
-                if ftype == TType.STRING:
-                    reason = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                else:
-                    iprot.skip(ftype)
-            else:
-                iprot.skip(ftype)
-            iprot.readFieldEnd()
-        iprot.readStructEnd()
-        return cls(
-            reason=reason,
-        )
-
-    def write(self, oprot):
-        if oprot._fast_encode is not None and self.thrift_spec is not None:
-            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
-            return
-        oprot.writeStructBegin('InvalidContainerRequest')
-        if self.reason is not None:
-            oprot.writeFieldBegin('reason', TType.STRING, 1)
-            oprot.writeString(self.reason.encode('utf-8') if sys.version_info[0] == 2 else self.reason)
-            oprot.writeFieldEnd()
-        oprot.writeFieldStop()
-        oprot.writeStructEnd()
-
-    def validate(self):
-        return
-
-    def __str__(self):
-        return repr(self)
-
-    def __repr__(self):
-        L = ['%s=%r' % (key, value)
-             for key, value in self.__dict__.items()]
-        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
-
-    def __eq__(self, other):
-        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
-
-    def __ne__(self, other):
-        return not (self == other)
-
-
-class EndpointUnavailable(TException):
-    """
-    Thrown when an endpoint is called in a game environment it cannot work in, for example a client-only call made
-    against a dedicated server. HarnessService.getEndpoints() lists which calls are usable before calling them.
-
-    Attributes:
-     - endpoint: Name of the endpoint that was called.
-     - reason: Why the endpoint cannot be used right now.
-
-    """
-
-
-    def __init__(self, endpoint=None, reason=None,):
-        super(EndpointUnavailable, self).__setattr__('endpoint', endpoint)
-        super(EndpointUnavailable, self).__setattr__('reason', reason)
-
-    def __setattr__(self, *args):
-        raise TypeError("can't modify immutable instance")
-
-    def __delattr__(self, *args):
-        raise TypeError("can't modify immutable instance")
-
-    def __hash__(self):
-        return hash(self.__class__) ^ hash((self.endpoint, self.reason, ))
-
-    @classmethod
-    def read(cls, iprot):
-        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and cls.thrift_spec is not None:
-            return iprot._fast_decode(None, iprot, [cls, cls.thrift_spec])
-        iprot.readStructBegin()
-        endpoint = None
-        reason = None
-        while True:
-            (fname, ftype, fid) = iprot.readFieldBegin()
-            if ftype == TType.STOP:
-                break
-            if fid == 1:
-                if ftype == TType.STRING:
-                    endpoint = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                else:
-                    iprot.skip(ftype)
-            elif fid == 2:
-                if ftype == TType.STRING:
-                    reason = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                else:
-                    iprot.skip(ftype)
-            else:
-                iprot.skip(ftype)
-            iprot.readFieldEnd()
-        iprot.readStructEnd()
-        return cls(
-            endpoint=endpoint,
-            reason=reason,
-        )
-
-    def write(self, oprot):
-        if oprot._fast_encode is not None and self.thrift_spec is not None:
-            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
-            return
-        oprot.writeStructBegin('EndpointUnavailable')
-        if self.endpoint is not None:
-            oprot.writeFieldBegin('endpoint', TType.STRING, 1)
-            oprot.writeString(self.endpoint.encode('utf-8') if sys.version_info[0] == 2 else self.endpoint)
-            oprot.writeFieldEnd()
-        if self.reason is not None:
-            oprot.writeFieldBegin('reason', TType.STRING, 2)
-            oprot.writeString(self.reason.encode('utf-8') if sys.version_info[0] == 2 else self.reason)
-            oprot.writeFieldEnd()
-        oprot.writeFieldStop()
-        oprot.writeStructEnd()
-
-    def validate(self):
-        return
-
-    def __str__(self):
-        return repr(self)
-
-    def __repr__(self):
-        L = ['%s=%r' % (key, value)
-             for key, value in self.__dict__.items()]
-        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
-
-    def __eq__(self, other):
-        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
-
-    def __ne__(self, other):
-        return not (self == other)
-
-
-class InvalidScreenshotRegion(TException):
-    """
-    Thrown when a requested screenshot rectangle is empty or outside the active framebuffer.
-
-    Attributes:
-     - reason
-
-    """
-
-
-    def __init__(self, reason=None,):
-        super(InvalidScreenshotRegion, self).__setattr__('reason', reason)
-
-    def __setattr__(self, *args):
-        raise TypeError("can't modify immutable instance")
-
-    def __delattr__(self, *args):
-        raise TypeError("can't modify immutable instance")
-
-    def __hash__(self):
-        return hash(self.__class__) ^ hash((self.reason, ))
-
-    @classmethod
-    def read(cls, iprot):
-        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and cls.thrift_spec is not None:
-            return iprot._fast_decode(None, iprot, [cls, cls.thrift_spec])
-        iprot.readStructBegin()
-        reason = None
-        while True:
-            (fname, ftype, fid) = iprot.readFieldBegin()
-            if ftype == TType.STOP:
-                break
-            if fid == 1:
-                if ftype == TType.STRING:
-                    reason = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                else:
-                    iprot.skip(ftype)
-            else:
-                iprot.skip(ftype)
-            iprot.readFieldEnd()
-        iprot.readStructEnd()
-        return cls(
-            reason=reason,
-        )
-
-    def write(self, oprot):
-        if oprot._fast_encode is not None and self.thrift_spec is not None:
-            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
-            return
-        oprot.writeStructBegin('InvalidScreenshotRegion')
-        if self.reason is not None:
-            oprot.writeFieldBegin('reason', TType.STRING, 1)
-            oprot.writeString(self.reason.encode('utf-8') if sys.version_info[0] == 2 else self.reason)
-            oprot.writeFieldEnd()
-        oprot.writeFieldStop()
-        oprot.writeStructEnd()
-
-    def validate(self):
-        return
-
-    def __str__(self):
-        return repr(self)
-
-    def __repr__(self):
-        L = ['%s=%r' % (key, value)
-             for key, value in self.__dict__.items()]
-        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
-
-    def __eq__(self, other):
-        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
-
-    def __ne__(self, other):
-        return not (self == other)
-
-
-class MousePositionMismatch(TException):
-    """
-    Thrown when a guarded press or click was not sent because the cursor was not at the expected position. Nothing
-    was pressed. Not thrown for releases.
-
-    Attributes:
-     - expected
-     - actual: Cursor position that was sampled instead.
-     - cursorGrabbed: True when the cursor is captured by gameplay, so no expected position can be honoured.
-
-    """
-
-
-    def __init__(self, expected=None, actual=None, cursorGrabbed=None,):
-        super(MousePositionMismatch, self).__setattr__('expected', expected)
-        super(MousePositionMismatch, self).__setattr__('actual', actual)
-        super(MousePositionMismatch, self).__setattr__('cursorGrabbed', cursorGrabbed)
-
-    def __setattr__(self, *args):
-        raise TypeError("can't modify immutable instance")
-
-    def __delattr__(self, *args):
-        raise TypeError("can't modify immutable instance")
-
-    def __hash__(self):
-        return hash(self.__class__) ^ hash((self.expected, self.actual, self.cursorGrabbed, ))
-
-    @classmethod
-    def read(cls, iprot):
-        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and cls.thrift_spec is not None:
-            return iprot._fast_decode(None, iprot, [cls, cls.thrift_spec])
-        iprot.readStructBegin()
-        expected = None
-        actual = None
-        cursorGrabbed = None
-        while True:
-            (fname, ftype, fid) = iprot.readFieldBegin()
-            if ftype == TType.STOP:
-                break
-            if fid == 1:
-                if ftype == TType.STRUCT:
-                    expected = MousePosition()
-                    expected.read(iprot)
-                else:
-                    iprot.skip(ftype)
-            elif fid == 2:
-                if ftype == TType.STRUCT:
-                    actual = MousePosition()
-                    actual.read(iprot)
-                else:
-                    iprot.skip(ftype)
-            elif fid == 3:
-                if ftype == TType.BOOL:
-                    cursorGrabbed = iprot.readBool()
-                else:
-                    iprot.skip(ftype)
-            else:
-                iprot.skip(ftype)
-            iprot.readFieldEnd()
-        iprot.readStructEnd()
-        return cls(
-            expected=expected,
-            actual=actual,
-            cursorGrabbed=cursorGrabbed,
-        )
-
-    def write(self, oprot):
-        if oprot._fast_encode is not None and self.thrift_spec is not None:
-            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
-            return
-        oprot.writeStructBegin('MousePositionMismatch')
-        if self.expected is not None:
-            oprot.writeFieldBegin('expected', TType.STRUCT, 1)
-            self.expected.write(oprot)
-            oprot.writeFieldEnd()
-        if self.actual is not None:
-            oprot.writeFieldBegin('actual', TType.STRUCT, 2)
-            self.actual.write(oprot)
-            oprot.writeFieldEnd()
-        if self.cursorGrabbed is not None:
-            oprot.writeFieldBegin('cursorGrabbed', TType.BOOL, 3)
-            oprot.writeBool(self.cursorGrabbed)
-            oprot.writeFieldEnd()
-        oprot.writeFieldStop()
-        oprot.writeStructEnd()
-
-    def validate(self):
-        return
-
-    def __str__(self):
-        return repr(self)
-
-    def __repr__(self):
-        L = ['%s=%r' % (key, value)
-             for key, value in self.__dict__.items()]
-        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
-
-    def __eq__(self, other):
-        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
-
-    def __ne__(self, other):
-        return not (self == other)
-
-
-class InvalidMouseButton(TException):
-    """
-    Thrown when a mouse button number is not a supported GLFW button.
-
-    Attributes:
-     - button
-     - reason
-
-    """
-
-
-    def __init__(self, button=None, reason=None,):
-        super(InvalidMouseButton, self).__setattr__('button', button)
-        super(InvalidMouseButton, self).__setattr__('reason', reason)
-
-    def __setattr__(self, *args):
-        raise TypeError("can't modify immutable instance")
-
-    def __delattr__(self, *args):
-        raise TypeError("can't modify immutable instance")
-
-    def __hash__(self):
-        return hash(self.__class__) ^ hash((self.button, self.reason, ))
-
-    @classmethod
-    def read(cls, iprot):
-        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and cls.thrift_spec is not None:
-            return iprot._fast_decode(None, iprot, [cls, cls.thrift_spec])
-        iprot.readStructBegin()
-        button = None
-        reason = None
-        while True:
-            (fname, ftype, fid) = iprot.readFieldBegin()
-            if ftype == TType.STOP:
-                break
-            if fid == 1:
-                if ftype == TType.I32:
-                    button = iprot.readI32()
-                else:
-                    iprot.skip(ftype)
-            elif fid == 2:
-                if ftype == TType.STRING:
-                    reason = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                else:
-                    iprot.skip(ftype)
-            else:
-                iprot.skip(ftype)
-            iprot.readFieldEnd()
-        iprot.readStructEnd()
-        return cls(
-            button=button,
-            reason=reason,
-        )
-
-    def write(self, oprot):
-        if oprot._fast_encode is not None and self.thrift_spec is not None:
-            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
-            return
-        oprot.writeStructBegin('InvalidMouseButton')
-        if self.button is not None:
-            oprot.writeFieldBegin('button', TType.I32, 1)
-            oprot.writeI32(self.button)
-            oprot.writeFieldEnd()
-        if self.reason is not None:
-            oprot.writeFieldBegin('reason', TType.STRING, 2)
-            oprot.writeString(self.reason.encode('utf-8') if sys.version_info[0] == 2 else self.reason)
-            oprot.writeFieldEnd()
-        oprot.writeFieldStop()
-        oprot.writeStructEnd()
-
-    def validate(self):
-        return
-
-    def __str__(self):
-        return repr(self)
-
-    def __repr__(self):
-        L = ['%s=%r' % (key, value)
-             for key, value in self.__dict__.items()]
-        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
-
-    def __eq__(self, other):
-        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
-
-    def __ne__(self, other):
-        return not (self == other)
-
-
-class InvalidMouseScroll(TException):
-    """
-    Thrown when mouse wheel offsets are non-finite. No scroll event was sent.
-
-    Attributes:
-     - horizontal
-     - vertical
-     - reason
-
-    """
-
-
-    def __init__(self, horizontal=None, vertical=None, reason=None,):
-        super(InvalidMouseScroll, self).__setattr__('horizontal', horizontal)
-        super(InvalidMouseScroll, self).__setattr__('vertical', vertical)
-        super(InvalidMouseScroll, self).__setattr__('reason', reason)
-
-    def __setattr__(self, *args):
-        raise TypeError("can't modify immutable instance")
-
-    def __delattr__(self, *args):
-        raise TypeError("can't modify immutable instance")
-
-    def __hash__(self):
-        return hash(self.__class__) ^ hash((self.horizontal, self.vertical, self.reason, ))
-
-    @classmethod
-    def read(cls, iprot):
-        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and cls.thrift_spec is not None:
-            return iprot._fast_decode(None, iprot, [cls, cls.thrift_spec])
-        iprot.readStructBegin()
-        horizontal = None
-        vertical = None
-        reason = None
-        while True:
-            (fname, ftype, fid) = iprot.readFieldBegin()
-            if ftype == TType.STOP:
-                break
-            if fid == 1:
-                if ftype == TType.DOUBLE:
-                    horizontal = iprot.readDouble()
-                else:
-                    iprot.skip(ftype)
-            elif fid == 2:
-                if ftype == TType.DOUBLE:
-                    vertical = iprot.readDouble()
-                else:
-                    iprot.skip(ftype)
-            elif fid == 3:
-                if ftype == TType.STRING:
-                    reason = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                else:
-                    iprot.skip(ftype)
-            else:
-                iprot.skip(ftype)
-            iprot.readFieldEnd()
-        iprot.readStructEnd()
-        return cls(
-            horizontal=horizontal,
-            vertical=vertical,
-            reason=reason,
-        )
-
-    def write(self, oprot):
-        if oprot._fast_encode is not None and self.thrift_spec is not None:
-            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
-            return
-        oprot.writeStructBegin('InvalidMouseScroll')
-        if self.horizontal is not None:
-            oprot.writeFieldBegin('horizontal', TType.DOUBLE, 1)
-            oprot.writeDouble(self.horizontal)
-            oprot.writeFieldEnd()
-        if self.vertical is not None:
-            oprot.writeFieldBegin('vertical', TType.DOUBLE, 2)
-            oprot.writeDouble(self.vertical)
-            oprot.writeFieldEnd()
-        if self.reason is not None:
-            oprot.writeFieldBegin('reason', TType.STRING, 3)
-            oprot.writeString(self.reason.encode('utf-8') if sys.version_info[0] == 2 else self.reason)
-            oprot.writeFieldEnd()
-        oprot.writeFieldStop()
-        oprot.writeStructEnd()
-
-    def validate(self):
-        return
-
-    def __str__(self):
-        return repr(self)
-
-    def __repr__(self):
-        L = ['%s=%r' % (key, value)
-             for key, value in self.__dict__.items()]
-        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
-
-    def __eq__(self, other):
-        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
-
-    def __ne__(self, other):
-        return not (self == other)
-
-
-class InvalidKeyboardInput(TException):
-    """
-    Thrown when a keyboard call was not sent because its input is not valid: a key outside the supported GLFW key range,
-    modifier bits outside the GLFW modifier mask, a missing action, or empty text. Nothing was sent.
-
-    Attributes:
-     - reason
-
-    """
-
-
-    def __init__(self, reason=None,):
-        super(InvalidKeyboardInput, self).__setattr__('reason', reason)
-
-    def __setattr__(self, *args):
-        raise TypeError("can't modify immutable instance")
-
-    def __delattr__(self, *args):
-        raise TypeError("can't modify immutable instance")
-
-    def __hash__(self):
-        return hash(self.__class__) ^ hash((self.reason, ))
-
-    @classmethod
-    def read(cls, iprot):
-        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and cls.thrift_spec is not None:
-            return iprot._fast_decode(None, iprot, [cls, cls.thrift_spec])
-        iprot.readStructBegin()
-        reason = None
-        while True:
-            (fname, ftype, fid) = iprot.readFieldBegin()
-            if ftype == TType.STOP:
-                break
-            if fid == 1:
-                if ftype == TType.STRING:
-                    reason = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                else:
-                    iprot.skip(ftype)
-            else:
-                iprot.skip(ftype)
-            iprot.readFieldEnd()
-        iprot.readStructEnd()
-        return cls(
-            reason=reason,
-        )
-
-    def write(self, oprot):
-        if oprot._fast_encode is not None and self.thrift_spec is not None:
-            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
-            return
-        oprot.writeStructBegin('InvalidKeyboardInput')
-        if self.reason is not None:
-            oprot.writeFieldBegin('reason', TType.STRING, 1)
-            oprot.writeString(self.reason.encode('utf-8') if sys.version_info[0] == 2 else self.reason)
-            oprot.writeFieldEnd()
-        oprot.writeFieldStop()
-        oprot.writeStructEnd()
-
-    def validate(self):
-        return
-
-    def __str__(self):
-        return repr(self)
-
-    def __repr__(self):
-        L = ['%s=%r' % (key, value)
-             for key, value in self.__dict__.items()]
-        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
-
-    def __eq__(self, other):
-        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
-
-    def __ne__(self, other):
-        return not (self == other)
-
-
 class EndpointInfo(object):
     """
     One harness endpoint and where it works.
@@ -3960,10 +3500,10 @@ class EndpointInfo(object):
             elif fid == 3:
                 if ftype == TType.LIST:
                     self.supportedEnvironments = []
-                    (_etype97, _size94) = iprot.readListBegin()
-                    for _i98 in range(_size94):
-                        _elem99 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                        self.supportedEnvironments.append(_elem99)
+                    (_etype106, _size103) = iprot.readListBegin()
+                    for _i107 in range(_size103):
+                        _elem108 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        self.supportedEnvironments.append(_elem108)
                     iprot.readListEnd()
                 else:
                     iprot.skip(ftype)
@@ -3998,8 +3538,8 @@ class EndpointInfo(object):
         if self.supportedEnvironments is not None:
             oprot.writeFieldBegin('supportedEnvironments', TType.LIST, 3)
             oprot.writeListBegin(TType.STRING, len(self.supportedEnvironments))
-            for iter100 in self.supportedEnvironments:
-                oprot.writeString(iter100.encode('utf-8') if sys.version_info[0] == 2 else iter100)
+            for iter109 in self.supportedEnvironments:
+                oprot.writeString(iter109.encode('utf-8') if sys.version_info[0] == 2 else iter109)
             oprot.writeListEnd()
             oprot.writeFieldEnd()
         if self.available is not None:
@@ -4056,21 +3596,21 @@ class EndpointCatalog(object):
             if fid == 1:
                 if ftype == TType.LIST:
                     self.activeEnvironments = []
-                    (_etype104, _size101) = iprot.readListBegin()
-                    for _i105 in range(_size101):
-                        _elem106 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                        self.activeEnvironments.append(_elem106)
+                    (_etype113, _size110) = iprot.readListBegin()
+                    for _i114 in range(_size110):
+                        _elem115 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        self.activeEnvironments.append(_elem115)
                     iprot.readListEnd()
                 else:
                     iprot.skip(ftype)
             elif fid == 2:
                 if ftype == TType.LIST:
                     self.endpoints = []
-                    (_etype110, _size107) = iprot.readListBegin()
-                    for _i111 in range(_size107):
-                        _elem112 = EndpointInfo()
-                        _elem112.read(iprot)
-                        self.endpoints.append(_elem112)
+                    (_etype119, _size116) = iprot.readListBegin()
+                    for _i120 in range(_size116):
+                        _elem121 = EndpointInfo()
+                        _elem121.read(iprot)
+                        self.endpoints.append(_elem121)
                     iprot.readListEnd()
                 else:
                     iprot.skip(ftype)
@@ -4087,15 +3627,15 @@ class EndpointCatalog(object):
         if self.activeEnvironments is not None:
             oprot.writeFieldBegin('activeEnvironments', TType.LIST, 1)
             oprot.writeListBegin(TType.STRING, len(self.activeEnvironments))
-            for iter113 in self.activeEnvironments:
-                oprot.writeString(iter113.encode('utf-8') if sys.version_info[0] == 2 else iter113)
+            for iter122 in self.activeEnvironments:
+                oprot.writeString(iter122.encode('utf-8') if sys.version_info[0] == 2 else iter122)
             oprot.writeListEnd()
             oprot.writeFieldEnd()
         if self.endpoints is not None:
             oprot.writeFieldBegin('endpoints', TType.LIST, 2)
             oprot.writeListBegin(TType.STRUCT, len(self.endpoints))
-            for iter114 in self.endpoints:
-                iter114.write(oprot)
+            for iter123 in self.endpoints:
+                iter123.write(oprot)
             oprot.writeListEnd()
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
@@ -4114,6 +3654,1814 @@ class EndpointCatalog(object):
 
     def __ne__(self, other):
         return not (self == other)
+
+
+class GameRuleResult(object):
+    """
+    A game rule after setGameRule.
+
+    Attributes:
+     - ruleName
+     - previousValue
+     - currentValue
+     - changed: False when the rule already had the value.
+
+    """
+
+
+    def __init__(self, ruleName=None, previousValue=None, currentValue=None, changed=None,):
+        self.ruleName = ruleName
+        self.previousValue = previousValue
+        self.currentValue = currentValue
+        self.changed = changed
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 1:
+                if ftype == TType.STRING:
+                    self.ruleName = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 2:
+                if ftype == TType.STRING:
+                    self.previousValue = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 3:
+                if ftype == TType.STRING:
+                    self.currentValue = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 4:
+                if ftype == TType.BOOL:
+                    self.changed = iprot.readBool()
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('GameRuleResult')
+        if self.ruleName is not None:
+            oprot.writeFieldBegin('ruleName', TType.STRING, 1)
+            oprot.writeString(self.ruleName.encode('utf-8') if sys.version_info[0] == 2 else self.ruleName)
+            oprot.writeFieldEnd()
+        if self.previousValue is not None:
+            oprot.writeFieldBegin('previousValue', TType.STRING, 2)
+            oprot.writeString(self.previousValue.encode('utf-8') if sys.version_info[0] == 2 else self.previousValue)
+            oprot.writeFieldEnd()
+        if self.currentValue is not None:
+            oprot.writeFieldBegin('currentValue', TType.STRING, 3)
+            oprot.writeString(self.currentValue.encode('utf-8') if sys.version_info[0] == 2 else self.currentValue)
+            oprot.writeFieldEnd()
+        if self.changed is not None:
+            oprot.writeFieldBegin('changed', TType.BOOL, 4)
+            oprot.writeBool(self.changed)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+
+
+class InputResult(object):
+    """
+    What the client screen was around an input event; empty names mean no screen.
+
+    Attributes:
+     - screenBefore
+     - screenAfter
+
+    """
+
+
+    def __init__(self, screenBefore=None, screenAfter=None,):
+        self.screenBefore = screenBefore
+        self.screenAfter = screenAfter
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 1:
+                if ftype == TType.STRING:
+                    self.screenBefore = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 2:
+                if ftype == TType.STRING:
+                    self.screenAfter = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('InputResult')
+        if self.screenBefore is not None:
+            oprot.writeFieldBegin('screenBefore', TType.STRING, 1)
+            oprot.writeString(self.screenBefore.encode('utf-8') if sys.version_info[0] == 2 else self.screenBefore)
+            oprot.writeFieldEnd()
+        if self.screenAfter is not None:
+            oprot.writeFieldBegin('screenAfter', TType.STRING, 2)
+            oprot.writeString(self.screenAfter.encode('utf-8') if sys.version_info[0] == 2 else self.screenAfter)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+
+
+class StepPayload(object):
+    """
+    The payload of one sequence step; the same as OperationPayload, without sequence.
+
+    Attributes:
+     - gameRule
+     - player
+     - aim
+     - mouseButton
+     - windowFocus
+     - input
+     - mousePosition
+
+    """
+
+
+    def __init__(self, gameRule=None, player=None, aim=None, mouseButton=None, windowFocus=None, input=None, mousePosition=None,):
+        self.gameRule = gameRule
+        self.player = player
+        self.aim = aim
+        self.mouseButton = mouseButton
+        self.windowFocus = windowFocus
+        self.input = input
+        self.mousePosition = mousePosition
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 1:
+                if ftype == TType.STRUCT:
+                    self.gameRule = GameRuleResult()
+                    self.gameRule.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 2:
+                if ftype == TType.STRUCT:
+                    self.player = PlayerInfo()
+                    self.player.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 3:
+                if ftype == TType.STRUCT:
+                    self.aim = PlayerAim()
+                    self.aim.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 4:
+                if ftype == TType.STRUCT:
+                    self.mouseButton = MouseButtonResult()
+                    self.mouseButton.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 5:
+                if ftype == TType.STRUCT:
+                    self.windowFocus = WindowFocusState()
+                    self.windowFocus.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 6:
+                if ftype == TType.STRUCT:
+                    self.input = InputResult()
+                    self.input.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 7:
+                if ftype == TType.STRUCT:
+                    self.mousePosition = MousePosition()
+                    self.mousePosition.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('StepPayload')
+        if self.gameRule is not None:
+            oprot.writeFieldBegin('gameRule', TType.STRUCT, 1)
+            self.gameRule.write(oprot)
+            oprot.writeFieldEnd()
+        if self.player is not None:
+            oprot.writeFieldBegin('player', TType.STRUCT, 2)
+            self.player.write(oprot)
+            oprot.writeFieldEnd()
+        if self.aim is not None:
+            oprot.writeFieldBegin('aim', TType.STRUCT, 3)
+            self.aim.write(oprot)
+            oprot.writeFieldEnd()
+        if self.mouseButton is not None:
+            oprot.writeFieldBegin('mouseButton', TType.STRUCT, 4)
+            self.mouseButton.write(oprot)
+            oprot.writeFieldEnd()
+        if self.windowFocus is not None:
+            oprot.writeFieldBegin('windowFocus', TType.STRUCT, 5)
+            self.windowFocus.write(oprot)
+            oprot.writeFieldEnd()
+        if self.input is not None:
+            oprot.writeFieldBegin('input', TType.STRUCT, 6)
+            self.input.write(oprot)
+            oprot.writeFieldEnd()
+        if self.mousePosition is not None:
+            oprot.writeFieldBegin('mousePosition', TType.STRUCT, 7)
+            self.mousePosition.write(oprot)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+
+
+class SequenceStepResult(object):
+    """
+    Attributes:
+     - index: Position of the step in the request, from 0.
+     - outcome
+     - payload: Set for SUCCEEDED. A wait step has input, the screen when it began and when it was satisfied.
+     - error: Set for FAILED.
+
+    """
+
+
+    def __init__(self, index=None, outcome=None, payload=None, error=None,):
+        self.index = index
+        self.outcome = outcome
+        self.payload = payload
+        self.error = error
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 1:
+                if ftype == TType.I32:
+                    self.index = iprot.readI32()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 2:
+                if ftype == TType.I32:
+                    self.outcome = iprot.readI32()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 3:
+                if ftype == TType.STRUCT:
+                    self.payload = StepPayload()
+                    self.payload.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 4:
+                if ftype == TType.STRUCT:
+                    self.error = HarnessError()
+                    self.error.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('SequenceStepResult')
+        if self.index is not None:
+            oprot.writeFieldBegin('index', TType.I32, 1)
+            oprot.writeI32(self.index)
+            oprot.writeFieldEnd()
+        if self.outcome is not None:
+            oprot.writeFieldBegin('outcome', TType.I32, 2)
+            oprot.writeI32(self.outcome)
+            oprot.writeFieldEnd()
+        if self.payload is not None:
+            oprot.writeFieldBegin('payload', TType.STRUCT, 3)
+            self.payload.write(oprot)
+            oprot.writeFieldEnd()
+        if self.error is not None:
+            oprot.writeFieldBegin('error', TType.STRUCT, 4)
+            self.error.write(oprot)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+
+
+class SequenceResult(object):
+    """
+    One result for every step of a sequence, in order.
+
+    Attributes:
+     - steps
+
+    """
+
+
+    def __init__(self, steps=None,):
+        self.steps = steps
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 1:
+                if ftype == TType.LIST:
+                    self.steps = []
+                    (_etype127, _size124) = iprot.readListBegin()
+                    for _i128 in range(_size124):
+                        _elem129 = SequenceStepResult()
+                        _elem129.read(iprot)
+                        self.steps.append(_elem129)
+                    iprot.readListEnd()
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('SequenceResult')
+        if self.steps is not None:
+            oprot.writeFieldBegin('steps', TType.LIST, 1)
+            oprot.writeListBegin(TType.STRUCT, len(self.steps))
+            for iter130 in self.steps:
+                iter130.write(oprot)
+            oprot.writeListEnd()
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+
+
+class OperationPayload(object):
+    """
+    The result of a successful operation; which field is set depends on the endpoint.
+
+    Attributes:
+     - gameRule
+     - player
+     - aim
+     - mouseButton
+     - windowFocus
+     - input
+     - mousePosition
+     - sequence
+
+    """
+
+
+    def __init__(self, gameRule=None, player=None, aim=None, mouseButton=None, windowFocus=None, input=None, mousePosition=None, sequence=None,):
+        self.gameRule = gameRule
+        self.player = player
+        self.aim = aim
+        self.mouseButton = mouseButton
+        self.windowFocus = windowFocus
+        self.input = input
+        self.mousePosition = mousePosition
+        self.sequence = sequence
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 1:
+                if ftype == TType.STRUCT:
+                    self.gameRule = GameRuleResult()
+                    self.gameRule.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 2:
+                if ftype == TType.STRUCT:
+                    self.player = PlayerInfo()
+                    self.player.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 3:
+                if ftype == TType.STRUCT:
+                    self.aim = PlayerAim()
+                    self.aim.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 4:
+                if ftype == TType.STRUCT:
+                    self.mouseButton = MouseButtonResult()
+                    self.mouseButton.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 5:
+                if ftype == TType.STRUCT:
+                    self.windowFocus = WindowFocusState()
+                    self.windowFocus.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 6:
+                if ftype == TType.STRUCT:
+                    self.input = InputResult()
+                    self.input.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 7:
+                if ftype == TType.STRUCT:
+                    self.mousePosition = MousePosition()
+                    self.mousePosition.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 8:
+                if ftype == TType.STRUCT:
+                    self.sequence = SequenceResult()
+                    self.sequence.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('OperationPayload')
+        if self.gameRule is not None:
+            oprot.writeFieldBegin('gameRule', TType.STRUCT, 1)
+            self.gameRule.write(oprot)
+            oprot.writeFieldEnd()
+        if self.player is not None:
+            oprot.writeFieldBegin('player', TType.STRUCT, 2)
+            self.player.write(oprot)
+            oprot.writeFieldEnd()
+        if self.aim is not None:
+            oprot.writeFieldBegin('aim', TType.STRUCT, 3)
+            self.aim.write(oprot)
+            oprot.writeFieldEnd()
+        if self.mouseButton is not None:
+            oprot.writeFieldBegin('mouseButton', TType.STRUCT, 4)
+            self.mouseButton.write(oprot)
+            oprot.writeFieldEnd()
+        if self.windowFocus is not None:
+            oprot.writeFieldBegin('windowFocus', TType.STRUCT, 5)
+            self.windowFocus.write(oprot)
+            oprot.writeFieldEnd()
+        if self.input is not None:
+            oprot.writeFieldBegin('input', TType.STRUCT, 6)
+            self.input.write(oprot)
+            oprot.writeFieldEnd()
+        if self.mousePosition is not None:
+            oprot.writeFieldBegin('mousePosition', TType.STRUCT, 7)
+            self.mousePosition.write(oprot)
+            oprot.writeFieldEnd()
+        if self.sequence is not None:
+            oprot.writeFieldBegin('sequence', TType.STRUCT, 8)
+            self.sequence.write(oprot)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+
+
+class OperationResult(object):
+    """
+    An accepted change of the game and what became of it.
+
+    Attributes:
+     - operationId: Pass to waitForOperation.
+     - state
+     - payload: Set for SUCCEEDED, and for a sequence that FAILED because of one of its steps.
+     - error: Set for FAILED; for a sequence, the error of the step that failed.
+
+    """
+
+
+    def __init__(self, operationId=None, state=None, payload=None, error=None,):
+        self.operationId = operationId
+        self.state = state
+        self.payload = payload
+        self.error = error
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 1:
+                if ftype == TType.STRING:
+                    self.operationId = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 2:
+                if ftype == TType.I32:
+                    self.state = iprot.readI32()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 3:
+                if ftype == TType.STRUCT:
+                    self.payload = OperationPayload()
+                    self.payload.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 4:
+                if ftype == TType.STRUCT:
+                    self.error = HarnessError()
+                    self.error.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('OperationResult')
+        if self.operationId is not None:
+            oprot.writeFieldBegin('operationId', TType.STRING, 1)
+            oprot.writeString(self.operationId.encode('utf-8') if sys.version_info[0] == 2 else self.operationId)
+            oprot.writeFieldEnd()
+        if self.state is not None:
+            oprot.writeFieldBegin('state', TType.I32, 2)
+            oprot.writeI32(self.state)
+            oprot.writeFieldEnd()
+        if self.payload is not None:
+            oprot.writeFieldBegin('payload', TType.STRUCT, 3)
+            self.payload.write(oprot)
+            oprot.writeFieldEnd()
+        if self.error is not None:
+            oprot.writeFieldBegin('error', TType.STRUCT, 4)
+            self.error.write(oprot)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+
+
+class SetGameRuleStep(object):
+    """
+    Attributes:
+     - dimensionId
+     - ruleName
+     - value
+
+    """
+
+
+    def __init__(self, dimensionId=None, ruleName=None, value=None,):
+        self.dimensionId = dimensionId
+        self.ruleName = ruleName
+        self.value = value
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 1:
+                if ftype == TType.STRING:
+                    self.dimensionId = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 2:
+                if ftype == TType.STRING:
+                    self.ruleName = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 3:
+                if ftype == TType.STRING:
+                    self.value = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('SetGameRuleStep')
+        if self.dimensionId is not None:
+            oprot.writeFieldBegin('dimensionId', TType.STRING, 1)
+            oprot.writeString(self.dimensionId.encode('utf-8') if sys.version_info[0] == 2 else self.dimensionId)
+            oprot.writeFieldEnd()
+        if self.ruleName is not None:
+            oprot.writeFieldBegin('ruleName', TType.STRING, 2)
+            oprot.writeString(self.ruleName.encode('utf-8') if sys.version_info[0] == 2 else self.ruleName)
+            oprot.writeFieldEnd()
+        if self.value is not None:
+            oprot.writeFieldBegin('value', TType.STRING, 3)
+            oprot.writeString(self.value.encode('utf-8') if sys.version_info[0] == 2 else self.value)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+
+
+class TeleportPlayerStep(object):
+    """
+    Attributes:
+     - position
+     - player
+
+    """
+
+
+    def __init__(self, position=None, player=None,):
+        self.position = position
+        self.player = player
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 1:
+                if ftype == TType.STRUCT:
+                    self.position = Vec3d()
+                    self.position.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 2:
+                if ftype == TType.STRING:
+                    self.player = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('TeleportPlayerStep')
+        if self.position is not None:
+            oprot.writeFieldBegin('position', TType.STRUCT, 1)
+            self.position.write(oprot)
+            oprot.writeFieldEnd()
+        if self.player is not None:
+            oprot.writeFieldBegin('player', TType.STRING, 2)
+            oprot.writeString(self.player.encode('utf-8') if sys.version_info[0] == 2 else self.player)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+
+
+class SetMousePositionStep(object):
+    """
+    Attributes:
+     - x
+     - y
+
+    """
+
+
+    def __init__(self, x=None, y=None,):
+        self.x = x
+        self.y = y
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 1:
+                if ftype == TType.DOUBLE:
+                    self.x = iprot.readDouble()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 2:
+                if ftype == TType.DOUBLE:
+                    self.y = iprot.readDouble()
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('SetMousePositionStep')
+        if self.x is not None:
+            oprot.writeFieldBegin('x', TType.DOUBLE, 1)
+            oprot.writeDouble(self.x)
+            oprot.writeFieldEnd()
+        if self.y is not None:
+            oprot.writeFieldBegin('y', TType.DOUBLE, 2)
+            oprot.writeDouble(self.y)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+
+
+class SendMouseButtonEventStep(object):
+    """
+    Attributes:
+     - button
+     - action
+     - expectedPosition
+
+    """
+
+
+    def __init__(self, button=None, action=None, expectedPosition=None,):
+        self.button = button
+        self.action = action
+        self.expectedPosition = expectedPosition
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 1:
+                if ftype == TType.I32:
+                    self.button = iprot.readI32()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 2:
+                if ftype == TType.I32:
+                    self.action = iprot.readI32()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 3:
+                if ftype == TType.STRUCT:
+                    self.expectedPosition = MousePosition()
+                    self.expectedPosition.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('SendMouseButtonEventStep')
+        if self.button is not None:
+            oprot.writeFieldBegin('button', TType.I32, 1)
+            oprot.writeI32(self.button)
+            oprot.writeFieldEnd()
+        if self.action is not None:
+            oprot.writeFieldBegin('action', TType.I32, 2)
+            oprot.writeI32(self.action)
+            oprot.writeFieldEnd()
+        if self.expectedPosition is not None:
+            oprot.writeFieldBegin('expectedPosition', TType.STRUCT, 3)
+            self.expectedPosition.write(oprot)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+
+
+class ClickMouseButtonStep(object):
+    """
+    Attributes:
+     - button
+     - expectedPosition
+
+    """
+
+
+    def __init__(self, button=None, expectedPosition=None,):
+        self.button = button
+        self.expectedPosition = expectedPosition
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 1:
+                if ftype == TType.I32:
+                    self.button = iprot.readI32()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 2:
+                if ftype == TType.STRUCT:
+                    self.expectedPosition = MousePosition()
+                    self.expectedPosition.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('ClickMouseButtonStep')
+        if self.button is not None:
+            oprot.writeFieldBegin('button', TType.I32, 1)
+            oprot.writeI32(self.button)
+            oprot.writeFieldEnd()
+        if self.expectedPosition is not None:
+            oprot.writeFieldBegin('expectedPosition', TType.STRUCT, 2)
+            self.expectedPosition.write(oprot)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+
+
+class ScrollMouseWheelStep(object):
+    """
+    Attributes:
+     - horizontal
+     - vertical
+
+    """
+
+
+    def __init__(self, horizontal=None, vertical=None,):
+        self.horizontal = horizontal
+        self.vertical = vertical
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 1:
+                if ftype == TType.DOUBLE:
+                    self.horizontal = iprot.readDouble()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 2:
+                if ftype == TType.DOUBLE:
+                    self.vertical = iprot.readDouble()
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('ScrollMouseWheelStep')
+        if self.horizontal is not None:
+            oprot.writeFieldBegin('horizontal', TType.DOUBLE, 1)
+            oprot.writeDouble(self.horizontal)
+            oprot.writeFieldEnd()
+        if self.vertical is not None:
+            oprot.writeFieldBegin('vertical', TType.DOUBLE, 2)
+            oprot.writeDouble(self.vertical)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+
+
+class SendKeyEventStep(object):
+    """
+    Attributes:
+     - key
+     - action
+     - modifiers
+
+    """
+
+
+    def __init__(self, key=None, action=None, modifiers=None,):
+        self.key = key
+        self.action = action
+        self.modifiers = modifiers
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 1:
+                if ftype == TType.I32:
+                    self.key = iprot.readI32()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 2:
+                if ftype == TType.I32:
+                    self.action = iprot.readI32()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 3:
+                if ftype == TType.I32:
+                    self.modifiers = iprot.readI32()
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('SendKeyEventStep')
+        if self.key is not None:
+            oprot.writeFieldBegin('key', TType.I32, 1)
+            oprot.writeI32(self.key)
+            oprot.writeFieldEnd()
+        if self.action is not None:
+            oprot.writeFieldBegin('action', TType.I32, 2)
+            oprot.writeI32(self.action)
+            oprot.writeFieldEnd()
+        if self.modifiers is not None:
+            oprot.writeFieldBegin('modifiers', TType.I32, 3)
+            oprot.writeI32(self.modifiers)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+
+
+class ClickKeyStep(object):
+    """
+    Attributes:
+     - key
+     - modifiers
+
+    """
+
+
+    def __init__(self, key=None, modifiers=None,):
+        self.key = key
+        self.modifiers = modifiers
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 1:
+                if ftype == TType.I32:
+                    self.key = iprot.readI32()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 2:
+                if ftype == TType.I32:
+                    self.modifiers = iprot.readI32()
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('ClickKeyStep')
+        if self.key is not None:
+            oprot.writeFieldBegin('key', TType.I32, 1)
+            oprot.writeI32(self.key)
+            oprot.writeFieldEnd()
+        if self.modifiers is not None:
+            oprot.writeFieldBegin('modifiers', TType.I32, 2)
+            oprot.writeI32(self.modifiers)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+
+
+class TypeTextStep(object):
+    """
+    Attributes:
+     - text
+
+    """
+
+
+    def __init__(self, text=None,):
+        self.text = text
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 1:
+                if ftype == TType.STRING:
+                    self.text = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('TypeTextStep')
+        if self.text is not None:
+            oprot.writeFieldBegin('text', TType.STRING, 1)
+            oprot.writeString(self.text.encode('utf-8') if sys.version_info[0] == 2 else self.text)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+
+
+class SetWindowFocusStep(object):
+    """
+    Attributes:
+     - focused
+
+    """
+
+
+    def __init__(self, focused=None,):
+        self.focused = focused
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 1:
+                if ftype == TType.BOOL:
+                    self.focused = iprot.readBool()
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('SetWindowFocusStep')
+        if self.focused is not None:
+            oprot.writeFieldBegin('focused', TType.BOOL, 1)
+            oprot.writeBool(self.focused)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+
+
+class ClearWindowFocusStep(object):
+
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('ClearWindowFocusStep')
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+
+
+class AwaitScreenStep(object):
+    """
+    Waits until the client shows a screen.
+
+    Attributes:
+     - screen: Simple class name as in ScreenInfo.screen; empty for no screen.
+     - timeoutMillis: 1 to 600000.
+
+    """
+
+
+    def __init__(self, screen=None, timeoutMillis=None,):
+        self.screen = screen
+        self.timeoutMillis = timeoutMillis
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 1:
+                if ftype == TType.STRING:
+                    self.screen = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 2:
+                if ftype == TType.I32:
+                    self.timeoutMillis = iprot.readI32()
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('AwaitScreenStep')
+        if self.screen is not None:
+            oprot.writeFieldBegin('screen', TType.STRING, 1)
+            oprot.writeString(self.screen.encode('utf-8') if sys.version_info[0] == 2 else self.screen)
+            oprot.writeFieldEnd()
+        if self.timeoutMillis is not None:
+            oprot.writeFieldBegin('timeoutMillis', TType.I32, 2)
+            oprot.writeI32(self.timeoutMillis)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+
+
+class AwaitWorldStep(object):
+    """
+    Waits until the client has a world and a player, or no world.
+
+    Attributes:
+     - timeoutMillis: 1 to 600000.
+
+    """
+
+
+    def __init__(self, timeoutMillis=None,):
+        self.timeoutMillis = timeoutMillis
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 1:
+                if ftype == TType.I32:
+                    self.timeoutMillis = iprot.readI32()
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('AwaitWorldStep')
+        if self.timeoutMillis is not None:
+            oprot.writeFieldBegin('timeoutMillis', TType.I32, 1)
+            oprot.writeI32(self.timeoutMillis)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+
+
+class SequenceStep(object):
+    """
+    One step of a sequence; set exactly one field.
+
+    Attributes:
+     - setGameRule
+     - teleportPlayer
+     - setPlayerAim
+     - aimAt
+     - setMousePosition
+     - sendMouseButtonEvent
+     - clickMouseButton
+     - scrollMouseWheel
+     - sendKeyEvent
+     - clickKey
+     - typeText
+     - setWindowFocus
+     - clearWindowFocus
+     - awaitScreen
+     - awaitWorldLoaded
+     - awaitWorldUnloaded
+
+    """
+
+
+    def __init__(self, setGameRule=None, teleportPlayer=None, setPlayerAim=None, aimAt=None, setMousePosition=None, sendMouseButtonEvent=None, clickMouseButton=None, scrollMouseWheel=None, sendKeyEvent=None, clickKey=None, typeText=None, setWindowFocus=None, clearWindowFocus=None, awaitScreen=None, awaitWorldLoaded=None, awaitWorldUnloaded=None,):
+        self.setGameRule = setGameRule
+        self.teleportPlayer = teleportPlayer
+        self.setPlayerAim = setPlayerAim
+        self.aimAt = aimAt
+        self.setMousePosition = setMousePosition
+        self.sendMouseButtonEvent = sendMouseButtonEvent
+        self.clickMouseButton = clickMouseButton
+        self.scrollMouseWheel = scrollMouseWheel
+        self.sendKeyEvent = sendKeyEvent
+        self.clickKey = clickKey
+        self.typeText = typeText
+        self.setWindowFocus = setWindowFocus
+        self.clearWindowFocus = clearWindowFocus
+        self.awaitScreen = awaitScreen
+        self.awaitWorldLoaded = awaitWorldLoaded
+        self.awaitWorldUnloaded = awaitWorldUnloaded
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 1:
+                if ftype == TType.STRUCT:
+                    self.setGameRule = SetGameRuleStep()
+                    self.setGameRule.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 2:
+                if ftype == TType.STRUCT:
+                    self.teleportPlayer = TeleportPlayerStep()
+                    self.teleportPlayer.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 3:
+                if ftype == TType.STRUCT:
+                    self.setPlayerAim = AimRequest()
+                    self.setPlayerAim.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 4:
+                if ftype == TType.STRUCT:
+                    self.aimAt = AimAtRequest()
+                    self.aimAt.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 5:
+                if ftype == TType.STRUCT:
+                    self.setMousePosition = SetMousePositionStep()
+                    self.setMousePosition.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 6:
+                if ftype == TType.STRUCT:
+                    self.sendMouseButtonEvent = SendMouseButtonEventStep()
+                    self.sendMouseButtonEvent.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 7:
+                if ftype == TType.STRUCT:
+                    self.clickMouseButton = ClickMouseButtonStep()
+                    self.clickMouseButton.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 8:
+                if ftype == TType.STRUCT:
+                    self.scrollMouseWheel = ScrollMouseWheelStep()
+                    self.scrollMouseWheel.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 9:
+                if ftype == TType.STRUCT:
+                    self.sendKeyEvent = SendKeyEventStep()
+                    self.sendKeyEvent.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 10:
+                if ftype == TType.STRUCT:
+                    self.clickKey = ClickKeyStep()
+                    self.clickKey.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 11:
+                if ftype == TType.STRUCT:
+                    self.typeText = TypeTextStep()
+                    self.typeText.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 12:
+                if ftype == TType.STRUCT:
+                    self.setWindowFocus = SetWindowFocusStep()
+                    self.setWindowFocus.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 13:
+                if ftype == TType.STRUCT:
+                    self.clearWindowFocus = ClearWindowFocusStep()
+                    self.clearWindowFocus.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 14:
+                if ftype == TType.STRUCT:
+                    self.awaitScreen = AwaitScreenStep()
+                    self.awaitScreen.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 15:
+                if ftype == TType.STRUCT:
+                    self.awaitWorldLoaded = AwaitWorldStep()
+                    self.awaitWorldLoaded.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 16:
+                if ftype == TType.STRUCT:
+                    self.awaitWorldUnloaded = AwaitWorldStep()
+                    self.awaitWorldUnloaded.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('SequenceStep')
+        if self.setGameRule is not None:
+            oprot.writeFieldBegin('setGameRule', TType.STRUCT, 1)
+            self.setGameRule.write(oprot)
+            oprot.writeFieldEnd()
+        if self.teleportPlayer is not None:
+            oprot.writeFieldBegin('teleportPlayer', TType.STRUCT, 2)
+            self.teleportPlayer.write(oprot)
+            oprot.writeFieldEnd()
+        if self.setPlayerAim is not None:
+            oprot.writeFieldBegin('setPlayerAim', TType.STRUCT, 3)
+            self.setPlayerAim.write(oprot)
+            oprot.writeFieldEnd()
+        if self.aimAt is not None:
+            oprot.writeFieldBegin('aimAt', TType.STRUCT, 4)
+            self.aimAt.write(oprot)
+            oprot.writeFieldEnd()
+        if self.setMousePosition is not None:
+            oprot.writeFieldBegin('setMousePosition', TType.STRUCT, 5)
+            self.setMousePosition.write(oprot)
+            oprot.writeFieldEnd()
+        if self.sendMouseButtonEvent is not None:
+            oprot.writeFieldBegin('sendMouseButtonEvent', TType.STRUCT, 6)
+            self.sendMouseButtonEvent.write(oprot)
+            oprot.writeFieldEnd()
+        if self.clickMouseButton is not None:
+            oprot.writeFieldBegin('clickMouseButton', TType.STRUCT, 7)
+            self.clickMouseButton.write(oprot)
+            oprot.writeFieldEnd()
+        if self.scrollMouseWheel is not None:
+            oprot.writeFieldBegin('scrollMouseWheel', TType.STRUCT, 8)
+            self.scrollMouseWheel.write(oprot)
+            oprot.writeFieldEnd()
+        if self.sendKeyEvent is not None:
+            oprot.writeFieldBegin('sendKeyEvent', TType.STRUCT, 9)
+            self.sendKeyEvent.write(oprot)
+            oprot.writeFieldEnd()
+        if self.clickKey is not None:
+            oprot.writeFieldBegin('clickKey', TType.STRUCT, 10)
+            self.clickKey.write(oprot)
+            oprot.writeFieldEnd()
+        if self.typeText is not None:
+            oprot.writeFieldBegin('typeText', TType.STRUCT, 11)
+            self.typeText.write(oprot)
+            oprot.writeFieldEnd()
+        if self.setWindowFocus is not None:
+            oprot.writeFieldBegin('setWindowFocus', TType.STRUCT, 12)
+            self.setWindowFocus.write(oprot)
+            oprot.writeFieldEnd()
+        if self.clearWindowFocus is not None:
+            oprot.writeFieldBegin('clearWindowFocus', TType.STRUCT, 13)
+            self.clearWindowFocus.write(oprot)
+            oprot.writeFieldEnd()
+        if self.awaitScreen is not None:
+            oprot.writeFieldBegin('awaitScreen', TType.STRUCT, 14)
+            self.awaitScreen.write(oprot)
+            oprot.writeFieldEnd()
+        if self.awaitWorldLoaded is not None:
+            oprot.writeFieldBegin('awaitWorldLoaded', TType.STRUCT, 15)
+            self.awaitWorldLoaded.write(oprot)
+            oprot.writeFieldEnd()
+        if self.awaitWorldUnloaded is not None:
+            oprot.writeFieldBegin('awaitWorldUnloaded', TType.STRUCT, 16)
+            self.awaitWorldUnloaded.write(oprot)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+all_structs.append(HarnessError)
+HarnessError.thrift_spec = (
+    None,  # 0
+    (1, TType.STRING, 'key', 'UTF8', None, ),  # 1
+    (2, TType.STRING, 'message', 'UTF8', None, ),  # 2
+    (3, TType.MAP, 'details', (TType.STRING, 'UTF8', TType.STRING, 'UTF8', False), None, ),  # 3
+)
+all_structs.append(HarnessFailure)
+HarnessFailure.thrift_spec = (
+    None,  # 0
+    (1, TType.STRING, 'endpoint', 'UTF8', None, ),  # 1
+    (2, TType.STRUCT, 'error', [HarnessError, None], None, ),  # 2
+)
 all_structs.append(PhaseTransition)
 PhaseTransition.thrift_spec = (
     None,  # 0
@@ -4373,52 +5721,6 @@ RaytraceResult.thrift_spec = (
     (5, TType.I32, 'face', None, None, ),  # 5
     (6, TType.STRUCT, 'entity', [EntityInfo, None], None, ),  # 6
 )
-all_structs.append(InvalidWorldRequest)
-InvalidWorldRequest.thrift_spec = (
-    None,  # 0
-    (1, TType.STRING, 'reason', 'UTF8', None, ),  # 1
-)
-all_structs.append(InvalidContainerRequest)
-InvalidContainerRequest.thrift_spec = (
-    None,  # 0
-    (1, TType.STRING, 'reason', 'UTF8', None, ),  # 1
-)
-all_structs.append(EndpointUnavailable)
-EndpointUnavailable.thrift_spec = (
-    None,  # 0
-    (1, TType.STRING, 'endpoint', 'UTF8', None, ),  # 1
-    (2, TType.STRING, 'reason', 'UTF8', None, ),  # 2
-)
-all_structs.append(InvalidScreenshotRegion)
-InvalidScreenshotRegion.thrift_spec = (
-    None,  # 0
-    (1, TType.STRING, 'reason', 'UTF8', None, ),  # 1
-)
-all_structs.append(MousePositionMismatch)
-MousePositionMismatch.thrift_spec = (
-    None,  # 0
-    (1, TType.STRUCT, 'expected', [MousePosition, None], None, ),  # 1
-    (2, TType.STRUCT, 'actual', [MousePosition, None], None, ),  # 2
-    (3, TType.BOOL, 'cursorGrabbed', None, None, ),  # 3
-)
-all_structs.append(InvalidMouseButton)
-InvalidMouseButton.thrift_spec = (
-    None,  # 0
-    (1, TType.I32, 'button', None, None, ),  # 1
-    (2, TType.STRING, 'reason', 'UTF8', None, ),  # 2
-)
-all_structs.append(InvalidMouseScroll)
-InvalidMouseScroll.thrift_spec = (
-    None,  # 0
-    (1, TType.DOUBLE, 'horizontal', None, None, ),  # 1
-    (2, TType.DOUBLE, 'vertical', None, None, ),  # 2
-    (3, TType.STRING, 'reason', 'UTF8', None, ),  # 3
-)
-all_structs.append(InvalidKeyboardInput)
-InvalidKeyboardInput.thrift_spec = (
-    None,  # 0
-    (1, TType.STRING, 'reason', 'UTF8', None, ),  # 1
-)
 all_structs.append(EndpointInfo)
 EndpointInfo.thrift_spec = (
     None,  # 0
@@ -4433,6 +5735,159 @@ EndpointCatalog.thrift_spec = (
     None,  # 0
     (1, TType.LIST, 'activeEnvironments', (TType.STRING, 'UTF8', False), None, ),  # 1
     (2, TType.LIST, 'endpoints', (TType.STRUCT, [EndpointInfo, None], False), None, ),  # 2
+)
+all_structs.append(GameRuleResult)
+GameRuleResult.thrift_spec = (
+    None,  # 0
+    (1, TType.STRING, 'ruleName', 'UTF8', None, ),  # 1
+    (2, TType.STRING, 'previousValue', 'UTF8', None, ),  # 2
+    (3, TType.STRING, 'currentValue', 'UTF8', None, ),  # 3
+    (4, TType.BOOL, 'changed', None, None, ),  # 4
+)
+all_structs.append(InputResult)
+InputResult.thrift_spec = (
+    None,  # 0
+    (1, TType.STRING, 'screenBefore', 'UTF8', None, ),  # 1
+    (2, TType.STRING, 'screenAfter', 'UTF8', None, ),  # 2
+)
+all_structs.append(StepPayload)
+StepPayload.thrift_spec = (
+    None,  # 0
+    (1, TType.STRUCT, 'gameRule', [GameRuleResult, None], None, ),  # 1
+    (2, TType.STRUCT, 'player', [PlayerInfo, None], None, ),  # 2
+    (3, TType.STRUCT, 'aim', [PlayerAim, None], None, ),  # 3
+    (4, TType.STRUCT, 'mouseButton', [MouseButtonResult, None], None, ),  # 4
+    (5, TType.STRUCT, 'windowFocus', [WindowFocusState, None], None, ),  # 5
+    (6, TType.STRUCT, 'input', [InputResult, None], None, ),  # 6
+    (7, TType.STRUCT, 'mousePosition', [MousePosition, None], None, ),  # 7
+)
+all_structs.append(SequenceStepResult)
+SequenceStepResult.thrift_spec = (
+    None,  # 0
+    (1, TType.I32, 'index', None, None, ),  # 1
+    (2, TType.I32, 'outcome', None, None, ),  # 2
+    (3, TType.STRUCT, 'payload', [StepPayload, None], None, ),  # 3
+    (4, TType.STRUCT, 'error', [HarnessError, None], None, ),  # 4
+)
+all_structs.append(SequenceResult)
+SequenceResult.thrift_spec = (
+    None,  # 0
+    (1, TType.LIST, 'steps', (TType.STRUCT, [SequenceStepResult, None], False), None, ),  # 1
+)
+all_structs.append(OperationPayload)
+OperationPayload.thrift_spec = (
+    None,  # 0
+    (1, TType.STRUCT, 'gameRule', [GameRuleResult, None], None, ),  # 1
+    (2, TType.STRUCT, 'player', [PlayerInfo, None], None, ),  # 2
+    (3, TType.STRUCT, 'aim', [PlayerAim, None], None, ),  # 3
+    (4, TType.STRUCT, 'mouseButton', [MouseButtonResult, None], None, ),  # 4
+    (5, TType.STRUCT, 'windowFocus', [WindowFocusState, None], None, ),  # 5
+    (6, TType.STRUCT, 'input', [InputResult, None], None, ),  # 6
+    (7, TType.STRUCT, 'mousePosition', [MousePosition, None], None, ),  # 7
+    (8, TType.STRUCT, 'sequence', [SequenceResult, None], None, ),  # 8
+)
+all_structs.append(OperationResult)
+OperationResult.thrift_spec = (
+    None,  # 0
+    (1, TType.STRING, 'operationId', 'UTF8', None, ),  # 1
+    (2, TType.I32, 'state', None, None, ),  # 2
+    (3, TType.STRUCT, 'payload', [OperationPayload, None], None, ),  # 3
+    (4, TType.STRUCT, 'error', [HarnessError, None], None, ),  # 4
+)
+all_structs.append(SetGameRuleStep)
+SetGameRuleStep.thrift_spec = (
+    None,  # 0
+    (1, TType.STRING, 'dimensionId', 'UTF8', None, ),  # 1
+    (2, TType.STRING, 'ruleName', 'UTF8', None, ),  # 2
+    (3, TType.STRING, 'value', 'UTF8', None, ),  # 3
+)
+all_structs.append(TeleportPlayerStep)
+TeleportPlayerStep.thrift_spec = (
+    None,  # 0
+    (1, TType.STRUCT, 'position', [Vec3d, None], None, ),  # 1
+    (2, TType.STRING, 'player', 'UTF8', None, ),  # 2
+)
+all_structs.append(SetMousePositionStep)
+SetMousePositionStep.thrift_spec = (
+    None,  # 0
+    (1, TType.DOUBLE, 'x', None, None, ),  # 1
+    (2, TType.DOUBLE, 'y', None, None, ),  # 2
+)
+all_structs.append(SendMouseButtonEventStep)
+SendMouseButtonEventStep.thrift_spec = (
+    None,  # 0
+    (1, TType.I32, 'button', None, None, ),  # 1
+    (2, TType.I32, 'action', None, None, ),  # 2
+    (3, TType.STRUCT, 'expectedPosition', [MousePosition, None], None, ),  # 3
+)
+all_structs.append(ClickMouseButtonStep)
+ClickMouseButtonStep.thrift_spec = (
+    None,  # 0
+    (1, TType.I32, 'button', None, None, ),  # 1
+    (2, TType.STRUCT, 'expectedPosition', [MousePosition, None], None, ),  # 2
+)
+all_structs.append(ScrollMouseWheelStep)
+ScrollMouseWheelStep.thrift_spec = (
+    None,  # 0
+    (1, TType.DOUBLE, 'horizontal', None, None, ),  # 1
+    (2, TType.DOUBLE, 'vertical', None, None, ),  # 2
+)
+all_structs.append(SendKeyEventStep)
+SendKeyEventStep.thrift_spec = (
+    None,  # 0
+    (1, TType.I32, 'key', None, None, ),  # 1
+    (2, TType.I32, 'action', None, None, ),  # 2
+    (3, TType.I32, 'modifiers', None, None, ),  # 3
+)
+all_structs.append(ClickKeyStep)
+ClickKeyStep.thrift_spec = (
+    None,  # 0
+    (1, TType.I32, 'key', None, None, ),  # 1
+    (2, TType.I32, 'modifiers', None, None, ),  # 2
+)
+all_structs.append(TypeTextStep)
+TypeTextStep.thrift_spec = (
+    None,  # 0
+    (1, TType.STRING, 'text', 'UTF8', None, ),  # 1
+)
+all_structs.append(SetWindowFocusStep)
+SetWindowFocusStep.thrift_spec = (
+    None,  # 0
+    (1, TType.BOOL, 'focused', None, None, ),  # 1
+)
+all_structs.append(ClearWindowFocusStep)
+ClearWindowFocusStep.thrift_spec = (
+)
+all_structs.append(AwaitScreenStep)
+AwaitScreenStep.thrift_spec = (
+    None,  # 0
+    (1, TType.STRING, 'screen', 'UTF8', None, ),  # 1
+    (2, TType.I32, 'timeoutMillis', None, None, ),  # 2
+)
+all_structs.append(AwaitWorldStep)
+AwaitWorldStep.thrift_spec = (
+    None,  # 0
+    (1, TType.I32, 'timeoutMillis', None, None, ),  # 1
+)
+all_structs.append(SequenceStep)
+SequenceStep.thrift_spec = (
+    None,  # 0
+    (1, TType.STRUCT, 'setGameRule', [SetGameRuleStep, None], None, ),  # 1
+    (2, TType.STRUCT, 'teleportPlayer', [TeleportPlayerStep, None], None, ),  # 2
+    (3, TType.STRUCT, 'setPlayerAim', [AimRequest, None], None, ),  # 3
+    (4, TType.STRUCT, 'aimAt', [AimAtRequest, None], None, ),  # 4
+    (5, TType.STRUCT, 'setMousePosition', [SetMousePositionStep, None], None, ),  # 5
+    (6, TType.STRUCT, 'sendMouseButtonEvent', [SendMouseButtonEventStep, None], None, ),  # 6
+    (7, TType.STRUCT, 'clickMouseButton', [ClickMouseButtonStep, None], None, ),  # 7
+    (8, TType.STRUCT, 'scrollMouseWheel', [ScrollMouseWheelStep, None], None, ),  # 8
+    (9, TType.STRUCT, 'sendKeyEvent', [SendKeyEventStep, None], None, ),  # 9
+    (10, TType.STRUCT, 'clickKey', [ClickKeyStep, None], None, ),  # 10
+    (11, TType.STRUCT, 'typeText', [TypeTextStep, None], None, ),  # 11
+    (12, TType.STRUCT, 'setWindowFocus', [SetWindowFocusStep, None], None, ),  # 12
+    (13, TType.STRUCT, 'clearWindowFocus', [ClearWindowFocusStep, None], None, ),  # 13
+    (14, TType.STRUCT, 'awaitScreen', [AwaitScreenStep, None], None, ),  # 14
+    (15, TType.STRUCT, 'awaitWorldLoaded', [AwaitWorldStep, None], None, ),  # 15
+    (16, TType.STRUCT, 'awaitWorldUnloaded', [AwaitWorldStep, None], None, ),  # 16
 )
 fix_spec(all_structs)
 del all_structs

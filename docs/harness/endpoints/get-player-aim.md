@@ -6,10 +6,10 @@ Reads where a player is looking. Back to the [harness overview](../README.md).
 
 ```thrift
 PlayerAim getPlayerAim(1: string player)
-    throws (1: EndpointUnavailable unavailable, 2: InvalidWorldRequest invalidRequest)
+    throws (1: HarnessFailure failure)
 ```
 
-`player` is a name or UUID and is resolved as in [getEntity](get-entity.md#choosing-the-entity): empty means the local client player, anything else is read from the server.
+`player` is a name or UUID and is resolved as in [getEntity](get-entity.md#choosing-the-entity): empty means the local client player, anything else is read from the server. An unmatched player fails with `error.player.not_found`, and a missing local player with `error.world.not_loaded`; see [Harness errors](../errors.md).
 
 ## PlayerAim fields
 

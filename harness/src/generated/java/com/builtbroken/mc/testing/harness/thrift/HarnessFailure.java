@@ -7,27 +7,24 @@
 package com.builtbroken.mc.testing.harness.thrift;
 
 /**
- * Thrown when an endpoint is called in a game environment it cannot work in, for example a client-only call made
- * against a dedicated server. HarnessService.getEndpoints() lists which calls are usable before calling them.
+ * Thrown when a call is refused or a read fails. Nothing was changed unless the error says otherwise. An accepted
+ * action that fails does not throw: it returns an OperationResult with state FAILED and the error.
  */
 @SuppressWarnings({"cast", "rawtypes", "serial", "unchecked", "unused"})
-public class EndpointUnavailable extends org.apache.thrift.TException implements org.apache.thrift.TBase<EndpointUnavailable, EndpointUnavailable._Fields>, java.io.Serializable, Cloneable, Comparable<EndpointUnavailable> {
-  private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("EndpointUnavailable");
+public class HarnessFailure extends org.apache.thrift.TException implements org.apache.thrift.TBase<HarnessFailure, HarnessFailure._Fields>, java.io.Serializable, Cloneable, Comparable<HarnessFailure> {
+  private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("HarnessFailure");
 
   private static final org.apache.thrift.protocol.TField ENDPOINT_FIELD_DESC = new org.apache.thrift.protocol.TField("endpoint", org.apache.thrift.protocol.TType.STRING, (short)1);
-  private static final org.apache.thrift.protocol.TField REASON_FIELD_DESC = new org.apache.thrift.protocol.TField("reason", org.apache.thrift.protocol.TType.STRING, (short)2);
+  private static final org.apache.thrift.protocol.TField ERROR_FIELD_DESC = new org.apache.thrift.protocol.TField("error", org.apache.thrift.protocol.TType.STRUCT, (short)2);
 
-  private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new EndpointUnavailableStandardSchemeFactory();
-  private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new EndpointUnavailableTupleSchemeFactory();
+  private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new HarnessFailureStandardSchemeFactory();
+  private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new HarnessFailureTupleSchemeFactory();
 
   /**
    * Name of the endpoint that was called.
    */
   public @org.apache.thrift.annotation.Nullable java.lang.String endpoint; // required
-  /**
-   * Why the endpoint cannot be used right now.
-   */
-  public @org.apache.thrift.annotation.Nullable java.lang.String reason; // required
+  public @org.apache.thrift.annotation.Nullable HarnessError error; // required
 
   /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
   public enum _Fields implements org.apache.thrift.TFieldIdEnum {
@@ -35,10 +32,7 @@ public class EndpointUnavailable extends org.apache.thrift.TException implements
      * Name of the endpoint that was called.
      */
     ENDPOINT((short)1, "endpoint"),
-    /**
-     * Why the endpoint cannot be used right now.
-     */
-    REASON((short)2, "reason");
+    ERROR((short)2, "error");
 
     private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
 
@@ -56,8 +50,8 @@ public class EndpointUnavailable extends org.apache.thrift.TException implements
       switch(fieldId) {
         case 1: // ENDPOINT
           return ENDPOINT;
-        case 2: // REASON
-          return REASON;
+        case 2: // ERROR
+          return ERROR;
         default:
           return null;
       }
@@ -106,45 +100,45 @@ public class EndpointUnavailable extends org.apache.thrift.TException implements
     java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
     tmpMap.put(_Fields.ENDPOINT, new org.apache.thrift.meta_data.FieldMetaData("endpoint", org.apache.thrift.TFieldRequirementType.DEFAULT, 
         new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.STRING)));
-    tmpMap.put(_Fields.REASON, new org.apache.thrift.meta_data.FieldMetaData("reason", org.apache.thrift.TFieldRequirementType.DEFAULT, 
-        new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.STRING)));
+    tmpMap.put(_Fields.ERROR, new org.apache.thrift.meta_data.FieldMetaData("error", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+        new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, HarnessError.class)));
     metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
-    org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(EndpointUnavailable.class, metaDataMap);
+    org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(HarnessFailure.class, metaDataMap);
   }
 
-  public EndpointUnavailable() {
+  public HarnessFailure() {
   }
 
-  public EndpointUnavailable(
+  public HarnessFailure(
     java.lang.String endpoint,
-    java.lang.String reason)
+    HarnessError error)
   {
     this();
     this.endpoint = endpoint;
-    this.reason = reason;
+    this.error = error;
   }
 
   /**
    * Performs a deep copy on <i>other</i>.
    */
-  public EndpointUnavailable(EndpointUnavailable other) {
+  public HarnessFailure(HarnessFailure other) {
     if (other.isSetEndpoint()) {
       this.endpoint = other.endpoint;
     }
-    if (other.isSetReason()) {
-      this.reason = other.reason;
+    if (other.isSetError()) {
+      this.error = new HarnessError(other.error);
     }
   }
 
   @Override
-  public EndpointUnavailable deepCopy() {
-    return new EndpointUnavailable(this);
+  public HarnessFailure deepCopy() {
+    return new HarnessFailure(this);
   }
 
   @Override
   public void clear() {
     this.endpoint = null;
-    this.reason = null;
+    this.error = null;
   }
 
   /**
@@ -158,7 +152,7 @@ public class EndpointUnavailable extends org.apache.thrift.TException implements
   /**
    * Name of the endpoint that was called.
    */
-  public EndpointUnavailable setEndpoint(@org.apache.thrift.annotation.Nullable java.lang.String endpoint) {
+  public HarnessFailure setEndpoint(@org.apache.thrift.annotation.Nullable java.lang.String endpoint) {
     this.endpoint = endpoint;
     return this;
   }
@@ -178,34 +172,28 @@ public class EndpointUnavailable extends org.apache.thrift.TException implements
     }
   }
 
-  /**
-   * Why the endpoint cannot be used right now.
-   */
   @org.apache.thrift.annotation.Nullable
-  public java.lang.String getReason() {
-    return this.reason;
+  public HarnessError getError() {
+    return this.error;
   }
 
-  /**
-   * Why the endpoint cannot be used right now.
-   */
-  public EndpointUnavailable setReason(@org.apache.thrift.annotation.Nullable java.lang.String reason) {
-    this.reason = reason;
+  public HarnessFailure setError(@org.apache.thrift.annotation.Nullable HarnessError error) {
+    this.error = error;
     return this;
   }
 
-  public void unsetReason() {
-    this.reason = null;
+  public void unsetError() {
+    this.error = null;
   }
 
-  /** Returns true if field reason is set (has been assigned a value) and false otherwise */
-  public boolean isSetReason() {
-    return this.reason != null;
+  /** Returns true if field error is set (has been assigned a value) and false otherwise */
+  public boolean isSetError() {
+    return this.error != null;
   }
 
-  public void setReasonIsSet(boolean value) {
+  public void setErrorIsSet(boolean value) {
     if (!value) {
-      this.reason = null;
+      this.error = null;
     }
   }
 
@@ -220,11 +208,11 @@ public class EndpointUnavailable extends org.apache.thrift.TException implements
       }
       break;
 
-    case REASON:
+    case ERROR:
       if (value == null) {
-        unsetReason();
+        unsetError();
       } else {
-        setReason((java.lang.String)value);
+        setError((HarnessError)value);
       }
       break;
 
@@ -238,8 +226,8 @@ public class EndpointUnavailable extends org.apache.thrift.TException implements
     case ENDPOINT:
       return getEndpoint();
 
-    case REASON:
-      return getReason();
+    case ERROR:
+      return getError();
 
     }
     throw new java.lang.IllegalStateException();
@@ -255,20 +243,20 @@ public class EndpointUnavailable extends org.apache.thrift.TException implements
     switch (field) {
     case ENDPOINT:
       return isSetEndpoint();
-    case REASON:
-      return isSetReason();
+    case ERROR:
+      return isSetError();
     }
     throw new java.lang.IllegalStateException();
   }
 
   @Override
   public boolean equals(java.lang.Object that) {
-    if (that instanceof EndpointUnavailable)
-      return this.equals((EndpointUnavailable)that);
+    if (that instanceof HarnessFailure)
+      return this.equals((HarnessFailure)that);
     return false;
   }
 
-  public boolean equals(EndpointUnavailable that) {
+  public boolean equals(HarnessFailure that) {
     if (that == null)
       return false;
     if (this == that)
@@ -283,12 +271,12 @@ public class EndpointUnavailable extends org.apache.thrift.TException implements
         return false;
     }
 
-    boolean this_present_reason = true && this.isSetReason();
-    boolean that_present_reason = true && that.isSetReason();
-    if (this_present_reason || that_present_reason) {
-      if (!(this_present_reason && that_present_reason))
+    boolean this_present_error = true && this.isSetError();
+    boolean that_present_error = true && that.isSetError();
+    if (this_present_error || that_present_error) {
+      if (!(this_present_error && that_present_error))
         return false;
-      if (!this.reason.equals(that.reason))
+      if (!this.error.equals(that.error))
         return false;
     }
 
@@ -303,15 +291,15 @@ public class EndpointUnavailable extends org.apache.thrift.TException implements
     if (isSetEndpoint())
       hashCode = hashCode * 8191 + endpoint.hashCode();
 
-    hashCode = hashCode * 8191 + ((isSetReason()) ? 131071 : 524287);
-    if (isSetReason())
-      hashCode = hashCode * 8191 + reason.hashCode();
+    hashCode = hashCode * 8191 + ((isSetError()) ? 131071 : 524287);
+    if (isSetError())
+      hashCode = hashCode * 8191 + error.hashCode();
 
     return hashCode;
   }
 
   @Override
-  public int compareTo(EndpointUnavailable other) {
+  public int compareTo(HarnessFailure other) {
     if (!getClass().equals(other.getClass())) {
       return getClass().getName().compareTo(other.getClass().getName());
     }
@@ -328,12 +316,12 @@ public class EndpointUnavailable extends org.apache.thrift.TException implements
         return lastComparison;
       }
     }
-    lastComparison = java.lang.Boolean.compare(isSetReason(), other.isSetReason());
+    lastComparison = java.lang.Boolean.compare(isSetError(), other.isSetError());
     if (lastComparison != 0) {
       return lastComparison;
     }
-    if (isSetReason()) {
-      lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.reason, other.reason);
+    if (isSetError()) {
+      lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.error, other.error);
       if (lastComparison != 0) {
         return lastComparison;
       }
@@ -359,7 +347,7 @@ public class EndpointUnavailable extends org.apache.thrift.TException implements
 
   @Override
   public java.lang.String toString() {
-    java.lang.StringBuilder sb = new java.lang.StringBuilder("EndpointUnavailable(");
+    java.lang.StringBuilder sb = new java.lang.StringBuilder("HarnessFailure(");
     boolean first = true;
 
     sb.append("endpoint:");
@@ -370,11 +358,11 @@ public class EndpointUnavailable extends org.apache.thrift.TException implements
     }
     first = false;
     if (!first) sb.append(", ");
-    sb.append("reason:");
-    if (this.reason == null) {
+    sb.append("error:");
+    if (this.error == null) {
       sb.append("null");
     } else {
-      sb.append(this.reason);
+      sb.append(this.error);
     }
     first = false;
     sb.append(")");
@@ -384,6 +372,9 @@ public class EndpointUnavailable extends org.apache.thrift.TException implements
   public void validate() throws org.apache.thrift.TException {
     // check for required fields
     // check for sub-struct validity
+    if (error != null) {
+      error.validate();
+    }
   }
 
   private void writeObject(java.io.ObjectOutputStream out) throws java.io.IOException {
@@ -402,17 +393,17 @@ public class EndpointUnavailable extends org.apache.thrift.TException implements
     }
   }
 
-  private static class EndpointUnavailableStandardSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+  private static class HarnessFailureStandardSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
     @Override
-    public EndpointUnavailableStandardScheme getScheme() {
-      return new EndpointUnavailableStandardScheme();
+    public HarnessFailureStandardScheme getScheme() {
+      return new HarnessFailureStandardScheme();
     }
   }
 
-  private static class EndpointUnavailableStandardScheme extends org.apache.thrift.scheme.StandardScheme<EndpointUnavailable> {
+  private static class HarnessFailureStandardScheme extends org.apache.thrift.scheme.StandardScheme<HarnessFailure> {
 
     @Override
-    public void read(org.apache.thrift.protocol.TProtocol iprot, EndpointUnavailable struct) throws org.apache.thrift.TException {
+    public void read(org.apache.thrift.protocol.TProtocol iprot, HarnessFailure struct) throws org.apache.thrift.TException {
       org.apache.thrift.protocol.TField schemeField;
       iprot.readStructBegin();
       while (true)
@@ -430,10 +421,11 @@ public class EndpointUnavailable extends org.apache.thrift.TException implements
               org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
             }
             break;
-          case 2: // REASON
-            if (schemeField.type == org.apache.thrift.protocol.TType.STRING) {
-              struct.reason = iprot.readString();
-              struct.setReasonIsSet(true);
+          case 2: // ERROR
+            if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
+              struct.error = new HarnessError();
+              struct.error.read(iprot);
+              struct.setErrorIsSet(true);
             } else { 
               org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
             }
@@ -450,7 +442,7 @@ public class EndpointUnavailable extends org.apache.thrift.TException implements
     }
 
     @Override
-    public void write(org.apache.thrift.protocol.TProtocol oprot, EndpointUnavailable struct) throws org.apache.thrift.TException {
+    public void write(org.apache.thrift.protocol.TProtocol oprot, HarnessFailure struct) throws org.apache.thrift.TException {
       struct.validate();
 
       oprot.writeStructBegin(STRUCT_DESC);
@@ -459,9 +451,9 @@ public class EndpointUnavailable extends org.apache.thrift.TException implements
         oprot.writeString(struct.endpoint);
         oprot.writeFieldEnd();
       }
-      if (struct.reason != null) {
-        oprot.writeFieldBegin(REASON_FIELD_DESC);
-        oprot.writeString(struct.reason);
+      if (struct.error != null) {
+        oprot.writeFieldBegin(ERROR_FIELD_DESC);
+        struct.error.write(oprot);
         oprot.writeFieldEnd();
       }
       oprot.writeFieldStop();
@@ -470,36 +462,36 @@ public class EndpointUnavailable extends org.apache.thrift.TException implements
 
   }
 
-  private static class EndpointUnavailableTupleSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+  private static class HarnessFailureTupleSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
     @Override
-    public EndpointUnavailableTupleScheme getScheme() {
-      return new EndpointUnavailableTupleScheme();
+    public HarnessFailureTupleScheme getScheme() {
+      return new HarnessFailureTupleScheme();
     }
   }
 
-  private static class EndpointUnavailableTupleScheme extends org.apache.thrift.scheme.TupleScheme<EndpointUnavailable> {
+  private static class HarnessFailureTupleScheme extends org.apache.thrift.scheme.TupleScheme<HarnessFailure> {
 
     @Override
-    public void write(org.apache.thrift.protocol.TProtocol prot, EndpointUnavailable struct) throws org.apache.thrift.TException {
+    public void write(org.apache.thrift.protocol.TProtocol prot, HarnessFailure struct) throws org.apache.thrift.TException {
       org.apache.thrift.protocol.TTupleProtocol oprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
       java.util.BitSet optionals = new java.util.BitSet();
       if (struct.isSetEndpoint()) {
         optionals.set(0);
       }
-      if (struct.isSetReason()) {
+      if (struct.isSetError()) {
         optionals.set(1);
       }
       oprot.writeBitSet(optionals, 2);
       if (struct.isSetEndpoint()) {
         oprot.writeString(struct.endpoint);
       }
-      if (struct.isSetReason()) {
-        oprot.writeString(struct.reason);
+      if (struct.isSetError()) {
+        struct.error.write(oprot);
       }
     }
 
     @Override
-    public void read(org.apache.thrift.protocol.TProtocol prot, EndpointUnavailable struct) throws org.apache.thrift.TException {
+    public void read(org.apache.thrift.protocol.TProtocol prot, HarnessFailure struct) throws org.apache.thrift.TException {
       org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
       java.util.BitSet incoming = iprot.readBitSet(2);
       if (incoming.get(0)) {
@@ -507,8 +499,9 @@ public class EndpointUnavailable extends org.apache.thrift.TException implements
         struct.setEndpointIsSet(true);
       }
       if (incoming.get(1)) {
-        struct.reason = iprot.readString();
-        struct.setReasonIsSet(true);
+        struct.error = new HarnessError();
+        struct.error.read(iprot);
+        struct.setErrorIsSet(true);
       }
     }
   }

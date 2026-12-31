@@ -180,14 +180,14 @@ class OverlayAssTest(unittest.TestCase):
     def test_failed_thrift_call_shows_its_error(self):
         actions = [{
             "t": START + 3.0, "method": "takeScreenshot", "args": [],
-            "error": "EndpointUnavailable: no client", "duration_ms": 1.0,
+            "error": "HarnessFailure: no client", "duration_ms": 1.0,
         }]
 
         _, dialogues = self.build(actions=actions)
 
         text = active_text(dialogues, "Actions", 3.5)
         self.assertIn("ERROR", text)
-        self.assertIn("EndpointUnavailable", text)
+        self.assertIn("HarnessFailure", text)
 
     def test_right_panel_keeps_only_the_most_recent_calls(self):
         actions = [{"t": START + 0.1 * index, "method": "call{}".format(index), "args": []} for index in range(60)]
@@ -400,6 +400,13 @@ class HarnessMouseEventsTest(unittest.TestCase):
 
         self.assertEqual([{"t": START + 1.0, "type": "mouse_move", "x": 100.0, "y": 200.0}], events)
 
+    def test_the_wait_argument_of_set_mouse_position_is_ignored(self):
+        actions = [{"t": START + 1.0, "method": "setMousePosition", "args": [50.0, 100.0, 20000]}]
+
+        events = self.convert(actions)
+
+        self.assertEqual([{"t": START + 1.0, "type": "mouse_move", "x": 100.0, "y": 200.0}], events)
+
     def test_gui_size_rounds_up_so_the_far_edge_maps_to_the_video_edge(self):
         actions = [{"t": 1.0, "method": "setMousePosition", "args": [427.0, 240.0]}]
 
@@ -439,7 +446,7 @@ class HarnessMouseEventsTest(unittest.TestCase):
         actions = [
             {"t": 1.0, "method": "setMousePosition", "args": [50.0, 100.0]},
             {"t": 2.0, "method": "clickMouseButton", "args": [0, "MousePosition(x=1.0, y=1.0)"],
-             "error": "MousePositionMismatch"},
+             "error": "error.input.position_mismatch: the cursor moved"},
         ]
 
         self.assertEqual(["mouse_move"], [event["type"] for event in self.convert(actions)])

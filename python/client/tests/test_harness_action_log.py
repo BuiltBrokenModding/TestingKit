@@ -9,6 +9,8 @@ from unittest.mock import Mock, patch
 import harness_client
 from harness_action_log import ACTION_LOG_ENVIRONMENT_VARIABLE, ActionLog, summarize_value
 from harness_client import HarnessClient
+from testkit_harness.ttypes import (ClickKeyStep, HarnessError, MousePosition, OperationPayload, OperationResult,
+                                    OperationState, SequenceResult, SequenceStep, TypeTextStep)
 
 
 class FakeClock:
@@ -60,6 +62,39 @@ class ActionLogTest(unittest.TestCase):
         record = self.read_records()[0]
         self.assertEqual("ValueError: bad coordinates", record["error"])
         self.assertNotIn("result", record)
+
+    def test_a_failed_operation_is_recorded_as_an_error(self):
+        log = ActionLog(self.path)
+        result = OperationResult(operationId="1", state=OperationState.FAILED,
+                                 error=HarnessError(key="error.input.position_mismatch", message="moved", details={}))
+
+        log.call("clickMouseButton", Mock(return_value=result), (0, None, 100), {})
+
+        record = self.read_records()[0]
+        self.assertEqual("error.input.position_mismatch: moved", record["error"])
+        self.assertNotIn("result", record)
+
+    def test_a_succeeded_operation_is_recorded_with_its_state_and_payload(self):
+        log = ActionLog(self.path)
+        result = OperationResult(operationId="1", state=OperationState.SUCCEEDED,
+                                 payload=OperationPayload(mousePosition=MousePosition(x=1.0, y=2.0)))
+
+        log.call("setMousePosition", Mock(return_value=result), (1.0, 2.0, 100), {})
+
+        self.assertEqual("SUCCEEDED MousePosition(x=1.0, y=2.0)", self.read_records()[0]["result"])
+
+    def test_a_sequence_is_recorded_by_its_steps(self):
+        log = ActionLog(self.path)
+        steps = [SequenceStep(clickKey=ClickKeyStep(key=84, modifiers=0)),
+                 SequenceStep(typeText=TypeTextStep(text="/weather clear"))]
+        result = OperationResult(operationId="1", state=OperationState.SUCCEEDED,
+                                 payload=OperationPayload(sequence=SequenceResult(steps=[])))
+
+        log.call("runSequence", Mock(return_value=result), (steps, 100), {})
+
+        record = self.read_records()[0]
+        self.assertEqual(["clickKey(key=84, modifiers=0), typeText(text='/weather clear')", 100], record["args"])
+        self.assertEqual("SUCCEEDED 0 steps", record["result"])
 
     def test_binary_results_are_summarized_by_length(self):
         self.assertEqual("<3 bytes>", summarize_value(b"abc"))

@@ -5,10 +5,10 @@ Reports whether the game has fully loaded. Back to the [harness overview](../REA
 ## Signature
 
 ```thrift
-bool isReady()
+bool isReady() throws (1: HarnessFailure failure)
 ```
 
-Takes no arguments and returns a boolean. It can be called as soon as the server is listening. It works in every environment; if an environment ever stops supporting it, the call is refused with `EndpointUnavailable`. See [getEndpoints](get-endpoints.md).
+Takes no arguments and returns a boolean. It can be called as soon as the server is listening, and still answers while the game is stopping. It works in every environment; if an environment ever stops supporting it, the call is refused with `error.endpoint.unsupported_environment`. See [getEndpoints](get-endpoints.md).
 
 ## Result
 

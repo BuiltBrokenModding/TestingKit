@@ -12,16 +12,22 @@ buttons to these screens may need its own lookup.
 import time
 from dataclasses import dataclass
 
-from thrift.Thrift import TApplicationException
-
 if __package__:
+	from ..client.harness_client import ACTION_WAIT_MILLIS, require_success, run_sequence
+	from ..client.testkit_harness import constants as error_keys
+	from ..client.testkit_harness.ttypes import (AwaitScreenStep, AwaitWorldStep, ClickKeyStep, HarnessFailure,
+		SequenceStep, SetWindowFocusStep, TypeTextStep)
 	from .harness_driver import (KEY_BACKSPACE, KEY_E, KEY_ENTER, KEY_ESCAPE, KEY_T, MAIN_MENU_SCREEN, clickable_buttons,
-		clickable_widgets, text_fields)
+		clickable_widgets, element_center, text_fields)
 	from .harness_sections import section
 	from .harness_worlds import list_worlds, world_exists
 else:
+	from harness_client import ACTION_WAIT_MILLIS, require_success, run_sequence
+	from testkit_harness import constants as error_keys
+	from testkit_harness.ttypes import (AwaitScreenStep, AwaitWorldStep, ClickKeyStep, HarnessFailure, SequenceStep,
+		SetWindowFocusStep, TypeTextStep)
 	from harness_driver import (KEY_BACKSPACE, KEY_E, KEY_ENTER, KEY_ESCAPE, KEY_T, MAIN_MENU_SCREEN, clickable_buttons,
-		clickable_widgets, text_fields)
+		clickable_widgets, element_center, text_fields)
 	from harness_sections import section
 	from harness_worlds import list_worlds, world_exists
 
@@ -60,7 +66,8 @@ PEACEFUL_DAY_COMMANDS = (
 # A point inside the first row of the world list.
 WORLD_LIST_FIRST_ROW_Y = 66
 NEUTRAL_MOUSE_POSITION = (2.0, 2.0)
-SETTLE_SECONDS_AFTER_ENTERING_WORLD = 8
+# The longest the harness lets a wait step of a sequence take.
+MAX_AWAIT_MILLIS = 600_000
 
 # (slot index in the creative screen, name). Slots 0-5 are the top row, 6-11 the bottom row.
 CREATIVE_TABS = (
@@ -173,6 +180,18 @@ def slot_center(gui_left, gui_top, first_slot, column, row=0):
 			gui_top + first_slot[1] + row * SLOT_SIZE + SLOT_SIZE // 2)
 
 
+def _timeout_millis(seconds):
+	return max(1, min(int(seconds * 1000), MAX_AWAIT_MILLIS))
+
+
+def _key_step(key):
+	return SequenceStep(clickKey=ClickKeyStep(key=key, modifiers=0))
+
+
+def _screen_step(name, timeout):
+	return SequenceStep(awaitScreen=AwaitScreenStep(screen=name, timeoutMillis=_timeout_millis(timeout)))
+
+
 class HarnessSteps:
 	"""Verifiable player-level steps on one connected harness.
 
@@ -204,10 +223,23 @@ class HarnessSteps:
 		if self.screenshots:
 			self.driver.screenshot(name)
 
-	def _screen_or_current(self, names, timeout):
+	def _sequence(self, *steps):
+		"""Run steps in the game; a wait that runs out of time raises `TimeoutError`."""
+		try:
+			return run_sequence(self.harness, steps)
+		except HarnessFailure as failure:
+			if failure.error.key == error_keys.ERROR_OPERATION_TIMEOUT:
+				raise TimeoutError(failure.error.message) from failure
+			raise
+
+	def _await_screen(self, name, timeout):
+		self._sequence(_screen_step(name, timeout))
+		return self.harness.getScreen()
+
+	def _screen_or_current(self, name, timeout):
 		"""Wait for a screen, but report where the game is instead of raising when it never arrives."""
 		try:
-			return self.driver.wait_for_screen(names, timeout=timeout)
+			return self._await_screen(name, timeout)
 		except TimeoutError:
 			return self.harness.getScreen()
 
@@ -225,7 +257,7 @@ class HarnessSteps:
 			raise ValueError("Main menu item must be one of {}".format(", ".join(MAIN_MENU_ITEMS)))
 		expected, kind, index = MAIN_MENU_ITEMS[name]
 		with section(self.harness, "Open menu: {}".format(name)):
-			screen = self.driver.wait_for_screen(MAIN_MENU_SCREEN, timeout=timeout)
+			screen = self._await_screen(MAIN_MENU_SCREEN, timeout)
 			self.driver.click_element(menu_target(screen, kind, index))
 			opened = self._screen_or_current(expected, timeout)
 			self._check("{} opens {}".format(name, expected), opened.screen == expected, opened.screen)
@@ -248,7 +280,7 @@ class HarnessSteps:
 				back.screen)
 		if back.screen != MAIN_MENU_SCREEN:
 			self.driver.press(KEY_ESCAPE)
-			time.sleep(1)
+			self._screen_or_current(MAIN_MENU_SCREEN, timeout)
 		return back
 
 	# World list.
@@ -293,7 +325,10 @@ class HarnessSteps:
 	def _erase(self, length):
 		"""Press Backspace `length` times in the focused text box."""
 		for _ in range(length):
-			self.harness.clickKey(KEY_BACKSPACE, 0)
+			self._click_key(KEY_BACKSPACE)
+
+	def _click_key(self, key):
+		require_success(self.harness.clickKey(key, 0, ACTION_WAIT_MILLIS), "clickKey")
 
 	def world_listed(self, name):
 		"""True when the open world list shows a world whose name contains `name`; the search box is emptied again.
@@ -333,7 +368,7 @@ class HarnessSteps:
 		selection = self._world_list() if selection is None else selection
 		driver, harness = self.driver, self.harness
 		driver.click_element(top_buttons(selection)[0])
-		screen = driver.wait_for_screen(CREATE_WORLD_SCREEN, timeout=30)
+		screen = self._await_screen(CREATE_WORLD_SCREEN, 30)
 		self._check("Create New World opens the create screen", screen.screen == CREATE_WORLD_SCREEN)
 
 		driver.click_element(text_fields(screen)[0])
@@ -358,20 +393,22 @@ class HarnessSteps:
 	def click_that_loads_a_world(self, element):
 		"""Click a button that starts the integrated server.
 
-		Loading the world can hold the client thread for longer than the harness waits for one call (10 seconds), so the
-		click may be answered with an error even though it worked. That is recorded as a note and the caller waits for
-		the world screen, which is what proves the click took effect.
+		Loading the world can hold the client thread for longer than the harness waits for the click, so the click may
+		be answered as unfinished even though it worked. That is recorded as a note and the caller waits for the world
+		screen, which is what proves the click took effect. A failed click is raised.
 		"""
+		x, y = element_center(element)
+		self.driver.move_to(x, y)
 		try:
-			self.driver.click_element(element)
-		except TApplicationException as error:
-			self._note("worldLoadClick", "harness timed out while the world loaded: {}".format(error))
+			self.driver.click(x, y)
+		except TimeoutError as unfinished:
+			self._note("worldLoadClick", "the click was unfinished while the world loaded: {}".format(unfinished))
 
-	def wait_in_world(self, timeout=300, settle=SETTLE_SECONDS_AFTER_ENTERING_WORLD):
-		"""Wait until a world is showing, let it settle, and fake window focus so it does not pause."""
-		self.driver.wait_for_screen(IN_WORLD_SCREEN, timeout=timeout)
-		time.sleep(settle)
-		self.harness.setWindowFocus(True)
+	def wait_in_world(self, timeout=300):
+		"""Wait until the world is loaded and showing, then fake window focus so it does not pause."""
+		loaded = AwaitWorldStep(timeoutMillis=_timeout_millis(timeout))
+		self._sequence(SequenceStep(awaitWorldLoaded=loaded), _screen_step(IN_WORLD_SCREEN, timeout),
+				SequenceStep(setWindowFocus=SetWindowFocusStep(focused=True)))
 		self._check("a world is showing", self.driver.screen_name() == IN_WORLD_SCREEN)
 
 	def enter_world(self, settings, create_if_missing=True, timeout=300):
@@ -402,12 +439,9 @@ class HarnessSteps:
 
 	def run_chat_command(self, command):
 		"""Open chat, type `command` and send it."""
-		self.harness.clickKey(KEY_T, 0)
-		time.sleep(0.5)
-		self.harness.typeText(command)
-		time.sleep(0.3)
-		self.harness.clickKey(KEY_ENTER, 0)
-		time.sleep(0.7)
+		self._sequence(_key_step(KEY_T), _screen_step("ChatScreen", 15),
+				SequenceStep(typeText=TypeTextStep(text=command)), _key_step(KEY_ENTER),
+				_screen_step(IN_WORLD_SCREEN, 15))
 
 	def run_chat_commands(self, commands=PEACEFUL_DAY_COMMANDS):
 		"""Send each chat command in order and confirm chat closed again; the default set makes a calm, still day."""
@@ -419,28 +453,33 @@ class HarnessSteps:
 					"{} commands".format(len(commands)))
 
 	def turn_off_weather(self, dimension_id):
-		"""Stop weather changes in the explicitly selected server dimension."""
-		return self.harness.setGameRule(dimension_id, "doWeatherCycle", "false")
+		"""Stop weather changes in the explicitly selected server dimension; returns the `GameRuleResult`."""
+		return self._set_game_rule(dimension_id, "doWeatherCycle", "false")
 
 	def turn_off_day_cycle(self, dimension_id):
-		"""Stop the day and night cycle in the explicitly selected server dimension."""
-		return self.harness.setGameRule(dimension_id, "doDaylightCycle", "false")
+		"""Stop the day and night cycle in the explicitly selected server dimension; returns the `GameRuleResult`."""
+		return self._set_game_rule(dimension_id, "doDaylightCycle", "false")
+
+	def _set_game_rule(self, dimension_id, rule, value):
+		result = self.harness.setGameRule(dimension_id, rule, value, ACTION_WAIT_MILLIS)
+		return require_success(result, "setGameRule").gameRule
 
 	def save_and_quit(self, timeout=120):
 		"""Open the pause menu and Save and Quit to Title; waits for the main menu."""
 		with section(self.harness, "Save and quit"):
-			self.harness.clickKey(KEY_ESCAPE, 0)
-			pause = self.driver.wait_for_screen(PAUSE_MENU_SCREEN, timeout=15)
+			self._sequence(_key_step(KEY_ESCAPE), _screen_step(PAUSE_MENU_SCREEN, 15))
+			pause = self.harness.getScreen()
 			self._shoot("pause_menu")
 			self.driver.click_element(bottom_right_button(pause))
-			self.driver.wait_for_screen(MAIN_MENU_SCREEN, timeout=timeout)
+			unloaded = AwaitWorldStep(timeoutMillis=_timeout_millis(timeout))
+			self._sequence(SequenceStep(awaitWorldUnloaded=unloaded), _screen_step(MAIN_MENU_SCREEN, timeout))
 			self._check("saved and returned to the title screen", self.driver.screen_name() == MAIN_MENU_SCREEN)
 
 	def open_creative_inventory(self, timeout=30):
 		"""Press E in a creative world; returns the inventory's top-left corner in GUI-scaled pixels."""
 		with section(self.harness, "Open inventory"):
-			self.harness.clickKey(KEY_E, 0)
-			screen = self.driver.wait_for_screen(CREATIVE_SCREEN, timeout=timeout)
+			self._sequence(_key_step(KEY_E), _screen_step(CREATIVE_SCREEN, timeout))
+			screen = self.harness.getScreen()
 			self._check("E opens the creative inventory", screen.screen == CREATIVE_SCREEN)
 			fields = text_fields(screen)
 			if not fields:
@@ -453,12 +492,11 @@ class HarnessSteps:
 		"""Click creative tab `slot` (see `CREATIVE_TABS`) and move the pointer out of the way."""
 		with section(self.harness, "Select tab"):
 			self.driver.click_at(*creative_tab_center(origin[0], origin[1], slot))
-			self.harness.setMousePosition(*NEUTRAL_MOUSE_POSITION)
+			result = self.harness.setMousePosition(*NEUTRAL_MOUSE_POSITION, ACTION_WAIT_MILLIS)
+			require_success(result, "setMousePosition")
 			time.sleep(0.5)
 
 	def close_creative_inventory(self, timeout=15):
 		"""Press Escape and wait for the world view."""
 		with section(self.harness, "Close inventory"):
-			self.harness.clickKey(KEY_ESCAPE, 0)
-			self.driver.wait_for_screen(IN_WORLD_SCREEN, timeout=timeout)
-			time.sleep(1.0)
+			self._sequence(_key_step(KEY_ESCAPE), _screen_step(IN_WORLD_SCREEN, timeout))

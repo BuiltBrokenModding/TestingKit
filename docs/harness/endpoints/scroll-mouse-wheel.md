@@ -5,37 +5,40 @@ Sends horizontal and vertical mouse-wheel offsets to Minecraft's own mouse handl
 ## Signature
 
 ```thrift
-void scrollMouseWheel(1: double horizontal, 2: double vertical)
-    throws (1: EndpointUnavailable unavailable, 2: InvalidMouseScroll invalidScroll)
+OperationResult scrollMouseWheel(1: double horizontal, 2: double vertical, 3: i32 waitMillis)
+    throws (1: HarnessFailure failure)
 ```
 
-The values are GLFW scroll offsets, passed unchanged to the game's callback. Positive horizontal values scroll right; positive vertical values scroll up. Fractional offsets are accepted, and zero on either axis means no movement on that axis. Both values must be finite; otherwise the call sends no event and throws `InvalidMouseScroll` with the rejected offsets and a reason.
+The values are GLFW scroll offsets, passed unchanged to the game's callback. Positive horizontal values scroll right; positive vertical values scroll up. Fractional offsets are accepted, and zero on either axis means no movement on that axis. Both values must be finite. `waitMillis` is described in [operation results](wait-for-operation.md#operation-results), and the payload is [`input`](wait-for-operation.md#operation-results).
 
 The event is dispatched on the Minecraft client thread and acts at the current cursor position. With a screen open, move the cursor to the intended control first using [setMousePosition](set-mouse-position.md). What a screen or the game does with an offset depends on its current input handling.
 
+## Errors
+
+Besides the [common keys](wait-for-operation.md#errors), the call throws `HarnessFailure` with `error.input.invalid_scroll` for an offset that is not finite (`details.horizontal`, `details.vertical`), and sends no event. A `FAILED` result can have `error.window.unavailable`.
+
 ## Environments
 
-This endpoint is available only in a physical `CLIENT` environment, including a client hosting an integrated server. A dedicated-server call is refused with `EndpointUnavailable`; see [getEndpoints](get-endpoints.md).
+This endpoint is available only in a physical `CLIENT` environment, including a client hosting an integrated server. A dedicated-server call is refused with `error.endpoint.unsupported_environment`; see [getEndpoints](get-endpoints.md).
 
 ## Example
+
+`requireSuccess` in the Java example is the helper in [Recommended usage](../usage.md#java). It makes a `FAILED` result reach the `catch` too; without it only a refused call would.
 
 ```java
 try
 {
-	client.scrollMouseWheel(0.0, 1.0);
-} catch (InvalidMouseScroll invalid)
+	requireSuccess("scrollMouseWheel", client.scrollMouseWheel(0.0, 1.0, 2000));
+} catch (HarnessFailure failure)
 {
-	System.out.println("Rejected wheel offsets: " + invalid.getHorizontal() + ", " + invalid.getVertical());
+	System.out.println(failure.getError().getKey() + " " + failure.getError().getDetails());
 }
 ```
 
 ```python
-from testkit_harness.ttypes import InvalidMouseScroll
+from harness_client import ACTION_WAIT_MILLIS, require_success
 
-try:
-    harness.scrollMouseWheel(0.0, 1.0)
-except InvalidMouseScroll as invalid:
-    print("Rejected wheel offsets:", invalid.horizontal, invalid.vertical)
+require_success(harness.scrollMouseWheel(0.0, 1.0, ACTION_WAIT_MILLIS), "scrollMouseWheel")
 ```
 
 ## Source and tests

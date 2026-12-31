@@ -5,18 +5,19 @@ Presses or releases a keyboard key inside the game, without sending any operatin
 ## Signature
 
 ```thrift
-void sendKeyEvent(
+OperationResult sendKeyEvent(
     1: i32 key,
     2: KeyAction action,
-    3: i32 modifiers
-) throws (1: EndpointUnavailable unavailable, 2: InvalidKeyboardInput invalidInput)
+    3: i32 modifiers,
+    4: i32 waitMillis
+) throws (1: HarnessFailure failure)
 ```
 
 - `key` is a GLFW key code from `0` to `348`, for example `69` for E, `256` for Escape, `259` for Backspace and `340` for left Shift. The codes are the `GLFW_KEY_*` constants of the [GLFW key tokens](https://www.glfw.org/docs/3.3/group__keys.html).
 - `action` is `PRESS` or `RELEASE`.
 - `modifiers` is a bit mask of `1` Shift, `2` Control, `4` Alt, `8` Super, `16` Caps Lock and `32` Num Lock. Use `0` for none.
 
-The request runs on the Minecraft client thread and returns after Minecraft's own keyboard handler has processed the event. The event goes to the same handler GLFW calls for real keys, so key bindings and the open screen react as they would to a real key. No `keybd_event` or other Windows input is sent, so the real keyboard stays free for other work, and the call also works while [OS input blocking](../README.md#blocking-operating-system-input) is on.
+`waitMillis` is described in [operation results](wait-for-operation.md#operation-results), and the payload is [`input`](wait-for-operation.md#operation-results). The request runs on the Minecraft client thread and succeeds after Minecraft's own keyboard handler has processed the event. The event goes to the same handler GLFW calls for real keys, so key bindings and the open screen react as they would to a real key. No `keybd_event` or other Windows input is sent, so the real keyboard stays free for other work, and the call also works while [OS input blocking](../README.md#blocking-operating-system-input) is on.
 
 To press and release in one call, use [clickKey](click-key.md). To enter text, use [typeText](type-text.md); a key press does not type a character by itself.
 
@@ -28,25 +29,36 @@ The `modifiers` value is handed to the game's handler as given. It is not tracke
 
 ## Errors
 
-- `EndpointUnavailable`: not a physical client; see Environments.
-- `InvalidKeyboardInput`: `key` is outside `0` to `348`, `modifiers` has a bit outside `0` to `63`, or `action` is missing. `reason` says what was wrong. Nothing was sent.
+Besides the [common keys](wait-for-operation.md#errors), the call throws `HarnessFailure` with `error.input.invalid_key` when `key` is outside `0` to `348` (`details.key`) or `modifiers` has a bit outside `0` to `63` (`details.modifiers`). A `FAILED` result has `error.input.invalid_key` for a missing `action`, or `error.window.unavailable`. In both invalid cases nothing was sent.
 
 ## Environments
 
-This endpoint is available only in a physical `CLIENT` environment, including a client hosting an integrated server. A dedicated server call is refused with `EndpointUnavailable`; see [getEndpoints](get-endpoints.md).
+This endpoint is available only in a physical `CLIENT` environment, including a client hosting an integrated server. A dedicated server call is refused with `error.endpoint.unsupported_environment`; see [getEndpoints](get-endpoints.md).
 
 ## Example
 
+Hold left Shift (`340`) while doing something else, and release it even when that fails. `requireSuccess` in the Java example is the helper in [Recommended usage](../usage.md#java).
+
 ```java
-client.sendKeyEvent(256, KeyAction.PRESS, 0);
-client.sendKeyEvent(256, KeyAction.RELEASE, 0);
+try
+{
+	requireSuccess("sendKeyEvent", client.sendKeyEvent(340, KeyAction.PRESS, 0, 2000));
+	// ... act while the key is held ...
+} finally
+{
+	requireSuccess("sendKeyEvent", client.sendKeyEvent(340, KeyAction.RELEASE, 0, 2000));
+}
 ```
 
 ```python
+from harness_client import ACTION_WAIT_MILLIS, require_success
 from testkit_harness.ttypes import KeyAction
 
-harness.sendKeyEvent(256, KeyAction.PRESS, 0)
-harness.sendKeyEvent(256, KeyAction.RELEASE, 0)
+try:
+    require_success(harness.sendKeyEvent(340, KeyAction.PRESS, 0, ACTION_WAIT_MILLIS), "sendKeyEvent")
+    # ... act while the key is held ...
+finally:
+    require_success(harness.sendKeyEvent(340, KeyAction.RELEASE, 0, ACTION_WAIT_MILLIS), "sendKeyEvent")
 ```
 
 ## Limits

@@ -7,19 +7,22 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.builtbroken.mc.testing.harness.thrift.HarnessError;
 import com.builtbroken.mc.testing.harness.thrift.MouseButtonAction;
 import com.builtbroken.mc.testing.harness.thrift.MouseButtonResult;
 import com.builtbroken.mc.testing.harness.thrift.MouseButtonTarget;
 import com.builtbroken.mc.testing.harness.thrift.MousePosition;
-import com.builtbroken.mc.testing.harness.thrift.MousePositionMismatch;
 import com.builtbroken.mc.testing.harness.thrift.MouseTargetType;
 import com.builtbroken.mc.testing.harness.thrift.ScreenBounds;
 import com.builtbroken.mc.testing.harness.thrift.ScreenElement;
 import com.builtbroken.mc.testing.harness.thrift.ScreenElementType;
+import com.builtbroken.mc.testing.harness.thrift.harnessConstants;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -98,11 +101,11 @@ class ClientMouseButtonTest
 	void reportsMismatch()
 	{
 		// Act
-		final MousePositionMismatch thrown = thrownBy(MousePositionMismatch.class,
+		final HarnessRefusal thrown = thrownBy(HarnessRefusal.class,
 				() -> ClientMouseCheck.performTransition(surface, 0, MouseButtonAction.PRESS, position(50, 60)));
 
 		// Assert
-		assertEquals(new MousePositionMismatch().setExpected(position(50, 60)).setActual(position(10, 20)), thrown,
+		assertEquals(mismatch(position(50, 60), position(10, 20), false), thrown.getError(),
 				"A refused press must report where the cursor was expected and where it was");
 	}
 
@@ -111,11 +114,13 @@ class ClientMouseButtonTest
 	void doesNotPressOnMismatch()
 	{
 		// Act
-		thrownBy(MousePositionMismatch.class,
+		final HarnessRefusal thrown = thrownBy(HarnessRefusal.class,
 				() -> ClientMouseCheck.performTransition(surface, 0, MouseButtonAction.PRESS, position(50, 60)));
 
 		// Assert
-		assertTrue(surface.events.isEmpty(), "A refused press must never reach Minecraft");
+		assertEquals(Arrays.asList(harnessConstants.ERROR_INPUT_POSITION_MISMATCH, Collections.emptyList()),
+				Arrays.asList(thrown.getError().getKey(), surface.events),
+				"A press refused for its position must never reach Minecraft");
 	}
 
 	@Test
@@ -134,9 +139,10 @@ class ClientMouseButtonTest
 	@DisplayName("rejects a non-finite expected position")
 	void rejectsNonFiniteExpectedPosition()
 	{
-		assertThrows(IllegalArgumentException.class,
-				() -> ClientMouseCheck.performTransition(surface, 0, MouseButtonAction.PRESS, position(Double.NaN, 0)),
-				"A non-finite expected position must be rejected before anything is pressed");
+		final HarnessRefusal refusal = thrownBy(HarnessRefusal.class,
+				() -> ClientMouseCheck.performTransition(surface, 0, MouseButtonAction.PRESS, position(Double.NaN, 0)));
+		assertEquals(harnessConstants.ERROR_REQUEST_INVALID, refusal.getError().getKey(),
+				"A non-finite expected position is an invalid request");
 	}
 
 	@Test
@@ -147,12 +153,11 @@ class ClientMouseButtonTest
 		surface.grabbed = true;
 
 		// Act
-		final MousePositionMismatch thrown = thrownBy(MousePositionMismatch.class,
+		final HarnessRefusal thrown = thrownBy(HarnessRefusal.class,
 				() -> ClientMouseCheck.performTransition(surface, 0, MouseButtonAction.PRESS, position(10, 20)));
 
 		// Assert
-		assertEquals(new MousePositionMismatch().setExpected(position(10, 20)).setActual(position(10, 20))
-				.setCursorGrabbed(true), thrown,
+		assertEquals(mismatch(position(10, 20), position(10, 20), true), thrown.getError(),
 				"A grabbed cursor cannot honour an expected position, even a matching one");
 	}
 
@@ -164,11 +169,13 @@ class ClientMouseButtonTest
 		surface.grabbed = true;
 
 		// Act
-		thrownBy(MousePositionMismatch.class,
+		final HarnessRefusal thrown = thrownBy(HarnessRefusal.class,
 				() -> ClientMouseCheck.performTransition(surface, 0, MouseButtonAction.PRESS, position(10, 20)));
 
 		// Assert
-		assertTrue(surface.events.isEmpty(), "A rejected press must never reach Minecraft");
+		assertEquals(Arrays.asList(harnessConstants.ERROR_INPUT_POSITION_MISMATCH, Collections.emptyList()),
+				Arrays.asList(thrown.getError().getKey(), surface.events),
+				"A press rejected for its position must never reach Minecraft");
 	}
 
 	@Test
@@ -258,10 +265,13 @@ class ClientMouseButtonTest
 	void clickDoesNothingOnMismatch()
 	{
 		// Act
-		thrownBy(MousePositionMismatch.class, () -> ClientMouseCheck.performClick(surface, 0, position(50, 60)));
+		final HarnessRefusal thrown = thrownBy(HarnessRefusal.class,
+				() -> ClientMouseCheck.performClick(surface, 0, position(50, 60)));
 
 		// Assert
-		assertTrue(surface.events.isEmpty(), "A refused click must neither press nor release");
+		assertEquals(Arrays.asList(harnessConstants.ERROR_INPUT_POSITION_MISMATCH, Collections.emptyList()),
+				Arrays.asList(thrown.getError().getKey(), surface.events),
+				"A click refused for its position must neither press nor release");
 	}
 
 	@Test
@@ -403,6 +413,17 @@ class ClientMouseButtonTest
 	private static <T extends Exception> T thrownBy(Class<T> type, Executable call)
 	{
 		return assertThrows(type, call, "The call must fail with " + type.getSimpleName());
+	}
+
+	private static HarnessError mismatch(MousePosition expected, MousePosition actual, boolean cursorGrabbed)
+	{
+		final Map<String, String> details = new HashMap<>();
+		details.put("expectedX", String.valueOf(expected.getX()));
+		details.put("expectedY", String.valueOf(expected.getY()));
+		details.put("actualX", String.valueOf(actual.getX()));
+		details.put("actualY", String.valueOf(actual.getY()));
+		details.put("cursorGrabbed", String.valueOf(cursorGrabbed));
+		return HarnessErrors.error(harnessConstants.ERROR_INPUT_POSITION_MISMATCH, null, details);
 	}
 
 	private static MousePosition position(double x, double y)

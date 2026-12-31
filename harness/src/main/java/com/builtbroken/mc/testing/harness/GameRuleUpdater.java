@@ -1,5 +1,7 @@
 package com.builtbroken.mc.testing.harness;
 
+import com.builtbroken.mc.testing.harness.thrift.GameRuleResult;
+import com.builtbroken.mc.testing.harness.thrift.harnessConstants;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import net.minecraft.nbt.CompoundNBT;
@@ -8,16 +10,22 @@ import net.minecraft.world.GameRules;
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 final class GameRuleUpdater
 {
-	static boolean set(GameRules rules, String ruleName, String value)
+	/**
+	 * @return the rule's value before and after
+	 * @throws HarnessRefusal
+	 *             if the rule is not registered or does not accept the value;
+	 *             nothing was changed
+	 */
+	static GameRuleResult set(GameRules rules, String ruleName, String value)
 	{
-		if (rules == null || ruleName == null || value == null)
+		if (ruleName == null || value == null)
 		{
-			return false;
+			throw HarnessErrors.refusal(harnessConstants.ERROR_REQUEST_INVALID, "A rule name and a value are required");
 		}
 		final CompoundNBT current = rules.write();
 		if (!current.keySet().contains(ruleName))
 		{
-			return false;
+			throw HarnessErrors.refusal(harnessConstants.ERROR_GAMERULE_UNKNOWN, ruleName, "ruleName", ruleName);
 		}
 
 		final CompoundNBT update = new CompoundNBT();
@@ -27,10 +35,13 @@ final class GameRuleUpdater
 		candidate.read(update);
 		if (!value.equals(candidate.write().getString(ruleName)))
 		{
-			return false;
+			throw HarnessErrors.refusal(harnessConstants.ERROR_GAMERULE_INVALID_VALUE, ruleName + "=" + value,
+					"ruleName", ruleName, "value", value);
 		}
 
+		final String previous = current.getString(ruleName);
 		rules.read(update);
-		return value.equals(rules.write().getString(ruleName));
+		final String stored = rules.write().getString(ruleName);
+		return new GameRuleResult(ruleName, previous, stored, !previous.equals(stored));
 	}
 }

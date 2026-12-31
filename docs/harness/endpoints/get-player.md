@@ -6,10 +6,10 @@ Reads one player: everything [getEntity](get-entity.md) returns, plus player-onl
 
 ```thrift
 PlayerInfo getPlayer(1: string player)
-    throws (1: EndpointUnavailable unavailable, 2: InvalidWorldRequest invalidRequest)
+    throws (1: HarnessFailure failure)
 ```
 
-`player` is a name or UUID and is resolved as in [getEntity](get-entity.md#choosing-the-entity): empty means the local client player, anything else is read from the server. Only online players match.
+`player` is a name or UUID and is resolved as in [getEntity](get-entity.md#choosing-the-entity): empty means the local client player, anything else is read from the server. Only online players match. An unmatched player fails with `error.player.not_found`, and a missing local player with `error.world.not_loaded`; see [Harness errors](../errors.md).
 
 ## PlayerInfo fields
 

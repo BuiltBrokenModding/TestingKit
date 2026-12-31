@@ -17,7 +17,7 @@ import checkout_paths  # noqa: F401
 from thrift.Thrift import TException
 from harness_client import HarnessClient
 from harness_test_utils import DEFAULT_TEST_OUTPUT_ROOT, create_test_output_directory
-from testkit_harness.ttypes import EndpointUnavailable, InvalidScreenshotRegion
+from testkit_harness.ttypes import HarnessFailure
 
 
 DEFAULT_HOST = "127.0.0.1"
@@ -110,10 +110,9 @@ def download_screenshot(host, port, token, output_file, region=None):
 	try:
 		with HarnessClient(host, port, token) as client:
 			png = client.takeScreenshot() if region is None else client.takeScreenshotRegion(*region)
-	except EndpointUnavailable as error:
-		raise HarnessScreenshotError("{} is unavailable: {}".format(error.endpoint, error.reason)) from error
-	except InvalidScreenshotRegion as error:
-		raise HarnessScreenshotError("Invalid screenshot region: {}".format(error.reason)) from error
+	except HarnessFailure as failure:
+		raise HarnessScreenshotError("{} failed: {} ({})".format(failure.endpoint, failure.error.message,
+				failure.error.key)) from failure
 	except (OSError, TException) as error:
 		raise HarnessScreenshotError("Could not read screenshot from harness: {}".format(error)) from error
 	_validate_png(png)

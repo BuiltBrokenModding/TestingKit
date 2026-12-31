@@ -9,13 +9,17 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.builtbroken.mc.testing.harness.thrift.EndpointCatalog;
 import com.builtbroken.mc.testing.harness.thrift.EndpointInfo;
-import com.builtbroken.mc.testing.harness.thrift.EndpointUnavailable;
+import com.builtbroken.mc.testing.harness.thrift.GameRuleResult;
+import com.builtbroken.mc.testing.harness.thrift.HarnessFailure;
+import com.builtbroken.mc.testing.harness.thrift.OperationResult;
+import com.builtbroken.mc.testing.harness.thrift.OperationState;
 import com.builtbroken.mc.testing.harness.thrift.HarnessService;
 import com.builtbroken.mc.testing.harness.thrift.KeyAction;
 import com.builtbroken.mc.testing.harness.thrift.MouseButtonAction;
 import com.builtbroken.mc.testing.harness.thrift.StartupMessage;
 import com.builtbroken.mc.testing.harness.thrift.WorldReference;
 import com.builtbroken.mc.testing.harness.thrift.WorldSnapshot;
+import com.builtbroken.mc.testing.harness.thrift.harnessConstants;
 import java.net.InetAddress;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -24,6 +28,7 @@ import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import org.apache.thrift.TException;
 import org.apache.thrift.transport.TSocket;
 import org.apache.thrift.transport.TTransport;
@@ -178,25 +183,27 @@ class HarnessEndpointsTest
 
 	@Test
 	@DisplayName("handler sets a game rule on the probe's selected dimension")
-	void setGameRulePassesTheSelectedDimensionAndValueToTheProbe() throws EndpointUnavailable
+	void setGameRulePassesTheSelectedDimensionAndValueToTheProbe() throws HarnessFailure
 	{
 		// Arrange
 		probe.environments = DEDICATED_ONLY;
-		probe.gameRuleResult = true;
 
 		// Act
-		final boolean updated = defaultHandler().setGameRule(MOD_DIMENSION_ID, DAYLIGHT_CYCLE_RULE, FALSE_RULE_VALUE);
+		final OperationResult result = defaultHandler().setGameRule(MOD_DIMENSION_ID, DAYLIGHT_CYCLE_RULE,
+				FALSE_RULE_VALUE, 0);
 
 		// Assert
-		assertEquals(Arrays.asList(true, MOD_DIMENSION_ID, DAYLIGHT_CYCLE_RULE, FALSE_RULE_VALUE),
-				Arrays.asList(updated, probe.requestedRuleDimensionId, probe.requestedRuleName,
-						probe.requestedRuleValue),
+		assertEquals(
+				Arrays.asList(OperationState.SUCCEEDED, probe.gameRuleResult, MOD_DIMENSION_ID, DAYLIGHT_CYCLE_RULE,
+						FALSE_RULE_VALUE),
+				Arrays.asList(result.getState(), result.getPayload().getGameRule(), probe.requestedRuleDimensionId,
+						probe.requestedRuleName, probe.requestedRuleValue),
 				"The handler must pass the selected dimension, rule, and value unchanged");
 	}
 
 	@Test
 	@DisplayName("handler returns world settings and gamerules from the probe")
-	void getWorldInfoReturnsProbeSnapshot() throws EndpointUnavailable
+	void getWorldInfoReturnsProbeSnapshot() throws HarnessFailure
 	{
 		// Arrange
 		probe.environments = DEDICATED_ONLY;
@@ -215,7 +222,7 @@ class HarnessEndpointsTest
 
 	@Test
 	@DisplayName("current-player-world returns the probe snapshot")
-	void getCurrentPlayerWorldReturnsProbeSnapshot() throws EndpointUnavailable
+	void getCurrentPlayerWorldReturnsProbeSnapshot() throws HarnessFailure
 	{
 		// Arrange
 		final WorldSnapshot snapshot = new WorldSnapshot().setLoaded(true).setDimensionId(NETHER_DIMENSION_ID)
@@ -232,7 +239,7 @@ class HarnessEndpointsTest
 
 	@Test
 	@DisplayName("world info reports a requested unloaded dimension without settings")
-	void getWorldInfoHandlesUnloadedDimension() throws EndpointUnavailable
+	void getWorldInfoHandlesUnloadedDimension() throws HarnessFailure
 	{
 		// Arrange
 		probe.environments = DEDICATED_ONLY;
@@ -251,7 +258,7 @@ class HarnessEndpointsTest
 
 	@Test
 	@DisplayName("getWorlds returns the probe's complete world list")
-	void getWorldsReturnsProbeWorlds() throws EndpointUnavailable
+	void getWorldsReturnsProbeWorlds() throws HarnessFailure
 	{
 		// Arrange
 		probe.environments = DEDICATED_ONLY;
@@ -274,7 +281,7 @@ class HarnessEndpointsTest
 		probe.environments = CLIENT_ONLY;
 
 		// Act
-		final EndpointUnavailable refusal = refusalOf(() -> defaultHandler().getWorldInfo(OVERWORLD_DIMENSION_ID));
+		final HarnessFailure refusal = refusalOf(() -> defaultHandler().getWorldInfo(OVERWORLD_DIMENSION_ID));
 
 		// Assert
 		assertEquals(EndpointRegistry.GET_WORLD_INFO, refusal.getEndpoint(), "The refusal must name getWorldInfo");
@@ -288,7 +295,7 @@ class HarnessEndpointsTest
 		probe.environments = CLIENT_ONLY;
 
 		// Act
-		final EndpointUnavailable refusal = refusalOf(() -> defaultHandler().getWorlds());
+		final HarnessFailure refusal = refusalOf(() -> defaultHandler().getWorlds());
 
 		// Assert
 		assertEquals(EndpointRegistry.GET_WORLDS, refusal.getEndpoint(), "The refusal must name getWorlds");
@@ -302,8 +309,8 @@ class HarnessEndpointsTest
 		probe.environments = CLIENT_ONLY;
 
 		// Act
-		final EndpointUnavailable refusal = refusalOf(
-				() -> defaultHandler().setGameRule(OVERWORLD_DIMENSION_ID, DAYLIGHT_CYCLE_RULE, FALSE_RULE_VALUE));
+		final HarnessFailure refusal = refusalOf(
+				() -> defaultHandler().setGameRule(OVERWORLD_DIMENSION_ID, DAYLIGHT_CYCLE_RULE, FALSE_RULE_VALUE, 0));
 
 		// Assert
 		assertEquals(EndpointRegistry.SET_GAME_RULE, refusal.getEndpoint(), "The refusal must name setGameRule");
@@ -317,7 +324,7 @@ class HarnessEndpointsTest
 		probe.environments = DEDICATED_ONLY;
 
 		// Act
-		final EndpointUnavailable refusal = refusalOf(() -> defaultHandler().getCurrentPlayerWorld());
+		final HarnessFailure refusal = refusalOf(() -> defaultHandler().getCurrentPlayerWorld());
 
 		// Assert
 		assertEquals(EndpointRegistry.GET_CURRENT_PLAYER_WORLD, refusal.getEndpoint(),
@@ -345,14 +352,13 @@ class HarnessEndpointsTest
 		final EndpointCatalog catalog = defaultHandler().getEndpoints();
 
 		// Assert
-		assertEquals(
-				Arrays.asList("isReady", "getStatus", "getCurrentPlayerWorld", "getWorldInfo", "getWorlds",
-						"setGameRule", "getEntity", "getPlayer", "teleportPlayer", "getPlayerAim", "setPlayerAim",
-						"aimAt", "getBlock", "scanBlocks", "raytrace", "getScreen", "getContainerSlots",
-						"getMousePosition", "setMousePosition", "sendMouseButtonEvent", "clickMouseButton",
-						"scrollMouseWheel", "sendKeyEvent", "clickKey", "typeText", "getWindowFocus", "setWindowFocus",
-						"clearWindowFocus", "takeScreenshot", "takeScreenshotRegion", "getEndpoints"),
-				endpointNames(catalog), "The catalog must list each call of the service");
+		assertEquals(Arrays.asList("isReady", "getStatus", "getCurrentPlayerWorld", "getWorldInfo", "getWorlds",
+				"setGameRule", "getEntity", "getPlayer", "teleportPlayer", "getPlayerAim", "setPlayerAim", "aimAt",
+				"getBlock", "scanBlocks", "raytrace", "getScreen", "getContainerSlots", "getMousePosition",
+				"setMousePosition", "sendMouseButtonEvent", "clickMouseButton", "scrollMouseWheel", "sendKeyEvent",
+				"clickKey", "typeText", "getWindowFocus", "setWindowFocus", "clearWindowFocus", "takeScreenshot",
+				"takeScreenshotRegion", "runSequence", "waitForOperation", "getEndpoints"), endpointNames(catalog),
+				"The catalog must list each call of the service");
 	}
 
 	@Test
@@ -544,7 +550,7 @@ class HarnessEndpointsTest
 		probe.environments = DEDICATED_ONLY;
 
 		// Act
-		final EndpointUnavailable refusal = refusalOf(() -> defaultHandler().scrollMouseWheel(0, 1));
+		final HarnessFailure refusal = refusalOf(() -> defaultHandler().scrollMouseWheel(0, 1, 0));
 
 		// Assert
 		assertEquals(EndpointRegistry.SCROLL_MOUSE_WHEEL, refusal.getEndpoint(),
@@ -685,20 +691,22 @@ class HarnessEndpointsTest
 	void callingUnsupportedEndpointIsRefusedWithItsName()
 	{
 		// Act
-		final EndpointUnavailable refusal = refusalFor(CLIENT_ONLY_CALL, DEDICATED_ONLY);
+		final HarnessRefusal refusal = refusalFor(CLIENT_ONLY_CALL, DEDICATED_ONLY);
 
 		// Assert
-		assertEquals(CLIENT_ONLY_CALL, refusal.getEndpoint(), "The refusal must name the endpoint that was called");
+		assertTrue(refusal.getError().getMessage().contains(CLIENT_ONLY_CALL),
+				"The refusal must name the endpoint that was called");
 	}
 
 	@Test
 	void callingUnsupportedEndpointIsRefusedWithAReason()
 	{
 		// Act
-		final EndpointUnavailable refusal = refusalFor(CLIENT_ONLY_CALL, DEDICATED_ONLY);
+		final HarnessRefusal refusal = refusalFor(CLIENT_ONLY_CALL, DEDICATED_ONLY);
 
 		// Assert
-		assertTrue(refusal.getReason().contains(CLIENT), "The refusal must say which environment is needed");
+		assertTrue(refusal.getError().getMessage().contains(CLIENT),
+				"The refusal must say which environment is needed");
 	}
 
 	@Test
@@ -723,7 +731,7 @@ class HarnessEndpointsTest
 		probe.environments = DEDICATED_ONLY;
 
 		// Act
-		final EndpointUnavailable refusal = refusalOf(handler::isReady);
+		final HarnessFailure refusal = refusalOf(handler::isReady);
 
 		// Assert
 		assertEquals(EndpointRegistry.IS_READY, refusal.getEndpoint(), "The refusal must name isReady");
@@ -737,7 +745,7 @@ class HarnessEndpointsTest
 		probe.environments = DEDICATED_ONLY;
 
 		// Act
-		final EndpointUnavailable refusal = refusalOf(handler::getStatus);
+		final HarnessFailure refusal = refusalOf(handler::getStatus);
 
 		// Assert
 		assertEquals(EndpointRegistry.GET_STATUS, refusal.getEndpoint(), "The refusal must name getStatus");
@@ -751,7 +759,7 @@ class HarnessEndpointsTest
 		probe.environments = DEDICATED_ONLY;
 
 		// Act
-		final EndpointUnavailable refusal = refusalOf(handler::getScreen);
+		final HarnessFailure refusal = refusalOf(handler::getScreen);
 
 		// Assert
 		assertEquals(EndpointRegistry.GET_SCREEN, refusal.getEndpoint(), "The refusal must name getScreen");
@@ -765,7 +773,7 @@ class HarnessEndpointsTest
 		probe.environments = DEDICATED_ONLY;
 
 		// Act
-		final EndpointUnavailable refusal = refusalOf(handler::getContainerSlots);
+		final HarnessFailure refusal = refusalOf(handler::getContainerSlots);
 
 		// Assert
 		assertEquals(EndpointRegistry.GET_CONTAINER_SLOTS, refusal.getEndpoint(),
@@ -780,7 +788,7 @@ class HarnessEndpointsTest
 		probe.environments = DEDICATED_ONLY;
 
 		// Act
-		final EndpointUnavailable refusal = refusalOf(handler::getMousePosition);
+		final HarnessFailure refusal = refusalOf(handler::getMousePosition);
 
 		// Assert
 		assertEquals(EndpointRegistry.GET_MOUSE_POSITION, refusal.getEndpoint(),
@@ -794,7 +802,7 @@ class HarnessEndpointsTest
 		probe.environments = DEDICATED_ONLY;
 
 		// Act
-		final EndpointUnavailable refusal = refusalOf(() -> defaultHandler().setMousePosition(1, 2));
+		final HarnessFailure refusal = refusalOf(() -> defaultHandler().setMousePosition(1, 2, 0));
 
 		// Assert
 		assertEquals(EndpointRegistry.SET_MOUSE_POSITION, refusal.getEndpoint(),
@@ -837,8 +845,8 @@ class HarnessEndpointsTest
 		probe.environments = DEDICATED_ONLY;
 
 		// Act
-		final EndpointUnavailable refusal = refusalOf(
-				() -> defaultHandler().sendMouseButtonEvent(0, MouseButtonAction.PRESS, null));
+		final HarnessFailure refusal = refusalOf(
+				() -> defaultHandler().sendMouseButtonEvent(0, MouseButtonAction.PRESS, null, 0));
 
 		// Assert
 		assertEquals(EndpointRegistry.SEND_MOUSE_BUTTON_EVENT, refusal.getEndpoint(),
@@ -852,7 +860,7 @@ class HarnessEndpointsTest
 		probe.environments = DEDICATED_ONLY;
 
 		// Act
-		final EndpointUnavailable refusal = refusalOf(() -> defaultHandler().clickMouseButton(0, null));
+		final HarnessFailure refusal = refusalOf(() -> defaultHandler().clickMouseButton(0, null, 0));
 
 		// Assert
 		assertEquals(EndpointRegistry.CLICK_MOUSE_BUTTON, refusal.getEndpoint(),
@@ -900,9 +908,9 @@ class HarnessEndpointsTest
 
 		// Act
 		final List<String> refused = Arrays.asList(
-				refusalOf(() -> defaultHandler().sendKeyEvent(69, KeyAction.PRESS, 0)).getEndpoint(),
-				refusalOf(() -> defaultHandler().clickKey(69, 0)).getEndpoint(),
-				refusalOf(() -> defaultHandler().typeText("a")).getEndpoint());
+				refusalOf(() -> defaultHandler().sendKeyEvent(69, KeyAction.PRESS, 0, 0)).getEndpoint(),
+				refusalOf(() -> defaultHandler().clickKey(69, 0, 0)).getEndpoint(),
+				refusalOf(() -> defaultHandler().typeText("a", 0)).getEndpoint());
 
 		// Assert
 		assertEquals(
@@ -952,8 +960,8 @@ class HarnessEndpointsTest
 
 		// Act
 		final List<String> refused = Arrays.asList(refusalOf(handler::getWindowFocus).getEndpoint(),
-				refusalOf(() -> handler.setWindowFocus(true)).getEndpoint(),
-				refusalOf(handler::clearWindowFocus).getEndpoint());
+				refusalOf(() -> handler.setWindowFocus(true, 0)).getEndpoint(),
+				refusalOf(() -> handler.clearWindowFocus(0)).getEndpoint());
 
 		// Assert
 		assertEquals(Arrays.asList(EndpointRegistry.GET_WINDOW_FOCUS, EndpointRegistry.SET_WINDOW_FOCUS,
@@ -985,20 +993,34 @@ class HarnessEndpointsTest
 		assertDoesNotThrow(handler::isReady, "isReady must run in a supported environment");
 	}
 
-	private static EndpointUnavailable refusalOf(Executable call)
+	private static HarnessFailure refusalOf(Executable call)
 	{
-		return assertThrows(EndpointUnavailable.class, call, "The call must be refused in this environment");
+		final HarnessFailure failure = assertThrows(HarnessFailure.class, call,
+				"The call must be refused in this environment");
+		assertEquals(harnessConstants.ERROR_ENDPOINT_UNSUPPORTED_ENVIRONMENT, failure.getError().getKey(),
+				"The call must be refused for its environment");
+		return failure;
 	}
 
-	private static EndpointUnavailable refusalFor(String name, Set<HarnessEnvironment> active)
+	private static HarnessRefusal refusalFor(String name, Set<HarnessEnvironment> active)
 	{
-		return assertThrows(EndpointUnavailable.class, () -> restrictedRegistry().require(name, active),
-				name + " must be refused in " + active);
+		final HarnessRefusal refusal = assertThrows(HarnessRefusal.class,
+				() -> restrictedRegistry().require(name, active), name + " must be refused in " + active);
+		assertEquals(harnessConstants.ERROR_ENDPOINT_UNSUPPORTED_ENVIRONMENT, refusal.getError().getKey(),
+				"The call must be refused for its environment");
+		return refusal;
 	}
 
 	private HarnessServiceHandler defaultHandler()
 	{
-		return new HarnessServiceHandler(new GameLoadState(), new GamePhaseTracker(), probe);
+		return new HarnessServiceHandler(loadedState(), new GamePhaseTracker(), probe);
+	}
+
+	private static GameLoadState loadedState()
+	{
+		final GameLoadState state = new GameLoadState();
+		state.markLoaded();
+		return state;
 	}
 
 	private HarnessServiceHandler restrictedHandler()
@@ -1072,7 +1094,7 @@ class HarnessEndpointsTest
 		private WorldSnapshot playerWorld = new WorldSnapshot().setLoaded(false).setGameRules(Collections.emptyMap());
 		private List<WorldReference> worldReferences = Collections.emptyList();
 		private String requestedDimensionId;
-		private boolean gameRuleResult;
+		private final GameRuleResult gameRuleResult = new GameRuleResult("doWeatherCycle", "true", "false", true);
 		private String requestedRuleDimensionId;
 		private String requestedRuleName;
 		private String requestedRuleValue;
@@ -1120,12 +1142,12 @@ class HarnessEndpointsTest
 		}
 
 		@Override
-		public boolean setGameRule(String dimensionId, String ruleName, String value)
+		public CompletableFuture<GameRuleResult> setGameRule(String dimensionId, String ruleName, String value)
 		{
 			requestedRuleDimensionId = dimensionId;
 			requestedRuleName = ruleName;
 			requestedRuleValue = value;
-			return gameRuleResult;
+			return CompletableFuture.completedFuture(gameRuleResult);
 		}
 
 		@Override
@@ -1164,7 +1186,7 @@ class HarnessEndpointsTest
 		void startServer() throws Exception
 		{
 			probe.environments = DEDICATED_ONLY;
-			final HarnessServiceHandler handler = new HarnessServiceHandler(new GameLoadState(), new GamePhaseTracker(),
+			final HarnessServiceHandler handler = new HarnessServiceHandler(loadedState(), new GamePhaseTracker(),
 					probe, wireRegistry());
 			server = new HarnessThriftServer(0, handler, HarnessThriftTestClient.TEST_TOKEN);
 			server.start();
@@ -1231,14 +1253,13 @@ class HarnessEndpointsTest
 		@DisplayName("returns game-rule update success over the Thrift wire")
 		void gameRuleUpdateResultTravelsOverTheWire() throws TException
 		{
-			// Arrange
-			probe.gameRuleResult = true;
-
 			// Act
-			final boolean updated = client.setGameRule(NETHER_DIMENSION_ID, "doWeatherCycle", FALSE_RULE_VALUE);
+			final OperationResult result = client.setGameRule(NETHER_DIMENSION_ID, "doWeatherCycle", FALSE_RULE_VALUE,
+					1000);
 
 			// Assert
-			assertTrue(updated, "The setter result must survive a Thrift round trip");
+			assertEquals(probe.gameRuleResult, result.getPayload().getGameRule(),
+					"The setter result must survive a Thrift round trip");
 		}
 
 		@Test
@@ -1257,7 +1278,7 @@ class HarnessEndpointsTest
 		void refusalTravelsOverTheWire()
 		{
 			// Act
-			final EndpointUnavailable refusal = refusalOf(client::isReady);
+			final HarnessFailure refusal = refusalOf(client::isReady);
 
 			// Assert
 			assertEquals(EndpointRegistry.IS_READY, refusal.getEndpoint(), "The refusal must name isReady");
@@ -1268,7 +1289,7 @@ class HarnessEndpointsTest
 		void screenEndpointRefusalTravelsOverTheWire()
 		{
 			// Act
-			final EndpointUnavailable refusal = refusalOf(client::getScreen);
+			final HarnessFailure refusal = refusalOf(client::getScreen);
 
 			// Assert
 			assertEquals(EndpointRegistry.GET_SCREEN, refusal.getEndpoint(), "The refusal must name getScreen");
@@ -1294,7 +1315,7 @@ class HarnessEndpointsTest
 			{
 				client.isReady();
 				return false;
-			} catch (EndpointUnavailable refusal)
+			} catch (HarnessFailure refusal)
 			{
 				return true;
 			}

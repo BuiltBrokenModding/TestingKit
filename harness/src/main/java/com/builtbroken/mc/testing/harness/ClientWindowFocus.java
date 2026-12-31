@@ -1,6 +1,8 @@
 package com.builtbroken.mc.testing.harness;
 
 import com.builtbroken.mc.testing.harness.thrift.WindowFocusState;
+import com.builtbroken.mc.testing.harness.thrift.harnessConstants;
+import java.util.concurrent.CompletableFuture;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import net.minecraft.client.MainWindow;
@@ -28,14 +30,14 @@ final class ClientWindowFocus
 		return ClientMouseCheck.callOnClientThread(CONTROL::state);
 	}
 
-	static WindowFocusState set(boolean focused)
+	static CompletableFuture<WindowFocusState> set(boolean focused)
 	{
-		return ClientMouseCheck.callOnClientThread(() -> CONTROL.set(focused));
+		return ClientMouseCheck.submitToClientThread(() -> CONTROL.set(focused));
 	}
 
-	static WindowFocusState clear()
+	static CompletableFuture<WindowFocusState> clear()
 	{
-		return ClientMouseCheck.callOnClientThread(CONTROL::clear);
+		return ClientMouseCheck.submitToClientThread(CONTROL::clear);
 	}
 
 	/** The real Minecraft window; every method runs on the client thread. */
@@ -81,7 +83,7 @@ final class ClientWindowFocus
 			final MainWindow window = Minecraft.getInstance().mainWindow;
 			if (window == null || window.getHandle() == 0)
 			{
-				throw new IllegalStateException("The Minecraft window is not available");
+				throw HarnessErrors.refusal(harnessConstants.ERROR_WINDOW_UNAVAILABLE);
 			}
 			return window.getHandle();
 		}

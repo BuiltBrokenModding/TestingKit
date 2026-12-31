@@ -5,7 +5,7 @@ Returns settings and current game-rule values for one server dimension selected 
 ## Signature
 
 ```thrift
-WorldSnapshot getWorldInfo(1: string dimensionId) throws (1: EndpointUnavailable unavailable)
+WorldSnapshot getWorldInfo(1: string dimensionId) throws (1: HarnessFailure failure)
 ```
 
 `dimensionId` is the dimension's registry name, such as `minecraft:the_nether` or `mod:moon`. The endpoint is available when `LAN_SERVER` or `DEDICATED_SERVER` is active; a client-only process cannot call it. If the requested dimension is not loaded or is unknown, the response has `loaded=false`, includes the requested `dimensionId`, and has no world settings and an empty `gameRules` map. Use [getWorlds](get-worlds.md) to list registered dimensions, including unloaded ones. In single-player, use [getCurrentPlayerWorld](get-current-player-world.md) to get the player's dimension ID. See [getEndpoints](get-endpoints.md).

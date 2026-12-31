@@ -15,6 +15,7 @@ import net.minecraft.client.gui.IGuiEventListener;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.Widget;
 import net.minecraftforge.fml.client.gui.LoadingErrorScreen;
+import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -33,6 +34,27 @@ final class ClientLoadCheck
 	static boolean isLoadingOverlayGone()
 	{
 		return Minecraft.getInstance().loadingGui == null;
+	}
+
+	/**
+	 * {@code Minecraft.shutdown()} only clears a private flag, which is read
+	 * reflectively. If that fails the game is not reported as shutting down, as
+	 * that would be a guess.
+	 *
+	 * @return true once the client has been told to quit
+	 */
+	static boolean isShuttingDown()
+	{
+		try
+		{
+			// SRG name of Minecraft.running
+			return Boolean.FALSE.equals(ObfuscationReflectionHelper.getPrivateValue(Minecraft.class,
+					Minecraft.getInstance(), "field_71425_J"));
+		} catch (RuntimeException e)
+		{
+			LOGGER.warn("Unable to read whether the client is shutting down", e);
+			return false;
+		}
 	}
 
 	/**

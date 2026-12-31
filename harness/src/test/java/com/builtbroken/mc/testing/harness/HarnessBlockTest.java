@@ -8,9 +8,9 @@ import com.builtbroken.mc.testing.harness.thrift.BlockPosition;
 import com.builtbroken.mc.testing.harness.thrift.BlockQuery;
 import com.builtbroken.mc.testing.harness.thrift.BlockScanRequest;
 import com.builtbroken.mc.testing.harness.thrift.BlockScanResult;
-import com.builtbroken.mc.testing.harness.thrift.EndpointUnavailable;
-import com.builtbroken.mc.testing.harness.thrift.InvalidWorldRequest;
+import com.builtbroken.mc.testing.harness.thrift.HarnessFailure;
 import com.builtbroken.mc.testing.harness.thrift.StartupMessage;
+import com.builtbroken.mc.testing.harness.thrift.harnessConstants;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumSet;
@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
@@ -71,7 +72,8 @@ class HarnessBlockTest
 		final BlockQuery query = new BlockQuery(POSITION).setPlayer(PLAYER_NAME).setDimensionId(OVERWORLD);
 
 		// Act and assert
-		assertThrows(InvalidWorldRequest.class, () -> handler.getBlock(query), "Only one target is allowed");
+		assertRefused(EndpointRegistry.GET_BLOCK, harnessConstants.ERROR_REQUEST_INVALID, () -> handler.getBlock(query),
+				"Only one target is allowed");
 	}
 
 	@Test
@@ -82,7 +84,7 @@ class HarnessBlockTest
 		probe.environments = EnumSet.of(HarnessEnvironment.CLIENT);
 
 		// Act and assert
-		assertThrows(EndpointUnavailable.class,
+		assertRefused(EndpointRegistry.GET_BLOCK, harnessConstants.ERROR_ENDPOINT_UNSUPPORTED_ENVIRONMENT,
 				() -> handler.getBlock(new BlockQuery(POSITION).setDimensionId(OVERWORLD)),
 				"Dimensions are read from a server");
 	}
@@ -95,7 +97,7 @@ class HarnessBlockTest
 		probe.environments = EnumSet.of(HarnessEnvironment.CLIENT);
 
 		// Act and assert
-		assertThrows(InvalidWorldRequest.class,
+		assertRefused(EndpointRegistry.GET_BLOCK, harnessConstants.ERROR_REQUEST_INVALID,
 				() -> handler.getBlock(new BlockQuery(new BlockPosition(30_000_001, 0, 0))),
 				"The position must be rejected");
 	}
@@ -129,7 +131,15 @@ class HarnessBlockTest
 				new BlockPosition(endX, POSITION.getY(), POSITION.getZ())).setMaxResults(maxResults);
 
 		// Act and assert
-		assertThrows(InvalidWorldRequest.class, () -> handler.scanBlocks(request), "The request must be rejected");
+		assertRefused(EndpointRegistry.SCAN_BLOCKS, harnessConstants.ERROR_REQUEST_INVALID,
+				() -> handler.scanBlocks(request), "The request must be rejected");
+	}
+
+	private static void assertRefused(String endpoint, String key, Executable call, String message)
+	{
+		final HarnessFailure failure = assertThrows(HarnessFailure.class, call, message);
+		assertEquals(Arrays.asList(endpoint, key), Arrays.asList(failure.getEndpoint(), failure.getError().getKey()),
+				message);
 	}
 
 	private static class FakeProbe implements EnvironmentProbe

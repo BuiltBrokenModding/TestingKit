@@ -1,25 +1,20 @@
 package com.builtbroken.mc.testing.harness;
 
-import com.builtbroken.mc.testing.harness.thrift.InvalidWorldRequest;
 import com.builtbroken.mc.testing.harness.thrift.PlayerAim;
+import com.builtbroken.mc.testing.harness.thrift.harnessConstants;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
 import net.minecraft.util.math.MathHelper;
 
 /**
  * Turns players' views over one or more game ticks. Each side of the game has
- * its own controller, and every method except {@link #await} must be called on
- * that side's game thread.
+ * its own controller, and every method must be called on that side's game
+ * thread.
  */
 final class AimController
 {
-	private static final long MILLIS_PER_TICK = 50;
-	private static final long TIMEOUT_MARGIN_MILLIS = 10_000;
 
 	/** The view being turned. */
 	interface Subject
@@ -51,7 +46,8 @@ final class AimController
 		final Turn previous = turns.put(key, turn);
 		if (previous != null)
 		{
-			previous.fail("A newer aim request for this player replaced this one");
+			previous.fail(harnessConstants.ERROR_OPERATION_CANCELLED,
+					"A newer aim request for this player replaced this one");
 		}
 		return turn.result;
 	}
@@ -71,39 +67,11 @@ final class AimController
 			{
 				turn.result.complete(turn.subject.aim());
 			}
-			// Also drops turns that failed or that the waiting caller gave up on
+			// Also drops turns that failed or that were cancelled
 			if (turn.result.isDone())
 			{
 				iterator.remove();
 			}
-		}
-	}
-
-	/** Blocks until the turn finishes. Must not be called on a game thread. */
-	static PlayerAim await(CompletableFuture<PlayerAim> turn, int durationTicks) throws InvalidWorldRequest
-	{
-		try
-		{
-			return turn.get(durationTicks * MILLIS_PER_TICK + TIMEOUT_MARGIN_MILLIS, TimeUnit.MILLISECONDS);
-		} catch (InterruptedException e)
-		{
-			Thread.currentThread().interrupt();
-			throw new IllegalStateException("Interrupted while waiting for the player to turn", e);
-		} catch (ExecutionException e)
-		{
-			final Throwable cause = e.getCause();
-			if (cause instanceof InvalidWorldRequest)
-			{
-				throw (InvalidWorldRequest) cause;
-			}
-			throw new IllegalStateException("Unable to turn the player", e);
-		} catch (TimeoutException e)
-		{
-			turn.cancel(false);
-			final InvalidWorldRequest invalid = new InvalidWorldRequest(
-					"The player did not finish turning; the game may be paused");
-			invalid.initCause(e);
-			throw invalid;
 		}
 	}
 
@@ -132,7 +100,7 @@ final class AimController
 			}
 			if (!subject.isAvailable())
 			{
-				fail("The player left before the turn finished");
+				fail(harnessConstants.ERROR_PLAYER_NOT_FOUND, "The player left before the turn finished");
 				return;
 			}
 			if (elapsed == 0)
@@ -147,9 +115,9 @@ final class AimController
 			subject.look(startYaw + yawChange * fraction, startPitch + pitchChange * fraction);
 		}
 
-		private void fail(String reason)
+		private void fail(String key, String reason)
 		{
-			result.completeExceptionally(new InvalidWorldRequest(reason));
+			result.completeExceptionally(HarnessErrors.refusal(key, reason));
 		}
 	}
 }

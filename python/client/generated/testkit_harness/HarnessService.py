@@ -19,6 +19,33 @@ all_structs = []
 
 
 class Iface(object):
+    def runSequence(self, steps, waitMillis):
+        """
+        Runs up to 100 steps in order, each after the one before has succeeded. The first step that fails ends the
+        sequence; later steps are SKIPPED. Each action is checked when its turn comes, like a call of that endpoint.
+        The wait steps only work in a physical client and fail with error.operation.timeout. The payload is sequence.
+        Waits for at most waitMillis (0 returns at once, capped at 60000); use waitForOperation for longer sequences.
+
+        Parameters:
+         - steps
+         - waitMillis
+
+        """
+        pass
+
+    def waitForOperation(self, operationId, timeoutMillis):
+        """
+        Waits for an operation to finish, for at most timeoutMillis (0 to read its state now, capped at 60000).
+        An operation that is still unfinished is returned as QUEUED or RUNNING and continues. Finished operations are
+        kept for 5 minutes, at most 256 operations in all; an unknown id fails with error.operation.unknown.
+
+        Parameters:
+         - operationId
+         - timeoutMillis
+
+        """
+        pass
+
     def isReady(self):
         """
         Reports whether the game is fully loaded.
@@ -62,16 +89,18 @@ class Iface(object):
         """
         pass
 
-    def setGameRule(self, dimensionId, ruleName, value):
+    def setGameRule(self, dimensionId, ruleName, value, waitMillis):
         """
-        Sets one registered game rule on a loaded server dimension. The value is supplied as its game-rule string;
-        returns false when the dimension is not loaded, the rule is unknown, or the value is invalid. Only works on an
+        Sets one registered game rule on a loaded server dimension. The value is supplied as its game-rule string. An
+        unknown or unloaded dimension, an unknown rule or an invalid value fails the operation and changes nothing.
+        The payload is gameRule. Waits for at most waitMillis (0 returns at once, capped at 60000). Only works on an
         integrated or dedicated server.
 
         Parameters:
          - dimensionId
          - ruleName
          - value
+         - waitMillis
 
         """
         pass
@@ -99,17 +128,19 @@ class Iface(object):
         """
         pass
 
-    def teleportPlayer(self, position, player):
+    def teleportPlayer(self, position, player, waitMillis):
         """
         Moves a player to the position of their feet within their current dimension, keeping their look angles. The
         player is a name or UUID; leave it empty for the local player of a client hosting an integrated server. Works
         on an integrated or dedicated server, not on a client connected to another server without a player name.
-        Returns the player as the server sees them after the move. For the local player it also waits, for up to 5
-        seconds, until the client has moved.
+        The payload is player, as the server sees them after the move. For the local player the operation succeeds only
+        once the client has moved too, and fails with error.operation.timeout if that takes over 5 seconds, although
+        the server has moved the player. Waits for at most waitMillis (0 returns at once, capped at 60000).
 
         Parameters:
          - position
          - player
+         - waitMillis
 
         """
         pass
@@ -125,23 +156,26 @@ class Iface(object):
         """
         pass
 
-    def setPlayerAim(self, request):
+    def setPlayerAim(self, request, waitMillis):
         """
-        Turns a player's view, taking the shortest way round, and returns once the game has applied it. A newer
-        request for the same player cancels an unfinished one, which gets InvalidWorldRequest.
+        Turns a player's view, taking the shortest way round; the operation succeeds once the game has applied it, with
+        the payload aim. A newer request for the same player cancels an unfinished one, which fails with
+        error.operation.cancelled. Waits for at most waitMillis (0 returns at once, capped at 60000).
 
         Parameters:
          - request
+         - waitMillis
 
         """
         pass
 
-    def aimAt(self, request):
+    def aimAt(self, request, waitMillis):
         """
         Turns a player to look from their eyes at a point; otherwise behaves like setPlayerAim.
 
         Parameters:
          - request
+         - waitMillis
 
         """
         pass
@@ -197,79 +231,86 @@ class Iface(object):
         """
         pass
 
-    def setMousePosition(self, x, y):
+    def setMousePosition(self, x, y, waitMillis):
         """
         Moves the game's mouse cursor to the given Minecraft GUI-scaled screen coordinates. The move is delivered to
-        the game's own mouse handler, so the operating system cursor does not move. Only works in a physical client.
+        the game's own mouse handler, so the operating system cursor does not move. The payload is mousePosition. Waits
+        for at most waitMillis (0 returns at once, capped at 60000). Only works in a physical client.
 
         Parameters:
          - x
          - y
+         - waitMillis
 
         """
         pass
 
-    def sendMouseButtonEvent(self, button, action, expectedPosition):
+    def sendMouseButtonEvent(self, button, action, expectedPosition, waitMillis):
         """
         Presses or releases a mouse button at the game's current cursor position, using GLFW button numbers (0 left,
         1 right, 2 middle, up to 7). The event is delivered to the game's own mouse handler, so no operating system
-        input is sent. Returns the cursor position sampled immediately before the transition and, for a press, the
+        input is sent. The payload mouseButton has the cursor position sampled immediately before the transition and, for a press, the
         target observed at that moment. When expectedPosition is set on a PRESS, the cursor must be within one
-        GUI-scaled pixel of it, or nothing is pressed and MousePositionMismatch is thrown; a RELEASE is never blocked.
-        expectedPosition may be left unset to skip the check. Only works in a physical client.
+        GUI-scaled pixel of it, or nothing is pressed and the call fails with error.input.position_mismatch; a RELEASE
+        is never blocked. expectedPosition may be left unset to skip the check. Waits for at most waitMillis (0 returns
+        at once, capped at 60000). Only works in a physical client.
 
         Parameters:
          - button
          - action
          - expectedPosition
+         - waitMillis
 
         """
         pass
 
-    def clickMouseButton(self, button, expectedPosition):
+    def clickMouseButton(self, button, expectedPosition, waitMillis):
         """
         Presses and then releases a mouse button at the game's current cursor position. The release is attempted even
-        if the press fails. Returns the press position and target. expectedPosition is checked like a PRESS in
-        sendMouseButtonEvent. Only works in a physical client.
+        if the press fails. The payload mouseButton has the press position and target. expectedPosition is checked like
+        a PRESS in sendMouseButtonEvent. Only works in a physical client.
 
         Parameters:
          - button
          - expectedPosition
+         - waitMillis
 
         """
         pass
 
-    def scrollMouseWheel(self, horizontal, vertical):
+    def scrollMouseWheel(self, horizontal, vertical, waitMillis):
         """
         Scrolls the mouse wheel by the given GLFW horizontal and vertical offsets. The event is delivered to the game's
-        own mouse handler, so no operating system input is sent. Only works in a physical client.
+        own mouse handler, so no operating system input is sent. The payload is input. Only works in a physical client.
 
         Parameters:
          - horizontal
          - vertical
+         - waitMillis
 
         """
         pass
 
-    def sendKeyEvent(self, key, action, modifiers):
+    def sendKeyEvent(self, key, action, modifiers, waitMillis):
         """
         Presses or releases a keyboard key, using GLFW key codes (for example 69 for E, 256 for Escape, 340 for left
         Shift) and a GLFW modifier bit mask (1 Shift, 2 Control, 4 Alt, 8 Super, 16 Caps Lock, 32 Num Lock; 0 for none).
         The event is delivered to the game's own keyboard handler, so no operating system input is sent and the key
         binding or screen reacts as it would to a real key. The modifiers are passed to the handler as given; they are
         not tracked or held for later calls. Minecraft 1.14.4 reads Control, Shift and similar keys for shortcuts such as
-        Ctrl+A by polling the real keyboard, so a modifier here does not make those shortcuts work. Only works in a
-        physical client.
+        Ctrl+A by polling the real keyboard, so a modifier here does not make those shortcuts work. The payload is
+        input; success means the client processed the event. Only works in a physical client.
 
         Parameters:
          - key
          - action
          - modifiers
+         - waitMillis
 
         """
         pass
 
-    def clickKey(self, key, modifiers):
+    def clickKey(self, key, modifiers, waitMillis):
         """
         Presses and then releases a keyboard key in one call. The release is attempted even if the press fails.
         key and modifiers are as in sendKeyEvent. Only works in a physical client.
@@ -277,19 +318,21 @@ class Iface(object):
         Parameters:
          - key
          - modifiers
+         - waitMillis
 
         """
         pass
 
-    def typeText(self, text):
+    def typeText(self, text, waitMillis):
         """
         Types text into whatever the game currently accepts typed characters in, such as the chat box or a text field
         on the open screen, one Unicode code point at a time through the game's own character handler. This is separate
-        from key presses: it does not press any key. Text the game is not accepting characters for is dropped by the
-        game. Only works in a physical client.
+        from key presses: it does not press any key. With no screen open it fails with error.input.no_target; a screen
+        with no focused text field still drops the text. The payload is input. Only works in a physical client.
 
         Parameters:
          - text
+         - waitMillis
 
         """
         pass
@@ -301,25 +344,29 @@ class Iface(object):
         """
         pass
 
-    def setWindowFocus(self, focused):
+    def setWindowFocus(self, focused, waitMillis):
         """
         Makes the game treat its window as focused (true) or unfocused (false) regardless of the operating system, so a
         window that is in the background or has its operating system input blocked keeps behaving as focused: it does
         not pause on lost focus and can capture the cursor. The game's own window focus events are ignored until
-        clearWindowFocus is called. Calling it again only changes the faked value. Returns the resulting state. Only
-        works in a physical client.
+        clearWindowFocus is called. Calling it again only changes the faked value. The payload is windowFocus, the
+        resulting state. Only works in a physical client.
 
         Parameters:
          - focused
+         - waitMillis
 
         """
         pass
 
-    def clearWindowFocus(self):
+    def clearWindowFocus(self, waitMillis):
         """
         Stops faking the window focus: the game's own focus events are restored and the game takes the real operating
-        system focus again. Does nothing when focus is not faked. Returns the resulting state. Only works in a physical
-        client.
+        system focus again. Does nothing when focus is not faked. The payload is windowFocus, the resulting state. Only
+        works in a physical client.
+
+        Parameters:
+         - waitMillis
 
         """
         pass
@@ -360,6 +407,87 @@ class Client(Iface):
             self._oprot = oprot
         self._seqid = 0
 
+    def runSequence(self, steps, waitMillis):
+        """
+        Runs up to 100 steps in order, each after the one before has succeeded. The first step that fails ends the
+        sequence; later steps are SKIPPED. Each action is checked when its turn comes, like a call of that endpoint.
+        The wait steps only work in a physical client and fail with error.operation.timeout. The payload is sequence.
+        Waits for at most waitMillis (0 returns at once, capped at 60000); use waitForOperation for longer sequences.
+
+        Parameters:
+         - steps
+         - waitMillis
+
+        """
+        self.send_runSequence(steps, waitMillis)
+        return self.recv_runSequence()
+
+    def send_runSequence(self, steps, waitMillis):
+        self._oprot.writeMessageBegin('runSequence', TMessageType.CALL, self._seqid)
+        args = runSequence_args()
+        args.steps = steps
+        args.waitMillis = waitMillis
+        args.write(self._oprot)
+        self._oprot.writeMessageEnd()
+        self._oprot.trans.flush()
+
+    def recv_runSequence(self):
+        iprot = self._iprot
+        (fname, mtype, rseqid) = iprot.readMessageBegin()
+        if mtype == TMessageType.EXCEPTION:
+            x = TApplicationException()
+            x.read(iprot)
+            iprot.readMessageEnd()
+            raise x
+        result = runSequence_result()
+        result.read(iprot)
+        iprot.readMessageEnd()
+        if result.success is not None:
+            return result.success
+        if result.failure is not None:
+            raise result.failure
+        raise TApplicationException(TApplicationException.MISSING_RESULT, "runSequence failed: unknown result")
+
+    def waitForOperation(self, operationId, timeoutMillis):
+        """
+        Waits for an operation to finish, for at most timeoutMillis (0 to read its state now, capped at 60000).
+        An operation that is still unfinished is returned as QUEUED or RUNNING and continues. Finished operations are
+        kept for 5 minutes, at most 256 operations in all; an unknown id fails with error.operation.unknown.
+
+        Parameters:
+         - operationId
+         - timeoutMillis
+
+        """
+        self.send_waitForOperation(operationId, timeoutMillis)
+        return self.recv_waitForOperation()
+
+    def send_waitForOperation(self, operationId, timeoutMillis):
+        self._oprot.writeMessageBegin('waitForOperation', TMessageType.CALL, self._seqid)
+        args = waitForOperation_args()
+        args.operationId = operationId
+        args.timeoutMillis = timeoutMillis
+        args.write(self._oprot)
+        self._oprot.writeMessageEnd()
+        self._oprot.trans.flush()
+
+    def recv_waitForOperation(self):
+        iprot = self._iprot
+        (fname, mtype, rseqid) = iprot.readMessageBegin()
+        if mtype == TMessageType.EXCEPTION:
+            x = TApplicationException()
+            x.read(iprot)
+            iprot.readMessageEnd()
+            raise x
+        result = waitForOperation_result()
+        result.read(iprot)
+        iprot.readMessageEnd()
+        if result.success is not None:
+            return result.success
+        if result.failure is not None:
+            raise result.failure
+        raise TApplicationException(TApplicationException.MISSING_RESULT, "waitForOperation failed: unknown result")
+
     def isReady(self):
         """
         Reports whether the game is fully loaded.
@@ -391,8 +519,8 @@ class Client(Iface):
         iprot.readMessageEnd()
         if result.success is not None:
             return result.success
-        if result.unavailable is not None:
-            raise result.unavailable
+        if result.failure is not None:
+            raise result.failure
         raise TApplicationException(TApplicationException.MISSING_RESULT, "isReady failed: unknown result")
 
     def getStatus(self):
@@ -424,8 +552,8 @@ class Client(Iface):
         iprot.readMessageEnd()
         if result.success is not None:
             return result.success
-        if result.unavailable is not None:
-            raise result.unavailable
+        if result.failure is not None:
+            raise result.failure
         raise TApplicationException(TApplicationException.MISSING_RESULT, "getStatus failed: unknown result")
 
     def getCurrentPlayerWorld(self):
@@ -456,8 +584,8 @@ class Client(Iface):
         iprot.readMessageEnd()
         if result.success is not None:
             return result.success
-        if result.unavailable is not None:
-            raise result.unavailable
+        if result.failure is not None:
+            raise result.failure
         raise TApplicationException(TApplicationException.MISSING_RESULT, "getCurrentPlayerWorld failed: unknown result")
 
     def getWorldInfo(self, dimensionId):
@@ -493,8 +621,8 @@ class Client(Iface):
         iprot.readMessageEnd()
         if result.success is not None:
             return result.success
-        if result.unavailable is not None:
-            raise result.unavailable
+        if result.failure is not None:
+            raise result.failure
         raise TApplicationException(TApplicationException.MISSING_RESULT, "getWorldInfo failed: unknown result")
 
     def getWorlds(self):
@@ -525,31 +653,34 @@ class Client(Iface):
         iprot.readMessageEnd()
         if result.success is not None:
             return result.success
-        if result.unavailable is not None:
-            raise result.unavailable
+        if result.failure is not None:
+            raise result.failure
         raise TApplicationException(TApplicationException.MISSING_RESULT, "getWorlds failed: unknown result")
 
-    def setGameRule(self, dimensionId, ruleName, value):
+    def setGameRule(self, dimensionId, ruleName, value, waitMillis):
         """
-        Sets one registered game rule on a loaded server dimension. The value is supplied as its game-rule string;
-        returns false when the dimension is not loaded, the rule is unknown, or the value is invalid. Only works on an
+        Sets one registered game rule on a loaded server dimension. The value is supplied as its game-rule string. An
+        unknown or unloaded dimension, an unknown rule or an invalid value fails the operation and changes nothing.
+        The payload is gameRule. Waits for at most waitMillis (0 returns at once, capped at 60000). Only works on an
         integrated or dedicated server.
 
         Parameters:
          - dimensionId
          - ruleName
          - value
+         - waitMillis
 
         """
-        self.send_setGameRule(dimensionId, ruleName, value)
+        self.send_setGameRule(dimensionId, ruleName, value, waitMillis)
         return self.recv_setGameRule()
 
-    def send_setGameRule(self, dimensionId, ruleName, value):
+    def send_setGameRule(self, dimensionId, ruleName, value, waitMillis):
         self._oprot.writeMessageBegin('setGameRule', TMessageType.CALL, self._seqid)
         args = setGameRule_args()
         args.dimensionId = dimensionId
         args.ruleName = ruleName
         args.value = value
+        args.waitMillis = waitMillis
         args.write(self._oprot)
         self._oprot.writeMessageEnd()
         self._oprot.trans.flush()
@@ -567,8 +698,8 @@ class Client(Iface):
         iprot.readMessageEnd()
         if result.success is not None:
             return result.success
-        if result.unavailable is not None:
-            raise result.unavailable
+        if result.failure is not None:
+            raise result.failure
         raise TApplicationException(TApplicationException.MISSING_RESULT, "setGameRule failed: unknown result")
 
     def getEntity(self, entity):
@@ -605,10 +736,8 @@ class Client(Iface):
         iprot.readMessageEnd()
         if result.success is not None:
             return result.success
-        if result.unavailable is not None:
-            raise result.unavailable
-        if result.invalidRequest is not None:
-            raise result.invalidRequest
+        if result.failure is not None:
+            raise result.failure
         raise TApplicationException(TApplicationException.MISSING_RESULT, "getEntity failed: unknown result")
 
     def getPlayer(self, player):
@@ -644,33 +773,34 @@ class Client(Iface):
         iprot.readMessageEnd()
         if result.success is not None:
             return result.success
-        if result.unavailable is not None:
-            raise result.unavailable
-        if result.invalidRequest is not None:
-            raise result.invalidRequest
+        if result.failure is not None:
+            raise result.failure
         raise TApplicationException(TApplicationException.MISSING_RESULT, "getPlayer failed: unknown result")
 
-    def teleportPlayer(self, position, player):
+    def teleportPlayer(self, position, player, waitMillis):
         """
         Moves a player to the position of their feet within their current dimension, keeping their look angles. The
         player is a name or UUID; leave it empty for the local player of a client hosting an integrated server. Works
         on an integrated or dedicated server, not on a client connected to another server without a player name.
-        Returns the player as the server sees them after the move. For the local player it also waits, for up to 5
-        seconds, until the client has moved.
+        The payload is player, as the server sees them after the move. For the local player the operation succeeds only
+        once the client has moved too, and fails with error.operation.timeout if that takes over 5 seconds, although
+        the server has moved the player. Waits for at most waitMillis (0 returns at once, capped at 60000).
 
         Parameters:
          - position
          - player
+         - waitMillis
 
         """
-        self.send_teleportPlayer(position, player)
+        self.send_teleportPlayer(position, player, waitMillis)
         return self.recv_teleportPlayer()
 
-    def send_teleportPlayer(self, position, player):
+    def send_teleportPlayer(self, position, player, waitMillis):
         self._oprot.writeMessageBegin('teleportPlayer', TMessageType.CALL, self._seqid)
         args = teleportPlayer_args()
         args.position = position
         args.player = player
+        args.waitMillis = waitMillis
         args.write(self._oprot)
         self._oprot.writeMessageEnd()
         self._oprot.trans.flush()
@@ -688,10 +818,8 @@ class Client(Iface):
         iprot.readMessageEnd()
         if result.success is not None:
             return result.success
-        if result.unavailable is not None:
-            raise result.unavailable
-        if result.invalidRequest is not None:
-            raise result.invalidRequest
+        if result.failure is not None:
+            raise result.failure
         raise TApplicationException(TApplicationException.MISSING_RESULT, "teleportPlayer failed: unknown result")
 
     def getPlayerAim(self, player):
@@ -727,28 +855,29 @@ class Client(Iface):
         iprot.readMessageEnd()
         if result.success is not None:
             return result.success
-        if result.unavailable is not None:
-            raise result.unavailable
-        if result.invalidRequest is not None:
-            raise result.invalidRequest
+        if result.failure is not None:
+            raise result.failure
         raise TApplicationException(TApplicationException.MISSING_RESULT, "getPlayerAim failed: unknown result")
 
-    def setPlayerAim(self, request):
+    def setPlayerAim(self, request, waitMillis):
         """
-        Turns a player's view, taking the shortest way round, and returns once the game has applied it. A newer
-        request for the same player cancels an unfinished one, which gets InvalidWorldRequest.
+        Turns a player's view, taking the shortest way round; the operation succeeds once the game has applied it, with
+        the payload aim. A newer request for the same player cancels an unfinished one, which fails with
+        error.operation.cancelled. Waits for at most waitMillis (0 returns at once, capped at 60000).
 
         Parameters:
          - request
+         - waitMillis
 
         """
-        self.send_setPlayerAim(request)
+        self.send_setPlayerAim(request, waitMillis)
         return self.recv_setPlayerAim()
 
-    def send_setPlayerAim(self, request):
+    def send_setPlayerAim(self, request, waitMillis):
         self._oprot.writeMessageBegin('setPlayerAim', TMessageType.CALL, self._seqid)
         args = setPlayerAim_args()
         args.request = request
+        args.waitMillis = waitMillis
         args.write(self._oprot)
         self._oprot.writeMessageEnd()
         self._oprot.trans.flush()
@@ -766,27 +895,27 @@ class Client(Iface):
         iprot.readMessageEnd()
         if result.success is not None:
             return result.success
-        if result.unavailable is not None:
-            raise result.unavailable
-        if result.invalidRequest is not None:
-            raise result.invalidRequest
+        if result.failure is not None:
+            raise result.failure
         raise TApplicationException(TApplicationException.MISSING_RESULT, "setPlayerAim failed: unknown result")
 
-    def aimAt(self, request):
+    def aimAt(self, request, waitMillis):
         """
         Turns a player to look from their eyes at a point; otherwise behaves like setPlayerAim.
 
         Parameters:
          - request
+         - waitMillis
 
         """
-        self.send_aimAt(request)
+        self.send_aimAt(request, waitMillis)
         return self.recv_aimAt()
 
-    def send_aimAt(self, request):
+    def send_aimAt(self, request, waitMillis):
         self._oprot.writeMessageBegin('aimAt', TMessageType.CALL, self._seqid)
         args = aimAt_args()
         args.request = request
+        args.waitMillis = waitMillis
         args.write(self._oprot)
         self._oprot.writeMessageEnd()
         self._oprot.trans.flush()
@@ -804,10 +933,8 @@ class Client(Iface):
         iprot.readMessageEnd()
         if result.success is not None:
             return result.success
-        if result.unavailable is not None:
-            raise result.unavailable
-        if result.invalidRequest is not None:
-            raise result.invalidRequest
+        if result.failure is not None:
+            raise result.failure
         raise TApplicationException(TApplicationException.MISSING_RESULT, "aimAt failed: unknown result")
 
     def getBlock(self, query):
@@ -842,10 +969,8 @@ class Client(Iface):
         iprot.readMessageEnd()
         if result.success is not None:
             return result.success
-        if result.unavailable is not None:
-            raise result.unavailable
-        if result.invalidRequest is not None:
-            raise result.invalidRequest
+        if result.failure is not None:
+            raise result.failure
         raise TApplicationException(TApplicationException.MISSING_RESULT, "getBlock failed: unknown result")
 
     def scanBlocks(self, request):
@@ -880,10 +1005,8 @@ class Client(Iface):
         iprot.readMessageEnd()
         if result.success is not None:
             return result.success
-        if result.unavailable is not None:
-            raise result.unavailable
-        if result.invalidRequest is not None:
-            raise result.invalidRequest
+        if result.failure is not None:
+            raise result.failure
         raise TApplicationException(TApplicationException.MISSING_RESULT, "scanBlocks failed: unknown result")
 
     def raytrace(self, request):
@@ -918,10 +1041,8 @@ class Client(Iface):
         iprot.readMessageEnd()
         if result.success is not None:
             return result.success
-        if result.unavailable is not None:
-            raise result.unavailable
-        if result.invalidRequest is not None:
-            raise result.invalidRequest
+        if result.failure is not None:
+            raise result.failure
         raise TApplicationException(TApplicationException.MISSING_RESULT, "raytrace failed: unknown result")
 
     def getScreen(self):
@@ -952,8 +1073,8 @@ class Client(Iface):
         iprot.readMessageEnd()
         if result.success is not None:
             return result.success
-        if result.unavailable is not None:
-            raise result.unavailable
+        if result.failure is not None:
+            raise result.failure
         raise TApplicationException(TApplicationException.MISSING_RESULT, "getScreen failed: unknown result")
 
     def getContainerSlots(self):
@@ -984,10 +1105,8 @@ class Client(Iface):
         iprot.readMessageEnd()
         if result.success is not None:
             return result.success
-        if result.unavailable is not None:
-            raise result.unavailable
-        if result.invalidRequest is not None:
-            raise result.invalidRequest
+        if result.failure is not None:
+            raise result.failure
         raise TApplicationException(TApplicationException.MISSING_RESULT, "getContainerSlots failed: unknown result")
 
     def getMousePosition(self):
@@ -1018,28 +1137,31 @@ class Client(Iface):
         iprot.readMessageEnd()
         if result.success is not None:
             return result.success
-        if result.unavailable is not None:
-            raise result.unavailable
+        if result.failure is not None:
+            raise result.failure
         raise TApplicationException(TApplicationException.MISSING_RESULT, "getMousePosition failed: unknown result")
 
-    def setMousePosition(self, x, y):
+    def setMousePosition(self, x, y, waitMillis):
         """
         Moves the game's mouse cursor to the given Minecraft GUI-scaled screen coordinates. The move is delivered to
-        the game's own mouse handler, so the operating system cursor does not move. Only works in a physical client.
+        the game's own mouse handler, so the operating system cursor does not move. The payload is mousePosition. Waits
+        for at most waitMillis (0 returns at once, capped at 60000). Only works in a physical client.
 
         Parameters:
          - x
          - y
+         - waitMillis
 
         """
-        self.send_setMousePosition(x, y)
-        self.recv_setMousePosition()
+        self.send_setMousePosition(x, y, waitMillis)
+        return self.recv_setMousePosition()
 
-    def send_setMousePosition(self, x, y):
+    def send_setMousePosition(self, x, y, waitMillis):
         self._oprot.writeMessageBegin('setMousePosition', TMessageType.CALL, self._seqid)
         args = setMousePosition_args()
         args.x = x
         args.y = y
+        args.waitMillis = waitMillis
         args.write(self._oprot)
         self._oprot.writeMessageEnd()
         self._oprot.trans.flush()
@@ -1055,34 +1177,39 @@ class Client(Iface):
         result = setMousePosition_result()
         result.read(iprot)
         iprot.readMessageEnd()
-        if result.unavailable is not None:
-            raise result.unavailable
-        return
+        if result.success is not None:
+            return result.success
+        if result.failure is not None:
+            raise result.failure
+        raise TApplicationException(TApplicationException.MISSING_RESULT, "setMousePosition failed: unknown result")
 
-    def sendMouseButtonEvent(self, button, action, expectedPosition):
+    def sendMouseButtonEvent(self, button, action, expectedPosition, waitMillis):
         """
         Presses or releases a mouse button at the game's current cursor position, using GLFW button numbers (0 left,
         1 right, 2 middle, up to 7). The event is delivered to the game's own mouse handler, so no operating system
-        input is sent. Returns the cursor position sampled immediately before the transition and, for a press, the
+        input is sent. The payload mouseButton has the cursor position sampled immediately before the transition and, for a press, the
         target observed at that moment. When expectedPosition is set on a PRESS, the cursor must be within one
-        GUI-scaled pixel of it, or nothing is pressed and MousePositionMismatch is thrown; a RELEASE is never blocked.
-        expectedPosition may be left unset to skip the check. Only works in a physical client.
+        GUI-scaled pixel of it, or nothing is pressed and the call fails with error.input.position_mismatch; a RELEASE
+        is never blocked. expectedPosition may be left unset to skip the check. Waits for at most waitMillis (0 returns
+        at once, capped at 60000). Only works in a physical client.
 
         Parameters:
          - button
          - action
          - expectedPosition
+         - waitMillis
 
         """
-        self.send_sendMouseButtonEvent(button, action, expectedPosition)
+        self.send_sendMouseButtonEvent(button, action, expectedPosition, waitMillis)
         return self.recv_sendMouseButtonEvent()
 
-    def send_sendMouseButtonEvent(self, button, action, expectedPosition):
+    def send_sendMouseButtonEvent(self, button, action, expectedPosition, waitMillis):
         self._oprot.writeMessageBegin('sendMouseButtonEvent', TMessageType.CALL, self._seqid)
         args = sendMouseButtonEvent_args()
         args.button = button
         args.action = action
         args.expectedPosition = expectedPosition
+        args.waitMillis = waitMillis
         args.write(self._oprot)
         self._oprot.writeMessageEnd()
         self._oprot.trans.flush()
@@ -1100,33 +1227,31 @@ class Client(Iface):
         iprot.readMessageEnd()
         if result.success is not None:
             return result.success
-        if result.unavailable is not None:
-            raise result.unavailable
-        if result.positionMismatch is not None:
-            raise result.positionMismatch
-        if result.invalidButton is not None:
-            raise result.invalidButton
+        if result.failure is not None:
+            raise result.failure
         raise TApplicationException(TApplicationException.MISSING_RESULT, "sendMouseButtonEvent failed: unknown result")
 
-    def clickMouseButton(self, button, expectedPosition):
+    def clickMouseButton(self, button, expectedPosition, waitMillis):
         """
         Presses and then releases a mouse button at the game's current cursor position. The release is attempted even
-        if the press fails. Returns the press position and target. expectedPosition is checked like a PRESS in
-        sendMouseButtonEvent. Only works in a physical client.
+        if the press fails. The payload mouseButton has the press position and target. expectedPosition is checked like
+        a PRESS in sendMouseButtonEvent. Only works in a physical client.
 
         Parameters:
          - button
          - expectedPosition
+         - waitMillis
 
         """
-        self.send_clickMouseButton(button, expectedPosition)
+        self.send_clickMouseButton(button, expectedPosition, waitMillis)
         return self.recv_clickMouseButton()
 
-    def send_clickMouseButton(self, button, expectedPosition):
+    def send_clickMouseButton(self, button, expectedPosition, waitMillis):
         self._oprot.writeMessageBegin('clickMouseButton', TMessageType.CALL, self._seqid)
         args = clickMouseButton_args()
         args.button = button
         args.expectedPosition = expectedPosition
+        args.waitMillis = waitMillis
         args.write(self._oprot)
         self._oprot.writeMessageEnd()
         self._oprot.trans.flush()
@@ -1144,32 +1269,30 @@ class Client(Iface):
         iprot.readMessageEnd()
         if result.success is not None:
             return result.success
-        if result.unavailable is not None:
-            raise result.unavailable
-        if result.positionMismatch is not None:
-            raise result.positionMismatch
-        if result.invalidButton is not None:
-            raise result.invalidButton
+        if result.failure is not None:
+            raise result.failure
         raise TApplicationException(TApplicationException.MISSING_RESULT, "clickMouseButton failed: unknown result")
 
-    def scrollMouseWheel(self, horizontal, vertical):
+    def scrollMouseWheel(self, horizontal, vertical, waitMillis):
         """
         Scrolls the mouse wheel by the given GLFW horizontal and vertical offsets. The event is delivered to the game's
-        own mouse handler, so no operating system input is sent. Only works in a physical client.
+        own mouse handler, so no operating system input is sent. The payload is input. Only works in a physical client.
 
         Parameters:
          - horizontal
          - vertical
+         - waitMillis
 
         """
-        self.send_scrollMouseWheel(horizontal, vertical)
-        self.recv_scrollMouseWheel()
+        self.send_scrollMouseWheel(horizontal, vertical, waitMillis)
+        return self.recv_scrollMouseWheel()
 
-    def send_scrollMouseWheel(self, horizontal, vertical):
+    def send_scrollMouseWheel(self, horizontal, vertical, waitMillis):
         self._oprot.writeMessageBegin('scrollMouseWheel', TMessageType.CALL, self._seqid)
         args = scrollMouseWheel_args()
         args.horizontal = horizontal
         args.vertical = vertical
+        args.waitMillis = waitMillis
         args.write(self._oprot)
         self._oprot.writeMessageEnd()
         self._oprot.trans.flush()
@@ -1185,37 +1308,39 @@ class Client(Iface):
         result = scrollMouseWheel_result()
         result.read(iprot)
         iprot.readMessageEnd()
-        if result.unavailable is not None:
-            raise result.unavailable
-        if result.invalidScroll is not None:
-            raise result.invalidScroll
-        return
+        if result.success is not None:
+            return result.success
+        if result.failure is not None:
+            raise result.failure
+        raise TApplicationException(TApplicationException.MISSING_RESULT, "scrollMouseWheel failed: unknown result")
 
-    def sendKeyEvent(self, key, action, modifiers):
+    def sendKeyEvent(self, key, action, modifiers, waitMillis):
         """
         Presses or releases a keyboard key, using GLFW key codes (for example 69 for E, 256 for Escape, 340 for left
         Shift) and a GLFW modifier bit mask (1 Shift, 2 Control, 4 Alt, 8 Super, 16 Caps Lock, 32 Num Lock; 0 for none).
         The event is delivered to the game's own keyboard handler, so no operating system input is sent and the key
         binding or screen reacts as it would to a real key. The modifiers are passed to the handler as given; they are
         not tracked or held for later calls. Minecraft 1.14.4 reads Control, Shift and similar keys for shortcuts such as
-        Ctrl+A by polling the real keyboard, so a modifier here does not make those shortcuts work. Only works in a
-        physical client.
+        Ctrl+A by polling the real keyboard, so a modifier here does not make those shortcuts work. The payload is
+        input; success means the client processed the event. Only works in a physical client.
 
         Parameters:
          - key
          - action
          - modifiers
+         - waitMillis
 
         """
-        self.send_sendKeyEvent(key, action, modifiers)
-        self.recv_sendKeyEvent()
+        self.send_sendKeyEvent(key, action, modifiers, waitMillis)
+        return self.recv_sendKeyEvent()
 
-    def send_sendKeyEvent(self, key, action, modifiers):
+    def send_sendKeyEvent(self, key, action, modifiers, waitMillis):
         self._oprot.writeMessageBegin('sendKeyEvent', TMessageType.CALL, self._seqid)
         args = sendKeyEvent_args()
         args.key = key
         args.action = action
         args.modifiers = modifiers
+        args.waitMillis = waitMillis
         args.write(self._oprot)
         self._oprot.writeMessageEnd()
         self._oprot.trans.flush()
@@ -1231,13 +1356,13 @@ class Client(Iface):
         result = sendKeyEvent_result()
         result.read(iprot)
         iprot.readMessageEnd()
-        if result.unavailable is not None:
-            raise result.unavailable
-        if result.invalidInput is not None:
-            raise result.invalidInput
-        return
+        if result.success is not None:
+            return result.success
+        if result.failure is not None:
+            raise result.failure
+        raise TApplicationException(TApplicationException.MISSING_RESULT, "sendKeyEvent failed: unknown result")
 
-    def clickKey(self, key, modifiers):
+    def clickKey(self, key, modifiers, waitMillis):
         """
         Presses and then releases a keyboard key in one call. The release is attempted even if the press fails.
         key and modifiers are as in sendKeyEvent. Only works in a physical client.
@@ -1245,16 +1370,18 @@ class Client(Iface):
         Parameters:
          - key
          - modifiers
+         - waitMillis
 
         """
-        self.send_clickKey(key, modifiers)
-        self.recv_clickKey()
+        self.send_clickKey(key, modifiers, waitMillis)
+        return self.recv_clickKey()
 
-    def send_clickKey(self, key, modifiers):
+    def send_clickKey(self, key, modifiers, waitMillis):
         self._oprot.writeMessageBegin('clickKey', TMessageType.CALL, self._seqid)
         args = clickKey_args()
         args.key = key
         args.modifiers = modifiers
+        args.waitMillis = waitMillis
         args.write(self._oprot)
         self._oprot.writeMessageEnd()
         self._oprot.trans.flush()
@@ -1270,30 +1397,32 @@ class Client(Iface):
         result = clickKey_result()
         result.read(iprot)
         iprot.readMessageEnd()
-        if result.unavailable is not None:
-            raise result.unavailable
-        if result.invalidInput is not None:
-            raise result.invalidInput
-        return
+        if result.success is not None:
+            return result.success
+        if result.failure is not None:
+            raise result.failure
+        raise TApplicationException(TApplicationException.MISSING_RESULT, "clickKey failed: unknown result")
 
-    def typeText(self, text):
+    def typeText(self, text, waitMillis):
         """
         Types text into whatever the game currently accepts typed characters in, such as the chat box or a text field
         on the open screen, one Unicode code point at a time through the game's own character handler. This is separate
-        from key presses: it does not press any key. Text the game is not accepting characters for is dropped by the
-        game. Only works in a physical client.
+        from key presses: it does not press any key. With no screen open it fails with error.input.no_target; a screen
+        with no focused text field still drops the text. The payload is input. Only works in a physical client.
 
         Parameters:
          - text
+         - waitMillis
 
         """
-        self.send_typeText(text)
-        self.recv_typeText()
+        self.send_typeText(text, waitMillis)
+        return self.recv_typeText()
 
-    def send_typeText(self, text):
+    def send_typeText(self, text, waitMillis):
         self._oprot.writeMessageBegin('typeText', TMessageType.CALL, self._seqid)
         args = typeText_args()
         args.text = text
+        args.waitMillis = waitMillis
         args.write(self._oprot)
         self._oprot.writeMessageEnd()
         self._oprot.trans.flush()
@@ -1309,11 +1438,11 @@ class Client(Iface):
         result = typeText_result()
         result.read(iprot)
         iprot.readMessageEnd()
-        if result.unavailable is not None:
-            raise result.unavailable
-        if result.invalidInput is not None:
-            raise result.invalidInput
-        return
+        if result.success is not None:
+            return result.success
+        if result.failure is not None:
+            raise result.failure
+        raise TApplicationException(TApplicationException.MISSING_RESULT, "typeText failed: unknown result")
 
     def getWindowFocus(self):
         """
@@ -1343,29 +1472,31 @@ class Client(Iface):
         iprot.readMessageEnd()
         if result.success is not None:
             return result.success
-        if result.unavailable is not None:
-            raise result.unavailable
+        if result.failure is not None:
+            raise result.failure
         raise TApplicationException(TApplicationException.MISSING_RESULT, "getWindowFocus failed: unknown result")
 
-    def setWindowFocus(self, focused):
+    def setWindowFocus(self, focused, waitMillis):
         """
         Makes the game treat its window as focused (true) or unfocused (false) regardless of the operating system, so a
         window that is in the background or has its operating system input blocked keeps behaving as focused: it does
         not pause on lost focus and can capture the cursor. The game's own window focus events are ignored until
-        clearWindowFocus is called. Calling it again only changes the faked value. Returns the resulting state. Only
-        works in a physical client.
+        clearWindowFocus is called. Calling it again only changes the faked value. The payload is windowFocus, the
+        resulting state. Only works in a physical client.
 
         Parameters:
          - focused
+         - waitMillis
 
         """
-        self.send_setWindowFocus(focused)
+        self.send_setWindowFocus(focused, waitMillis)
         return self.recv_setWindowFocus()
 
-    def send_setWindowFocus(self, focused):
+    def send_setWindowFocus(self, focused, waitMillis):
         self._oprot.writeMessageBegin('setWindowFocus', TMessageType.CALL, self._seqid)
         args = setWindowFocus_args()
         args.focused = focused
+        args.waitMillis = waitMillis
         args.write(self._oprot)
         self._oprot.writeMessageEnd()
         self._oprot.trans.flush()
@@ -1383,23 +1514,27 @@ class Client(Iface):
         iprot.readMessageEnd()
         if result.success is not None:
             return result.success
-        if result.unavailable is not None:
-            raise result.unavailable
+        if result.failure is not None:
+            raise result.failure
         raise TApplicationException(TApplicationException.MISSING_RESULT, "setWindowFocus failed: unknown result")
 
-    def clearWindowFocus(self):
+    def clearWindowFocus(self, waitMillis):
         """
         Stops faking the window focus: the game's own focus events are restored and the game takes the real operating
-        system focus again. Does nothing when focus is not faked. Returns the resulting state. Only works in a physical
-        client.
+        system focus again. Does nothing when focus is not faked. The payload is windowFocus, the resulting state. Only
+        works in a physical client.
+
+        Parameters:
+         - waitMillis
 
         """
-        self.send_clearWindowFocus()
+        self.send_clearWindowFocus(waitMillis)
         return self.recv_clearWindowFocus()
 
-    def send_clearWindowFocus(self):
+    def send_clearWindowFocus(self, waitMillis):
         self._oprot.writeMessageBegin('clearWindowFocus', TMessageType.CALL, self._seqid)
         args = clearWindowFocus_args()
+        args.waitMillis = waitMillis
         args.write(self._oprot)
         self._oprot.writeMessageEnd()
         self._oprot.trans.flush()
@@ -1417,8 +1552,8 @@ class Client(Iface):
         iprot.readMessageEnd()
         if result.success is not None:
             return result.success
-        if result.unavailable is not None:
-            raise result.unavailable
+        if result.failure is not None:
+            raise result.failure
         raise TApplicationException(TApplicationException.MISSING_RESULT, "clearWindowFocus failed: unknown result")
 
     def takeScreenshot(self):
@@ -1449,8 +1584,8 @@ class Client(Iface):
         iprot.readMessageEnd()
         if result.success is not None:
             return result.success
-        if result.unavailable is not None:
-            raise result.unavailable
+        if result.failure is not None:
+            raise result.failure
         raise TApplicationException(TApplicationException.MISSING_RESULT, "takeScreenshot failed: unknown result")
 
     def takeScreenshotRegion(self, startX, startY, endX, endY):
@@ -1491,10 +1626,8 @@ class Client(Iface):
         iprot.readMessageEnd()
         if result.success is not None:
             return result.success
-        if result.unavailable is not None:
-            raise result.unavailable
-        if result.invalidRegion is not None:
-            raise result.invalidRegion
+        if result.failure is not None:
+            raise result.failure
         raise TApplicationException(TApplicationException.MISSING_RESULT, "takeScreenshotRegion failed: unknown result")
 
     def getEndpoints(self):
@@ -1526,6 +1659,8 @@ class Client(Iface):
         iprot.readMessageEnd()
         if result.success is not None:
             return result.success
+        if result.failure is not None:
+            raise result.failure
         raise TApplicationException(TApplicationException.MISSING_RESULT, "getEndpoints failed: unknown result")
 
 
@@ -1533,6 +1668,8 @@ class Processor(Iface, TProcessor):
     def __init__(self, handler):
         self._handler = handler
         self._processMap = {}
+        self._processMap["runSequence"] = Processor.process_runSequence
+        self._processMap["waitForOperation"] = Processor.process_waitForOperation
         self._processMap["isReady"] = Processor.process_isReady
         self._processMap["getStatus"] = Processor.process_getStatus
         self._processMap["getCurrentPlayerWorld"] = Processor.process_getCurrentPlayerWorld
@@ -1586,6 +1723,58 @@ class Processor(Iface, TProcessor):
             self._processMap[name](self, seqid, iprot, oprot)
         return True
 
+    def process_runSequence(self, seqid, iprot, oprot):
+        args = runSequence_args()
+        args.read(iprot)
+        iprot.readMessageEnd()
+        result = runSequence_result()
+        try:
+            result.success = self._handler.runSequence(args.steps, args.waitMillis)
+            msg_type = TMessageType.REPLY
+        except TTransport.TTransportException:
+            raise
+        except HarnessFailure as failure:
+            msg_type = TMessageType.REPLY
+            result.failure = failure
+        except TApplicationException as ex:
+            logging.exception('TApplication exception in handler')
+            msg_type = TMessageType.EXCEPTION
+            result = ex
+        except Exception:
+            logging.exception('Unexpected exception in handler')
+            msg_type = TMessageType.EXCEPTION
+            result = TApplicationException(TApplicationException.INTERNAL_ERROR, 'Internal error')
+        oprot.writeMessageBegin("runSequence", msg_type, seqid)
+        result.write(oprot)
+        oprot.writeMessageEnd()
+        oprot.trans.flush()
+
+    def process_waitForOperation(self, seqid, iprot, oprot):
+        args = waitForOperation_args()
+        args.read(iprot)
+        iprot.readMessageEnd()
+        result = waitForOperation_result()
+        try:
+            result.success = self._handler.waitForOperation(args.operationId, args.timeoutMillis)
+            msg_type = TMessageType.REPLY
+        except TTransport.TTransportException:
+            raise
+        except HarnessFailure as failure:
+            msg_type = TMessageType.REPLY
+            result.failure = failure
+        except TApplicationException as ex:
+            logging.exception('TApplication exception in handler')
+            msg_type = TMessageType.EXCEPTION
+            result = ex
+        except Exception:
+            logging.exception('Unexpected exception in handler')
+            msg_type = TMessageType.EXCEPTION
+            result = TApplicationException(TApplicationException.INTERNAL_ERROR, 'Internal error')
+        oprot.writeMessageBegin("waitForOperation", msg_type, seqid)
+        result.write(oprot)
+        oprot.writeMessageEnd()
+        oprot.trans.flush()
+
     def process_isReady(self, seqid, iprot, oprot):
         args = isReady_args()
         args.read(iprot)
@@ -1596,9 +1785,9 @@ class Processor(Iface, TProcessor):
             msg_type = TMessageType.REPLY
         except TTransport.TTransportException:
             raise
-        except EndpointUnavailable as unavailable:
+        except HarnessFailure as failure:
             msg_type = TMessageType.REPLY
-            result.unavailable = unavailable
+            result.failure = failure
         except TApplicationException as ex:
             logging.exception('TApplication exception in handler')
             msg_type = TMessageType.EXCEPTION
@@ -1622,9 +1811,9 @@ class Processor(Iface, TProcessor):
             msg_type = TMessageType.REPLY
         except TTransport.TTransportException:
             raise
-        except EndpointUnavailable as unavailable:
+        except HarnessFailure as failure:
             msg_type = TMessageType.REPLY
-            result.unavailable = unavailable
+            result.failure = failure
         except TApplicationException as ex:
             logging.exception('TApplication exception in handler')
             msg_type = TMessageType.EXCEPTION
@@ -1648,9 +1837,9 @@ class Processor(Iface, TProcessor):
             msg_type = TMessageType.REPLY
         except TTransport.TTransportException:
             raise
-        except EndpointUnavailable as unavailable:
+        except HarnessFailure as failure:
             msg_type = TMessageType.REPLY
-            result.unavailable = unavailable
+            result.failure = failure
         except TApplicationException as ex:
             logging.exception('TApplication exception in handler')
             msg_type = TMessageType.EXCEPTION
@@ -1674,9 +1863,9 @@ class Processor(Iface, TProcessor):
             msg_type = TMessageType.REPLY
         except TTransport.TTransportException:
             raise
-        except EndpointUnavailable as unavailable:
+        except HarnessFailure as failure:
             msg_type = TMessageType.REPLY
-            result.unavailable = unavailable
+            result.failure = failure
         except TApplicationException as ex:
             logging.exception('TApplication exception in handler')
             msg_type = TMessageType.EXCEPTION
@@ -1700,9 +1889,9 @@ class Processor(Iface, TProcessor):
             msg_type = TMessageType.REPLY
         except TTransport.TTransportException:
             raise
-        except EndpointUnavailable as unavailable:
+        except HarnessFailure as failure:
             msg_type = TMessageType.REPLY
-            result.unavailable = unavailable
+            result.failure = failure
         except TApplicationException as ex:
             logging.exception('TApplication exception in handler')
             msg_type = TMessageType.EXCEPTION
@@ -1722,13 +1911,13 @@ class Processor(Iface, TProcessor):
         iprot.readMessageEnd()
         result = setGameRule_result()
         try:
-            result.success = self._handler.setGameRule(args.dimensionId, args.ruleName, args.value)
+            result.success = self._handler.setGameRule(args.dimensionId, args.ruleName, args.value, args.waitMillis)
             msg_type = TMessageType.REPLY
         except TTransport.TTransportException:
             raise
-        except EndpointUnavailable as unavailable:
+        except HarnessFailure as failure:
             msg_type = TMessageType.REPLY
-            result.unavailable = unavailable
+            result.failure = failure
         except TApplicationException as ex:
             logging.exception('TApplication exception in handler')
             msg_type = TMessageType.EXCEPTION
@@ -1752,12 +1941,9 @@ class Processor(Iface, TProcessor):
             msg_type = TMessageType.REPLY
         except TTransport.TTransportException:
             raise
-        except EndpointUnavailable as unavailable:
+        except HarnessFailure as failure:
             msg_type = TMessageType.REPLY
-            result.unavailable = unavailable
-        except InvalidWorldRequest as invalidRequest:
-            msg_type = TMessageType.REPLY
-            result.invalidRequest = invalidRequest
+            result.failure = failure
         except TApplicationException as ex:
             logging.exception('TApplication exception in handler')
             msg_type = TMessageType.EXCEPTION
@@ -1781,12 +1967,9 @@ class Processor(Iface, TProcessor):
             msg_type = TMessageType.REPLY
         except TTransport.TTransportException:
             raise
-        except EndpointUnavailable as unavailable:
+        except HarnessFailure as failure:
             msg_type = TMessageType.REPLY
-            result.unavailable = unavailable
-        except InvalidWorldRequest as invalidRequest:
-            msg_type = TMessageType.REPLY
-            result.invalidRequest = invalidRequest
+            result.failure = failure
         except TApplicationException as ex:
             logging.exception('TApplication exception in handler')
             msg_type = TMessageType.EXCEPTION
@@ -1806,16 +1989,13 @@ class Processor(Iface, TProcessor):
         iprot.readMessageEnd()
         result = teleportPlayer_result()
         try:
-            result.success = self._handler.teleportPlayer(args.position, args.player)
+            result.success = self._handler.teleportPlayer(args.position, args.player, args.waitMillis)
             msg_type = TMessageType.REPLY
         except TTransport.TTransportException:
             raise
-        except EndpointUnavailable as unavailable:
+        except HarnessFailure as failure:
             msg_type = TMessageType.REPLY
-            result.unavailable = unavailable
-        except InvalidWorldRequest as invalidRequest:
-            msg_type = TMessageType.REPLY
-            result.invalidRequest = invalidRequest
+            result.failure = failure
         except TApplicationException as ex:
             logging.exception('TApplication exception in handler')
             msg_type = TMessageType.EXCEPTION
@@ -1839,12 +2019,9 @@ class Processor(Iface, TProcessor):
             msg_type = TMessageType.REPLY
         except TTransport.TTransportException:
             raise
-        except EndpointUnavailable as unavailable:
+        except HarnessFailure as failure:
             msg_type = TMessageType.REPLY
-            result.unavailable = unavailable
-        except InvalidWorldRequest as invalidRequest:
-            msg_type = TMessageType.REPLY
-            result.invalidRequest = invalidRequest
+            result.failure = failure
         except TApplicationException as ex:
             logging.exception('TApplication exception in handler')
             msg_type = TMessageType.EXCEPTION
@@ -1864,16 +2041,13 @@ class Processor(Iface, TProcessor):
         iprot.readMessageEnd()
         result = setPlayerAim_result()
         try:
-            result.success = self._handler.setPlayerAim(args.request)
+            result.success = self._handler.setPlayerAim(args.request, args.waitMillis)
             msg_type = TMessageType.REPLY
         except TTransport.TTransportException:
             raise
-        except EndpointUnavailable as unavailable:
+        except HarnessFailure as failure:
             msg_type = TMessageType.REPLY
-            result.unavailable = unavailable
-        except InvalidWorldRequest as invalidRequest:
-            msg_type = TMessageType.REPLY
-            result.invalidRequest = invalidRequest
+            result.failure = failure
         except TApplicationException as ex:
             logging.exception('TApplication exception in handler')
             msg_type = TMessageType.EXCEPTION
@@ -1893,16 +2067,13 @@ class Processor(Iface, TProcessor):
         iprot.readMessageEnd()
         result = aimAt_result()
         try:
-            result.success = self._handler.aimAt(args.request)
+            result.success = self._handler.aimAt(args.request, args.waitMillis)
             msg_type = TMessageType.REPLY
         except TTransport.TTransportException:
             raise
-        except EndpointUnavailable as unavailable:
+        except HarnessFailure as failure:
             msg_type = TMessageType.REPLY
-            result.unavailable = unavailable
-        except InvalidWorldRequest as invalidRequest:
-            msg_type = TMessageType.REPLY
-            result.invalidRequest = invalidRequest
+            result.failure = failure
         except TApplicationException as ex:
             logging.exception('TApplication exception in handler')
             msg_type = TMessageType.EXCEPTION
@@ -1926,12 +2097,9 @@ class Processor(Iface, TProcessor):
             msg_type = TMessageType.REPLY
         except TTransport.TTransportException:
             raise
-        except EndpointUnavailable as unavailable:
+        except HarnessFailure as failure:
             msg_type = TMessageType.REPLY
-            result.unavailable = unavailable
-        except InvalidWorldRequest as invalidRequest:
-            msg_type = TMessageType.REPLY
-            result.invalidRequest = invalidRequest
+            result.failure = failure
         except TApplicationException as ex:
             logging.exception('TApplication exception in handler')
             msg_type = TMessageType.EXCEPTION
@@ -1955,12 +2123,9 @@ class Processor(Iface, TProcessor):
             msg_type = TMessageType.REPLY
         except TTransport.TTransportException:
             raise
-        except EndpointUnavailable as unavailable:
+        except HarnessFailure as failure:
             msg_type = TMessageType.REPLY
-            result.unavailable = unavailable
-        except InvalidWorldRequest as invalidRequest:
-            msg_type = TMessageType.REPLY
-            result.invalidRequest = invalidRequest
+            result.failure = failure
         except TApplicationException as ex:
             logging.exception('TApplication exception in handler')
             msg_type = TMessageType.EXCEPTION
@@ -1984,12 +2149,9 @@ class Processor(Iface, TProcessor):
             msg_type = TMessageType.REPLY
         except TTransport.TTransportException:
             raise
-        except EndpointUnavailable as unavailable:
+        except HarnessFailure as failure:
             msg_type = TMessageType.REPLY
-            result.unavailable = unavailable
-        except InvalidWorldRequest as invalidRequest:
-            msg_type = TMessageType.REPLY
-            result.invalidRequest = invalidRequest
+            result.failure = failure
         except TApplicationException as ex:
             logging.exception('TApplication exception in handler')
             msg_type = TMessageType.EXCEPTION
@@ -2013,9 +2175,9 @@ class Processor(Iface, TProcessor):
             msg_type = TMessageType.REPLY
         except TTransport.TTransportException:
             raise
-        except EndpointUnavailable as unavailable:
+        except HarnessFailure as failure:
             msg_type = TMessageType.REPLY
-            result.unavailable = unavailable
+            result.failure = failure
         except TApplicationException as ex:
             logging.exception('TApplication exception in handler')
             msg_type = TMessageType.EXCEPTION
@@ -2039,12 +2201,9 @@ class Processor(Iface, TProcessor):
             msg_type = TMessageType.REPLY
         except TTransport.TTransportException:
             raise
-        except EndpointUnavailable as unavailable:
+        except HarnessFailure as failure:
             msg_type = TMessageType.REPLY
-            result.unavailable = unavailable
-        except InvalidContainerRequest as invalidRequest:
-            msg_type = TMessageType.REPLY
-            result.invalidRequest = invalidRequest
+            result.failure = failure
         except TApplicationException as ex:
             logging.exception('TApplication exception in handler')
             msg_type = TMessageType.EXCEPTION
@@ -2068,9 +2227,9 @@ class Processor(Iface, TProcessor):
             msg_type = TMessageType.REPLY
         except TTransport.TTransportException:
             raise
-        except EndpointUnavailable as unavailable:
+        except HarnessFailure as failure:
             msg_type = TMessageType.REPLY
-            result.unavailable = unavailable
+            result.failure = failure
         except TApplicationException as ex:
             logging.exception('TApplication exception in handler')
             msg_type = TMessageType.EXCEPTION
@@ -2090,13 +2249,13 @@ class Processor(Iface, TProcessor):
         iprot.readMessageEnd()
         result = setMousePosition_result()
         try:
-            self._handler.setMousePosition(args.x, args.y)
+            result.success = self._handler.setMousePosition(args.x, args.y, args.waitMillis)
             msg_type = TMessageType.REPLY
         except TTransport.TTransportException:
             raise
-        except EndpointUnavailable as unavailable:
+        except HarnessFailure as failure:
             msg_type = TMessageType.REPLY
-            result.unavailable = unavailable
+            result.failure = failure
         except TApplicationException as ex:
             logging.exception('TApplication exception in handler')
             msg_type = TMessageType.EXCEPTION
@@ -2116,19 +2275,13 @@ class Processor(Iface, TProcessor):
         iprot.readMessageEnd()
         result = sendMouseButtonEvent_result()
         try:
-            result.success = self._handler.sendMouseButtonEvent(args.button, args.action, args.expectedPosition)
+            result.success = self._handler.sendMouseButtonEvent(args.button, args.action, args.expectedPosition, args.waitMillis)
             msg_type = TMessageType.REPLY
         except TTransport.TTransportException:
             raise
-        except EndpointUnavailable as unavailable:
+        except HarnessFailure as failure:
             msg_type = TMessageType.REPLY
-            result.unavailable = unavailable
-        except MousePositionMismatch as positionMismatch:
-            msg_type = TMessageType.REPLY
-            result.positionMismatch = positionMismatch
-        except InvalidMouseButton as invalidButton:
-            msg_type = TMessageType.REPLY
-            result.invalidButton = invalidButton
+            result.failure = failure
         except TApplicationException as ex:
             logging.exception('TApplication exception in handler')
             msg_type = TMessageType.EXCEPTION
@@ -2148,19 +2301,13 @@ class Processor(Iface, TProcessor):
         iprot.readMessageEnd()
         result = clickMouseButton_result()
         try:
-            result.success = self._handler.clickMouseButton(args.button, args.expectedPosition)
+            result.success = self._handler.clickMouseButton(args.button, args.expectedPosition, args.waitMillis)
             msg_type = TMessageType.REPLY
         except TTransport.TTransportException:
             raise
-        except EndpointUnavailable as unavailable:
+        except HarnessFailure as failure:
             msg_type = TMessageType.REPLY
-            result.unavailable = unavailable
-        except MousePositionMismatch as positionMismatch:
-            msg_type = TMessageType.REPLY
-            result.positionMismatch = positionMismatch
-        except InvalidMouseButton as invalidButton:
-            msg_type = TMessageType.REPLY
-            result.invalidButton = invalidButton
+            result.failure = failure
         except TApplicationException as ex:
             logging.exception('TApplication exception in handler')
             msg_type = TMessageType.EXCEPTION
@@ -2180,16 +2327,13 @@ class Processor(Iface, TProcessor):
         iprot.readMessageEnd()
         result = scrollMouseWheel_result()
         try:
-            self._handler.scrollMouseWheel(args.horizontal, args.vertical)
+            result.success = self._handler.scrollMouseWheel(args.horizontal, args.vertical, args.waitMillis)
             msg_type = TMessageType.REPLY
         except TTransport.TTransportException:
             raise
-        except EndpointUnavailable as unavailable:
+        except HarnessFailure as failure:
             msg_type = TMessageType.REPLY
-            result.unavailable = unavailable
-        except InvalidMouseScroll as invalidScroll:
-            msg_type = TMessageType.REPLY
-            result.invalidScroll = invalidScroll
+            result.failure = failure
         except TApplicationException as ex:
             logging.exception('TApplication exception in handler')
             msg_type = TMessageType.EXCEPTION
@@ -2209,16 +2353,13 @@ class Processor(Iface, TProcessor):
         iprot.readMessageEnd()
         result = sendKeyEvent_result()
         try:
-            self._handler.sendKeyEvent(args.key, args.action, args.modifiers)
+            result.success = self._handler.sendKeyEvent(args.key, args.action, args.modifiers, args.waitMillis)
             msg_type = TMessageType.REPLY
         except TTransport.TTransportException:
             raise
-        except EndpointUnavailable as unavailable:
+        except HarnessFailure as failure:
             msg_type = TMessageType.REPLY
-            result.unavailable = unavailable
-        except InvalidKeyboardInput as invalidInput:
-            msg_type = TMessageType.REPLY
-            result.invalidInput = invalidInput
+            result.failure = failure
         except TApplicationException as ex:
             logging.exception('TApplication exception in handler')
             msg_type = TMessageType.EXCEPTION
@@ -2238,16 +2379,13 @@ class Processor(Iface, TProcessor):
         iprot.readMessageEnd()
         result = clickKey_result()
         try:
-            self._handler.clickKey(args.key, args.modifiers)
+            result.success = self._handler.clickKey(args.key, args.modifiers, args.waitMillis)
             msg_type = TMessageType.REPLY
         except TTransport.TTransportException:
             raise
-        except EndpointUnavailable as unavailable:
+        except HarnessFailure as failure:
             msg_type = TMessageType.REPLY
-            result.unavailable = unavailable
-        except InvalidKeyboardInput as invalidInput:
-            msg_type = TMessageType.REPLY
-            result.invalidInput = invalidInput
+            result.failure = failure
         except TApplicationException as ex:
             logging.exception('TApplication exception in handler')
             msg_type = TMessageType.EXCEPTION
@@ -2267,16 +2405,13 @@ class Processor(Iface, TProcessor):
         iprot.readMessageEnd()
         result = typeText_result()
         try:
-            self._handler.typeText(args.text)
+            result.success = self._handler.typeText(args.text, args.waitMillis)
             msg_type = TMessageType.REPLY
         except TTransport.TTransportException:
             raise
-        except EndpointUnavailable as unavailable:
+        except HarnessFailure as failure:
             msg_type = TMessageType.REPLY
-            result.unavailable = unavailable
-        except InvalidKeyboardInput as invalidInput:
-            msg_type = TMessageType.REPLY
-            result.invalidInput = invalidInput
+            result.failure = failure
         except TApplicationException as ex:
             logging.exception('TApplication exception in handler')
             msg_type = TMessageType.EXCEPTION
@@ -2300,9 +2435,9 @@ class Processor(Iface, TProcessor):
             msg_type = TMessageType.REPLY
         except TTransport.TTransportException:
             raise
-        except EndpointUnavailable as unavailable:
+        except HarnessFailure as failure:
             msg_type = TMessageType.REPLY
-            result.unavailable = unavailable
+            result.failure = failure
         except TApplicationException as ex:
             logging.exception('TApplication exception in handler')
             msg_type = TMessageType.EXCEPTION
@@ -2322,13 +2457,13 @@ class Processor(Iface, TProcessor):
         iprot.readMessageEnd()
         result = setWindowFocus_result()
         try:
-            result.success = self._handler.setWindowFocus(args.focused)
+            result.success = self._handler.setWindowFocus(args.focused, args.waitMillis)
             msg_type = TMessageType.REPLY
         except TTransport.TTransportException:
             raise
-        except EndpointUnavailable as unavailable:
+        except HarnessFailure as failure:
             msg_type = TMessageType.REPLY
-            result.unavailable = unavailable
+            result.failure = failure
         except TApplicationException as ex:
             logging.exception('TApplication exception in handler')
             msg_type = TMessageType.EXCEPTION
@@ -2348,13 +2483,13 @@ class Processor(Iface, TProcessor):
         iprot.readMessageEnd()
         result = clearWindowFocus_result()
         try:
-            result.success = self._handler.clearWindowFocus()
+            result.success = self._handler.clearWindowFocus(args.waitMillis)
             msg_type = TMessageType.REPLY
         except TTransport.TTransportException:
             raise
-        except EndpointUnavailable as unavailable:
+        except HarnessFailure as failure:
             msg_type = TMessageType.REPLY
-            result.unavailable = unavailable
+            result.failure = failure
         except TApplicationException as ex:
             logging.exception('TApplication exception in handler')
             msg_type = TMessageType.EXCEPTION
@@ -2378,9 +2513,9 @@ class Processor(Iface, TProcessor):
             msg_type = TMessageType.REPLY
         except TTransport.TTransportException:
             raise
-        except EndpointUnavailable as unavailable:
+        except HarnessFailure as failure:
             msg_type = TMessageType.REPLY
-            result.unavailable = unavailable
+            result.failure = failure
         except TApplicationException as ex:
             logging.exception('TApplication exception in handler')
             msg_type = TMessageType.EXCEPTION
@@ -2404,12 +2539,9 @@ class Processor(Iface, TProcessor):
             msg_type = TMessageType.REPLY
         except TTransport.TTransportException:
             raise
-        except EndpointUnavailable as unavailable:
+        except HarnessFailure as failure:
             msg_type = TMessageType.REPLY
-            result.unavailable = unavailable
-        except InvalidScreenshotRegion as invalidRegion:
-            msg_type = TMessageType.REPLY
-            result.invalidRegion = invalidRegion
+            result.failure = failure
         except TApplicationException as ex:
             logging.exception('TApplication exception in handler')
             msg_type = TMessageType.EXCEPTION
@@ -2433,6 +2565,9 @@ class Processor(Iface, TProcessor):
             msg_type = TMessageType.REPLY
         except TTransport.TTransportException:
             raise
+        except HarnessFailure as failure:
+            msg_type = TMessageType.REPLY
+            result.failure = failure
         except TApplicationException as ex:
             logging.exception('TApplication exception in handler')
             msg_type = TMessageType.EXCEPTION
@@ -2447,6 +2582,311 @@ class Processor(Iface, TProcessor):
         oprot.trans.flush()
 
 # HELPER FUNCTIONS AND STRUCTURES
+
+
+class runSequence_args(object):
+    """
+    Attributes:
+     - steps
+     - waitMillis
+
+    """
+
+
+    def __init__(self, steps=None, waitMillis=None,):
+        self.steps = steps
+        self.waitMillis = waitMillis
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 1:
+                if ftype == TType.LIST:
+                    self.steps = []
+                    (_etype134, _size131) = iprot.readListBegin()
+                    for _i135 in range(_size131):
+                        _elem136 = SequenceStep()
+                        _elem136.read(iprot)
+                        self.steps.append(_elem136)
+                    iprot.readListEnd()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 2:
+                if ftype == TType.I32:
+                    self.waitMillis = iprot.readI32()
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('runSequence_args')
+        if self.steps is not None:
+            oprot.writeFieldBegin('steps', TType.LIST, 1)
+            oprot.writeListBegin(TType.STRUCT, len(self.steps))
+            for iter137 in self.steps:
+                iter137.write(oprot)
+            oprot.writeListEnd()
+            oprot.writeFieldEnd()
+        if self.waitMillis is not None:
+            oprot.writeFieldBegin('waitMillis', TType.I32, 2)
+            oprot.writeI32(self.waitMillis)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+all_structs.append(runSequence_args)
+runSequence_args.thrift_spec = (
+    None,  # 0
+    (1, TType.LIST, 'steps', (TType.STRUCT, [SequenceStep, None], False), None, ),  # 1
+    (2, TType.I32, 'waitMillis', None, None, ),  # 2
+)
+
+
+class runSequence_result(object):
+    """
+    Attributes:
+     - success
+     - failure
+
+    """
+
+
+    def __init__(self, success=None, failure=None,):
+        self.success = success
+        self.failure = failure
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 0:
+                if ftype == TType.STRUCT:
+                    self.success = OperationResult()
+                    self.success.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 1:
+                if ftype == TType.STRUCT:
+                    self.failure = HarnessFailure.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('runSequence_result')
+        if self.success is not None:
+            oprot.writeFieldBegin('success', TType.STRUCT, 0)
+            self.success.write(oprot)
+            oprot.writeFieldEnd()
+        if self.failure is not None:
+            oprot.writeFieldBegin('failure', TType.STRUCT, 1)
+            self.failure.write(oprot)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+all_structs.append(runSequence_result)
+runSequence_result.thrift_spec = (
+    (0, TType.STRUCT, 'success', [OperationResult, None], None, ),  # 0
+    (1, TType.STRUCT, 'failure', [HarnessFailure, None], None, ),  # 1
+)
+
+
+class waitForOperation_args(object):
+    """
+    Attributes:
+     - operationId
+     - timeoutMillis
+
+    """
+
+
+    def __init__(self, operationId=None, timeoutMillis=None,):
+        self.operationId = operationId
+        self.timeoutMillis = timeoutMillis
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 1:
+                if ftype == TType.STRING:
+                    self.operationId = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 2:
+                if ftype == TType.I32:
+                    self.timeoutMillis = iprot.readI32()
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('waitForOperation_args')
+        if self.operationId is not None:
+            oprot.writeFieldBegin('operationId', TType.STRING, 1)
+            oprot.writeString(self.operationId.encode('utf-8') if sys.version_info[0] == 2 else self.operationId)
+            oprot.writeFieldEnd()
+        if self.timeoutMillis is not None:
+            oprot.writeFieldBegin('timeoutMillis', TType.I32, 2)
+            oprot.writeI32(self.timeoutMillis)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+all_structs.append(waitForOperation_args)
+waitForOperation_args.thrift_spec = (
+    None,  # 0
+    (1, TType.STRING, 'operationId', 'UTF8', None, ),  # 1
+    (2, TType.I32, 'timeoutMillis', None, None, ),  # 2
+)
+
+
+class waitForOperation_result(object):
+    """
+    Attributes:
+     - success
+     - failure
+
+    """
+
+
+    def __init__(self, success=None, failure=None,):
+        self.success = success
+        self.failure = failure
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 0:
+                if ftype == TType.STRUCT:
+                    self.success = OperationResult()
+                    self.success.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 1:
+                if ftype == TType.STRUCT:
+                    self.failure = HarnessFailure.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('waitForOperation_result')
+        if self.success is not None:
+            oprot.writeFieldBegin('success', TType.STRUCT, 0)
+            self.success.write(oprot)
+            oprot.writeFieldEnd()
+        if self.failure is not None:
+            oprot.writeFieldBegin('failure', TType.STRUCT, 1)
+            self.failure.write(oprot)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+all_structs.append(waitForOperation_result)
+waitForOperation_result.thrift_spec = (
+    (0, TType.STRUCT, 'success', [OperationResult, None], None, ),  # 0
+    (1, TType.STRUCT, 'failure', [HarnessFailure, None], None, ),  # 1
+)
 
 
 class isReady_args(object):
@@ -2496,14 +2936,14 @@ class isReady_result(object):
     """
     Attributes:
      - success
-     - unavailable
+     - failure
 
     """
 
 
-    def __init__(self, success=None, unavailable=None,):
+    def __init__(self, success=None, failure=None,):
         self.success = success
-        self.unavailable = unavailable
+        self.failure = failure
 
     def read(self, iprot):
         if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
@@ -2521,7 +2961,7 @@ class isReady_result(object):
                     iprot.skip(ftype)
             elif fid == 1:
                 if ftype == TType.STRUCT:
-                    self.unavailable = EndpointUnavailable.read(iprot)
+                    self.failure = HarnessFailure.read(iprot)
                 else:
                     iprot.skip(ftype)
             else:
@@ -2538,9 +2978,9 @@ class isReady_result(object):
             oprot.writeFieldBegin('success', TType.BOOL, 0)
             oprot.writeBool(self.success)
             oprot.writeFieldEnd()
-        if self.unavailable is not None:
-            oprot.writeFieldBegin('unavailable', TType.STRUCT, 1)
-            self.unavailable.write(oprot)
+        if self.failure is not None:
+            oprot.writeFieldBegin('failure', TType.STRUCT, 1)
+            self.failure.write(oprot)
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
         oprot.writeStructEnd()
@@ -2561,7 +3001,7 @@ class isReady_result(object):
 all_structs.append(isReady_result)
 isReady_result.thrift_spec = (
     (0, TType.BOOL, 'success', None, None, ),  # 0
-    (1, TType.STRUCT, 'unavailable', [EndpointUnavailable, None], None, ),  # 1
+    (1, TType.STRUCT, 'failure', [HarnessFailure, None], None, ),  # 1
 )
 
 
@@ -2612,14 +3052,14 @@ class getStatus_result(object):
     """
     Attributes:
      - success
-     - unavailable
+     - failure
 
     """
 
 
-    def __init__(self, success=None, unavailable=None,):
+    def __init__(self, success=None, failure=None,):
         self.success = success
-        self.unavailable = unavailable
+        self.failure = failure
 
     def read(self, iprot):
         if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
@@ -2638,7 +3078,7 @@ class getStatus_result(object):
                     iprot.skip(ftype)
             elif fid == 1:
                 if ftype == TType.STRUCT:
-                    self.unavailable = EndpointUnavailable.read(iprot)
+                    self.failure = HarnessFailure.read(iprot)
                 else:
                     iprot.skip(ftype)
             else:
@@ -2655,9 +3095,9 @@ class getStatus_result(object):
             oprot.writeFieldBegin('success', TType.STRUCT, 0)
             self.success.write(oprot)
             oprot.writeFieldEnd()
-        if self.unavailable is not None:
-            oprot.writeFieldBegin('unavailable', TType.STRUCT, 1)
-            self.unavailable.write(oprot)
+        if self.failure is not None:
+            oprot.writeFieldBegin('failure', TType.STRUCT, 1)
+            self.failure.write(oprot)
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
         oprot.writeStructEnd()
@@ -2678,7 +3118,7 @@ class getStatus_result(object):
 all_structs.append(getStatus_result)
 getStatus_result.thrift_spec = (
     (0, TType.STRUCT, 'success', [GameStatus, None], None, ),  # 0
-    (1, TType.STRUCT, 'unavailable', [EndpointUnavailable, None], None, ),  # 1
+    (1, TType.STRUCT, 'failure', [HarnessFailure, None], None, ),  # 1
 )
 
 
@@ -2729,14 +3169,14 @@ class getCurrentPlayerWorld_result(object):
     """
     Attributes:
      - success
-     - unavailable
+     - failure
 
     """
 
 
-    def __init__(self, success=None, unavailable=None,):
+    def __init__(self, success=None, failure=None,):
         self.success = success
-        self.unavailable = unavailable
+        self.failure = failure
 
     def read(self, iprot):
         if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
@@ -2755,7 +3195,7 @@ class getCurrentPlayerWorld_result(object):
                     iprot.skip(ftype)
             elif fid == 1:
                 if ftype == TType.STRUCT:
-                    self.unavailable = EndpointUnavailable.read(iprot)
+                    self.failure = HarnessFailure.read(iprot)
                 else:
                     iprot.skip(ftype)
             else:
@@ -2772,9 +3212,9 @@ class getCurrentPlayerWorld_result(object):
             oprot.writeFieldBegin('success', TType.STRUCT, 0)
             self.success.write(oprot)
             oprot.writeFieldEnd()
-        if self.unavailable is not None:
-            oprot.writeFieldBegin('unavailable', TType.STRUCT, 1)
-            self.unavailable.write(oprot)
+        if self.failure is not None:
+            oprot.writeFieldBegin('failure', TType.STRUCT, 1)
+            self.failure.write(oprot)
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
         oprot.writeStructEnd()
@@ -2795,7 +3235,7 @@ class getCurrentPlayerWorld_result(object):
 all_structs.append(getCurrentPlayerWorld_result)
 getCurrentPlayerWorld_result.thrift_spec = (
     (0, TType.STRUCT, 'success', [WorldSnapshot, None], None, ),  # 0
-    (1, TType.STRUCT, 'unavailable', [EndpointUnavailable, None], None, ),  # 1
+    (1, TType.STRUCT, 'failure', [HarnessFailure, None], None, ),  # 1
 )
 
 
@@ -2865,14 +3305,14 @@ class getWorldInfo_result(object):
     """
     Attributes:
      - success
-     - unavailable
+     - failure
 
     """
 
 
-    def __init__(self, success=None, unavailable=None,):
+    def __init__(self, success=None, failure=None,):
         self.success = success
-        self.unavailable = unavailable
+        self.failure = failure
 
     def read(self, iprot):
         if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
@@ -2891,7 +3331,7 @@ class getWorldInfo_result(object):
                     iprot.skip(ftype)
             elif fid == 1:
                 if ftype == TType.STRUCT:
-                    self.unavailable = EndpointUnavailable.read(iprot)
+                    self.failure = HarnessFailure.read(iprot)
                 else:
                     iprot.skip(ftype)
             else:
@@ -2908,9 +3348,9 @@ class getWorldInfo_result(object):
             oprot.writeFieldBegin('success', TType.STRUCT, 0)
             self.success.write(oprot)
             oprot.writeFieldEnd()
-        if self.unavailable is not None:
-            oprot.writeFieldBegin('unavailable', TType.STRUCT, 1)
-            self.unavailable.write(oprot)
+        if self.failure is not None:
+            oprot.writeFieldBegin('failure', TType.STRUCT, 1)
+            self.failure.write(oprot)
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
         oprot.writeStructEnd()
@@ -2931,7 +3371,7 @@ class getWorldInfo_result(object):
 all_structs.append(getWorldInfo_result)
 getWorldInfo_result.thrift_spec = (
     (0, TType.STRUCT, 'success', [WorldSnapshot, None], None, ),  # 0
-    (1, TType.STRUCT, 'unavailable', [EndpointUnavailable, None], None, ),  # 1
+    (1, TType.STRUCT, 'failure', [HarnessFailure, None], None, ),  # 1
 )
 
 
@@ -2982,14 +3422,14 @@ class getWorlds_result(object):
     """
     Attributes:
      - success
-     - unavailable
+     - failure
 
     """
 
 
-    def __init__(self, success=None, unavailable=None,):
+    def __init__(self, success=None, failure=None,):
         self.success = success
-        self.unavailable = unavailable
+        self.failure = failure
 
     def read(self, iprot):
         if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
@@ -3003,17 +3443,17 @@ class getWorlds_result(object):
             if fid == 0:
                 if ftype == TType.LIST:
                     self.success = []
-                    (_etype118, _size115) = iprot.readListBegin()
-                    for _i119 in range(_size115):
-                        _elem120 = WorldReference()
-                        _elem120.read(iprot)
-                        self.success.append(_elem120)
+                    (_etype141, _size138) = iprot.readListBegin()
+                    for _i142 in range(_size138):
+                        _elem143 = WorldReference()
+                        _elem143.read(iprot)
+                        self.success.append(_elem143)
                     iprot.readListEnd()
                 else:
                     iprot.skip(ftype)
             elif fid == 1:
                 if ftype == TType.STRUCT:
-                    self.unavailable = EndpointUnavailable.read(iprot)
+                    self.failure = HarnessFailure.read(iprot)
                 else:
                     iprot.skip(ftype)
             else:
@@ -3029,13 +3469,13 @@ class getWorlds_result(object):
         if self.success is not None:
             oprot.writeFieldBegin('success', TType.LIST, 0)
             oprot.writeListBegin(TType.STRUCT, len(self.success))
-            for iter121 in self.success:
-                iter121.write(oprot)
+            for iter144 in self.success:
+                iter144.write(oprot)
             oprot.writeListEnd()
             oprot.writeFieldEnd()
-        if self.unavailable is not None:
-            oprot.writeFieldBegin('unavailable', TType.STRUCT, 1)
-            self.unavailable.write(oprot)
+        if self.failure is not None:
+            oprot.writeFieldBegin('failure', TType.STRUCT, 1)
+            self.failure.write(oprot)
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
         oprot.writeStructEnd()
@@ -3056,7 +3496,7 @@ class getWorlds_result(object):
 all_structs.append(getWorlds_result)
 getWorlds_result.thrift_spec = (
     (0, TType.LIST, 'success', (TType.STRUCT, [WorldReference, None], False), None, ),  # 0
-    (1, TType.STRUCT, 'unavailable', [EndpointUnavailable, None], None, ),  # 1
+    (1, TType.STRUCT, 'failure', [HarnessFailure, None], None, ),  # 1
 )
 
 
@@ -3066,14 +3506,16 @@ class setGameRule_args(object):
      - dimensionId
      - ruleName
      - value
+     - waitMillis
 
     """
 
 
-    def __init__(self, dimensionId=None, ruleName=None, value=None,):
+    def __init__(self, dimensionId=None, ruleName=None, value=None, waitMillis=None,):
         self.dimensionId = dimensionId
         self.ruleName = ruleName
         self.value = value
+        self.waitMillis = waitMillis
 
     def read(self, iprot):
         if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
@@ -3099,6 +3541,11 @@ class setGameRule_args(object):
                     self.value = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
                 else:
                     iprot.skip(ftype)
+            elif fid == 4:
+                if ftype == TType.I32:
+                    self.waitMillis = iprot.readI32()
+                else:
+                    iprot.skip(ftype)
             else:
                 iprot.skip(ftype)
             iprot.readFieldEnd()
@@ -3120,6 +3567,10 @@ class setGameRule_args(object):
         if self.value is not None:
             oprot.writeFieldBegin('value', TType.STRING, 3)
             oprot.writeString(self.value.encode('utf-8') if sys.version_info[0] == 2 else self.value)
+            oprot.writeFieldEnd()
+        if self.waitMillis is not None:
+            oprot.writeFieldBegin('waitMillis', TType.I32, 4)
+            oprot.writeI32(self.waitMillis)
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
         oprot.writeStructEnd()
@@ -3143,6 +3594,7 @@ setGameRule_args.thrift_spec = (
     (1, TType.STRING, 'dimensionId', 'UTF8', None, ),  # 1
     (2, TType.STRING, 'ruleName', 'UTF8', None, ),  # 2
     (3, TType.STRING, 'value', 'UTF8', None, ),  # 3
+    (4, TType.I32, 'waitMillis', None, None, ),  # 4
 )
 
 
@@ -3150,14 +3602,14 @@ class setGameRule_result(object):
     """
     Attributes:
      - success
-     - unavailable
+     - failure
 
     """
 
 
-    def __init__(self, success=None, unavailable=None,):
+    def __init__(self, success=None, failure=None,):
         self.success = success
-        self.unavailable = unavailable
+        self.failure = failure
 
     def read(self, iprot):
         if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
@@ -3169,13 +3621,14 @@ class setGameRule_result(object):
             if ftype == TType.STOP:
                 break
             if fid == 0:
-                if ftype == TType.BOOL:
-                    self.success = iprot.readBool()
+                if ftype == TType.STRUCT:
+                    self.success = OperationResult()
+                    self.success.read(iprot)
                 else:
                     iprot.skip(ftype)
             elif fid == 1:
                 if ftype == TType.STRUCT:
-                    self.unavailable = EndpointUnavailable.read(iprot)
+                    self.failure = HarnessFailure.read(iprot)
                 else:
                     iprot.skip(ftype)
             else:
@@ -3189,12 +3642,12 @@ class setGameRule_result(object):
             return
         oprot.writeStructBegin('setGameRule_result')
         if self.success is not None:
-            oprot.writeFieldBegin('success', TType.BOOL, 0)
-            oprot.writeBool(self.success)
+            oprot.writeFieldBegin('success', TType.STRUCT, 0)
+            self.success.write(oprot)
             oprot.writeFieldEnd()
-        if self.unavailable is not None:
-            oprot.writeFieldBegin('unavailable', TType.STRUCT, 1)
-            self.unavailable.write(oprot)
+        if self.failure is not None:
+            oprot.writeFieldBegin('failure', TType.STRUCT, 1)
+            self.failure.write(oprot)
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
         oprot.writeStructEnd()
@@ -3214,8 +3667,8 @@ class setGameRule_result(object):
         return not (self == other)
 all_structs.append(setGameRule_result)
 setGameRule_result.thrift_spec = (
-    (0, TType.BOOL, 'success', None, None, ),  # 0
-    (1, TType.STRUCT, 'unavailable', [EndpointUnavailable, None], None, ),  # 1
+    (0, TType.STRUCT, 'success', [OperationResult, None], None, ),  # 0
+    (1, TType.STRUCT, 'failure', [HarnessFailure, None], None, ),  # 1
 )
 
 
@@ -3285,16 +3738,14 @@ class getEntity_result(object):
     """
     Attributes:
      - success
-     - unavailable
-     - invalidRequest
+     - failure
 
     """
 
 
-    def __init__(self, success=None, unavailable=None, invalidRequest=None,):
+    def __init__(self, success=None, failure=None,):
         self.success = success
-        self.unavailable = unavailable
-        self.invalidRequest = invalidRequest
+        self.failure = failure
 
     def read(self, iprot):
         if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
@@ -3313,12 +3764,7 @@ class getEntity_result(object):
                     iprot.skip(ftype)
             elif fid == 1:
                 if ftype == TType.STRUCT:
-                    self.unavailable = EndpointUnavailable.read(iprot)
-                else:
-                    iprot.skip(ftype)
-            elif fid == 2:
-                if ftype == TType.STRUCT:
-                    self.invalidRequest = InvalidWorldRequest.read(iprot)
+                    self.failure = HarnessFailure.read(iprot)
                 else:
                     iprot.skip(ftype)
             else:
@@ -3335,13 +3781,9 @@ class getEntity_result(object):
             oprot.writeFieldBegin('success', TType.STRUCT, 0)
             self.success.write(oprot)
             oprot.writeFieldEnd()
-        if self.unavailable is not None:
-            oprot.writeFieldBegin('unavailable', TType.STRUCT, 1)
-            self.unavailable.write(oprot)
-            oprot.writeFieldEnd()
-        if self.invalidRequest is not None:
-            oprot.writeFieldBegin('invalidRequest', TType.STRUCT, 2)
-            self.invalidRequest.write(oprot)
+        if self.failure is not None:
+            oprot.writeFieldBegin('failure', TType.STRUCT, 1)
+            self.failure.write(oprot)
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
         oprot.writeStructEnd()
@@ -3362,8 +3804,7 @@ class getEntity_result(object):
 all_structs.append(getEntity_result)
 getEntity_result.thrift_spec = (
     (0, TType.STRUCT, 'success', [EntityInfo, None], None, ),  # 0
-    (1, TType.STRUCT, 'unavailable', [EndpointUnavailable, None], None, ),  # 1
-    (2, TType.STRUCT, 'invalidRequest', [InvalidWorldRequest, None], None, ),  # 2
+    (1, TType.STRUCT, 'failure', [HarnessFailure, None], None, ),  # 1
 )
 
 
@@ -3433,16 +3874,14 @@ class getPlayer_result(object):
     """
     Attributes:
      - success
-     - unavailable
-     - invalidRequest
+     - failure
 
     """
 
 
-    def __init__(self, success=None, unavailable=None, invalidRequest=None,):
+    def __init__(self, success=None, failure=None,):
         self.success = success
-        self.unavailable = unavailable
-        self.invalidRequest = invalidRequest
+        self.failure = failure
 
     def read(self, iprot):
         if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
@@ -3461,12 +3900,7 @@ class getPlayer_result(object):
                     iprot.skip(ftype)
             elif fid == 1:
                 if ftype == TType.STRUCT:
-                    self.unavailable = EndpointUnavailable.read(iprot)
-                else:
-                    iprot.skip(ftype)
-            elif fid == 2:
-                if ftype == TType.STRUCT:
-                    self.invalidRequest = InvalidWorldRequest.read(iprot)
+                    self.failure = HarnessFailure.read(iprot)
                 else:
                     iprot.skip(ftype)
             else:
@@ -3483,13 +3917,9 @@ class getPlayer_result(object):
             oprot.writeFieldBegin('success', TType.STRUCT, 0)
             self.success.write(oprot)
             oprot.writeFieldEnd()
-        if self.unavailable is not None:
-            oprot.writeFieldBegin('unavailable', TType.STRUCT, 1)
-            self.unavailable.write(oprot)
-            oprot.writeFieldEnd()
-        if self.invalidRequest is not None:
-            oprot.writeFieldBegin('invalidRequest', TType.STRUCT, 2)
-            self.invalidRequest.write(oprot)
+        if self.failure is not None:
+            oprot.writeFieldBegin('failure', TType.STRUCT, 1)
+            self.failure.write(oprot)
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
         oprot.writeStructEnd()
@@ -3510,8 +3940,7 @@ class getPlayer_result(object):
 all_structs.append(getPlayer_result)
 getPlayer_result.thrift_spec = (
     (0, TType.STRUCT, 'success', [PlayerInfo, None], None, ),  # 0
-    (1, TType.STRUCT, 'unavailable', [EndpointUnavailable, None], None, ),  # 1
-    (2, TType.STRUCT, 'invalidRequest', [InvalidWorldRequest, None], None, ),  # 2
+    (1, TType.STRUCT, 'failure', [HarnessFailure, None], None, ),  # 1
 )
 
 
@@ -3520,13 +3949,15 @@ class teleportPlayer_args(object):
     Attributes:
      - position
      - player
+     - waitMillis
 
     """
 
 
-    def __init__(self, position=None, player=None,):
+    def __init__(self, position=None, player=None, waitMillis=None,):
         self.position = position
         self.player = player
+        self.waitMillis = waitMillis
 
     def read(self, iprot):
         if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
@@ -3548,6 +3979,11 @@ class teleportPlayer_args(object):
                     self.player = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
                 else:
                     iprot.skip(ftype)
+            elif fid == 3:
+                if ftype == TType.I32:
+                    self.waitMillis = iprot.readI32()
+                else:
+                    iprot.skip(ftype)
             else:
                 iprot.skip(ftype)
             iprot.readFieldEnd()
@@ -3565,6 +4001,10 @@ class teleportPlayer_args(object):
         if self.player is not None:
             oprot.writeFieldBegin('player', TType.STRING, 2)
             oprot.writeString(self.player.encode('utf-8') if sys.version_info[0] == 2 else self.player)
+            oprot.writeFieldEnd()
+        if self.waitMillis is not None:
+            oprot.writeFieldBegin('waitMillis', TType.I32, 3)
+            oprot.writeI32(self.waitMillis)
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
         oprot.writeStructEnd()
@@ -3587,6 +4027,7 @@ teleportPlayer_args.thrift_spec = (
     None,  # 0
     (1, TType.STRUCT, 'position', [Vec3d, None], None, ),  # 1
     (2, TType.STRING, 'player', 'UTF8', None, ),  # 2
+    (3, TType.I32, 'waitMillis', None, None, ),  # 3
 )
 
 
@@ -3594,16 +4035,14 @@ class teleportPlayer_result(object):
     """
     Attributes:
      - success
-     - unavailable
-     - invalidRequest
+     - failure
 
     """
 
 
-    def __init__(self, success=None, unavailable=None, invalidRequest=None,):
+    def __init__(self, success=None, failure=None,):
         self.success = success
-        self.unavailable = unavailable
-        self.invalidRequest = invalidRequest
+        self.failure = failure
 
     def read(self, iprot):
         if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
@@ -3616,18 +4055,13 @@ class teleportPlayer_result(object):
                 break
             if fid == 0:
                 if ftype == TType.STRUCT:
-                    self.success = PlayerInfo()
+                    self.success = OperationResult()
                     self.success.read(iprot)
                 else:
                     iprot.skip(ftype)
             elif fid == 1:
                 if ftype == TType.STRUCT:
-                    self.unavailable = EndpointUnavailable.read(iprot)
-                else:
-                    iprot.skip(ftype)
-            elif fid == 2:
-                if ftype == TType.STRUCT:
-                    self.invalidRequest = InvalidWorldRequest.read(iprot)
+                    self.failure = HarnessFailure.read(iprot)
                 else:
                     iprot.skip(ftype)
             else:
@@ -3644,13 +4078,9 @@ class teleportPlayer_result(object):
             oprot.writeFieldBegin('success', TType.STRUCT, 0)
             self.success.write(oprot)
             oprot.writeFieldEnd()
-        if self.unavailable is not None:
-            oprot.writeFieldBegin('unavailable', TType.STRUCT, 1)
-            self.unavailable.write(oprot)
-            oprot.writeFieldEnd()
-        if self.invalidRequest is not None:
-            oprot.writeFieldBegin('invalidRequest', TType.STRUCT, 2)
-            self.invalidRequest.write(oprot)
+        if self.failure is not None:
+            oprot.writeFieldBegin('failure', TType.STRUCT, 1)
+            self.failure.write(oprot)
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
         oprot.writeStructEnd()
@@ -3670,9 +4100,8 @@ class teleportPlayer_result(object):
         return not (self == other)
 all_structs.append(teleportPlayer_result)
 teleportPlayer_result.thrift_spec = (
-    (0, TType.STRUCT, 'success', [PlayerInfo, None], None, ),  # 0
-    (1, TType.STRUCT, 'unavailable', [EndpointUnavailable, None], None, ),  # 1
-    (2, TType.STRUCT, 'invalidRequest', [InvalidWorldRequest, None], None, ),  # 2
+    (0, TType.STRUCT, 'success', [OperationResult, None], None, ),  # 0
+    (1, TType.STRUCT, 'failure', [HarnessFailure, None], None, ),  # 1
 )
 
 
@@ -3742,16 +4171,14 @@ class getPlayerAim_result(object):
     """
     Attributes:
      - success
-     - unavailable
-     - invalidRequest
+     - failure
 
     """
 
 
-    def __init__(self, success=None, unavailable=None, invalidRequest=None,):
+    def __init__(self, success=None, failure=None,):
         self.success = success
-        self.unavailable = unavailable
-        self.invalidRequest = invalidRequest
+        self.failure = failure
 
     def read(self, iprot):
         if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
@@ -3770,12 +4197,7 @@ class getPlayerAim_result(object):
                     iprot.skip(ftype)
             elif fid == 1:
                 if ftype == TType.STRUCT:
-                    self.unavailable = EndpointUnavailable.read(iprot)
-                else:
-                    iprot.skip(ftype)
-            elif fid == 2:
-                if ftype == TType.STRUCT:
-                    self.invalidRequest = InvalidWorldRequest.read(iprot)
+                    self.failure = HarnessFailure.read(iprot)
                 else:
                     iprot.skip(ftype)
             else:
@@ -3792,13 +4214,9 @@ class getPlayerAim_result(object):
             oprot.writeFieldBegin('success', TType.STRUCT, 0)
             self.success.write(oprot)
             oprot.writeFieldEnd()
-        if self.unavailable is not None:
-            oprot.writeFieldBegin('unavailable', TType.STRUCT, 1)
-            self.unavailable.write(oprot)
-            oprot.writeFieldEnd()
-        if self.invalidRequest is not None:
-            oprot.writeFieldBegin('invalidRequest', TType.STRUCT, 2)
-            self.invalidRequest.write(oprot)
+        if self.failure is not None:
+            oprot.writeFieldBegin('failure', TType.STRUCT, 1)
+            self.failure.write(oprot)
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
         oprot.writeStructEnd()
@@ -3819,8 +4237,7 @@ class getPlayerAim_result(object):
 all_structs.append(getPlayerAim_result)
 getPlayerAim_result.thrift_spec = (
     (0, TType.STRUCT, 'success', [PlayerAim, None], None, ),  # 0
-    (1, TType.STRUCT, 'unavailable', [EndpointUnavailable, None], None, ),  # 1
-    (2, TType.STRUCT, 'invalidRequest', [InvalidWorldRequest, None], None, ),  # 2
+    (1, TType.STRUCT, 'failure', [HarnessFailure, None], None, ),  # 1
 )
 
 
@@ -3828,12 +4245,14 @@ class setPlayerAim_args(object):
     """
     Attributes:
      - request
+     - waitMillis
 
     """
 
 
-    def __init__(self, request=None,):
+    def __init__(self, request=None, waitMillis=None,):
         self.request = request
+        self.waitMillis = waitMillis
 
     def read(self, iprot):
         if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
@@ -3850,6 +4269,11 @@ class setPlayerAim_args(object):
                     self.request.read(iprot)
                 else:
                     iprot.skip(ftype)
+            elif fid == 2:
+                if ftype == TType.I32:
+                    self.waitMillis = iprot.readI32()
+                else:
+                    iprot.skip(ftype)
             else:
                 iprot.skip(ftype)
             iprot.readFieldEnd()
@@ -3863,6 +4287,10 @@ class setPlayerAim_args(object):
         if self.request is not None:
             oprot.writeFieldBegin('request', TType.STRUCT, 1)
             self.request.write(oprot)
+            oprot.writeFieldEnd()
+        if self.waitMillis is not None:
+            oprot.writeFieldBegin('waitMillis', TType.I32, 2)
+            oprot.writeI32(self.waitMillis)
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
         oprot.writeStructEnd()
@@ -3884,6 +4312,7 @@ all_structs.append(setPlayerAim_args)
 setPlayerAim_args.thrift_spec = (
     None,  # 0
     (1, TType.STRUCT, 'request', [AimRequest, None], None, ),  # 1
+    (2, TType.I32, 'waitMillis', None, None, ),  # 2
 )
 
 
@@ -3891,16 +4320,14 @@ class setPlayerAim_result(object):
     """
     Attributes:
      - success
-     - unavailable
-     - invalidRequest
+     - failure
 
     """
 
 
-    def __init__(self, success=None, unavailable=None, invalidRequest=None,):
+    def __init__(self, success=None, failure=None,):
         self.success = success
-        self.unavailable = unavailable
-        self.invalidRequest = invalidRequest
+        self.failure = failure
 
     def read(self, iprot):
         if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
@@ -3913,18 +4340,13 @@ class setPlayerAim_result(object):
                 break
             if fid == 0:
                 if ftype == TType.STRUCT:
-                    self.success = PlayerAim()
+                    self.success = OperationResult()
                     self.success.read(iprot)
                 else:
                     iprot.skip(ftype)
             elif fid == 1:
                 if ftype == TType.STRUCT:
-                    self.unavailable = EndpointUnavailable.read(iprot)
-                else:
-                    iprot.skip(ftype)
-            elif fid == 2:
-                if ftype == TType.STRUCT:
-                    self.invalidRequest = InvalidWorldRequest.read(iprot)
+                    self.failure = HarnessFailure.read(iprot)
                 else:
                     iprot.skip(ftype)
             else:
@@ -3941,13 +4363,9 @@ class setPlayerAim_result(object):
             oprot.writeFieldBegin('success', TType.STRUCT, 0)
             self.success.write(oprot)
             oprot.writeFieldEnd()
-        if self.unavailable is not None:
-            oprot.writeFieldBegin('unavailable', TType.STRUCT, 1)
-            self.unavailable.write(oprot)
-            oprot.writeFieldEnd()
-        if self.invalidRequest is not None:
-            oprot.writeFieldBegin('invalidRequest', TType.STRUCT, 2)
-            self.invalidRequest.write(oprot)
+        if self.failure is not None:
+            oprot.writeFieldBegin('failure', TType.STRUCT, 1)
+            self.failure.write(oprot)
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
         oprot.writeStructEnd()
@@ -3967,9 +4385,8 @@ class setPlayerAim_result(object):
         return not (self == other)
 all_structs.append(setPlayerAim_result)
 setPlayerAim_result.thrift_spec = (
-    (0, TType.STRUCT, 'success', [PlayerAim, None], None, ),  # 0
-    (1, TType.STRUCT, 'unavailable', [EndpointUnavailable, None], None, ),  # 1
-    (2, TType.STRUCT, 'invalidRequest', [InvalidWorldRequest, None], None, ),  # 2
+    (0, TType.STRUCT, 'success', [OperationResult, None], None, ),  # 0
+    (1, TType.STRUCT, 'failure', [HarnessFailure, None], None, ),  # 1
 )
 
 
@@ -3977,12 +4394,14 @@ class aimAt_args(object):
     """
     Attributes:
      - request
+     - waitMillis
 
     """
 
 
-    def __init__(self, request=None,):
+    def __init__(self, request=None, waitMillis=None,):
         self.request = request
+        self.waitMillis = waitMillis
 
     def read(self, iprot):
         if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
@@ -3999,6 +4418,11 @@ class aimAt_args(object):
                     self.request.read(iprot)
                 else:
                     iprot.skip(ftype)
+            elif fid == 2:
+                if ftype == TType.I32:
+                    self.waitMillis = iprot.readI32()
+                else:
+                    iprot.skip(ftype)
             else:
                 iprot.skip(ftype)
             iprot.readFieldEnd()
@@ -4012,6 +4436,10 @@ class aimAt_args(object):
         if self.request is not None:
             oprot.writeFieldBegin('request', TType.STRUCT, 1)
             self.request.write(oprot)
+            oprot.writeFieldEnd()
+        if self.waitMillis is not None:
+            oprot.writeFieldBegin('waitMillis', TType.I32, 2)
+            oprot.writeI32(self.waitMillis)
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
         oprot.writeStructEnd()
@@ -4033,6 +4461,7 @@ all_structs.append(aimAt_args)
 aimAt_args.thrift_spec = (
     None,  # 0
     (1, TType.STRUCT, 'request', [AimAtRequest, None], None, ),  # 1
+    (2, TType.I32, 'waitMillis', None, None, ),  # 2
 )
 
 
@@ -4040,16 +4469,14 @@ class aimAt_result(object):
     """
     Attributes:
      - success
-     - unavailable
-     - invalidRequest
+     - failure
 
     """
 
 
-    def __init__(self, success=None, unavailable=None, invalidRequest=None,):
+    def __init__(self, success=None, failure=None,):
         self.success = success
-        self.unavailable = unavailable
-        self.invalidRequest = invalidRequest
+        self.failure = failure
 
     def read(self, iprot):
         if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
@@ -4062,18 +4489,13 @@ class aimAt_result(object):
                 break
             if fid == 0:
                 if ftype == TType.STRUCT:
-                    self.success = PlayerAim()
+                    self.success = OperationResult()
                     self.success.read(iprot)
                 else:
                     iprot.skip(ftype)
             elif fid == 1:
                 if ftype == TType.STRUCT:
-                    self.unavailable = EndpointUnavailable.read(iprot)
-                else:
-                    iprot.skip(ftype)
-            elif fid == 2:
-                if ftype == TType.STRUCT:
-                    self.invalidRequest = InvalidWorldRequest.read(iprot)
+                    self.failure = HarnessFailure.read(iprot)
                 else:
                     iprot.skip(ftype)
             else:
@@ -4090,13 +4512,9 @@ class aimAt_result(object):
             oprot.writeFieldBegin('success', TType.STRUCT, 0)
             self.success.write(oprot)
             oprot.writeFieldEnd()
-        if self.unavailable is not None:
-            oprot.writeFieldBegin('unavailable', TType.STRUCT, 1)
-            self.unavailable.write(oprot)
-            oprot.writeFieldEnd()
-        if self.invalidRequest is not None:
-            oprot.writeFieldBegin('invalidRequest', TType.STRUCT, 2)
-            self.invalidRequest.write(oprot)
+        if self.failure is not None:
+            oprot.writeFieldBegin('failure', TType.STRUCT, 1)
+            self.failure.write(oprot)
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
         oprot.writeStructEnd()
@@ -4116,9 +4534,8 @@ class aimAt_result(object):
         return not (self == other)
 all_structs.append(aimAt_result)
 aimAt_result.thrift_spec = (
-    (0, TType.STRUCT, 'success', [PlayerAim, None], None, ),  # 0
-    (1, TType.STRUCT, 'unavailable', [EndpointUnavailable, None], None, ),  # 1
-    (2, TType.STRUCT, 'invalidRequest', [InvalidWorldRequest, None], None, ),  # 2
+    (0, TType.STRUCT, 'success', [OperationResult, None], None, ),  # 0
+    (1, TType.STRUCT, 'failure', [HarnessFailure, None], None, ),  # 1
 )
 
 
@@ -4189,16 +4606,14 @@ class getBlock_result(object):
     """
     Attributes:
      - success
-     - unavailable
-     - invalidRequest
+     - failure
 
     """
 
 
-    def __init__(self, success=None, unavailable=None, invalidRequest=None,):
+    def __init__(self, success=None, failure=None,):
         self.success = success
-        self.unavailable = unavailable
-        self.invalidRequest = invalidRequest
+        self.failure = failure
 
     def read(self, iprot):
         if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
@@ -4217,12 +4632,7 @@ class getBlock_result(object):
                     iprot.skip(ftype)
             elif fid == 1:
                 if ftype == TType.STRUCT:
-                    self.unavailable = EndpointUnavailable.read(iprot)
-                else:
-                    iprot.skip(ftype)
-            elif fid == 2:
-                if ftype == TType.STRUCT:
-                    self.invalidRequest = InvalidWorldRequest.read(iprot)
+                    self.failure = HarnessFailure.read(iprot)
                 else:
                     iprot.skip(ftype)
             else:
@@ -4239,13 +4649,9 @@ class getBlock_result(object):
             oprot.writeFieldBegin('success', TType.STRUCT, 0)
             self.success.write(oprot)
             oprot.writeFieldEnd()
-        if self.unavailable is not None:
-            oprot.writeFieldBegin('unavailable', TType.STRUCT, 1)
-            self.unavailable.write(oprot)
-            oprot.writeFieldEnd()
-        if self.invalidRequest is not None:
-            oprot.writeFieldBegin('invalidRequest', TType.STRUCT, 2)
-            self.invalidRequest.write(oprot)
+        if self.failure is not None:
+            oprot.writeFieldBegin('failure', TType.STRUCT, 1)
+            self.failure.write(oprot)
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
         oprot.writeStructEnd()
@@ -4266,8 +4672,7 @@ class getBlock_result(object):
 all_structs.append(getBlock_result)
 getBlock_result.thrift_spec = (
     (0, TType.STRUCT, 'success', [BlockInfo, None], None, ),  # 0
-    (1, TType.STRUCT, 'unavailable', [EndpointUnavailable, None], None, ),  # 1
-    (2, TType.STRUCT, 'invalidRequest', [InvalidWorldRequest, None], None, ),  # 2
+    (1, TType.STRUCT, 'failure', [HarnessFailure, None], None, ),  # 1
 )
 
 
@@ -4338,16 +4743,14 @@ class scanBlocks_result(object):
     """
     Attributes:
      - success
-     - unavailable
-     - invalidRequest
+     - failure
 
     """
 
 
-    def __init__(self, success=None, unavailable=None, invalidRequest=None,):
+    def __init__(self, success=None, failure=None,):
         self.success = success
-        self.unavailable = unavailable
-        self.invalidRequest = invalidRequest
+        self.failure = failure
 
     def read(self, iprot):
         if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
@@ -4366,12 +4769,7 @@ class scanBlocks_result(object):
                     iprot.skip(ftype)
             elif fid == 1:
                 if ftype == TType.STRUCT:
-                    self.unavailable = EndpointUnavailable.read(iprot)
-                else:
-                    iprot.skip(ftype)
-            elif fid == 2:
-                if ftype == TType.STRUCT:
-                    self.invalidRequest = InvalidWorldRequest.read(iprot)
+                    self.failure = HarnessFailure.read(iprot)
                 else:
                     iprot.skip(ftype)
             else:
@@ -4388,13 +4786,9 @@ class scanBlocks_result(object):
             oprot.writeFieldBegin('success', TType.STRUCT, 0)
             self.success.write(oprot)
             oprot.writeFieldEnd()
-        if self.unavailable is not None:
-            oprot.writeFieldBegin('unavailable', TType.STRUCT, 1)
-            self.unavailable.write(oprot)
-            oprot.writeFieldEnd()
-        if self.invalidRequest is not None:
-            oprot.writeFieldBegin('invalidRequest', TType.STRUCT, 2)
-            self.invalidRequest.write(oprot)
+        if self.failure is not None:
+            oprot.writeFieldBegin('failure', TType.STRUCT, 1)
+            self.failure.write(oprot)
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
         oprot.writeStructEnd()
@@ -4415,8 +4809,7 @@ class scanBlocks_result(object):
 all_structs.append(scanBlocks_result)
 scanBlocks_result.thrift_spec = (
     (0, TType.STRUCT, 'success', [BlockScanResult, None], None, ),  # 0
-    (1, TType.STRUCT, 'unavailable', [EndpointUnavailable, None], None, ),  # 1
-    (2, TType.STRUCT, 'invalidRequest', [InvalidWorldRequest, None], None, ),  # 2
+    (1, TType.STRUCT, 'failure', [HarnessFailure, None], None, ),  # 1
 )
 
 
@@ -4487,16 +4880,14 @@ class raytrace_result(object):
     """
     Attributes:
      - success
-     - unavailable
-     - invalidRequest
+     - failure
 
     """
 
 
-    def __init__(self, success=None, unavailable=None, invalidRequest=None,):
+    def __init__(self, success=None, failure=None,):
         self.success = success
-        self.unavailable = unavailable
-        self.invalidRequest = invalidRequest
+        self.failure = failure
 
     def read(self, iprot):
         if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
@@ -4515,12 +4906,7 @@ class raytrace_result(object):
                     iprot.skip(ftype)
             elif fid == 1:
                 if ftype == TType.STRUCT:
-                    self.unavailable = EndpointUnavailable.read(iprot)
-                else:
-                    iprot.skip(ftype)
-            elif fid == 2:
-                if ftype == TType.STRUCT:
-                    self.invalidRequest = InvalidWorldRequest.read(iprot)
+                    self.failure = HarnessFailure.read(iprot)
                 else:
                     iprot.skip(ftype)
             else:
@@ -4537,13 +4923,9 @@ class raytrace_result(object):
             oprot.writeFieldBegin('success', TType.STRUCT, 0)
             self.success.write(oprot)
             oprot.writeFieldEnd()
-        if self.unavailable is not None:
-            oprot.writeFieldBegin('unavailable', TType.STRUCT, 1)
-            self.unavailable.write(oprot)
-            oprot.writeFieldEnd()
-        if self.invalidRequest is not None:
-            oprot.writeFieldBegin('invalidRequest', TType.STRUCT, 2)
-            self.invalidRequest.write(oprot)
+        if self.failure is not None:
+            oprot.writeFieldBegin('failure', TType.STRUCT, 1)
+            self.failure.write(oprot)
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
         oprot.writeStructEnd()
@@ -4564,8 +4946,7 @@ class raytrace_result(object):
 all_structs.append(raytrace_result)
 raytrace_result.thrift_spec = (
     (0, TType.STRUCT, 'success', [RaytraceResult, None], None, ),  # 0
-    (1, TType.STRUCT, 'unavailable', [EndpointUnavailable, None], None, ),  # 1
-    (2, TType.STRUCT, 'invalidRequest', [InvalidWorldRequest, None], None, ),  # 2
+    (1, TType.STRUCT, 'failure', [HarnessFailure, None], None, ),  # 1
 )
 
 
@@ -4616,14 +4997,14 @@ class getScreen_result(object):
     """
     Attributes:
      - success
-     - unavailable
+     - failure
 
     """
 
 
-    def __init__(self, success=None, unavailable=None,):
+    def __init__(self, success=None, failure=None,):
         self.success = success
-        self.unavailable = unavailable
+        self.failure = failure
 
     def read(self, iprot):
         if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
@@ -4642,7 +5023,7 @@ class getScreen_result(object):
                     iprot.skip(ftype)
             elif fid == 1:
                 if ftype == TType.STRUCT:
-                    self.unavailable = EndpointUnavailable.read(iprot)
+                    self.failure = HarnessFailure.read(iprot)
                 else:
                     iprot.skip(ftype)
             else:
@@ -4659,9 +5040,9 @@ class getScreen_result(object):
             oprot.writeFieldBegin('success', TType.STRUCT, 0)
             self.success.write(oprot)
             oprot.writeFieldEnd()
-        if self.unavailable is not None:
-            oprot.writeFieldBegin('unavailable', TType.STRUCT, 1)
-            self.unavailable.write(oprot)
+        if self.failure is not None:
+            oprot.writeFieldBegin('failure', TType.STRUCT, 1)
+            self.failure.write(oprot)
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
         oprot.writeStructEnd()
@@ -4682,7 +5063,7 @@ class getScreen_result(object):
 all_structs.append(getScreen_result)
 getScreen_result.thrift_spec = (
     (0, TType.STRUCT, 'success', [ScreenInfo, None], None, ),  # 0
-    (1, TType.STRUCT, 'unavailable', [EndpointUnavailable, None], None, ),  # 1
+    (1, TType.STRUCT, 'failure', [HarnessFailure, None], None, ),  # 1
 )
 
 
@@ -4733,16 +5114,14 @@ class getContainerSlots_result(object):
     """
     Attributes:
      - success
-     - unavailable
-     - invalidRequest
+     - failure
 
     """
 
 
-    def __init__(self, success=None, unavailable=None, invalidRequest=None,):
+    def __init__(self, success=None, failure=None,):
         self.success = success
-        self.unavailable = unavailable
-        self.invalidRequest = invalidRequest
+        self.failure = failure
 
     def read(self, iprot):
         if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
@@ -4761,12 +5140,7 @@ class getContainerSlots_result(object):
                     iprot.skip(ftype)
             elif fid == 1:
                 if ftype == TType.STRUCT:
-                    self.unavailable = EndpointUnavailable.read(iprot)
-                else:
-                    iprot.skip(ftype)
-            elif fid == 2:
-                if ftype == TType.STRUCT:
-                    self.invalidRequest = InvalidContainerRequest.read(iprot)
+                    self.failure = HarnessFailure.read(iprot)
                 else:
                     iprot.skip(ftype)
             else:
@@ -4783,13 +5157,9 @@ class getContainerSlots_result(object):
             oprot.writeFieldBegin('success', TType.STRUCT, 0)
             self.success.write(oprot)
             oprot.writeFieldEnd()
-        if self.unavailable is not None:
-            oprot.writeFieldBegin('unavailable', TType.STRUCT, 1)
-            self.unavailable.write(oprot)
-            oprot.writeFieldEnd()
-        if self.invalidRequest is not None:
-            oprot.writeFieldBegin('invalidRequest', TType.STRUCT, 2)
-            self.invalidRequest.write(oprot)
+        if self.failure is not None:
+            oprot.writeFieldBegin('failure', TType.STRUCT, 1)
+            self.failure.write(oprot)
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
         oprot.writeStructEnd()
@@ -4810,8 +5180,7 @@ class getContainerSlots_result(object):
 all_structs.append(getContainerSlots_result)
 getContainerSlots_result.thrift_spec = (
     (0, TType.STRUCT, 'success', [ContainerSlots, None], None, ),  # 0
-    (1, TType.STRUCT, 'unavailable', [EndpointUnavailable, None], None, ),  # 1
-    (2, TType.STRUCT, 'invalidRequest', [InvalidContainerRequest, None], None, ),  # 2
+    (1, TType.STRUCT, 'failure', [HarnessFailure, None], None, ),  # 1
 )
 
 
@@ -4862,14 +5231,14 @@ class getMousePosition_result(object):
     """
     Attributes:
      - success
-     - unavailable
+     - failure
 
     """
 
 
-    def __init__(self, success=None, unavailable=None,):
+    def __init__(self, success=None, failure=None,):
         self.success = success
-        self.unavailable = unavailable
+        self.failure = failure
 
     def read(self, iprot):
         if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
@@ -4888,7 +5257,7 @@ class getMousePosition_result(object):
                     iprot.skip(ftype)
             elif fid == 1:
                 if ftype == TType.STRUCT:
-                    self.unavailable = EndpointUnavailable.read(iprot)
+                    self.failure = HarnessFailure.read(iprot)
                 else:
                     iprot.skip(ftype)
             else:
@@ -4905,9 +5274,9 @@ class getMousePosition_result(object):
             oprot.writeFieldBegin('success', TType.STRUCT, 0)
             self.success.write(oprot)
             oprot.writeFieldEnd()
-        if self.unavailable is not None:
-            oprot.writeFieldBegin('unavailable', TType.STRUCT, 1)
-            self.unavailable.write(oprot)
+        if self.failure is not None:
+            oprot.writeFieldBegin('failure', TType.STRUCT, 1)
+            self.failure.write(oprot)
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
         oprot.writeStructEnd()
@@ -4928,7 +5297,7 @@ class getMousePosition_result(object):
 all_structs.append(getMousePosition_result)
 getMousePosition_result.thrift_spec = (
     (0, TType.STRUCT, 'success', [MousePosition, None], None, ),  # 0
-    (1, TType.STRUCT, 'unavailable', [EndpointUnavailable, None], None, ),  # 1
+    (1, TType.STRUCT, 'failure', [HarnessFailure, None], None, ),  # 1
 )
 
 
@@ -4937,13 +5306,15 @@ class setMousePosition_args(object):
     Attributes:
      - x
      - y
+     - waitMillis
 
     """
 
 
-    def __init__(self, x=None, y=None,):
+    def __init__(self, x=None, y=None, waitMillis=None,):
         self.x = x
         self.y = y
+        self.waitMillis = waitMillis
 
     def read(self, iprot):
         if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
@@ -4964,6 +5335,11 @@ class setMousePosition_args(object):
                     self.y = iprot.readDouble()
                 else:
                     iprot.skip(ftype)
+            elif fid == 3:
+                if ftype == TType.I32:
+                    self.waitMillis = iprot.readI32()
+                else:
+                    iprot.skip(ftype)
             else:
                 iprot.skip(ftype)
             iprot.readFieldEnd()
@@ -4981,6 +5357,10 @@ class setMousePosition_args(object):
         if self.y is not None:
             oprot.writeFieldBegin('y', TType.DOUBLE, 2)
             oprot.writeDouble(self.y)
+            oprot.writeFieldEnd()
+        if self.waitMillis is not None:
+            oprot.writeFieldBegin('waitMillis', TType.I32, 3)
+            oprot.writeI32(self.waitMillis)
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
         oprot.writeStructEnd()
@@ -5003,19 +5383,22 @@ setMousePosition_args.thrift_spec = (
     None,  # 0
     (1, TType.DOUBLE, 'x', None, None, ),  # 1
     (2, TType.DOUBLE, 'y', None, None, ),  # 2
+    (3, TType.I32, 'waitMillis', None, None, ),  # 3
 )
 
 
 class setMousePosition_result(object):
     """
     Attributes:
-     - unavailable
+     - success
+     - failure
 
     """
 
 
-    def __init__(self, unavailable=None,):
-        self.unavailable = unavailable
+    def __init__(self, success=None, failure=None,):
+        self.success = success
+        self.failure = failure
 
     def read(self, iprot):
         if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
@@ -5026,9 +5409,15 @@ class setMousePosition_result(object):
             (fname, ftype, fid) = iprot.readFieldBegin()
             if ftype == TType.STOP:
                 break
-            if fid == 1:
+            if fid == 0:
                 if ftype == TType.STRUCT:
-                    self.unavailable = EndpointUnavailable.read(iprot)
+                    self.success = OperationResult()
+                    self.success.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 1:
+                if ftype == TType.STRUCT:
+                    self.failure = HarnessFailure.read(iprot)
                 else:
                     iprot.skip(ftype)
             else:
@@ -5041,9 +5430,13 @@ class setMousePosition_result(object):
             oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
             return
         oprot.writeStructBegin('setMousePosition_result')
-        if self.unavailable is not None:
-            oprot.writeFieldBegin('unavailable', TType.STRUCT, 1)
-            self.unavailable.write(oprot)
+        if self.success is not None:
+            oprot.writeFieldBegin('success', TType.STRUCT, 0)
+            self.success.write(oprot)
+            oprot.writeFieldEnd()
+        if self.failure is not None:
+            oprot.writeFieldBegin('failure', TType.STRUCT, 1)
+            self.failure.write(oprot)
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
         oprot.writeStructEnd()
@@ -5063,8 +5456,8 @@ class setMousePosition_result(object):
         return not (self == other)
 all_structs.append(setMousePosition_result)
 setMousePosition_result.thrift_spec = (
-    None,  # 0
-    (1, TType.STRUCT, 'unavailable', [EndpointUnavailable, None], None, ),  # 1
+    (0, TType.STRUCT, 'success', [OperationResult, None], None, ),  # 0
+    (1, TType.STRUCT, 'failure', [HarnessFailure, None], None, ),  # 1
 )
 
 
@@ -5074,14 +5467,16 @@ class sendMouseButtonEvent_args(object):
      - button
      - action
      - expectedPosition
+     - waitMillis
 
     """
 
 
-    def __init__(self, button=None, action=None, expectedPosition=None,):
+    def __init__(self, button=None, action=None, expectedPosition=None, waitMillis=None,):
         self.button = button
         self.action = action
         self.expectedPosition = expectedPosition
+        self.waitMillis = waitMillis
 
     def read(self, iprot):
         if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
@@ -5106,6 +5501,11 @@ class sendMouseButtonEvent_args(object):
                 if ftype == TType.STRUCT:
                     self.expectedPosition = MousePosition()
                     self.expectedPosition.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 4:
+                if ftype == TType.I32:
+                    self.waitMillis = iprot.readI32()
                 else:
                     iprot.skip(ftype)
             else:
@@ -5130,6 +5530,10 @@ class sendMouseButtonEvent_args(object):
             oprot.writeFieldBegin('expectedPosition', TType.STRUCT, 3)
             self.expectedPosition.write(oprot)
             oprot.writeFieldEnd()
+        if self.waitMillis is not None:
+            oprot.writeFieldBegin('waitMillis', TType.I32, 4)
+            oprot.writeI32(self.waitMillis)
+            oprot.writeFieldEnd()
         oprot.writeFieldStop()
         oprot.writeStructEnd()
 
@@ -5152,6 +5556,7 @@ sendMouseButtonEvent_args.thrift_spec = (
     (1, TType.I32, 'button', None, None, ),  # 1
     (2, TType.I32, 'action', None, None, ),  # 2
     (3, TType.STRUCT, 'expectedPosition', [MousePosition, None], None, ),  # 3
+    (4, TType.I32, 'waitMillis', None, None, ),  # 4
 )
 
 
@@ -5159,18 +5564,14 @@ class sendMouseButtonEvent_result(object):
     """
     Attributes:
      - success
-     - unavailable
-     - positionMismatch
-     - invalidButton
+     - failure
 
     """
 
 
-    def __init__(self, success=None, unavailable=None, positionMismatch=None, invalidButton=None,):
+    def __init__(self, success=None, failure=None,):
         self.success = success
-        self.unavailable = unavailable
-        self.positionMismatch = positionMismatch
-        self.invalidButton = invalidButton
+        self.failure = failure
 
     def read(self, iprot):
         if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
@@ -5183,23 +5584,13 @@ class sendMouseButtonEvent_result(object):
                 break
             if fid == 0:
                 if ftype == TType.STRUCT:
-                    self.success = MouseButtonResult()
+                    self.success = OperationResult()
                     self.success.read(iprot)
                 else:
                     iprot.skip(ftype)
             elif fid == 1:
                 if ftype == TType.STRUCT:
-                    self.unavailable = EndpointUnavailable.read(iprot)
-                else:
-                    iprot.skip(ftype)
-            elif fid == 2:
-                if ftype == TType.STRUCT:
-                    self.positionMismatch = MousePositionMismatch.read(iprot)
-                else:
-                    iprot.skip(ftype)
-            elif fid == 3:
-                if ftype == TType.STRUCT:
-                    self.invalidButton = InvalidMouseButton.read(iprot)
+                    self.failure = HarnessFailure.read(iprot)
                 else:
                     iprot.skip(ftype)
             else:
@@ -5216,17 +5607,9 @@ class sendMouseButtonEvent_result(object):
             oprot.writeFieldBegin('success', TType.STRUCT, 0)
             self.success.write(oprot)
             oprot.writeFieldEnd()
-        if self.unavailable is not None:
-            oprot.writeFieldBegin('unavailable', TType.STRUCT, 1)
-            self.unavailable.write(oprot)
-            oprot.writeFieldEnd()
-        if self.positionMismatch is not None:
-            oprot.writeFieldBegin('positionMismatch', TType.STRUCT, 2)
-            self.positionMismatch.write(oprot)
-            oprot.writeFieldEnd()
-        if self.invalidButton is not None:
-            oprot.writeFieldBegin('invalidButton', TType.STRUCT, 3)
-            self.invalidButton.write(oprot)
+        if self.failure is not None:
+            oprot.writeFieldBegin('failure', TType.STRUCT, 1)
+            self.failure.write(oprot)
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
         oprot.writeStructEnd()
@@ -5246,10 +5629,8 @@ class sendMouseButtonEvent_result(object):
         return not (self == other)
 all_structs.append(sendMouseButtonEvent_result)
 sendMouseButtonEvent_result.thrift_spec = (
-    (0, TType.STRUCT, 'success', [MouseButtonResult, None], None, ),  # 0
-    (1, TType.STRUCT, 'unavailable', [EndpointUnavailable, None], None, ),  # 1
-    (2, TType.STRUCT, 'positionMismatch', [MousePositionMismatch, None], None, ),  # 2
-    (3, TType.STRUCT, 'invalidButton', [InvalidMouseButton, None], None, ),  # 3
+    (0, TType.STRUCT, 'success', [OperationResult, None], None, ),  # 0
+    (1, TType.STRUCT, 'failure', [HarnessFailure, None], None, ),  # 1
 )
 
 
@@ -5258,13 +5639,15 @@ class clickMouseButton_args(object):
     Attributes:
      - button
      - expectedPosition
+     - waitMillis
 
     """
 
 
-    def __init__(self, button=None, expectedPosition=None,):
+    def __init__(self, button=None, expectedPosition=None, waitMillis=None,):
         self.button = button
         self.expectedPosition = expectedPosition
+        self.waitMillis = waitMillis
 
     def read(self, iprot):
         if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
@@ -5286,6 +5669,11 @@ class clickMouseButton_args(object):
                     self.expectedPosition.read(iprot)
                 else:
                     iprot.skip(ftype)
+            elif fid == 3:
+                if ftype == TType.I32:
+                    self.waitMillis = iprot.readI32()
+                else:
+                    iprot.skip(ftype)
             else:
                 iprot.skip(ftype)
             iprot.readFieldEnd()
@@ -5303,6 +5691,10 @@ class clickMouseButton_args(object):
         if self.expectedPosition is not None:
             oprot.writeFieldBegin('expectedPosition', TType.STRUCT, 2)
             self.expectedPosition.write(oprot)
+            oprot.writeFieldEnd()
+        if self.waitMillis is not None:
+            oprot.writeFieldBegin('waitMillis', TType.I32, 3)
+            oprot.writeI32(self.waitMillis)
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
         oprot.writeStructEnd()
@@ -5325,6 +5717,7 @@ clickMouseButton_args.thrift_spec = (
     None,  # 0
     (1, TType.I32, 'button', None, None, ),  # 1
     (2, TType.STRUCT, 'expectedPosition', [MousePosition, None], None, ),  # 2
+    (3, TType.I32, 'waitMillis', None, None, ),  # 3
 )
 
 
@@ -5332,18 +5725,14 @@ class clickMouseButton_result(object):
     """
     Attributes:
      - success
-     - unavailable
-     - positionMismatch
-     - invalidButton
+     - failure
 
     """
 
 
-    def __init__(self, success=None, unavailable=None, positionMismatch=None, invalidButton=None,):
+    def __init__(self, success=None, failure=None,):
         self.success = success
-        self.unavailable = unavailable
-        self.positionMismatch = positionMismatch
-        self.invalidButton = invalidButton
+        self.failure = failure
 
     def read(self, iprot):
         if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
@@ -5356,23 +5745,13 @@ class clickMouseButton_result(object):
                 break
             if fid == 0:
                 if ftype == TType.STRUCT:
-                    self.success = MouseButtonResult()
+                    self.success = OperationResult()
                     self.success.read(iprot)
                 else:
                     iprot.skip(ftype)
             elif fid == 1:
                 if ftype == TType.STRUCT:
-                    self.unavailable = EndpointUnavailable.read(iprot)
-                else:
-                    iprot.skip(ftype)
-            elif fid == 2:
-                if ftype == TType.STRUCT:
-                    self.positionMismatch = MousePositionMismatch.read(iprot)
-                else:
-                    iprot.skip(ftype)
-            elif fid == 3:
-                if ftype == TType.STRUCT:
-                    self.invalidButton = InvalidMouseButton.read(iprot)
+                    self.failure = HarnessFailure.read(iprot)
                 else:
                     iprot.skip(ftype)
             else:
@@ -5389,17 +5768,9 @@ class clickMouseButton_result(object):
             oprot.writeFieldBegin('success', TType.STRUCT, 0)
             self.success.write(oprot)
             oprot.writeFieldEnd()
-        if self.unavailable is not None:
-            oprot.writeFieldBegin('unavailable', TType.STRUCT, 1)
-            self.unavailable.write(oprot)
-            oprot.writeFieldEnd()
-        if self.positionMismatch is not None:
-            oprot.writeFieldBegin('positionMismatch', TType.STRUCT, 2)
-            self.positionMismatch.write(oprot)
-            oprot.writeFieldEnd()
-        if self.invalidButton is not None:
-            oprot.writeFieldBegin('invalidButton', TType.STRUCT, 3)
-            self.invalidButton.write(oprot)
+        if self.failure is not None:
+            oprot.writeFieldBegin('failure', TType.STRUCT, 1)
+            self.failure.write(oprot)
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
         oprot.writeStructEnd()
@@ -5419,10 +5790,8 @@ class clickMouseButton_result(object):
         return not (self == other)
 all_structs.append(clickMouseButton_result)
 clickMouseButton_result.thrift_spec = (
-    (0, TType.STRUCT, 'success', [MouseButtonResult, None], None, ),  # 0
-    (1, TType.STRUCT, 'unavailable', [EndpointUnavailable, None], None, ),  # 1
-    (2, TType.STRUCT, 'positionMismatch', [MousePositionMismatch, None], None, ),  # 2
-    (3, TType.STRUCT, 'invalidButton', [InvalidMouseButton, None], None, ),  # 3
+    (0, TType.STRUCT, 'success', [OperationResult, None], None, ),  # 0
+    (1, TType.STRUCT, 'failure', [HarnessFailure, None], None, ),  # 1
 )
 
 
@@ -5431,13 +5800,15 @@ class scrollMouseWheel_args(object):
     Attributes:
      - horizontal
      - vertical
+     - waitMillis
 
     """
 
 
-    def __init__(self, horizontal=None, vertical=None,):
+    def __init__(self, horizontal=None, vertical=None, waitMillis=None,):
         self.horizontal = horizontal
         self.vertical = vertical
+        self.waitMillis = waitMillis
 
     def read(self, iprot):
         if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
@@ -5458,6 +5829,11 @@ class scrollMouseWheel_args(object):
                     self.vertical = iprot.readDouble()
                 else:
                     iprot.skip(ftype)
+            elif fid == 3:
+                if ftype == TType.I32:
+                    self.waitMillis = iprot.readI32()
+                else:
+                    iprot.skip(ftype)
             else:
                 iprot.skip(ftype)
             iprot.readFieldEnd()
@@ -5475,6 +5851,10 @@ class scrollMouseWheel_args(object):
         if self.vertical is not None:
             oprot.writeFieldBegin('vertical', TType.DOUBLE, 2)
             oprot.writeDouble(self.vertical)
+            oprot.writeFieldEnd()
+        if self.waitMillis is not None:
+            oprot.writeFieldBegin('waitMillis', TType.I32, 3)
+            oprot.writeI32(self.waitMillis)
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
         oprot.writeStructEnd()
@@ -5497,21 +5877,22 @@ scrollMouseWheel_args.thrift_spec = (
     None,  # 0
     (1, TType.DOUBLE, 'horizontal', None, None, ),  # 1
     (2, TType.DOUBLE, 'vertical', None, None, ),  # 2
+    (3, TType.I32, 'waitMillis', None, None, ),  # 3
 )
 
 
 class scrollMouseWheel_result(object):
     """
     Attributes:
-     - unavailable
-     - invalidScroll
+     - success
+     - failure
 
     """
 
 
-    def __init__(self, unavailable=None, invalidScroll=None,):
-        self.unavailable = unavailable
-        self.invalidScroll = invalidScroll
+    def __init__(self, success=None, failure=None,):
+        self.success = success
+        self.failure = failure
 
     def read(self, iprot):
         if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
@@ -5522,14 +5903,15 @@ class scrollMouseWheel_result(object):
             (fname, ftype, fid) = iprot.readFieldBegin()
             if ftype == TType.STOP:
                 break
-            if fid == 1:
+            if fid == 0:
                 if ftype == TType.STRUCT:
-                    self.unavailable = EndpointUnavailable.read(iprot)
+                    self.success = OperationResult()
+                    self.success.read(iprot)
                 else:
                     iprot.skip(ftype)
-            elif fid == 2:
+            elif fid == 1:
                 if ftype == TType.STRUCT:
-                    self.invalidScroll = InvalidMouseScroll.read(iprot)
+                    self.failure = HarnessFailure.read(iprot)
                 else:
                     iprot.skip(ftype)
             else:
@@ -5542,13 +5924,13 @@ class scrollMouseWheel_result(object):
             oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
             return
         oprot.writeStructBegin('scrollMouseWheel_result')
-        if self.unavailable is not None:
-            oprot.writeFieldBegin('unavailable', TType.STRUCT, 1)
-            self.unavailable.write(oprot)
+        if self.success is not None:
+            oprot.writeFieldBegin('success', TType.STRUCT, 0)
+            self.success.write(oprot)
             oprot.writeFieldEnd()
-        if self.invalidScroll is not None:
-            oprot.writeFieldBegin('invalidScroll', TType.STRUCT, 2)
-            self.invalidScroll.write(oprot)
+        if self.failure is not None:
+            oprot.writeFieldBegin('failure', TType.STRUCT, 1)
+            self.failure.write(oprot)
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
         oprot.writeStructEnd()
@@ -5568,9 +5950,8 @@ class scrollMouseWheel_result(object):
         return not (self == other)
 all_structs.append(scrollMouseWheel_result)
 scrollMouseWheel_result.thrift_spec = (
-    None,  # 0
-    (1, TType.STRUCT, 'unavailable', [EndpointUnavailable, None], None, ),  # 1
-    (2, TType.STRUCT, 'invalidScroll', [InvalidMouseScroll, None], None, ),  # 2
+    (0, TType.STRUCT, 'success', [OperationResult, None], None, ),  # 0
+    (1, TType.STRUCT, 'failure', [HarnessFailure, None], None, ),  # 1
 )
 
 
@@ -5580,14 +5961,16 @@ class sendKeyEvent_args(object):
      - key
      - action
      - modifiers
+     - waitMillis
 
     """
 
 
-    def __init__(self, key=None, action=None, modifiers=None,):
+    def __init__(self, key=None, action=None, modifiers=None, waitMillis=None,):
         self.key = key
         self.action = action
         self.modifiers = modifiers
+        self.waitMillis = waitMillis
 
     def read(self, iprot):
         if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
@@ -5613,6 +5996,11 @@ class sendKeyEvent_args(object):
                     self.modifiers = iprot.readI32()
                 else:
                     iprot.skip(ftype)
+            elif fid == 4:
+                if ftype == TType.I32:
+                    self.waitMillis = iprot.readI32()
+                else:
+                    iprot.skip(ftype)
             else:
                 iprot.skip(ftype)
             iprot.readFieldEnd()
@@ -5634,6 +6022,10 @@ class sendKeyEvent_args(object):
         if self.modifiers is not None:
             oprot.writeFieldBegin('modifiers', TType.I32, 3)
             oprot.writeI32(self.modifiers)
+            oprot.writeFieldEnd()
+        if self.waitMillis is not None:
+            oprot.writeFieldBegin('waitMillis', TType.I32, 4)
+            oprot.writeI32(self.waitMillis)
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
         oprot.writeStructEnd()
@@ -5657,21 +6049,22 @@ sendKeyEvent_args.thrift_spec = (
     (1, TType.I32, 'key', None, None, ),  # 1
     (2, TType.I32, 'action', None, None, ),  # 2
     (3, TType.I32, 'modifiers', None, None, ),  # 3
+    (4, TType.I32, 'waitMillis', None, None, ),  # 4
 )
 
 
 class sendKeyEvent_result(object):
     """
     Attributes:
-     - unavailable
-     - invalidInput
+     - success
+     - failure
 
     """
 
 
-    def __init__(self, unavailable=None, invalidInput=None,):
-        self.unavailable = unavailable
-        self.invalidInput = invalidInput
+    def __init__(self, success=None, failure=None,):
+        self.success = success
+        self.failure = failure
 
     def read(self, iprot):
         if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
@@ -5682,14 +6075,15 @@ class sendKeyEvent_result(object):
             (fname, ftype, fid) = iprot.readFieldBegin()
             if ftype == TType.STOP:
                 break
-            if fid == 1:
+            if fid == 0:
                 if ftype == TType.STRUCT:
-                    self.unavailable = EndpointUnavailable.read(iprot)
+                    self.success = OperationResult()
+                    self.success.read(iprot)
                 else:
                     iprot.skip(ftype)
-            elif fid == 2:
+            elif fid == 1:
                 if ftype == TType.STRUCT:
-                    self.invalidInput = InvalidKeyboardInput.read(iprot)
+                    self.failure = HarnessFailure.read(iprot)
                 else:
                     iprot.skip(ftype)
             else:
@@ -5702,13 +6096,13 @@ class sendKeyEvent_result(object):
             oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
             return
         oprot.writeStructBegin('sendKeyEvent_result')
-        if self.unavailable is not None:
-            oprot.writeFieldBegin('unavailable', TType.STRUCT, 1)
-            self.unavailable.write(oprot)
+        if self.success is not None:
+            oprot.writeFieldBegin('success', TType.STRUCT, 0)
+            self.success.write(oprot)
             oprot.writeFieldEnd()
-        if self.invalidInput is not None:
-            oprot.writeFieldBegin('invalidInput', TType.STRUCT, 2)
-            self.invalidInput.write(oprot)
+        if self.failure is not None:
+            oprot.writeFieldBegin('failure', TType.STRUCT, 1)
+            self.failure.write(oprot)
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
         oprot.writeStructEnd()
@@ -5728,9 +6122,8 @@ class sendKeyEvent_result(object):
         return not (self == other)
 all_structs.append(sendKeyEvent_result)
 sendKeyEvent_result.thrift_spec = (
-    None,  # 0
-    (1, TType.STRUCT, 'unavailable', [EndpointUnavailable, None], None, ),  # 1
-    (2, TType.STRUCT, 'invalidInput', [InvalidKeyboardInput, None], None, ),  # 2
+    (0, TType.STRUCT, 'success', [OperationResult, None], None, ),  # 0
+    (1, TType.STRUCT, 'failure', [HarnessFailure, None], None, ),  # 1
 )
 
 
@@ -5739,13 +6132,15 @@ class clickKey_args(object):
     Attributes:
      - key
      - modifiers
+     - waitMillis
 
     """
 
 
-    def __init__(self, key=None, modifiers=None,):
+    def __init__(self, key=None, modifiers=None, waitMillis=None,):
         self.key = key
         self.modifiers = modifiers
+        self.waitMillis = waitMillis
 
     def read(self, iprot):
         if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
@@ -5766,6 +6161,11 @@ class clickKey_args(object):
                     self.modifiers = iprot.readI32()
                 else:
                     iprot.skip(ftype)
+            elif fid == 3:
+                if ftype == TType.I32:
+                    self.waitMillis = iprot.readI32()
+                else:
+                    iprot.skip(ftype)
             else:
                 iprot.skip(ftype)
             iprot.readFieldEnd()
@@ -5783,6 +6183,10 @@ class clickKey_args(object):
         if self.modifiers is not None:
             oprot.writeFieldBegin('modifiers', TType.I32, 2)
             oprot.writeI32(self.modifiers)
+            oprot.writeFieldEnd()
+        if self.waitMillis is not None:
+            oprot.writeFieldBegin('waitMillis', TType.I32, 3)
+            oprot.writeI32(self.waitMillis)
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
         oprot.writeStructEnd()
@@ -5805,21 +6209,22 @@ clickKey_args.thrift_spec = (
     None,  # 0
     (1, TType.I32, 'key', None, None, ),  # 1
     (2, TType.I32, 'modifiers', None, None, ),  # 2
+    (3, TType.I32, 'waitMillis', None, None, ),  # 3
 )
 
 
 class clickKey_result(object):
     """
     Attributes:
-     - unavailable
-     - invalidInput
+     - success
+     - failure
 
     """
 
 
-    def __init__(self, unavailable=None, invalidInput=None,):
-        self.unavailable = unavailable
-        self.invalidInput = invalidInput
+    def __init__(self, success=None, failure=None,):
+        self.success = success
+        self.failure = failure
 
     def read(self, iprot):
         if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
@@ -5830,14 +6235,15 @@ class clickKey_result(object):
             (fname, ftype, fid) = iprot.readFieldBegin()
             if ftype == TType.STOP:
                 break
-            if fid == 1:
+            if fid == 0:
                 if ftype == TType.STRUCT:
-                    self.unavailable = EndpointUnavailable.read(iprot)
+                    self.success = OperationResult()
+                    self.success.read(iprot)
                 else:
                     iprot.skip(ftype)
-            elif fid == 2:
+            elif fid == 1:
                 if ftype == TType.STRUCT:
-                    self.invalidInput = InvalidKeyboardInput.read(iprot)
+                    self.failure = HarnessFailure.read(iprot)
                 else:
                     iprot.skip(ftype)
             else:
@@ -5850,13 +6256,13 @@ class clickKey_result(object):
             oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
             return
         oprot.writeStructBegin('clickKey_result')
-        if self.unavailable is not None:
-            oprot.writeFieldBegin('unavailable', TType.STRUCT, 1)
-            self.unavailable.write(oprot)
+        if self.success is not None:
+            oprot.writeFieldBegin('success', TType.STRUCT, 0)
+            self.success.write(oprot)
             oprot.writeFieldEnd()
-        if self.invalidInput is not None:
-            oprot.writeFieldBegin('invalidInput', TType.STRUCT, 2)
-            self.invalidInput.write(oprot)
+        if self.failure is not None:
+            oprot.writeFieldBegin('failure', TType.STRUCT, 1)
+            self.failure.write(oprot)
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
         oprot.writeStructEnd()
@@ -5876,9 +6282,8 @@ class clickKey_result(object):
         return not (self == other)
 all_structs.append(clickKey_result)
 clickKey_result.thrift_spec = (
-    None,  # 0
-    (1, TType.STRUCT, 'unavailable', [EndpointUnavailable, None], None, ),  # 1
-    (2, TType.STRUCT, 'invalidInput', [InvalidKeyboardInput, None], None, ),  # 2
+    (0, TType.STRUCT, 'success', [OperationResult, None], None, ),  # 0
+    (1, TType.STRUCT, 'failure', [HarnessFailure, None], None, ),  # 1
 )
 
 
@@ -5886,12 +6291,14 @@ class typeText_args(object):
     """
     Attributes:
      - text
+     - waitMillis
 
     """
 
 
-    def __init__(self, text=None,):
+    def __init__(self, text=None, waitMillis=None,):
         self.text = text
+        self.waitMillis = waitMillis
 
     def read(self, iprot):
         if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
@@ -5907,6 +6314,11 @@ class typeText_args(object):
                     self.text = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
                 else:
                     iprot.skip(ftype)
+            elif fid == 2:
+                if ftype == TType.I32:
+                    self.waitMillis = iprot.readI32()
+                else:
+                    iprot.skip(ftype)
             else:
                 iprot.skip(ftype)
             iprot.readFieldEnd()
@@ -5920,6 +6332,10 @@ class typeText_args(object):
         if self.text is not None:
             oprot.writeFieldBegin('text', TType.STRING, 1)
             oprot.writeString(self.text.encode('utf-8') if sys.version_info[0] == 2 else self.text)
+            oprot.writeFieldEnd()
+        if self.waitMillis is not None:
+            oprot.writeFieldBegin('waitMillis', TType.I32, 2)
+            oprot.writeI32(self.waitMillis)
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
         oprot.writeStructEnd()
@@ -5941,21 +6357,22 @@ all_structs.append(typeText_args)
 typeText_args.thrift_spec = (
     None,  # 0
     (1, TType.STRING, 'text', 'UTF8', None, ),  # 1
+    (2, TType.I32, 'waitMillis', None, None, ),  # 2
 )
 
 
 class typeText_result(object):
     """
     Attributes:
-     - unavailable
-     - invalidInput
+     - success
+     - failure
 
     """
 
 
-    def __init__(self, unavailable=None, invalidInput=None,):
-        self.unavailable = unavailable
-        self.invalidInput = invalidInput
+    def __init__(self, success=None, failure=None,):
+        self.success = success
+        self.failure = failure
 
     def read(self, iprot):
         if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
@@ -5966,14 +6383,15 @@ class typeText_result(object):
             (fname, ftype, fid) = iprot.readFieldBegin()
             if ftype == TType.STOP:
                 break
-            if fid == 1:
+            if fid == 0:
                 if ftype == TType.STRUCT:
-                    self.unavailable = EndpointUnavailable.read(iprot)
+                    self.success = OperationResult()
+                    self.success.read(iprot)
                 else:
                     iprot.skip(ftype)
-            elif fid == 2:
+            elif fid == 1:
                 if ftype == TType.STRUCT:
-                    self.invalidInput = InvalidKeyboardInput.read(iprot)
+                    self.failure = HarnessFailure.read(iprot)
                 else:
                     iprot.skip(ftype)
             else:
@@ -5986,13 +6404,13 @@ class typeText_result(object):
             oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
             return
         oprot.writeStructBegin('typeText_result')
-        if self.unavailable is not None:
-            oprot.writeFieldBegin('unavailable', TType.STRUCT, 1)
-            self.unavailable.write(oprot)
+        if self.success is not None:
+            oprot.writeFieldBegin('success', TType.STRUCT, 0)
+            self.success.write(oprot)
             oprot.writeFieldEnd()
-        if self.invalidInput is not None:
-            oprot.writeFieldBegin('invalidInput', TType.STRUCT, 2)
-            self.invalidInput.write(oprot)
+        if self.failure is not None:
+            oprot.writeFieldBegin('failure', TType.STRUCT, 1)
+            self.failure.write(oprot)
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
         oprot.writeStructEnd()
@@ -6012,9 +6430,8 @@ class typeText_result(object):
         return not (self == other)
 all_structs.append(typeText_result)
 typeText_result.thrift_spec = (
-    None,  # 0
-    (1, TType.STRUCT, 'unavailable', [EndpointUnavailable, None], None, ),  # 1
-    (2, TType.STRUCT, 'invalidInput', [InvalidKeyboardInput, None], None, ),  # 2
+    (0, TType.STRUCT, 'success', [OperationResult, None], None, ),  # 0
+    (1, TType.STRUCT, 'failure', [HarnessFailure, None], None, ),  # 1
 )
 
 
@@ -6065,14 +6482,14 @@ class getWindowFocus_result(object):
     """
     Attributes:
      - success
-     - unavailable
+     - failure
 
     """
 
 
-    def __init__(self, success=None, unavailable=None,):
+    def __init__(self, success=None, failure=None,):
         self.success = success
-        self.unavailable = unavailable
+        self.failure = failure
 
     def read(self, iprot):
         if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
@@ -6091,7 +6508,7 @@ class getWindowFocus_result(object):
                     iprot.skip(ftype)
             elif fid == 1:
                 if ftype == TType.STRUCT:
-                    self.unavailable = EndpointUnavailable.read(iprot)
+                    self.failure = HarnessFailure.read(iprot)
                 else:
                     iprot.skip(ftype)
             else:
@@ -6108,9 +6525,9 @@ class getWindowFocus_result(object):
             oprot.writeFieldBegin('success', TType.STRUCT, 0)
             self.success.write(oprot)
             oprot.writeFieldEnd()
-        if self.unavailable is not None:
-            oprot.writeFieldBegin('unavailable', TType.STRUCT, 1)
-            self.unavailable.write(oprot)
+        if self.failure is not None:
+            oprot.writeFieldBegin('failure', TType.STRUCT, 1)
+            self.failure.write(oprot)
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
         oprot.writeStructEnd()
@@ -6131,7 +6548,7 @@ class getWindowFocus_result(object):
 all_structs.append(getWindowFocus_result)
 getWindowFocus_result.thrift_spec = (
     (0, TType.STRUCT, 'success', [WindowFocusState, None], None, ),  # 0
-    (1, TType.STRUCT, 'unavailable', [EndpointUnavailable, None], None, ),  # 1
+    (1, TType.STRUCT, 'failure', [HarnessFailure, None], None, ),  # 1
 )
 
 
@@ -6139,12 +6556,14 @@ class setWindowFocus_args(object):
     """
     Attributes:
      - focused
+     - waitMillis
 
     """
 
 
-    def __init__(self, focused=None,):
+    def __init__(self, focused=None, waitMillis=None,):
         self.focused = focused
+        self.waitMillis = waitMillis
 
     def read(self, iprot):
         if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
@@ -6160,6 +6579,11 @@ class setWindowFocus_args(object):
                     self.focused = iprot.readBool()
                 else:
                     iprot.skip(ftype)
+            elif fid == 2:
+                if ftype == TType.I32:
+                    self.waitMillis = iprot.readI32()
+                else:
+                    iprot.skip(ftype)
             else:
                 iprot.skip(ftype)
             iprot.readFieldEnd()
@@ -6173,6 +6597,10 @@ class setWindowFocus_args(object):
         if self.focused is not None:
             oprot.writeFieldBegin('focused', TType.BOOL, 1)
             oprot.writeBool(self.focused)
+            oprot.writeFieldEnd()
+        if self.waitMillis is not None:
+            oprot.writeFieldBegin('waitMillis', TType.I32, 2)
+            oprot.writeI32(self.waitMillis)
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
         oprot.writeStructEnd()
@@ -6194,6 +6622,7 @@ all_structs.append(setWindowFocus_args)
 setWindowFocus_args.thrift_spec = (
     None,  # 0
     (1, TType.BOOL, 'focused', None, None, ),  # 1
+    (2, TType.I32, 'waitMillis', None, None, ),  # 2
 )
 
 
@@ -6201,14 +6630,14 @@ class setWindowFocus_result(object):
     """
     Attributes:
      - success
-     - unavailable
+     - failure
 
     """
 
 
-    def __init__(self, success=None, unavailable=None,):
+    def __init__(self, success=None, failure=None,):
         self.success = success
-        self.unavailable = unavailable
+        self.failure = failure
 
     def read(self, iprot):
         if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
@@ -6221,13 +6650,13 @@ class setWindowFocus_result(object):
                 break
             if fid == 0:
                 if ftype == TType.STRUCT:
-                    self.success = WindowFocusState()
+                    self.success = OperationResult()
                     self.success.read(iprot)
                 else:
                     iprot.skip(ftype)
             elif fid == 1:
                 if ftype == TType.STRUCT:
-                    self.unavailable = EndpointUnavailable.read(iprot)
+                    self.failure = HarnessFailure.read(iprot)
                 else:
                     iprot.skip(ftype)
             else:
@@ -6244,9 +6673,9 @@ class setWindowFocus_result(object):
             oprot.writeFieldBegin('success', TType.STRUCT, 0)
             self.success.write(oprot)
             oprot.writeFieldEnd()
-        if self.unavailable is not None:
-            oprot.writeFieldBegin('unavailable', TType.STRUCT, 1)
-            self.unavailable.write(oprot)
+        if self.failure is not None:
+            oprot.writeFieldBegin('failure', TType.STRUCT, 1)
+            self.failure.write(oprot)
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
         oprot.writeStructEnd()
@@ -6266,13 +6695,21 @@ class setWindowFocus_result(object):
         return not (self == other)
 all_structs.append(setWindowFocus_result)
 setWindowFocus_result.thrift_spec = (
-    (0, TType.STRUCT, 'success', [WindowFocusState, None], None, ),  # 0
-    (1, TType.STRUCT, 'unavailable', [EndpointUnavailable, None], None, ),  # 1
+    (0, TType.STRUCT, 'success', [OperationResult, None], None, ),  # 0
+    (1, TType.STRUCT, 'failure', [HarnessFailure, None], None, ),  # 1
 )
 
 
 class clearWindowFocus_args(object):
+    """
+    Attributes:
+     - waitMillis
 
+    """
+
+
+    def __init__(self, waitMillis=None,):
+        self.waitMillis = waitMillis
 
     def read(self, iprot):
         if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
@@ -6283,6 +6720,11 @@ class clearWindowFocus_args(object):
             (fname, ftype, fid) = iprot.readFieldBegin()
             if ftype == TType.STOP:
                 break
+            if fid == 1:
+                if ftype == TType.I32:
+                    self.waitMillis = iprot.readI32()
+                else:
+                    iprot.skip(ftype)
             else:
                 iprot.skip(ftype)
             iprot.readFieldEnd()
@@ -6293,6 +6735,10 @@ class clearWindowFocus_args(object):
             oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
             return
         oprot.writeStructBegin('clearWindowFocus_args')
+        if self.waitMillis is not None:
+            oprot.writeFieldBegin('waitMillis', TType.I32, 1)
+            oprot.writeI32(self.waitMillis)
+            oprot.writeFieldEnd()
         oprot.writeFieldStop()
         oprot.writeStructEnd()
 
@@ -6311,6 +6757,8 @@ class clearWindowFocus_args(object):
         return not (self == other)
 all_structs.append(clearWindowFocus_args)
 clearWindowFocus_args.thrift_spec = (
+    None,  # 0
+    (1, TType.I32, 'waitMillis', None, None, ),  # 1
 )
 
 
@@ -6318,14 +6766,14 @@ class clearWindowFocus_result(object):
     """
     Attributes:
      - success
-     - unavailable
+     - failure
 
     """
 
 
-    def __init__(self, success=None, unavailable=None,):
+    def __init__(self, success=None, failure=None,):
         self.success = success
-        self.unavailable = unavailable
+        self.failure = failure
 
     def read(self, iprot):
         if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
@@ -6338,13 +6786,13 @@ class clearWindowFocus_result(object):
                 break
             if fid == 0:
                 if ftype == TType.STRUCT:
-                    self.success = WindowFocusState()
+                    self.success = OperationResult()
                     self.success.read(iprot)
                 else:
                     iprot.skip(ftype)
             elif fid == 1:
                 if ftype == TType.STRUCT:
-                    self.unavailable = EndpointUnavailable.read(iprot)
+                    self.failure = HarnessFailure.read(iprot)
                 else:
                     iprot.skip(ftype)
             else:
@@ -6361,9 +6809,9 @@ class clearWindowFocus_result(object):
             oprot.writeFieldBegin('success', TType.STRUCT, 0)
             self.success.write(oprot)
             oprot.writeFieldEnd()
-        if self.unavailable is not None:
-            oprot.writeFieldBegin('unavailable', TType.STRUCT, 1)
-            self.unavailable.write(oprot)
+        if self.failure is not None:
+            oprot.writeFieldBegin('failure', TType.STRUCT, 1)
+            self.failure.write(oprot)
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
         oprot.writeStructEnd()
@@ -6383,8 +6831,8 @@ class clearWindowFocus_result(object):
         return not (self == other)
 all_structs.append(clearWindowFocus_result)
 clearWindowFocus_result.thrift_spec = (
-    (0, TType.STRUCT, 'success', [WindowFocusState, None], None, ),  # 0
-    (1, TType.STRUCT, 'unavailable', [EndpointUnavailable, None], None, ),  # 1
+    (0, TType.STRUCT, 'success', [OperationResult, None], None, ),  # 0
+    (1, TType.STRUCT, 'failure', [HarnessFailure, None], None, ),  # 1
 )
 
 
@@ -6435,14 +6883,14 @@ class takeScreenshot_result(object):
     """
     Attributes:
      - success
-     - unavailable
+     - failure
 
     """
 
 
-    def __init__(self, success=None, unavailable=None,):
+    def __init__(self, success=None, failure=None,):
         self.success = success
-        self.unavailable = unavailable
+        self.failure = failure
 
     def read(self, iprot):
         if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
@@ -6460,7 +6908,7 @@ class takeScreenshot_result(object):
                     iprot.skip(ftype)
             elif fid == 1:
                 if ftype == TType.STRUCT:
-                    self.unavailable = EndpointUnavailable.read(iprot)
+                    self.failure = HarnessFailure.read(iprot)
                 else:
                     iprot.skip(ftype)
             else:
@@ -6477,9 +6925,9 @@ class takeScreenshot_result(object):
             oprot.writeFieldBegin('success', TType.STRING, 0)
             oprot.writeBinary(self.success)
             oprot.writeFieldEnd()
-        if self.unavailable is not None:
-            oprot.writeFieldBegin('unavailable', TType.STRUCT, 1)
-            self.unavailable.write(oprot)
+        if self.failure is not None:
+            oprot.writeFieldBegin('failure', TType.STRUCT, 1)
+            self.failure.write(oprot)
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
         oprot.writeStructEnd()
@@ -6500,7 +6948,7 @@ class takeScreenshot_result(object):
 all_structs.append(takeScreenshot_result)
 takeScreenshot_result.thrift_spec = (
     (0, TType.STRING, 'success', 'BINARY', None, ),  # 0
-    (1, TType.STRUCT, 'unavailable', [EndpointUnavailable, None], None, ),  # 1
+    (1, TType.STRUCT, 'failure', [HarnessFailure, None], None, ),  # 1
 )
 
 
@@ -6606,16 +7054,14 @@ class takeScreenshotRegion_result(object):
     """
     Attributes:
      - success
-     - unavailable
-     - invalidRegion
+     - failure
 
     """
 
 
-    def __init__(self, success=None, unavailable=None, invalidRegion=None,):
+    def __init__(self, success=None, failure=None,):
         self.success = success
-        self.unavailable = unavailable
-        self.invalidRegion = invalidRegion
+        self.failure = failure
 
     def read(self, iprot):
         if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
@@ -6633,12 +7079,7 @@ class takeScreenshotRegion_result(object):
                     iprot.skip(ftype)
             elif fid == 1:
                 if ftype == TType.STRUCT:
-                    self.unavailable = EndpointUnavailable.read(iprot)
-                else:
-                    iprot.skip(ftype)
-            elif fid == 2:
-                if ftype == TType.STRUCT:
-                    self.invalidRegion = InvalidScreenshotRegion.read(iprot)
+                    self.failure = HarnessFailure.read(iprot)
                 else:
                     iprot.skip(ftype)
             else:
@@ -6655,13 +7096,9 @@ class takeScreenshotRegion_result(object):
             oprot.writeFieldBegin('success', TType.STRING, 0)
             oprot.writeBinary(self.success)
             oprot.writeFieldEnd()
-        if self.unavailable is not None:
-            oprot.writeFieldBegin('unavailable', TType.STRUCT, 1)
-            self.unavailable.write(oprot)
-            oprot.writeFieldEnd()
-        if self.invalidRegion is not None:
-            oprot.writeFieldBegin('invalidRegion', TType.STRUCT, 2)
-            self.invalidRegion.write(oprot)
+        if self.failure is not None:
+            oprot.writeFieldBegin('failure', TType.STRUCT, 1)
+            self.failure.write(oprot)
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
         oprot.writeStructEnd()
@@ -6682,8 +7119,7 @@ class takeScreenshotRegion_result(object):
 all_structs.append(takeScreenshotRegion_result)
 takeScreenshotRegion_result.thrift_spec = (
     (0, TType.STRING, 'success', 'BINARY', None, ),  # 0
-    (1, TType.STRUCT, 'unavailable', [EndpointUnavailable, None], None, ),  # 1
-    (2, TType.STRUCT, 'invalidRegion', [InvalidScreenshotRegion, None], None, ),  # 2
+    (1, TType.STRUCT, 'failure', [HarnessFailure, None], None, ),  # 1
 )
 
 
@@ -6734,12 +7170,14 @@ class getEndpoints_result(object):
     """
     Attributes:
      - success
+     - failure
 
     """
 
 
-    def __init__(self, success=None,):
+    def __init__(self, success=None, failure=None,):
         self.success = success
+        self.failure = failure
 
     def read(self, iprot):
         if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
@@ -6756,6 +7194,11 @@ class getEndpoints_result(object):
                     self.success.read(iprot)
                 else:
                     iprot.skip(ftype)
+            elif fid == 1:
+                if ftype == TType.STRUCT:
+                    self.failure = HarnessFailure.read(iprot)
+                else:
+                    iprot.skip(ftype)
             else:
                 iprot.skip(ftype)
             iprot.readFieldEnd()
@@ -6769,6 +7212,10 @@ class getEndpoints_result(object):
         if self.success is not None:
             oprot.writeFieldBegin('success', TType.STRUCT, 0)
             self.success.write(oprot)
+            oprot.writeFieldEnd()
+        if self.failure is not None:
+            oprot.writeFieldBegin('failure', TType.STRUCT, 1)
+            self.failure.write(oprot)
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
         oprot.writeStructEnd()
@@ -6789,6 +7236,7 @@ class getEndpoints_result(object):
 all_structs.append(getEndpoints_result)
 getEndpoints_result.thrift_spec = (
     (0, TType.STRUCT, 'success', [EndpointCatalog, None], None, ),  # 0
+    (1, TType.STRUCT, 'failure', [HarnessFailure, None], None, ),  # 1
 )
 fix_spec(all_structs)
 del all_structs

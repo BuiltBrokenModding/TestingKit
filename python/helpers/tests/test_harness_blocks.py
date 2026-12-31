@@ -2,9 +2,10 @@ import unittest
 from contextlib import contextmanager
 from types import SimpleNamespace
 
+from fake_game import succeeded
 from harness_blocks import KEY_LEFT_SHIFT, BlockError, HarnessBlocks
-from testkit_harness.ttypes import (BlockFace, BlockInfo, BlockPosition, HitType, KeyAction, MouseButtonAction, PlayerAim,
-		Vec3d)
+from testkit_harness.ttypes import (BlockFace, BlockInfo, BlockPosition, HarnessError, HarnessFailure, HitType, KeyAction,
+		MouseButtonAction, OperationResult, OperationState, PlayerAim, Vec3d)
 
 AIR = "minecraft:air"
 STONE = "minecraft:stone"
@@ -51,9 +52,10 @@ class FakeBlockGame:
 				for position, key in sorted(self.blocks.items()) if not keys or key in keys]
 		return SimpleNamespace(blocks=matches)
 
-	def aimAt(self, request):
+	def aimAt(self, request, wait_millis):
 		self.sneaked_aims.append(self.sneaking)
 		self.aimed = (request.target.x, request.target.y, request.target.z)
+		return succeeded(wait_millis, aim=self.getPlayerAim(""))
 
 	def raytrace(self, request):
 		if self.blocker:
@@ -73,28 +75,33 @@ class FakeBlockGame:
 	def getWindowFocus(self):
 		return self.focus
 
-	def setWindowFocus(self, focused):
+	def setWindowFocus(self, focused, wait_millis):
 		self.focus = SimpleNamespace(focused=focused, overridden=True)
+		return succeeded(wait_millis)
 
-	def clearWindowFocus(self):
+	def clearWindowFocus(self, wait_millis):
 		self.focus = SimpleNamespace(focused=False, overridden=False)
+		return succeeded(wait_millis)
 
-	def sendKeyEvent(self, key, action, modifiers):
+	def sendKeyEvent(self, key, action, modifiers, wait_millis):
 		if key == KEY_LEFT_SHIFT:
 			self.sneaking = action == KeyAction.PRESS
+		return succeeded(wait_millis)
 
-	def clickMouseButton(self, button, expected_position):
+	def clickMouseButton(self, button, expected_position, wait_millis):
 		self.sneaked_clicks.append(self.sneaking)
 		if self.held:
 			# The block goes on the far side of the face the aim point lies just behind
 			position = tuple(int(value // 1) for value in self.aimed)
 			offset = [round((value - cell - 0.5) * 2) for value, cell in zip(self.aimed, position)]
 			self.blocks[tuple(cell + step for cell, step in zip(position, offset))] = self.held
+		return succeeded(wait_millis)
 
-	def sendMouseButtonEvent(self, button, action, expected_position):
+	def sendMouseButtonEvent(self, button, action, expected_position, wait_millis):
 		self.button_down = action == MouseButtonAction.PRESS
 		if self.button_down and self.breaks:
 			self.blocks.pop(tuple(int(value // 1) for value in self.aimed), None)
+		return succeeded(wait_millis)
 
 
 class FakeClock:
@@ -213,6 +220,13 @@ class HarnessBlocksTest(unittest.TestCase):
 		self.game.screen = "IngameMenuScreen"
 
 		self.assert_fails("screen_open", self.blocks.break_block, BlockPosition(2, 3, 0))
+
+	def test_a_failed_action_is_raised(self):
+		self.game.aimAt = lambda request, wait_millis: OperationResult(operationId="1", state=OperationState.FAILED,
+				error=HarnessError(key="error.player.not_found", message="failed", details={}))
+
+		with self.assertRaises(HarnessFailure):
+			self.blocks.look_at(BlockPosition(2, 3, 0))
 
 	def test_window_focus_is_restored(self):
 		self.blocks.break_block(BlockPosition(2, 3, 0))

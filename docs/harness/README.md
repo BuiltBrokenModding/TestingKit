@@ -13,42 +13,57 @@ The harness is separate from the fast fake-world helpers in [Test environment](.
 | `getCurrentPlayerWorld()` | `WorldSnapshot` | Read the local player's current world settings and game rules | [getCurrentPlayerWorld](endpoints/get-current-player-world.md) |
 | `getWorldInfo(dimensionId)` | `WorldSnapshot` | Read a selected server dimension's settings and game rules | [getWorldInfo](endpoints/get-world-info.md) |
 | `getWorlds()` | `list<WorldReference>` | List registered server dimensions and whether each is loaded | [getWorlds](endpoints/get-worlds.md) |
-| `setGameRule(dimensionId, ruleName, value)` | `bool` | Set a registered game rule on a selected server dimension | [setGameRule](endpoints/set-game-rule.md) |
+| `setGameRule(dimensionId, ruleName, value, waitMillis)` | `OperationResult` | Set a registered game rule on a selected server dimension | [setGameRule](endpoints/set-game-rule.md) |
 | `getEntity(entity)` | `EntityInfo` | Read an entity's position and basic state by UUID or player name | [getEntity](endpoints/get-entity.md) |
 | `getPlayer(player)` | `PlayerInfo` | Read a player's entity state plus game mode, food and more | [getPlayer](endpoints/get-player.md) |
-| `teleportPlayer(position, player)` | `PlayerInfo` | Move a player within their dimension | [teleportPlayer](endpoints/teleport-player.md) |
+| `teleportPlayer(position, player, waitMillis)` | `OperationResult` | Move a player within their dimension | [teleportPlayer](endpoints/teleport-player.md) |
 | `getPlayerAim(player)` | `PlayerAim` | Read a player's look angles, eye position and reach | [getPlayerAim](endpoints/get-player-aim.md) |
-| `setPlayerAim(request)` | `PlayerAim` | Turn a player's view, at once or over some ticks | [setPlayerAim](endpoints/set-player-aim.md) |
-| `aimAt(request)` | `PlayerAim` | Turn a player to look at a point | [aimAt](endpoints/aim-at.md) |
+| `setPlayerAim(request, waitMillis)` | `OperationResult` | Turn a player's view, at once or over some ticks | [setPlayerAim](endpoints/set-player-aim.md) |
+| `aimAt(request, waitMillis)` | `OperationResult` | Turn a player to look at a point | [aimAt](endpoints/aim-at.md) |
 | `getBlock(query)` | `BlockInfo` | Read one block from the client or a server world | [getBlock](endpoints/get-block.md) |
 | `scanBlocks(request)` | `BlockScanResult` | Find blocks in an area, with filters | [scanBlocks](endpoints/scan-blocks.md) |
 | `raytrace(request)` | `RaytraceResult` | See what a player's line of sight meets without moving the view | [raytrace](endpoints/raytrace.md) |
 | `getScreen()` | `ScreenInfo` | Inspect the active client screen and its child UI items | [getScreen](endpoints/get-screen.md) |
 | `getContainerSlots()` | `ContainerSlots` | Read every globally indexed slot in the active screen's container | [getContainerSlots](endpoints/get-container-slots.md) |
 | `getMousePosition()` | `MousePosition` | Read the mouse cursor in GUI-scaled coordinates | [getMousePosition](endpoints/get-mouse-position.md) |
-| `setMousePosition(x, y)` | `void` | Move the game's cursor in GUI-scaled coordinates; the OS cursor does not move | [setMousePosition](endpoints/set-mouse-position.md) |
-| `sendMouseButtonEvent(button, action, expectedPosition)` | `MouseButtonResult` | Press or release a mouse button in the game and get the cursor position and target; no OS input is sent | [sendMouseButtonEvent](endpoints/send-mouse-button-event.md) |
-| `clickMouseButton(button, expectedPosition)` | `MouseButtonResult` | Press and release a mouse button in one call and get the press position and target | [clickMouseButton](endpoints/click-mouse-button.md) |
-| `scrollMouseWheel(horizontal, vertical)` | `void` | Scroll the game's mouse wheel without sending OS input | [scrollMouseWheel](endpoints/scroll-mouse-wheel.md) |
-| `sendKeyEvent(key, action, modifiers)` | `void` | Press or release a keyboard key in the game; no OS input is sent | [sendKeyEvent](endpoints/send-key-event.md) |
-| `clickKey(key, modifiers)` | `void` | Press and release a keyboard key in one call | [clickKey](endpoints/click-key.md) |
-| `typeText(text)` | `void` | Type text into the field or chat box that accepts characters | [typeText](endpoints/type-text.md) |
+| `setMousePosition(x, y, waitMillis)` | `OperationResult` | Move the game's cursor in GUI-scaled coordinates; the OS cursor does not move | [setMousePosition](endpoints/set-mouse-position.md) |
+| `sendMouseButtonEvent(button, action, expectedPosition, waitMillis)` | `OperationResult` | Press or release a mouse button in the game and get the cursor position and target; no OS input is sent | [sendMouseButtonEvent](endpoints/send-mouse-button-event.md) |
+| `clickMouseButton(button, expectedPosition, waitMillis)` | `OperationResult` | Press and release a mouse button in one call and get the press position and target | [clickMouseButton](endpoints/click-mouse-button.md) |
+| `scrollMouseWheel(horizontal, vertical, waitMillis)` | `OperationResult` | Scroll the game's mouse wheel without sending OS input | [scrollMouseWheel](endpoints/scroll-mouse-wheel.md) |
+| `sendKeyEvent(key, action, modifiers, waitMillis)` | `OperationResult` | Press or release a keyboard key in the game; no OS input is sent | [sendKeyEvent](endpoints/send-key-event.md) |
+| `clickKey(key, modifiers, waitMillis)` | `OperationResult` | Press and release a keyboard key in one call | [clickKey](endpoints/click-key.md) |
+| `typeText(text, waitMillis)` | `OperationResult` | Type text into the field or chat box that accepts characters | [typeText](endpoints/type-text.md) |
 | `getWindowFocus()` | `WindowFocusState` | See whether the game treats its window as focused and whether that is faked | [getWindowFocus](endpoints/get-window-focus.md) |
-| `setWindowFocus(focused)` | `WindowFocusState` | Fake the window focus so a background or input-blocked window keeps behaving as focused | [setWindowFocus](endpoints/set-window-focus.md) |
-| `clearWindowFocus()` | `WindowFocusState` | Stop faking the focus and return to the real one | [clearWindowFocus](endpoints/clear-window-focus.md) |
+| `setWindowFocus(focused, waitMillis)` | `OperationResult` | Fake the window focus so a background or input-blocked window keeps behaving as focused | [setWindowFocus](endpoints/set-window-focus.md) |
+| `clearWindowFocus(waitMillis)` | `OperationResult` | Stop faking the focus and return to the real one | [clearWindowFocus](endpoints/clear-window-focus.md) |
+| `runSequence(steps, waitMillis)` | `OperationResult` | Run actions and waits in order inside the game | [runSequence](endpoints/run-sequence.md) |
+| `waitForOperation(operationId, timeoutMillis)` | `OperationResult` | Wait for an unfinished operation or read its state | [waitForOperation](endpoints/wait-for-operation.md) |
 | `takeScreenshot()` | `binary` | Capture the active Minecraft window as PNG bytes | [takeScreenshot](endpoints/take-screenshot.md) |
 | `takeScreenshotRegion(startX, startY, endX, endY)` | `binary` | Capture a framebuffer-pixel rectangle as PNG bytes | [takeScreenshotRegion](endpoints/take-screenshot-region.md) |
 | `getEndpoints()` | `EndpointCatalog` | Find out which calls work in the current environment (client, LAN server, dedicated server) | [getEndpoints](endpoints/get-endpoints.md) |
 
+### Operations and failures
+
+Every call that changes the game takes a last argument `waitMillis` and returns an [`OperationResult`](endpoints/wait-for-operation.md#operation-results) with the state, a typed payload or an error.
+
+Failures arrive in two ways, so check both:
+
+- A call that is **refused** throws `HarnessFailure`. So does a read that fails.
+- An accepted action that **fails** returns `state` `FAILED` with an `error`, and throws nothing.
+
+Both carry a stable [error key](errors.md). Follow [Recommended usage](usage.md) when writing a script; it has Python and Java examples.
+
+Calls that change the game are refused while the game is not ready or after mod loading failed. While the game is stopping, calls are refused, except that `isReady()`, `getStatus()`, `getEndpoints()` and `waitForOperation()` still answer. A read that the game thread does not answer within 10 seconds fails with `error.operation.timeout`.
+
 ### Where calls work
 
-Each endpoint declares the environments it supports: `CLIENT`, `LAN_SERVER` (a client hosting an integrated server) and `DEDICATED_SERVER`. Call `getEndpoints()` first to get the active environments and, per endpoint, whether it is usable now. A call that cannot work in the active environments is refused with the `EndpointUnavailable` exception. `getCurrentPlayerWorld()`, `getScreen()`, `getContainerSlots()`, `getMousePosition()`, `setMousePosition()`, `sendMouseButtonEvent()`, `clickMouseButton()`, `scrollMouseWheel()`, `sendKeyEvent()`, `clickKey()`, `typeText()`, `getWindowFocus()`, `setWindowFocus()`, `clearWindowFocus()`, `takeScreenshot()`, and `takeScreenshotRegion()` are client-only. `getWorldInfo(dimensionId)`, `getWorlds()`, and `setGameRule(dimensionId, ruleName, value)` require `LAN_SERVER` or `DEDICATED_SERVER`; an unloaded dimension, unknown rule, or invalid value makes `setGameRule` return `false`. The world list includes registered dimensions whether loaded or not. In single-player both client and integrated-server calls are available, so use `getCurrentPlayerWorld()` to discover the player's dimension and pass its `dimensionId` to server endpoints. Other calls work in every environment. See [getEndpoints](endpoints/get-endpoints.md).
+Each endpoint declares the environments it supports: `CLIENT`, `LAN_SERVER` (a client hosting an integrated server) and `DEDICATED_SERVER`. Call `getEndpoints()` first to get the active environments and, per endpoint, whether it is usable now. A call that cannot work in the active environments is refused with `error.endpoint.unsupported_environment`. `getCurrentPlayerWorld()`, `getScreen()`, `getContainerSlots()`, `getMousePosition()`, `setMousePosition()`, `sendMouseButtonEvent()`, `clickMouseButton()`, `scrollMouseWheel()`, `sendKeyEvent()`, `clickKey()`, `typeText()`, `getWindowFocus()`, `setWindowFocus()`, `clearWindowFocus()`, `takeScreenshot()`, and `takeScreenshotRegion()` are client-only. `getWorldInfo()`, `getWorlds()`, and `setGameRule()` require `LAN_SERVER` or `DEDICATED_SERVER`; an unloaded dimension, unknown rule, or invalid value makes the `setGameRule` operation fail. The world list includes registered dimensions whether loaded or not. In single-player both client and integrated-server calls are available, so use `getCurrentPlayerWorld()` to discover the player's dimension and pass its `dimensionId` to server endpoints. Other calls work in every environment. See [getEndpoints](endpoints/get-endpoints.md).
 
 `teleportPlayer` also requires `LAN_SERVER` or `DEDICATED_SERVER`. `getEntity`, `getPlayer`, `getPlayerAim`, `setPlayerAim`, `aimAt`, `getBlock`, `scanBlocks` and `raytrace` are listed for every environment, but what they need depends on the arguments: no player means the local player or world and needs `CLIENT`, while a name, UUID or `dimensionId` needs a server.
 
 Mouse and keyboard input is injected into the game's own mouse and keyboard handlers, so tests never move the operating system cursor or send OS clicks and key presses. That keeps the machine usable during a run and allows several clients at once. `clickMouseButton(2, ...)` handles middle-click; use [scrollMouseWheel](endpoints/scroll-mouse-wheel.md) for wheel movement. Extra mouse buttons (GLFW buttons `3` to `7`) work through the mouse button calls. There is no controller input: Minecraft 1.14.4 has no gamepad support to inject into.
 
-Button calls return a `MouseButtonResult`: the cursor position sampled just before the press or release (GUI-scaled coordinates), a best-effort `target` (screen widget, block or entity) and `cursorGrabbed`. A press or click can carry an expected position; the call is refused with `MousePositionMismatch`, without pressing, when the cursor is more than one GUI-scaled pixel away. A release is never refused for position. See [sendMouseButtonEvent](endpoints/send-mouse-button-event.md) for the result fields, the grabbed-cursor rule and the errors.
+Button operations have a `mouseButton` payload, a `MouseButtonResult`: the cursor position sampled just before the press or release (GUI-scaled coordinates), a best-effort `target` (screen widget, block or entity) and `cursorGrabbed`. A press or click can carry an expected position; the operation fails with `error.input.position_mismatch`, without pressing, when the cursor is more than one GUI-scaled pixel away. A release is never refused for position. See [sendMouseButtonEvent](endpoints/send-mouse-button-event.md) for the result fields, the grabbed-cursor rule and the errors.
 
 ### Blocking operating system input
 
@@ -149,18 +164,19 @@ try (TTransport transport = new TSocket("127.0.0.1", 9090, 3000))
 	}
 	ScreenInfo screen = client.getScreen();
 	MousePosition mouse = client.getMousePosition();
-	client.setMousePosition(mouse.getX(), mouse.getY());
-	MouseButtonResult click = client.clickMouseButton(0, mouse);
-	client.scrollMouseWheel(0.0, 1.0);
-	client.clickKey(256, 0);
-	client.typeText("hello");
-	WindowFocusState focus = client.setWindowFocus(true);
+	// requireSuccess is the helper in usage.md; without it a failed action goes unnoticed
+	requireSuccess("setMousePosition", client.setMousePosition(mouse.getX(), mouse.getY(), 2000));
+	OperationResult click = client.clickMouseButton(0, mouse, 2000);
+	System.out.println(requireSuccess("clickMouseButton", click).getMouseButton().getPosition());
+	requireSuccess("scrollMouseWheel", client.scrollMouseWheel(0.0, 1.0, 2000));
+	requireSuccess("clickKey", client.clickKey(256, 0, 2000));
+	requireSuccess("setWindowFocus", client.setWindowFocus(true, 2000));
 	ByteBuffer screenshot = client.takeScreenshot();
 	ByteBuffer regionScreenshot = client.takeScreenshotRegion(100, 80, 500, 300);
 }
 ```
 
-The classes are in `com.builtbroken.mc.testing.harness.thrift`; the `TSocket` argument `3000` is the connect and read timeout in milliseconds. Open a new connection per poll, or reuse one, as suits the runner.
+The classes are in `com.builtbroken.mc.testing.harness.thrift`; the `TSocket` argument `3000` is the connect and read timeout in milliseconds. `requireSuccess` is not part of the jar; copy it from [Recommended usage](usage.md#java). Open a new connection per poll, or reuse one, as suits the runner.
 
 ### From Python
 
@@ -171,13 +187,13 @@ The reusable Python client is in `python/client`, and its generated `HarnessServ
 `HarnessClient` owns the socket and binary protocol, authenticates the connection using the explicit token or `TESTKIT_HARNESS_TOKEN`, and delegates endpoint calls to the generated client:
 
 ```python
-from builtbroken_testkit.client.harness_client import HarnessClient
+from builtbroken_testkit.client.harness_client import ACTION_WAIT_MILLIS, HarnessClient, require_success
 
 with HarnessClient("127.0.0.1", 9090) as client:
     if client.isReady():
         status = client.getStatus()
         player_world = client.getCurrentPlayerWorld()
-        client.scrollMouseWheel(0.0, 1.0)
+        require_success(client.scrollMouseWheel(0.0, 1.0, ACTION_WAIT_MILLIS), "scrollMouseWheel")
         screenshot = client.takeScreenshotRegion(100, 80, 500, 300)
 ```
 
@@ -195,7 +211,7 @@ from harness_test_utils import start_client
 
 client = start_client("test_main_menu")
 try:
-    # Poll isReady() before requesting a screenshot.
+    client.wait_until_ready()
     output = screenshot_output_path(output_directory=client.output_directory, image_name="main-menu")
     download_screenshot("127.0.0.1", client.port, client.token, output)
 finally:
@@ -218,7 +234,7 @@ Generate a client from [`harness.thrift`](../../protocol/harness.thrift) with th
 
 1. Generate a fresh token and set `TESTKIT_HARNESS_TOKEN` in the game launcher's and client runner's environments.
 2. Start the game process, then retry connecting until the connection succeeds and send the authentication preamble.
-3. Poll `isReady()` until it returns `true`, or give up after a timeout and read `getStatus()` to report where loading stopped.
+3. Poll `isReady()` until it returns `true`, or give up after a timeout and read `getStatus()` to report where loading stopped. Actions are refused until then.
 4. Call `getEndpoints()` to skip any call that is not available in this environment; use `getCurrentPlayerWorld()` only when `CLIENT` is active, use `getWorldInfo(dimensionId)` and `getWorlds()` only when `LAN_SERVER` or `DEDICATED_SERVER` is active, and use `getScreen()`, `getMousePosition()`, `setMousePosition()`, `sendMouseButtonEvent()`, `clickMouseButton()`, `scrollMouseWheel()`, `sendKeyEvent()`, `clickKey()`, `typeText()`, `getWindowFocus()`, `setWindowFocus()`, `clearWindowFocus()`, `takeScreenshot()`, and `takeScreenshotRegion()` only when `CLIENT` is active. A single-player client has both `CLIENT` and `LAN_SERVER` active.
 
 ## Regenerating Thrift bindings

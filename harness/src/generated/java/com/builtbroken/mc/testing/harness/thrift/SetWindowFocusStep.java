@@ -6,24 +6,20 @@
  */
 package com.builtbroken.mc.testing.harness.thrift;
 
-/**
- * Thrown when a keyboard call was not sent because its input is not valid: a key outside the supported GLFW key range,
- * modifier bits outside the GLFW modifier mask, a missing action, or empty text. Nothing was sent.
- */
 @SuppressWarnings({"cast", "rawtypes", "serial", "unchecked", "unused"})
-public class InvalidKeyboardInput extends org.apache.thrift.TException implements org.apache.thrift.TBase<InvalidKeyboardInput, InvalidKeyboardInput._Fields>, java.io.Serializable, Cloneable, Comparable<InvalidKeyboardInput> {
-  private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("InvalidKeyboardInput");
+public class SetWindowFocusStep implements org.apache.thrift.TBase<SetWindowFocusStep, SetWindowFocusStep._Fields>, java.io.Serializable, Cloneable, Comparable<SetWindowFocusStep> {
+  private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("SetWindowFocusStep");
 
-  private static final org.apache.thrift.protocol.TField REASON_FIELD_DESC = new org.apache.thrift.protocol.TField("reason", org.apache.thrift.protocol.TType.STRING, (short)1);
+  private static final org.apache.thrift.protocol.TField FOCUSED_FIELD_DESC = new org.apache.thrift.protocol.TField("focused", org.apache.thrift.protocol.TType.BOOL, (short)1);
 
-  private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new InvalidKeyboardInputStandardSchemeFactory();
-  private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new InvalidKeyboardInputTupleSchemeFactory();
+  private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new SetWindowFocusStepStandardSchemeFactory();
+  private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new SetWindowFocusStepTupleSchemeFactory();
 
-  public @org.apache.thrift.annotation.Nullable java.lang.String reason; // required
+  public boolean focused; // required
 
   /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
   public enum _Fields implements org.apache.thrift.TFieldIdEnum {
-    REASON((short)1, "reason");
+    FOCUSED((short)1, "focused");
 
     private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
 
@@ -39,8 +35,8 @@ public class InvalidKeyboardInput extends org.apache.thrift.TException implement
     @org.apache.thrift.annotation.Nullable
     public static _Fields findByThriftId(int fieldId) {
       switch(fieldId) {
-        case 1: // REASON
-          return REASON;
+        case 1: // FOCUSED
+          return FOCUSED;
         default:
           return null;
       }
@@ -84,77 +80,78 @@ public class InvalidKeyboardInput extends org.apache.thrift.TException implement
   }
 
   // isset id assignments
+  private static final int __FOCUSED_ISSET_ID = 0;
+  private byte __isset_bitfield = 0;
   public static final java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> metaDataMap;
   static {
     java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
-    tmpMap.put(_Fields.REASON, new org.apache.thrift.meta_data.FieldMetaData("reason", org.apache.thrift.TFieldRequirementType.DEFAULT, 
-        new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.STRING)));
+    tmpMap.put(_Fields.FOCUSED, new org.apache.thrift.meta_data.FieldMetaData("focused", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+        new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.BOOL)));
     metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
-    org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(InvalidKeyboardInput.class, metaDataMap);
+    org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(SetWindowFocusStep.class, metaDataMap);
   }
 
-  public InvalidKeyboardInput() {
+  public SetWindowFocusStep() {
   }
 
-  public InvalidKeyboardInput(
-    java.lang.String reason)
+  public SetWindowFocusStep(
+    boolean focused)
   {
     this();
-    this.reason = reason;
+    this.focused = focused;
+    setFocusedIsSet(true);
   }
 
   /**
    * Performs a deep copy on <i>other</i>.
    */
-  public InvalidKeyboardInput(InvalidKeyboardInput other) {
-    if (other.isSetReason()) {
-      this.reason = other.reason;
-    }
+  public SetWindowFocusStep(SetWindowFocusStep other) {
+    __isset_bitfield = other.__isset_bitfield;
+    this.focused = other.focused;
   }
 
   @Override
-  public InvalidKeyboardInput deepCopy() {
-    return new InvalidKeyboardInput(this);
+  public SetWindowFocusStep deepCopy() {
+    return new SetWindowFocusStep(this);
   }
 
   @Override
   public void clear() {
-    this.reason = null;
+    setFocusedIsSet(false);
+    this.focused = false;
   }
 
-  @org.apache.thrift.annotation.Nullable
-  public java.lang.String getReason() {
-    return this.reason;
+  public boolean isFocused() {
+    return this.focused;
   }
 
-  public InvalidKeyboardInput setReason(@org.apache.thrift.annotation.Nullable java.lang.String reason) {
-    this.reason = reason;
+  public SetWindowFocusStep setFocused(boolean focused) {
+    this.focused = focused;
+    setFocusedIsSet(true);
     return this;
   }
 
-  public void unsetReason() {
-    this.reason = null;
+  public void unsetFocused() {
+    __isset_bitfield = org.apache.thrift.EncodingUtils.clearBit(__isset_bitfield, __FOCUSED_ISSET_ID);
   }
 
-  /** Returns true if field reason is set (has been assigned a value) and false otherwise */
-  public boolean isSetReason() {
-    return this.reason != null;
+  /** Returns true if field focused is set (has been assigned a value) and false otherwise */
+  public boolean isSetFocused() {
+    return org.apache.thrift.EncodingUtils.testBit(__isset_bitfield, __FOCUSED_ISSET_ID);
   }
 
-  public void setReasonIsSet(boolean value) {
-    if (!value) {
-      this.reason = null;
-    }
+  public void setFocusedIsSet(boolean value) {
+    __isset_bitfield = org.apache.thrift.EncodingUtils.setBit(__isset_bitfield, __FOCUSED_ISSET_ID, value);
   }
 
   @Override
   public void setFieldValue(_Fields field, @org.apache.thrift.annotation.Nullable java.lang.Object value) {
     switch (field) {
-    case REASON:
+    case FOCUSED:
       if (value == null) {
-        unsetReason();
+        unsetFocused();
       } else {
-        setReason((java.lang.String)value);
+        setFocused((java.lang.Boolean)value);
       }
       break;
 
@@ -165,8 +162,8 @@ public class InvalidKeyboardInput extends org.apache.thrift.TException implement
   @Override
   public java.lang.Object getFieldValue(_Fields field) {
     switch (field) {
-    case REASON:
-      return getReason();
+    case FOCUSED:
+      return isFocused();
 
     }
     throw new java.lang.IllegalStateException();
@@ -180,31 +177,31 @@ public class InvalidKeyboardInput extends org.apache.thrift.TException implement
     }
 
     switch (field) {
-    case REASON:
-      return isSetReason();
+    case FOCUSED:
+      return isSetFocused();
     }
     throw new java.lang.IllegalStateException();
   }
 
   @Override
   public boolean equals(java.lang.Object that) {
-    if (that instanceof InvalidKeyboardInput)
-      return this.equals((InvalidKeyboardInput)that);
+    if (that instanceof SetWindowFocusStep)
+      return this.equals((SetWindowFocusStep)that);
     return false;
   }
 
-  public boolean equals(InvalidKeyboardInput that) {
+  public boolean equals(SetWindowFocusStep that) {
     if (that == null)
       return false;
     if (this == that)
       return true;
 
-    boolean this_present_reason = true && this.isSetReason();
-    boolean that_present_reason = true && that.isSetReason();
-    if (this_present_reason || that_present_reason) {
-      if (!(this_present_reason && that_present_reason))
+    boolean this_present_focused = true;
+    boolean that_present_focused = true;
+    if (this_present_focused || that_present_focused) {
+      if (!(this_present_focused && that_present_focused))
         return false;
-      if (!this.reason.equals(that.reason))
+      if (this.focused != that.focused)
         return false;
     }
 
@@ -215,27 +212,25 @@ public class InvalidKeyboardInput extends org.apache.thrift.TException implement
   public int hashCode() {
     int hashCode = 1;
 
-    hashCode = hashCode * 8191 + ((isSetReason()) ? 131071 : 524287);
-    if (isSetReason())
-      hashCode = hashCode * 8191 + reason.hashCode();
+    hashCode = hashCode * 8191 + ((focused) ? 131071 : 524287);
 
     return hashCode;
   }
 
   @Override
-  public int compareTo(InvalidKeyboardInput other) {
+  public int compareTo(SetWindowFocusStep other) {
     if (!getClass().equals(other.getClass())) {
       return getClass().getName().compareTo(other.getClass().getName());
     }
 
     int lastComparison = 0;
 
-    lastComparison = java.lang.Boolean.compare(isSetReason(), other.isSetReason());
+    lastComparison = java.lang.Boolean.compare(isSetFocused(), other.isSetFocused());
     if (lastComparison != 0) {
       return lastComparison;
     }
-    if (isSetReason()) {
-      lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.reason, other.reason);
+    if (isSetFocused()) {
+      lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.focused, other.focused);
       if (lastComparison != 0) {
         return lastComparison;
       }
@@ -261,15 +256,11 @@ public class InvalidKeyboardInput extends org.apache.thrift.TException implement
 
   @Override
   public java.lang.String toString() {
-    java.lang.StringBuilder sb = new java.lang.StringBuilder("InvalidKeyboardInput(");
+    java.lang.StringBuilder sb = new java.lang.StringBuilder("SetWindowFocusStep(");
     boolean first = true;
 
-    sb.append("reason:");
-    if (this.reason == null) {
-      sb.append("null");
-    } else {
-      sb.append(this.reason);
-    }
+    sb.append("focused:");
+    sb.append(this.focused);
     first = false;
     sb.append(")");
     return sb.toString();
@@ -290,23 +281,25 @@ public class InvalidKeyboardInput extends org.apache.thrift.TException implement
 
   private void readObject(java.io.ObjectInputStream in) throws java.io.IOException, java.lang.ClassNotFoundException {
     try {
+      // it doesn't seem like you should have to do this, but java serialization is wacky, and doesn't call the default constructor.
+      __isset_bitfield = 0;
       read(new org.apache.thrift.protocol.TCompactProtocol(new org.apache.thrift.transport.TIOStreamTransport(in)));
     } catch (org.apache.thrift.TException te) {
       throw new java.io.IOException(te);
     }
   }
 
-  private static class InvalidKeyboardInputStandardSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+  private static class SetWindowFocusStepStandardSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
     @Override
-    public InvalidKeyboardInputStandardScheme getScheme() {
-      return new InvalidKeyboardInputStandardScheme();
+    public SetWindowFocusStepStandardScheme getScheme() {
+      return new SetWindowFocusStepStandardScheme();
     }
   }
 
-  private static class InvalidKeyboardInputStandardScheme extends org.apache.thrift.scheme.StandardScheme<InvalidKeyboardInput> {
+  private static class SetWindowFocusStepStandardScheme extends org.apache.thrift.scheme.StandardScheme<SetWindowFocusStep> {
 
     @Override
-    public void read(org.apache.thrift.protocol.TProtocol iprot, InvalidKeyboardInput struct) throws org.apache.thrift.TException {
+    public void read(org.apache.thrift.protocol.TProtocol iprot, SetWindowFocusStep struct) throws org.apache.thrift.TException {
       org.apache.thrift.protocol.TField schemeField;
       iprot.readStructBegin();
       while (true)
@@ -316,10 +309,10 @@ public class InvalidKeyboardInput extends org.apache.thrift.TException implement
           break;
         }
         switch (schemeField.id) {
-          case 1: // REASON
-            if (schemeField.type == org.apache.thrift.protocol.TType.STRING) {
-              struct.reason = iprot.readString();
-              struct.setReasonIsSet(true);
+          case 1: // FOCUSED
+            if (schemeField.type == org.apache.thrift.protocol.TType.BOOL) {
+              struct.focused = iprot.readBool();
+              struct.setFocusedIsSet(true);
             } else { 
               org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
             }
@@ -336,50 +329,48 @@ public class InvalidKeyboardInput extends org.apache.thrift.TException implement
     }
 
     @Override
-    public void write(org.apache.thrift.protocol.TProtocol oprot, InvalidKeyboardInput struct) throws org.apache.thrift.TException {
+    public void write(org.apache.thrift.protocol.TProtocol oprot, SetWindowFocusStep struct) throws org.apache.thrift.TException {
       struct.validate();
 
       oprot.writeStructBegin(STRUCT_DESC);
-      if (struct.reason != null) {
-        oprot.writeFieldBegin(REASON_FIELD_DESC);
-        oprot.writeString(struct.reason);
-        oprot.writeFieldEnd();
-      }
+      oprot.writeFieldBegin(FOCUSED_FIELD_DESC);
+      oprot.writeBool(struct.focused);
+      oprot.writeFieldEnd();
       oprot.writeFieldStop();
       oprot.writeStructEnd();
     }
 
   }
 
-  private static class InvalidKeyboardInputTupleSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+  private static class SetWindowFocusStepTupleSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
     @Override
-    public InvalidKeyboardInputTupleScheme getScheme() {
-      return new InvalidKeyboardInputTupleScheme();
+    public SetWindowFocusStepTupleScheme getScheme() {
+      return new SetWindowFocusStepTupleScheme();
     }
   }
 
-  private static class InvalidKeyboardInputTupleScheme extends org.apache.thrift.scheme.TupleScheme<InvalidKeyboardInput> {
+  private static class SetWindowFocusStepTupleScheme extends org.apache.thrift.scheme.TupleScheme<SetWindowFocusStep> {
 
     @Override
-    public void write(org.apache.thrift.protocol.TProtocol prot, InvalidKeyboardInput struct) throws org.apache.thrift.TException {
+    public void write(org.apache.thrift.protocol.TProtocol prot, SetWindowFocusStep struct) throws org.apache.thrift.TException {
       org.apache.thrift.protocol.TTupleProtocol oprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
       java.util.BitSet optionals = new java.util.BitSet();
-      if (struct.isSetReason()) {
+      if (struct.isSetFocused()) {
         optionals.set(0);
       }
       oprot.writeBitSet(optionals, 1);
-      if (struct.isSetReason()) {
-        oprot.writeString(struct.reason);
+      if (struct.isSetFocused()) {
+        oprot.writeBool(struct.focused);
       }
     }
 
     @Override
-    public void read(org.apache.thrift.protocol.TProtocol prot, InvalidKeyboardInput struct) throws org.apache.thrift.TException {
+    public void read(org.apache.thrift.protocol.TProtocol prot, SetWindowFocusStep struct) throws org.apache.thrift.TException {
       org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
       java.util.BitSet incoming = iprot.readBitSet(1);
       if (incoming.get(0)) {
-        struct.reason = iprot.readString();
-        struct.setReasonIsSet(true);
+        struct.focused = iprot.readBool();
+        struct.setFocusedIsSet(true);
       }
     }
   }

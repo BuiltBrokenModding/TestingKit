@@ -4,10 +4,14 @@ from contextlib import contextmanager
 from pathlib import Path
 from unittest import mock
 
-from fake_game import CREATIVE_LEFT, CREATIVE_TOP, FakeGame
+from fake_game import CREATIVE_LEFT, CREATIVE_TOP, FakeGame, button
+from harness_client import ACTION_WAIT_MILLIS
 from harness_driver import CheckReport, HarnessDriver
 from harness_steps import (CREATIVE_TABS, MAIN_MENU_ITEMS, HarnessSteps, WorldSettings, creative_tab_center,
 		slot_center)
+from testkit_harness import constants
+from testkit_harness.ttypes import (GameRuleResult, HarnessError, HarnessFailure, OperationPayload, OperationResult,
+		OperationState)
 
 
 class StepsTestCase(unittest.TestCase):
@@ -34,6 +38,31 @@ class StepsTestCase(unittest.TestCase):
 
 	def failed_checks(self):
 		return [result["check"] for result in self.report.results if not result["passed"]]
+
+
+class WorldLoadClickTest(unittest.TestCase):
+
+	def click(self, state, key=None):
+		error = None if key is None else HarnessError(key=key, message="failed", details={})
+		harness = FakeGame()
+		harness.clickMouseButton = mock.Mock(return_value=OperationResult(operationId="7", state=state, error=error))
+		report = mock.Mock()
+		with mock.patch("time.sleep"):
+			steps = HarnessSteps(harness, HarnessDriver(harness, ".", pause=0), report)
+			steps.click_that_loads_a_world(button("play", 0, 0, 10, 10))
+		return report
+
+	def test_an_unfinished_click_while_the_world_loads_is_noted(self):
+		for state in (OperationState.QUEUED, OperationState.RUNNING):
+			with self.subTest(state):
+				report = self.click(state)
+
+				report.note.assert_called_once()
+
+	def test_a_failed_click_is_raised(self):
+		for key in (constants.ERROR_OPERATION_TIMEOUT, constants.ERROR_INPUT_POSITION_MISMATCH):
+			with self.subTest(key), self.assertRaises(HarnessFailure):
+				self.click(OperationState.FAILED, key)
 
 
 class WorldSettingsTest(unittest.TestCase):
@@ -274,6 +303,76 @@ class EnterWorldStepsTest(StepsTestCase):
 			self.steps.play_world("nothing")
 
 
+class SequenceStepsTest(StepsTestCase):
+
+	def enter(self):
+		self.build()
+		self.steps.enter_world(WorldSettings("demo"), timeout=1)
+		self.game.sequences.clear()
+
+	def test_waiting_in_the_world_awaits_it_and_then_takes_focus_without_sleeping(self):
+		self.build()
+		self.steps.create_world(WorldSettings("demo"))
+		self.game.sequences.clear()
+
+		with mock.patch("time.sleep") as sleep:
+			self.steps.wait_in_world(timeout=1)
+
+		sleep.assert_not_called()
+		self.assertEqual([["awaitWorldLoaded", "awaitScreen", "setWindowFocus"]], self.game.sequences)
+		self.assertTrue(self.game.focus)
+		self.assertTrue(self.report.ok, self.failed_checks())
+
+	def test_waiting_for_a_world_that_never_loads_times_out_without_taking_focus(self):
+		self.build()
+
+		with self.assertRaises(TimeoutError):
+			self.steps.wait_in_world(timeout=1)
+
+		self.assertIsNone(self.game.focus)
+
+	def test_a_chat_command_is_one_sequence_without_sleeping(self):
+		self.enter()
+
+		with mock.patch("time.sleep") as sleep:
+			self.steps.run_chat_command("/time set day")
+
+		sleep.assert_not_called()
+		self.assertEqual([["clickKey", "awaitScreen", "typeText", "clickKey", "awaitScreen"]], self.game.sequences)
+		self.assertEqual(["/time set day"], self.game.commands)
+
+	def test_nothing_is_typed_when_chat_does_not_open(self):
+		self.build()
+
+		with self.assertRaises(TimeoutError):
+			self.steps.run_chat_command("/time set day")
+
+		self.assertNotIn(("type", "/time set day"), self.game.calls)
+
+	def test_a_long_sequence_is_waited_for(self):
+		self.enter()
+		self.game.unfinished_answers = 3
+
+		self.steps.run_chat_command("/weather clear")
+
+		self.assertEqual(["/weather clear"], self.game.commands)
+
+	def test_save_and_quit_awaits_the_pause_menu_and_the_unloaded_world(self):
+		self.enter()
+
+		self.steps.save_and_quit(timeout=1)
+
+		self.assertEqual([["clickKey", "awaitScreen"], ["awaitWorldUnloaded", "awaitScreen"]], self.game.sequences)
+
+	def test_the_creative_inventory_is_opened_and_closed_with_awaits(self):
+		self.enter()
+
+		self.steps.open_creative_inventory()
+		self.steps.close_creative_inventory()
+
+		self.assertEqual([["clickKey", "awaitScreen"], ["clickKey", "awaitScreen"]], self.game.sequences)
+
+
 class InWorldStepsTest(StepsTestCase):
 
 	def enter(self, mode="creative"):
@@ -282,21 +381,27 @@ class InWorldStepsTest(StepsTestCase):
 
 	def test_turn_off_weather_disables_the_selected_world_weather_cycle(self):
 		self.build()
-		self.steps.harness.setGameRule = mock.Mock(return_value=True)
+		rule = GameRuleResult("doWeatherCycle", "true", "false", True)
+		self.steps.harness.setGameRule = mock.Mock(return_value=OperationResult(operationId="1",
+				state=OperationState.SUCCEEDED, payload=OperationPayload(gameRule=rule)))
 
 		result = self.steps.turn_off_weather("minecraft:the_nether")
 
-		self.steps.harness.setGameRule.assert_called_once_with("minecraft:the_nether", "doWeatherCycle", "false")
-		self.assertTrue(result)
+		self.steps.harness.setGameRule.assert_called_once_with("minecraft:the_nether", "doWeatherCycle", "false",
+				ACTION_WAIT_MILLIS)
+		self.assertEqual(rule, result)
 
 	def test_turn_off_day_cycle_disables_the_selected_world_daylight_cycle(self):
 		self.build()
-		self.steps.harness.setGameRule = mock.Mock(return_value=False)
+		self.steps.harness.setGameRule = mock.Mock(return_value=OperationResult(operationId="1",
+				state=OperationState.FAILED,
+				error=HarnessError(key=constants.ERROR_DIMENSION_NOT_LOADED, message="failed", details={})))
 
-		result = self.steps.turn_off_day_cycle("minecraft:the_nether")
+		with self.assertRaises(HarnessFailure):
+			self.steps.turn_off_day_cycle("minecraft:the_nether")
 
-		self.steps.harness.setGameRule.assert_called_once_with("minecraft:the_nether", "doDaylightCycle", "false")
-		self.assertFalse(result)
+		self.steps.harness.setGameRule.assert_called_once_with("minecraft:the_nether", "doDaylightCycle", "false",
+				ACTION_WAIT_MILLIS)
 
 	def test_chat_commands_are_sent_in_order_and_chat_closes(self):
 		self.enter()

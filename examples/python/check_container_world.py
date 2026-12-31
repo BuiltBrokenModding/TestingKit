@@ -23,10 +23,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "python" / "tools")
 
 import checkout_paths  # noqa: F401
 from container_suite import suite_main
+from harness_client import ACTION_WAIT_MILLIS, require_success
 from harness_driver import KEY_BACKSPACE, clickable_buttons, gui_to_pixel, png_has_content, png_size, text_fields
 from harness_steps import (FIRST_ITEM_SLOT, HOTBAR_FIRST_SLOT, IN_WORLD_SCREEN, NEUTRAL_MOUSE_POSITION, SLOT_SIZE,
 		WORLD_LIST_FIRST_ROW_Y, HarnessSteps, WorldSettings, creative_tab_center, slot_center, top_buttons)
-from testkit_harness.ttypes import InvalidWorldRequest, Vec3d
+from testkit_harness import constants
+from testkit_harness.ttypes import HarnessFailure, OperationState, Vec3d
 
 WORLD_NAME = "container world"
 WORLD_COMMANDS = ("/gamemode creative", "/difficulty peaceful", "/time set day", "/gamerule doDaylightCycle false",
@@ -49,8 +51,17 @@ class WorldFlow:
 		end = gui_to_pixel(x + half, y + half, self.container.window)
 		return int(round(start[0])), int(round(start[1])), int(round(end[0])), int(round(end[1]))
 
+	def move_mouse_away(self):
+		result = self.harness.setMousePosition(*NEUTRAL_MOUSE_POSITION, ACTION_WAIT_MILLIS)
+		require_success(result, "setMousePosition")
+
+	def teleport(self, position, player):
+		"""Teleports and returns the `PlayerInfo` the server has afterwards."""
+		result = self.harness.teleportPlayer(position, player, ACTION_WAIT_MILLIS)
+		return require_success(result, "teleportPlayer").player
+
 	def slot_image(self, name, x, y):
-		self.harness.setMousePosition(*NEUTRAL_MOUSE_POSITION)
+		self.move_mouse_away()
 		time.sleep(0.5)
 		return self.driver.screenshot(name, region=self.region_around(x, y))[1]
 
@@ -95,7 +106,7 @@ class WorldFlow:
 
 		start = local.entity.position
 		target = Vec3d(start.x + TELEPORT_OFFSET, start.y, start.z + TELEPORT_OFFSET)
-		moved = harness.teleportPlayer(target, "")
+		moved = self.teleport(target, "")
 		report.check("teleportPlayer moves the server player", moved.entity.position == target, repr(moved))
 		client = harness.getPlayer("")
 		report.check("the client is at the target when teleportPlayer returns", client.entity.position == target,
@@ -104,7 +115,7 @@ class WorldFlow:
 		settled = harness.getPlayer(local.name)
 		report.check("the server keeps the player at the target", settled.entity.position == target, repr(settled))
 
-		harness.teleportPlayer(start, local.entity.uuid)
+		self.teleport(start, local.entity.uuid)
 		time.sleep(1.0)
 		returned = harness.getPlayer("")
 		report.check("teleportPlayer by UUID moves the player back", returned.entity.position == start,
@@ -117,13 +128,21 @@ class WorldFlow:
 				and float(pig.properties["health"]) > 0, repr(pig))
 		report.check("getPlayer rejects a non-player entity", self.is_rejected(harness.getPlayer, PIG_UUID))
 		report.check("teleportPlayer rejects an unknown player",
-				self.is_rejected(harness.teleportPlayer, target, "NoSuchPlayer"))
+				self.is_rejected(self.teleport, target, "NoSuchPlayer"))
+
+	@staticmethod
+	def failure_key(call, *arguments):
+		try:
+			result = call(*arguments)
+		except HarnessFailure as failure:
+			return failure.error.key
+		return result.error.key if result.error else None
 
 	@staticmethod
 	def is_rejected(call, *arguments):
 		try:
 			call(*arguments)
-		except InvalidWorldRequest:
+		except HarnessFailure:
 			return True
 		return False
 
@@ -147,14 +166,16 @@ class WorldFlow:
 		world_ids = [world.dimensionId for world in worlds]
 		self.report.check("getWorlds sorts dimensions by ID", world_ids == sorted(world_ids), repr(world_ids))
 
-		self.report.check("setGameRule rejects an unloaded dimension",
-				not self.harness.setGameRule("testkit:missing", "doDaylightCycle", "true"))
-		self.report.check("setGameRule rejects an unknown rule",
-				not self.harness.setGameRule("minecraft:the_nether", "testkit:missing", "true"))
-		self.report.check("setGameRule rejects an invalid value",
-				not self.harness.setGameRule("minecraft:the_nether", "doDaylightCycle", "invalid"))
-		self.report.check("setGameRule updates the selected Nether",
-				self.harness.setGameRule("minecraft:the_nether", "doDaylightCycle", "true"))
+		self.report.check("setGameRule rejects an unknown dimension", self.failure_key(self.harness.setGameRule,
+				"testkit:missing", "doDaylightCycle", "true", ACTION_WAIT_MILLIS) == constants.ERROR_DIMENSION_UNKNOWN)
+		self.report.check("setGameRule rejects an unknown rule", self.failure_key(self.harness.setGameRule,
+				"minecraft:the_nether", "testkit:missing", "true", ACTION_WAIT_MILLIS) == constants.ERROR_GAMERULE_UNKNOWN)
+		self.report.check("setGameRule rejects an invalid value", self.failure_key(self.harness.setGameRule,
+				"minecraft:the_nether", "doDaylightCycle", "invalid",
+				ACTION_WAIT_MILLIS) == constants.ERROR_GAMERULE_INVALID_VALUE)
+		update = self.harness.setGameRule("minecraft:the_nether", "doDaylightCycle", "true", ACTION_WAIT_MILLIS)
+		self.report.check("setGameRule updates the selected Nether", update.state == OperationState.SUCCEEDED
+				and update.payload.gameRule.currentValue == "true", repr(update))
 
 		nether = self.harness.getWorldInfo("minecraft:the_nether")
 		self.report.check("getWorldInfo returns the selected Nether", nether.loaded
@@ -164,9 +185,9 @@ class WorldFlow:
 				(nether.gameRules or {}).get("doDaylightCycle") == "true", repr(nether.gameRules))
 
 		self.report.check("weather helper disables the Nether weather cycle",
-				self.steps.turn_off_weather("minecraft:the_nether"))
+				self.steps.turn_off_weather("minecraft:the_nether").currentValue == "false")
 		self.report.check("day-cycle helper disables the Nether day cycle",
-				self.steps.turn_off_day_cycle("minecraft:the_nether"))
+				self.steps.turn_off_day_cycle("minecraft:the_nether").currentValue == "false")
 
 		nether = self.harness.getWorldInfo("minecraft:the_nether")
 		self.report.check("getWorldInfo returns the selected Nether after rule updates", nether.loaded
@@ -201,7 +222,7 @@ class WorldFlow:
 		driver, harness, report = self.driver, self.harness, self.report
 		selection = self.open_world_list()
 		time.sleep(1.0)
-		harness.setMousePosition(*NEUTRAL_MOUSE_POSITION)
+		self.move_mouse_away()
 		time.sleep(0.5)
 		list_region = self.list_region(selection)
 		_, unfiltered = driver.screenshot("world_list_unfiltered", region=list_region)
@@ -209,15 +230,15 @@ class WorldFlow:
 		driver.click_element(search)
 
 		driver.type_text("qqqq-no-such-world")
-		harness.setMousePosition(*NEUTRAL_MOUSE_POSITION)
+		self.move_mouse_away()
 		time.sleep(0.8)
 		_, hidden = driver.screenshot("world_list_nonmatching_search", region=list_region)
 		report.check("a non-matching search hides the world", hidden != unfiltered)
 		for _ in range(len("qqqq-no-such-world")):
-			harness.clickKey(KEY_BACKSPACE, 0)
+			require_success(harness.clickKey(KEY_BACKSPACE, 0, ACTION_WAIT_MILLIS), "clickKey")
 
 		driver.type_text(WORLD_NAME)
-		harness.setMousePosition(*NEUTRAL_MOUSE_POSITION)
+		self.move_mouse_away()
 		time.sleep(0.8)
 		_, shown = driver.screenshot("world_list_matching_search", region=list_region)
 		report.check("the matching search shows the world again", shown == unfiltered)

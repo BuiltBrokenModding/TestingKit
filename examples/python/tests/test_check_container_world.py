@@ -3,6 +3,18 @@ from types import SimpleNamespace
 from unittest import mock
 
 from check_container_world import WORLD_NAME, WorldFlow
+from testkit_harness import constants
+from harness_client import ACTION_WAIT_MILLIS
+from testkit_harness.ttypes import (GameRuleResult, HarnessError, OperationPayload, OperationResult, OperationState)
+
+
+def refusal(key):
+	return OperationResult(operationId="1", state=OperationState.FAILED,
+			error=HarnessError(key=key, message="refused", details={}))
+
+
+def updated(value):
+	return GameRuleResult("rule", "other", value, True)
 
 
 class WorldEndpointChecksTest(unittest.TestCase):
@@ -38,13 +50,16 @@ class WorldEndpointChecksTest(unittest.TestCase):
 				SimpleNamespace(loaded=True, dimensionId="minecraft:overworld", worldName=WORLD_NAME),
 				SimpleNamespace(loaded=False, dimensionId="testkit:missing", worldName=None, gameRules={}),
 		])
-		set_game_rule = mock.Mock(side_effect=[False, False, False, True])
+		set_game_rule = mock.Mock(side_effect=[refusal(constants.ERROR_DIMENSION_UNKNOWN),
+				refusal(constants.ERROR_GAMERULE_UNKNOWN), refusal(constants.ERROR_GAMERULE_INVALID_VALUE),
+				OperationResult(operationId="2", state=OperationState.SUCCEEDED,
+						payload=OperationPayload(gameRule=updated("true")))])
 		harness = SimpleNamespace(getCurrentPlayerWorld=mock.Mock(return_value=player_world),
 				getWorlds=mock.Mock(return_value=worlds), getWorldInfo=world_info, setGameRule=set_game_rule)
 		report = SimpleNamespace(results=[], check=lambda name, passed, detail=None:
 				report.results.append((name, passed, detail)))
-		steps = SimpleNamespace(run_chat_command=mock.Mock(), turn_off_weather=mock.Mock(return_value=True),
-				turn_off_day_cycle=mock.Mock(return_value=True))
+		steps = SimpleNamespace(run_chat_command=mock.Mock(), turn_off_weather=mock.Mock(return_value=updated("false")),
+				turn_off_day_cycle=mock.Mock(return_value=updated("false")))
 		flow = WorldFlow.__new__(WorldFlow)
 		flow.harness = harness
 		flow.report = report
@@ -59,10 +74,10 @@ class WorldEndpointChecksTest(unittest.TestCase):
 		harness.getCurrentPlayerWorld.assert_called_once_with()
 		harness.getWorlds.assert_called_once_with()
 		set_game_rule.assert_has_calls([
-				mock.call("testkit:missing", "doDaylightCycle", "true"),
-				mock.call("minecraft:the_nether", "testkit:missing", "true"),
-				mock.call("minecraft:the_nether", "doDaylightCycle", "invalid"),
-				mock.call("minecraft:the_nether", "doDaylightCycle", "true"),
+				mock.call("testkit:missing", "doDaylightCycle", "true", ACTION_WAIT_MILLIS),
+				mock.call("minecraft:the_nether", "testkit:missing", "true", ACTION_WAIT_MILLIS),
+				mock.call("minecraft:the_nether", "doDaylightCycle", "invalid", ACTION_WAIT_MILLIS),
+				mock.call("minecraft:the_nether", "doDaylightCycle", "true", ACTION_WAIT_MILLIS),
 		])
 		steps.turn_off_weather.assert_called_once_with("minecraft:the_nether")
 		steps.turn_off_day_cycle.assert_called_once_with("minecraft:the_nether")

@@ -13,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "python" / "tools")
 
 import checkout_paths  # noqa: F401
 from container_suite import suite_main
+from harness_client import ACTION_WAIT_MILLIS, require_success
 from harness_driver import MAIN_MENU_SCREEN, clickable_buttons, png_has_content, png_size
 
 MINIMUM_MAIN_MENU_BUTTONS = 5
@@ -49,7 +50,7 @@ def check_main_menu(container, harness, driver, report):
 	report.check("X11 capture is the display size", png_size(x11_image) == container.screen, png_size(x11_image))
 	report.check("X11 capture is not blank", png_has_content(x11_image))
 
-	harness.setMousePosition(100.0, 50.0)
+	require_success(harness.setMousePosition(100.0, 50.0, ACTION_WAIT_MILLIS), "setMousePosition")
 	position = harness.getMousePosition()
 	report.check("mouse position round-trips", abs(position.x - 100.0) < 1 and abs(position.y - 50.0) < 1,
 			(position.x, position.y))
