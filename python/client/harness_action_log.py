@@ -63,6 +63,13 @@ class ActionLog:
 			return self.call(method, function, args, kwargs)
 		return logged
 
+	def annotate(self, record_type, **fields):
+		"""Writes a record that is not a harness call, such as the start of a script section."""
+		record = {"type": record_type}
+		record.update(fields)
+		record["t"] = self._clock()
+		self._write(record)
+
 	def _write(self, record):
 		line = json.dumps(record, separators=(",", ":")) + "\n"
 		with self._lock:

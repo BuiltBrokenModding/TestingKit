@@ -1,4 +1,5 @@
 import unittest
+from contextlib import contextmanager
 from types import SimpleNamespace
 
 from harness_blocks import KEY_LEFT_SHIFT, BlockError, HarnessBlocks
@@ -105,6 +106,29 @@ class FakeClock:
 
 	def sleep(self, seconds):
 		self.now += seconds
+
+
+class SectionRecordingBlockGame(FakeBlockGame):
+	def __init__(self, blocks):
+		super().__init__(blocks)
+		self.sections = []
+
+	@contextmanager
+	def section(self, title):
+		self.sections.append(title)
+		yield
+
+
+class HarnessBlocksSectionTest(unittest.TestCase):
+	def test_placing_and_breaking_name_their_sections(self):
+		game = SectionRecordingBlockGame({(2, 3, 0): STONE})
+		clock = FakeClock()
+		blocks = HarnessBlocks(game, clock=clock.time, sleep=clock.sleep)
+
+		blocks.place_block(BlockPosition(2, 4, 0))
+		blocks.break_block(BlockPosition(2, 4, 0))
+
+		self.assertEqual(["Place block", "Break block"], game.sections)
 
 
 class HarnessBlocksTest(unittest.TestCase):

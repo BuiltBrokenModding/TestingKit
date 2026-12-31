@@ -75,6 +75,7 @@ The wheel version is read from `gradle.properties`; the runtime dependency is re
 | `harness_steps.py` | `HarnessSteps`: the reusable player-level steps listed below |
 | `harness_worlds.py` | File-level helpers: `world_exists`, `list_worlds`, `temporary_options` |
 | `harness_blocks.py` | `HarnessBlocks`: find, place and break blocks, see [Blocks](#blocks) |
+| `harness_sections.py` | `section()` and `highlight_slots()` for [sections](#sections) on any harness object |
 | `examples/check_client_world.py` | A complete check to copy |
 | `requirements.txt` | The Thrift runtime to install |
 
@@ -139,6 +140,22 @@ if __name__ == "__main__":
 The game-rule helpers require `LAN_SERVER` to be active (for example, a single-player client hosting an integrated server), and need the dimension ID explicitly. They return `false` if the dimension is not loaded or the rule update is rejected. Disabling a cycle does not clear active weather or change the current time; see [setGameRule](endpoints/set-game-rule.md).
 
 Steps raise `TimeoutError` when a screen never arrives, which the runner turns into a failed report with an `after_error` screenshot. Pass no `report` to use the steps without recording.
+
+## Sections
+
+These steps and block helpers open a section around what they do, which shows up in the console and in [recorded videos](recording.md#sections-and-highlights):
+
+| Method | Section title |
+| --- | --- |
+| `enter_world` | `World Setup: <name>` |
+| `create_world`, `play_world` | `Create world`, `Open world` |
+| `open_main_menu_item` | `Open menu: <item>` |
+| `run_chat_commands` | `Chat commands` |
+| `open_creative_inventory`, `select_creative_tab`, `close_creative_inventory` | `Open inventory`, `Select tab`, `Close inventory` |
+| `save_and_quit` | `Save and quit` |
+| `place_block`, `break_block` | `Place block`, `Break block` |
+
+Your own helpers can do the same with `harness.section(title)`. A helper that also accepts harness objects other than `HarnessClient`, such as a test fake, can use `section(harness, title)` and `highlight_slots(harness, indexes, label)` from `harness_sections`, which do nothing when the object has no such method.
 
 ## Blocks
 

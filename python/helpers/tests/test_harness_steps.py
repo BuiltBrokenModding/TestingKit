@@ -1,5 +1,6 @@
 import tempfile
 import unittest
+from contextlib import contextmanager
 from pathlib import Path
 from unittest import mock
 
@@ -343,6 +344,50 @@ class InWorldStepsTest(StepsTestCase):
 
 		with self.assertRaises(TimeoutError):
 			self.steps.open_creative_inventory(timeout=0.2)
+
+
+class SectionRecordingGame(FakeGame):
+
+	def __init__(self):
+		super().__init__()
+		self.sections = []
+		self.depth = 0
+
+	@contextmanager
+	def section(self, title):
+		self.sections.append((self.depth, title))
+		self.depth += 1
+		try:
+			yield
+		finally:
+			self.depth -= 1
+
+
+class SectionStepsTest(unittest.TestCase):
+
+	def test_steps_name_their_sections(self):
+		with mock.patch("time.sleep"), tempfile.TemporaryDirectory() as directory:
+			game = SectionRecordingGame()
+			steps = HarnessSteps(game, HarnessDriver(game, directory, pause=0))
+
+			steps.open_main_menu_item("options")
+			steps.return_to_main_menu()
+			steps.enter_world(WorldSettings("demo"), timeout=1)
+			steps.run_chat_commands(["/time set day"])
+			origin = steps.open_creative_inventory()
+			steps.select_creative_tab(origin, 0)
+			steps.close_creative_inventory()
+			steps.save_and_quit(timeout=1)
+			steps.enter_world(WorldSettings("demo"), timeout=1)
+
+		self.assertEqual([
+			(0, "Open menu: options"),
+			(0, "World Setup: demo"), (1, "Open menu: singleplayer"), (1, "Create world"),
+			(0, "Chat commands"),
+			(0, "Open inventory"), (0, "Select tab"), (0, "Close inventory"),
+			(0, "Save and quit"),
+			(0, "World Setup: demo"), (1, "Open menu: singleplayer"), (1, "Open world"),
+		], game.sections)
 
 
 class WithoutReportTest(unittest.TestCase):

@@ -80,6 +80,18 @@ class ActionLogTest(unittest.TestCase):
         self.assertEqual(2, len(self.read_records()))
 
 
+class ActionLogAnnotationTest(unittest.TestCase):
+    def test_annotation_records_carry_their_type_fields_and_time(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "actions.jsonl"
+            log = ActionLog(path, clock=FakeClock(42.0))
+
+            log.annotate("section", phase="start", id="a1", title="World Setup")
+
+            self.assertEqual({"type": "section", "phase": "start", "id": "a1", "title": "World Setup", "t": 42.0},
+                             json.loads(path.read_text(encoding="utf-8")))
+
+
 class HarnessClientActionLogTest(unittest.TestCase):
     def setUp(self):
         self.directory = tempfile.TemporaryDirectory()

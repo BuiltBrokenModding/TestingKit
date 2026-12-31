@@ -62,7 +62,7 @@ from builtbroken_testkit.client.testkit_harness import HarnessService, ttypes
 from builtbroken_testkit.helpers.harness_driver import CheckReport, HarnessDriver
 from builtbroken_testkit.helpers.harness_steps import HarnessSteps, WorldSettings
 from builtbroken_testkit.helpers.client_suite import run_client_check, suite_main
-from builtbroken_testkit.helpers import harness_test_utils, harness_worlds
+from builtbroken_testkit.helpers import harness_sections, harness_test_utils, harness_worlds
 
 assert ActionLog and HarnessClient and CheckReport and HarnessDriver and HarnessSteps and WorldSettings and harness_worlds
 assert run_client_check and suite_main

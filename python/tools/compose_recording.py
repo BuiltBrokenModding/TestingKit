@@ -10,7 +10,8 @@ from pathlib import Path
 
 import checkout_paths  # noqa: F401
 
-from recording_overlay import (OverlayLayout, auto_gui_scale, build_overlay_ass, build_thumbnail_ass, read_events)
+from recording_overlay import (ANNOTATION_TYPES, OverlayLayout, auto_gui_scale, build_overlay_ass,
+	build_thumbnail_ass, read_events)
 from recording_session import (ACTION_LOG_FILE_NAME, INPUT_LOG_FILE_NAME, METADATA_FILE_NAME, RECORDING_CREATOR,
 	read_metadata, write_metadata)
 
@@ -35,7 +36,8 @@ def format_utc_label(epoch):
 def select_thumbnail_frame(action_events, start_epoch, duration=None):
 	"""Returns the earliest action's video offset, source label, and method; no actions select the first frame."""
 	actions = [(float(event["t"]), event) for event in action_events
-		if isinstance(event.get("t"), (int, float)) and not isinstance(event.get("t"), bool)]
+		if isinstance(event.get("t"), (int, float)) and not isinstance(event.get("t"), bool)
+		and event.get("type") not in ANNOTATION_TYPES]
 	if not actions:
 		return 0.0, "video_start", None
 	timestamp, action = min(actions, key=lambda item: item[0])

@@ -58,6 +58,7 @@ Breaking change for harness users: the harness moved to its own artifact, and th
 * Fixed: A client that blocks operating system input no longer moves or locks the real cursor when the game grabs the mouse; the game's own grabbed state is unchanged
 * Added: Python `harness_steps` module of reusable, verifiable client steps (wait for and navigate the main menu, open the world list, check for existing worlds, create worlds, enter or create a world, run chat commands, save and quit, use the creative inventory) that record named results in a `CheckReport`; see `docs/harness/python-helpers.md`
 * Added: Python `harness_worlds` helpers to list saved worlds, check that one exists and set `options.txt` values for a run
+* Added: Python `HarnessClient.section()`, `highlight_slots()` and `highlight_area()` to name parts of a script in the console, action log and replay video, and to box slots or screen areas in the video; `HarnessSteps` and `HarnessBlocks` open their own sections; see `docs/harness/recording.md`
 * Added: Python `harness_blocks` helpers to find, aim at, place and break blocks as the local player, with a reason when a step cannot be done
 * Added: Python `client_suite` runner (`run_client_check`, `suite_main`) that starts a local client, runs one check function, saves `report.json` and stops the client, and `StartedClient.wait_until_ready()` that fails fast when the client exits
 * Added: `pythonHelpersZip` Gradle task and a `python` zip published with the library, bundling the Python helpers, generated Thrift bindings and an example check

@@ -6,11 +6,11 @@ The rendered video has three areas:
 
 | Area | Shows |
 | --- | --- |
-| Top left | The recorded game window, untouched except for a cursor arrow and click rings drawn on it |
+| Top left | The recorded game window with a cursor arrow, click rings and any [highlight boxes](#sections-and-highlights) a script asks for drawn on it |
 | Strip below the game | Keys held, mouse buttons held, and the cursor position |
-| Panel to the right | Every harness (Thrift) call: time, method, arguments, duration, and result or error |
+| Panel to the right | Every harness (Thrift) call: time, method, arguments, duration, and result or error, grouped by the script's [sections](#sections-and-highlights) |
 
-Text never covers the game. The cursor arrow turns red while a mouse button is held, and a ring expands from each click. The cursor and clicks come from two sources on one timeline: the real mouse (`inputs.jsonl`) and the harness's own `setMousePosition`, `sendMouseButtonEvent` and `clickMouseButton` calls (`actions.jsonl`). Tests should use the harness calls, which send no operating system input; see [sendMouseButtonEvent](endpoints/send-mouse-button-event.md) and [clickMouseButton](endpoints/click-mouse-button.md).
+Only highlight labels put text over the game. The cursor arrow turns red while a mouse button is held, and a ring expands from each click. The cursor and clicks come from two sources on one timeline: the real mouse (`inputs.jsonl`) and the harness's own `setMousePosition`, `sendMouseButtonEvent` and `clickMouseButton` calls (`actions.jsonl`). Tests should use the harness calls, which send no operating system input; see [sendMouseButtonEvent](endpoints/send-mouse-button-event.md) and [clickMouseButton](endpoints/click-mouse-button.md).
 
 The tools are in `python/tools`; they are not part of the Java library artifact. They need [ffmpeg](https://ffmpeg.org/) on the `PATH` (or `--ffmpeg <path>`).
 
@@ -71,13 +71,36 @@ While a `RecordingSession` is running it sets `TESTKIT_HARNESS_ACTION_LOG` in th
 
 `HarnessClient` logs its calls to a JSON Lines file when given `action_log=ActionLog(path)` (from `harness_action_log`) or when `TESTKIT_HARNESS_ACTION_LOG` names the file. Each record has `method`, `args`, `t` (start, epoch seconds), `duration_ms`, and `result` or `error`. Binary results such as screenshots are logged by length, and the launch token is never logged.
 
+## Sections and highlights
+
+A script can say what it is doing and point at parts of the screen. This only affects the console, `actions.jsonl` and the replay video; nothing changes in the game or the harness mod.
+
+```python
+with harness.section("Watching slots"):
+    with harness.highlight_slots((2,), "Output"):
+        wait_for_output()
+```
+
+| `HarnessClient` method | Effect |
+| --- | --- |
+| `section(title)` | Prints `Start: <title>` and `End: <title>`, adding `(failed)` when an error leaves the block. The video panel shows the same lines, indents what is inside them, and pins the open section path (`World Setup > Open inventory`) above the calls. |
+| `highlight_slots(indexes, label=None)` | Draws a box around each container slot, with the label above the first. |
+| `highlight_area(bounds, label=None)` | Draws a box around a `ScreenBounds` or `(x1, y1, x2, y2)` in GUI-scaled coordinates. |
+
+- Sections nest, so helpers called inside your section appear inside it. `HarnessSteps` and `HarnessBlocks` [name their own sections](python-helpers.md#sections).
+- A box is measured once, when its block starts, and stays until the block ends. End the block before the screen closes or changes.
+- A slot that cannot be measured prints a warning and the script continues.
+- Without an action log, sections only print and highlights make no harness calls.
+
+[`check_furnace_smelt_ui.py`](../../examples/python/check_furnace_smelt_ui.py) uses both. A container recording of that flow, made on 2026-12-31 at 1280x720, showed the panel sections and the boxes aligned with the furnace slots.
+
 ## How it works
 
 - **Window capture.** The recorder finds the game window with the Windows API and captures only its client area from the desktop with ffmpeg's `gdigrab`. Capturing the desktop region avoids the black frames that window capture can give for OpenGL windows. The system cursor is not drawn in the video; the overlay draws it from the input log.
 - **Input log.** A poller reads key and mouse state every 10 ms, and it logs only while the game window has focus, so keystrokes typed into other applications are never recorded. Positions are relative to the captured area, so they line up with the video. Leaving the window or losing focus logs a `mouse_hidden` event, which hides the cursor arrow until the pointer returns.
 - **Time sync.** The first frame's time is estimated from ffmpeg's progress output, typically within about 0.1 seconds; the launch time is the fallback. All logs use epoch seconds, so they share one clock.
 - **Harness mouse.** The game does not draw a cursor, and harness moves and clicks never reach the OS, so the input log has nothing for them. The render step converts logged `setMousePosition`, `sendMouseButtonEvent` and `clickMouseButton` calls into cursor and click events. Failed calls are skipped, so a press refused by the expected-position guard draws no click. A `clickMouseButton` call becomes a press at the call time and a release when the call returned, and every button event uses the last logged cursor position, not the position the result reports. It scales GUI coordinates to video pixels with `ceil(window / scale)` as the GUI size, taking the scale from `gui_scale` in `recording.json` if present, and otherwise from Minecraft's Auto rule. Add `gui_scale` to `recording.json` when the GUI scale option is fixed. A call is drawn at the time it was made, so it can lead the game's redraw by a frame or two.
-- **Render.** `compose_recording.py` pads the video to a larger canvas and burns in an ASS subtitle script built by `recording_overlay.py`. The script holds the strip text, the call panel, the cursor, and the click rings.
+- **Render.** `compose_recording.py` pads the video to a larger canvas and burns in an ASS subtitle script built by `recording_overlay.py`. The script holds the strip text, the call panel, the cursor, the click rings and the highlight boxes.
 
 ## Limits
 

@@ -16,6 +16,7 @@ import checkout_paths  # noqa: F401
 from container_suite import suite_main
 from harness_blocks import HarnessBlocks
 from harness_driver import KEY_BACKSPACE, gui_to_pixel, text_fields
+from harness_sections import highlight_slots, section
 from harness_steps import (FIRST_ITEM_SLOT, HOTBAR_FIRST_SLOT, IN_WORLD_SCREEN, NEUTRAL_MOUSE_POSITION,
 		SLOT_SIZE, HarnessSteps, WorldSettings, slot_center)
 from testkit_harness.ttypes import BlockPosition, KeyAction, Vec3d
@@ -180,6 +181,11 @@ class FurnaceSmeltFlow:
 		if not target_accepts:
 			raise RuntimeError("Furnace menu slot {} cannot accept {}".format(target_index, item_key))
 
+		with highlight_slots(self.harness, (source_index,), "Source"), \
+				highlight_slots(self.harness, (target_index,), "Target"):
+			return self._transfer_item(snapshot, source_index, target_index, item_key, name, target_before)
+
+	def _transfer_item(self, snapshot, source_index, target_index, item_key, name, target_before):
 		self.harness.sendKeyEvent(KEY_LEFT_SHIFT, KeyAction.PRESS, 0)
 		try:
 			self.click_slot(snapshot, source_index)
@@ -256,6 +262,10 @@ class FurnaceSmeltFlow:
 				{"fuelSlot": loaded.get(FUEL_SLOT), "lit": fuel_burning})
 
 	def wait_for_three_ingots(self):
+		with highlight_slots(self.harness, (OUTPUT_SLOT,), "Output"):
+			self._wait_for_three_ingots()
+
+	def _wait_for_three_ingots(self):
 		deadline = time.monotonic() + SMELT_TIMEOUT_SECONDS
 		last_count = 0
 		while True:
@@ -279,11 +289,16 @@ class FurnaceSmeltFlow:
 			time.sleep(min(SMELT_POLL_SECONDS, remaining))
 
 	def run(self):
-		self.enter_world()
-		self.put_creative_items_in_hotbar()
-		snapshot = self.place_and_open_furnace()
-		self.load_furnace(snapshot)
-		self.wait_for_three_ingots()
+		with section(self.harness, "World setup"):
+			self.enter_world()
+		with section(self.harness, "Gathering items"):
+			self.put_creative_items_in_hotbar()
+		with section(self.harness, "Placing and opening the furnace"):
+			snapshot = self.place_and_open_furnace()
+		with section(self.harness, "Inserting items"):
+			self.load_furnace(snapshot)
+		with section(self.harness, "Watching slots"):
+			self.wait_for_three_ingots()
 
 
 def check_furnace_smelt(container, harness, driver, report):

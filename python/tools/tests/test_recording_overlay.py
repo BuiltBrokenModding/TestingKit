@@ -232,6 +232,152 @@ class OffsetGameWindowTest(unittest.TestCase):
         self.assertIn("\\pos(340,260)", script)
 
 
+def section(phase, seconds, identifier, title="", failed=False):
+    record = {"t": START + seconds, "type": "section", "phase": phase, "id": identifier, "title": title}
+    if phase == "end":
+        record["failed"] = failed
+    return record
+
+
+def call(seconds, method):
+    return {"t": START + seconds, "type": "thrift", "method": method, "args": []}
+
+
+class SectionOverlayTest(unittest.TestCase):
+    def setUp(self):
+        self.layout = OverlayLayout(1280, 720, right_panel_width=480, bottom_panel_height=160)
+
+    def build(self, actions, duration=10.0):
+        return parse_dialogues(build_overlay_ass(self.layout, START, [], actions, duration))
+
+    def test_nested_sections_indent_their_lines_and_calls(self):
+        actions = [
+            section("start", 1.0, "a", "World Setup"),
+            section("start", 2.0, "b", "Open inventory"),
+            call(3.0, "clickKey"),
+            section("end", 4.0, "b", "Open inventory"),
+            section("end", 5.0, "a", "World Setup"),
+        ]
+
+        lines = active_text(self.build(actions), "Actions", 6.0).split("\\N")
+
+        self.assertIn("Start: World Setup", lines[0])
+        self.assertNotIn("\\h", lines[0].split("}", 1)[1].split("Start")[0])
+        self.assertIn("\\h\\hStart: Open inventory", lines[1])
+        self.assertTrue(any("\\h\\h\\h\\h" in line and "clickKey" in line for line in lines))
+        self.assertIn("\\h\\hEnd: Open inventory", lines[-2])
+        self.assertIn("End: World Setup", lines[-1])
+
+    def test_the_current_section_path_is_pinned_above_the_calls(self):
+        actions = [
+            section("start", 1.0, "a", "World Setup"),
+            section("start", 2.0, "b", "Open inventory"),
+            section("end", 4.0, "b", "Open inventory"),
+            section("end", 5.0, "a", "World Setup"),
+        ]
+
+        dialogues = self.build(actions)
+
+        self.assertIn("World Setup > Open inventory", active_text(dialogues, "Section", 3.0))
+        self.assertNotIn("Open inventory", active_text(dialogues, "Section", 4.5))
+        self.assertEqual([], active(dialogues, "Section", 6.0))
+        self.assertLess(position(active_text(dialogues, "Section", 3.0))[1],
+                        position(active_text(dialogues, "Actions", 3.0))[1])
+
+    def test_failed_section_says_so(self):
+        actions = [section("start", 1.0, "a", "Setup"), section("end", 2.0, "a", "Setup", failed=True)]
+
+        self.assertIn("End: Setup (failed)", active_text(self.build(actions), "Actions", 3.0))
+
+    def test_section_started_before_the_video_is_shown_from_the_first_frame(self):
+        actions = [section("start", -5.0, "a", "Setup"), section("end", 2.0, "a", "Setup")]
+
+        dialogues = self.build(actions)
+
+        self.assertIn("Start: Setup", active_text(dialogues, "Actions", 0.0))
+        self.assertIn("Setup", active_text(dialogues, "Section", 1.0))
+
+    def test_section_finished_before_the_video_is_not_shown(self):
+        actions = [section("start", -5.0, "a", "Old"), section("end", -4.0, "a", "Old"), call(1.0, "isReady")]
+
+        dialogues = self.build(actions)
+
+        self.assertFalse(any("Old" in item["text"] for item in dialogues))
+
+    def test_section_without_an_end_stays_pinned_until_the_video_ends(self):
+        dialogues = self.build([section("start", 1.0, "a", "Setup")])
+
+        self.assertIn("Setup", active_text(dialogues, "Section", 9.9))
+
+    def test_titles_cannot_inject_ass_tags(self):
+        dialogues = self.build([section("start", 1.0, "a", "{\\b1}x")])
+
+        self.assertFalse(any("\\b1" in item["text"] for item in dialogues))
+
+    def test_a_log_without_annotations_has_no_section_line(self):
+        dialogues = self.build([call(1.0, "isReady")])
+
+        self.assertEqual([], [item for item in dialogues if item["style"] in ("Section", "Highlight")])
+
+
+class HighlightOverlayTest(unittest.TestCase):
+    def setUp(self):
+        self.layout = OverlayLayout(1280, 720, right_panel_width=480, bottom_panel_height=160)
+
+    def build(self, boxes=((10, 20, 26, 36),), label="Output", start=1.0, end=3.0, gui_scale=2, region=None):
+        actions = [{"t": START + start, "type": "highlight", "phase": "start", "id": "h", "label": label,
+                    "boxes": [list(box) for box in boxes]}]
+        if end is not None:
+            actions.append({"t": START + end, "type": "highlight", "phase": "end", "id": "h"})
+        return parse_dialogues(build_overlay_ass(self.layout, START, [], actions, 10.0, gui_scale, region))
+
+    def shapes(self, dialogues, seconds=2.0):
+        return [item["text"] for item in active(dialogues, "Highlight", seconds) if "\\p1" in item["text"]]
+
+    def test_box_is_scaled_from_gui_units_to_video_pixels(self):
+        for scale, corner, size in ((2, (20, 40), "32"), (3, (30, 60), "48")):
+            with self.subTest(scale=scale):
+                shape = self.shapes(self.build(gui_scale=scale))[0]
+
+                self.assertEqual(corner, position(shape))
+                width = 1280 / -(-1280 // scale) * 16
+                self.assertIn("l {} 0".format(round(width)), shape)
+
+    def test_box_follows_an_offset_game_window(self):
+        dialogues = self.build(region=(240, 60, 800, 600))
+
+        self.assertEqual((260, 100), position(self.shapes(dialogues)[0]))
+
+    def test_box_shows_only_between_its_start_and_end(self):
+        dialogues = self.build()
+
+        self.assertEqual([], self.shapes(dialogues, 0.9))
+        self.assertEqual(1, len(self.shapes(dialogues, 2.9)))
+        self.assertEqual([], self.shapes(dialogues, 3.1))
+
+    def test_box_without_an_end_lasts_to_the_end_of_the_video(self):
+        self.assertEqual(1, len(self.shapes(self.build(end=None), 9.9)))
+
+    def test_box_started_before_the_video_is_shown_from_the_first_frame(self):
+        self.assertEqual(1, len(self.shapes(self.build(start=-2.0), 0.0)))
+
+    def test_label_is_drawn_once_above_the_first_box(self):
+        dialogues = self.build(boxes=((10, 50, 26, 66), (40, 50, 56, 66)))
+
+        labels = [item["text"] for item in active(dialogues, "Highlight", 2.0) if "\\p1" not in item["text"]]
+
+        self.assertEqual(2, len(self.shapes(dialogues)))
+        self.assertEqual(1, len(labels))
+        self.assertIn("Output", labels[0])
+        self.assertLess(position(labels[0])[1], 100)
+
+    def test_boxes_are_kept_inside_the_video(self):
+        shape = self.shapes(self.build(boxes=((-10, -10, 5000, 5000),), label=None))[0]
+
+        self.assertEqual((0, 0), position(shape))
+        self.assertIn("l 1279 0 l 1279 719", shape)
+
+
 class GuiScaleTest(unittest.TestCase):
     def test_auto_scale_is_the_largest_that_keeps_320_by_240_gui_units(self):
         self.assertEqual(2, auto_gui_scale(854, 480))

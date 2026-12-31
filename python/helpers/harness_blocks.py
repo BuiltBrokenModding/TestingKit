@@ -13,9 +13,11 @@ from contextlib import contextmanager
 if __package__:
 	from ..client.testkit_harness.ttypes import (AimAtRequest, BlockFace, BlockPosition, BlockQuery, BlockScanRequest,
 		HitType, KeyAction, MouseButtonAction, RaytraceRequest, Vec3d)
+	from .harness_sections import section
 else:
 	from testkit_harness.ttypes import (AimAtRequest, BlockFace, BlockPosition, BlockQuery, BlockScanRequest, HitType,
 		KeyAction, MouseButtonAction, RaytraceRequest, Vec3d)
+	from harness_sections import section
 
 
 KEY_LEFT_SHIFT = 340
@@ -98,6 +100,10 @@ class HarnessBlocks:
 		Sneaks while clicking, so a chest or other block that reacts to clicks can be the support. Returns the new
 		`BlockInfo`.
 		"""
+		with section(self.harness, "Place block"):
+			return self._place_block(position)
+
+	def _place_block(self, position):
 		self._require_world_view()
 		before = self._loaded_block(position)
 		if not before.isReplaceable:
@@ -119,6 +125,10 @@ class HarnessBlocks:
 
 		Survival mode takes as long as the held tool needs, up to `timeout` seconds.
 		"""
+		with section(self.harness, "Break block"):
+			return self._break_block(position, timeout)
+
+	def _break_block(self, position, timeout):
 		self._require_world_view()
 		before = self._loaded_block(position)
 		if before.isAir:

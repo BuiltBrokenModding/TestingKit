@@ -8,7 +8,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import Mock
 
-from compose_recording import COMPOSED_FILE_NAME, OVERLAY_FILE_NAME, build_compose_command, compose
+from compose_recording import (COMPOSED_FILE_NAME, OVERLAY_FILE_NAME, build_compose_command, compose,
+                               select_thumbnail_frame)
 from recording_overlay import OverlayLayout
 
 
@@ -26,6 +27,17 @@ class ComposeCommandTest(unittest.TestCase):
         self.assertEqual("pad=1760:880:0:0:color=black,subtitles=overlay.ass", filters)
         self.assertEqual("composed.mp4", command[-1])
         self.assertEqual("recording.mkv", command[command.index("-i") + 1])
+
+
+class ThumbnailFrameTest(unittest.TestCase):
+    def test_annotation_records_are_not_the_first_action(self):
+        events = [
+            {"t": 1001.0, "type": "section", "phase": "start"},
+            {"t": 1001.2, "type": "highlight", "phase": "start"},
+            {"t": 1002.0, "type": "thrift", "method": "isReady"},
+        ]
+
+        self.assertEqual((2.0, "first_action", "isReady"), select_thumbnail_frame(events, 1000.0))
 
 
 class ComposeTest(unittest.TestCase):
@@ -128,6 +140,9 @@ class ComposeWithFfmpegTest(unittest.TestCase):
                 {"t": 1001.0, "type": "key_down", "key": "W"},
             ])
             write_lines(path / "actions.jsonl", [
+                {"t": 1000.3, "type": "section", "phase": "start", "id": "a", "title": "World Setup"},
+                {"t": 1000.4, "type": "highlight", "phase": "start", "id": "b", "label": "Output",
+                 "boxes": [[10, 20, 26, 36]]},
                 {"t": 1000.5, "type": "thrift", "method": "isReady", "args": [], "result": "True", "duration_ms": 1.5},
             ])
 

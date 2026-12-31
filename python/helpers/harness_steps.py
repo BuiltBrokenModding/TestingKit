@@ -17,10 +17,12 @@ from thrift.Thrift import TApplicationException
 if __package__:
 	from .harness_driver import (KEY_BACKSPACE, KEY_E, KEY_ENTER, KEY_ESCAPE, KEY_T, MAIN_MENU_SCREEN, clickable_buttons,
 		clickable_widgets, text_fields)
+	from .harness_sections import section
 	from .harness_worlds import list_worlds, world_exists
 else:
 	from harness_driver import (KEY_BACKSPACE, KEY_E, KEY_ENTER, KEY_ESCAPE, KEY_T, MAIN_MENU_SCREEN, clickable_buttons,
 		clickable_widgets, text_fields)
+	from harness_sections import section
 	from harness_worlds import list_worlds, world_exists
 
 
@@ -222,10 +224,11 @@ class HarnessSteps:
 		if name not in MAIN_MENU_ITEMS:
 			raise ValueError("Main menu item must be one of {}".format(", ".join(MAIN_MENU_ITEMS)))
 		expected, kind, index = MAIN_MENU_ITEMS[name]
-		screen = self.driver.wait_for_screen(MAIN_MENU_SCREEN, timeout=timeout)
-		self.driver.click_element(menu_target(screen, kind, index))
-		opened = self._screen_or_current(expected, timeout)
-		self._check("{} opens {}".format(name, expected), opened.screen == expected, opened.screen)
+		with section(self.harness, "Open menu: {}".format(name)):
+			screen = self.driver.wait_for_screen(MAIN_MENU_SCREEN, timeout=timeout)
+			self.driver.click_element(menu_target(screen, kind, index))
+			opened = self._screen_or_current(expected, timeout)
+			self._check("{} opens {}".format(name, expected), opened.screen == expected, opened.screen)
 		return opened
 
 	def close_screen(self, how="escape"):
@@ -308,6 +311,10 @@ class HarnessSteps:
 
 		Raises LookupError when no world matches. Use `wait_in_world` to wait for the load.
 		"""
+		with section(self.harness, "Open world"):
+			self._play_world(name)
+
+	def _play_world(self, name):
 		self._type_in_search(name)
 		if not self.select_first_world():
 			self._erase(len(name))
@@ -319,6 +326,10 @@ class HarnessSteps:
 
 	def create_world(self, settings, selection=None):
 		"""From the world list, fill in the Create World screen for `settings` and click Create New World."""
+		with section(self.harness, "Create world"):
+			self._create_world(settings, selection)
+
+	def _create_world(self, settings, selection):
 		selection = self._world_list() if selection is None else selection
 		driver, harness = self.driver, self.harness
 		driver.click_element(top_buttons(selection)[0])
@@ -369,6 +380,10 @@ class HarnessSteps:
 		Whether the world exists is read from the game folder when `game_directory` is known, otherwise from the world list.
 		Raises LookupError when it is missing and `create_if_missing` is false.
 		"""
+		with section(self.harness, "World Setup: {}".format(settings.name)):
+			return self._enter_world(settings, create_if_missing, timeout)
+
+	def _enter_world(self, settings, create_if_missing, timeout):
 		selection = self._world_list()
 		present = self.world_saved(settings.name) if self.game_directory is not None else self.world_listed(settings.name)
 		if present:
@@ -397,10 +412,11 @@ class HarnessSteps:
 	def run_chat_commands(self, commands=PEACEFUL_DAY_COMMANDS):
 		"""Send each chat command in order and confirm chat closed again; the default set makes a calm, still day."""
 		commands = tuple(commands)
-		for command in commands:
-			self.run_chat_command(command)
-		self._check("chat commands were sent and chat closed", self.driver.screen_name() == IN_WORLD_SCREEN,
-				"{} commands".format(len(commands)))
+		with section(self.harness, "Chat commands"):
+			for command in commands:
+				self.run_chat_command(command)
+			self._check("chat commands were sent and chat closed", self.driver.screen_name() == IN_WORLD_SCREEN,
+					"{} commands".format(len(commands)))
 
 	def turn_off_weather(self, dimension_id):
 		"""Stop weather changes in the explicitly selected server dimension."""
@@ -412,33 +428,37 @@ class HarnessSteps:
 
 	def save_and_quit(self, timeout=120):
 		"""Open the pause menu and Save and Quit to Title; waits for the main menu."""
-		self.harness.clickKey(KEY_ESCAPE, 0)
-		pause = self.driver.wait_for_screen(PAUSE_MENU_SCREEN, timeout=15)
-		self._shoot("pause_menu")
-		self.driver.click_element(bottom_right_button(pause))
-		self.driver.wait_for_screen(MAIN_MENU_SCREEN, timeout=timeout)
-		self._check("saved and returned to the title screen", self.driver.screen_name() == MAIN_MENU_SCREEN)
+		with section(self.harness, "Save and quit"):
+			self.harness.clickKey(KEY_ESCAPE, 0)
+			pause = self.driver.wait_for_screen(PAUSE_MENU_SCREEN, timeout=15)
+			self._shoot("pause_menu")
+			self.driver.click_element(bottom_right_button(pause))
+			self.driver.wait_for_screen(MAIN_MENU_SCREEN, timeout=timeout)
+			self._check("saved and returned to the title screen", self.driver.screen_name() == MAIN_MENU_SCREEN)
 
 	def open_creative_inventory(self, timeout=30):
 		"""Press E in a creative world; returns the inventory's top-left corner in GUI-scaled pixels."""
-		self.harness.clickKey(KEY_E, 0)
-		screen = self.driver.wait_for_screen(CREATIVE_SCREEN, timeout=timeout)
-		self._check("E opens the creative inventory", screen.screen == CREATIVE_SCREEN)
-		fields = text_fields(screen)
-		if not fields:
-			raise RuntimeError("The creative screen has no search field to measure the inventory from")
-		origin = gui_origin_from_search_field(fields[0])
-		self._note("creativeOrigin", list(origin))
-		return origin
+		with section(self.harness, "Open inventory"):
+			self.harness.clickKey(KEY_E, 0)
+			screen = self.driver.wait_for_screen(CREATIVE_SCREEN, timeout=timeout)
+			self._check("E opens the creative inventory", screen.screen == CREATIVE_SCREEN)
+			fields = text_fields(screen)
+			if not fields:
+				raise RuntimeError("The creative screen has no search field to measure the inventory from")
+			origin = gui_origin_from_search_field(fields[0])
+			self._note("creativeOrigin", list(origin))
+			return origin
 
 	def select_creative_tab(self, origin, slot):
 		"""Click creative tab `slot` (see `CREATIVE_TABS`) and move the pointer out of the way."""
-		self.driver.click_at(*creative_tab_center(origin[0], origin[1], slot))
-		self.harness.setMousePosition(*NEUTRAL_MOUSE_POSITION)
-		time.sleep(0.5)
+		with section(self.harness, "Select tab"):
+			self.driver.click_at(*creative_tab_center(origin[0], origin[1], slot))
+			self.harness.setMousePosition(*NEUTRAL_MOUSE_POSITION)
+			time.sleep(0.5)
 
 	def close_creative_inventory(self, timeout=15):
 		"""Press Escape and wait for the world view."""
-		self.harness.clickKey(KEY_ESCAPE, 0)
-		self.driver.wait_for_screen(IN_WORLD_SCREEN, timeout=timeout)
-		time.sleep(1.0)
+		with section(self.harness, "Close inventory"):
+			self.harness.clickKey(KEY_ESCAPE, 0)
+			self.driver.wait_for_screen(IN_WORLD_SCREEN, timeout=timeout)
+			time.sleep(1.0)

@@ -1,8 +1,9 @@
 """Builds the replay overlay (an ASS subtitle script) from logged input events and harness calls.
 
 The recorded video sits in the top-left corner of a larger canvas. Key and mouse state is written in a
-strip below it and harness calls in a panel to its right, so no text covers the game. Only the mouse
-cursor and click rings are drawn over the video.
+strip below it and harness calls, with the sections a script names, in a panel to its right. Only the
+mouse cursor, click rings and the highlight boxes a script asks for, with their labels, are drawn over
+the video.
 """
 
 import bisect
@@ -27,6 +28,12 @@ MIN_GUI_WIDTH = 320
 MIN_GUI_HEIGHT = 240
 GLFW_BUTTON_NAMES = {0: "left", 1: "right", 2: "middle"}
 THRIFT_PRESS = 1  # MouseButtonAction.PRESS; the action log stores enum arguments as integers
+ANNOTATION_TYPES = ("section", "highlight")  # action log records that are not harness calls
+MAX_SECTION_INDENT = 4
+SECTION_COLOUR = "&H7FFF7F&"
+HIGHLIGHT_COLOUR = "&H00FFFF&"
+HIGHLIGHT_LABEL_HEIGHT = 20
+HIGHLIGHT_LABEL_GAP = 4
 
 
 @dataclass(frozen=True)
@@ -88,6 +95,17 @@ def _button_event(seconds, kind, button, position):
 	return {"t": seconds, "type": kind, "button": name, "x": position[0], "y": position[1]}
 
 
+def _gui_converter(window_width, window_height, gui_scale, origin):
+	"""Returns a function that turns GUI-scaled coordinates into video pixels."""
+	gui_width = math.ceil(window_width / gui_scale)
+	gui_height = math.ceil(window_height / gui_scale)
+
+	def convert(x, y):
+		return origin[0] + x * window_width / gui_width, origin[1] + y * window_height / gui_height
+
+	return convert
+
+
 def harness_mouse_events(action_events, window_width, window_height, gui_scale, origin=(0, 0)):
 	"""Turns logged setMousePosition, sendMouseButtonEvent and clickMouseButton calls into input events in video pixels.
 
@@ -97,8 +115,7 @@ def harness_mouse_events(action_events, window_width, window_height, gui_scale, 
 	becomes a press followed by a release when the call finished. The origin is the game window's top left corner
 	in the video, for videos that show more than the window.
 	"""
-	gui_width = math.ceil(window_width / gui_scale)
-	gui_height = math.ceil(window_height / gui_scale)
+	convert = _gui_converter(window_width, window_height, gui_scale, origin)
 	events = []
 	position = None
 	for action in sorted(action_events, key=lambda item: item.get("t", 0)):
@@ -107,8 +124,7 @@ def harness_mouse_events(action_events, window_width, window_height, gui_scale, 
 		args = action.get("args") or []
 		method = action.get("method")
 		if method == "setMousePosition" and len(args) == 2:
-			position = (origin[0] + args[0] * window_width / gui_width,
-				origin[1] + args[1] * window_height / gui_height)
+			position = convert(args[0], args[1])
 			events.append({"t": action["t"], "type": "mouse_move", "x": position[0], "y": position[1]})
 		elif method == "sendMouseButtonEvent" and len(args) >= 2 and position is not None:
 			kind = "mouse_down" if args[1] == THRIFT_PRESS else "mouse_up"
@@ -151,6 +167,8 @@ def _header(layout):
 		"Style: Heading,Consolas,20,&H0000D7FF,&H0000D7FF,&H00000000,&H00000000,1,0,0,0,100,100,0,0,1,0,0,7,0,0,0,1",
 		"Style: Cursor,Arial,20,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,7,0,0,0,1",
 		"Style: Click,Arial,20,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,5,0,0,0,1",
+		"Style: Section,Consolas,17,&H007FFF7F,&H007FFF7F,&H00000000,&H00000000,1,0,0,0,100,100,0,0,1,0,0,7,0,0,0,1",
+		"Style: Highlight,Consolas,18,&H0000FFFF,&H0000FFFF,&H00000000,&H00000000,1,0,0,0,100,100,0,0,1,2,0,1,0,0,0,1",
 		"",
 		"[Events]",
 		"Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
@@ -291,12 +309,81 @@ def _action_lines(layout, seconds, action):
 	return lines
 
 
+def _annotation_spans(events, record_type, start_epoch):
+	"""Returns (start record, end record or None) for each section or highlight that reaches into the video."""
+	records = [event for event in events if event.get("type") == record_type]
+	ends = {event.get("id"): event for event in records if event.get("phase") == "end"}
+	spans = [(event, ends.get(event.get("id"))) for event in records if event.get("phase") == "start"]
+	return [(started, ended) for started, ended in spans if ended is None or ended["t"] >= start_epoch]
+
+
+def _panel_events(action_events, start_epoch):
+	"""Returns (seconds, event) pairs for harness calls and section records, in order.
+
+	A section that began before the video did is moved to the first frame.
+	"""
+	pairs = _relative([event for event in action_events if event.get("type") not in ANNOTATION_TYPES], start_epoch)
+	for span in _annotation_spans(action_events, "section", start_epoch):
+		pairs += [(max(0.0, record["t"] - start_epoch), record) for record in span if record is not None]
+	# Records with equal times keep the order they have in the log
+	order = {id(event): index for index, event in enumerate(action_events)}
+	return sorted(pairs, key=lambda pair: (pair[1]["t"], order[id(pair[1])]))
+
+
+def _section_lines(layout, event, depth):
+	limit = (layout.right_panel_width - 2 * PANEL_MARGIN) // ACTION_CHARACTER_WIDTH - 2 * depth
+	title = event.get("title", "")
+	if event.get("phase") == "start":
+		text = "Start: {}".format(title)
+	else:
+		text = "End: {}{}".format(title, " (failed)" if event.get("failed") else "")
+	return ["{{\\1c{}}}{}{}{{\\r}}".format(SECTION_COLOUR, "\\h\\h" * depth, _truncate(_sanitize(text), limit))]
+
+
+def _panel_entries(layout, panel_pairs):
+	"""Returns the lines of each panel event and the titles of the sections open after it."""
+	entries, paths = [], []
+	opened = []
+	for seconds, event in panel_pairs:
+		if event.get("type") != "section":
+			depth = min(len(opened), MAX_SECTION_INDENT)
+			entries.append(["\\h\\h" * depth + line for line in _action_lines(layout, seconds, event)])
+		else:
+			identifiers = [identifier for identifier, _ in opened]
+			if event.get("phase") == "start":
+				depth = len(opened)
+				opened.append((event.get("id"), event.get("title", "")))
+			elif event.get("id") in identifiers:
+				depth = identifiers.index(event.get("id"))
+				del opened[depth]
+			else:
+				depth = len(opened)
+			entries.append(_section_lines(layout, event, min(depth, MAX_SECTION_INDENT)))
+		paths.append(" > ".join(str(title) for _, title in opened))
+	return entries, paths
+
+
+def _path_dialogues(layout, panel_pairs, paths, duration):
+	"""Pins the names of the open sections above the calls, so that they stay visible after scrolling away."""
+	limit = (layout.right_panel_width - 2 * PANEL_MARGIN) // ACTION_CHARACTER_WIDTH
+	origin = "{{\\an7\\pos({},{})}}".format(layout.video_width + PANEL_MARGIN, PANEL_MARGIN + HEADING_HEIGHT)
+	dialogues = []
+	for index, (seconds, _) in enumerate(panel_pairs):
+		end = panel_pairs[index + 1][0] if index + 1 < len(panel_pairs) else duration
+		if paths[index] and end - seconds >= MIN_SPAN_SECONDS:
+			dialogues.append(_dialogue(0, seconds, end, "Section", origin + _truncate(_sanitize(paths[index]), limit)))
+	return dialogues
+
+
 def _action_dialogues(layout, action_pairs, duration):
 	x = layout.video_width + PANEL_MARGIN
-	max_lines = max(1, (layout.canvas_height - HEADING_HEIGHT - 2 * PANEL_MARGIN) // ACTION_LINE_HEIGHT)
-	entries = [_action_lines(layout, seconds, action) for seconds, action in action_pairs]
+	path_height = ACTION_LINE_HEIGHT if any(event.get("type") == "section" for _, event in action_pairs) else 0
+	top = PANEL_MARGIN + HEADING_HEIGHT + path_height
+	max_lines = max(1, (layout.canvas_height - top - PANEL_MARGIN) // ACTION_LINE_HEIGHT)
+	entries, paths = _panel_entries(layout, action_pairs)
 	dialogues = [_dialogue(0, 0, duration, "Heading", "{{\\an7\\pos({},{})}}Harness calls".format(x, PANEL_MARGIN))]
-	origin = "{{\\an7\\pos({},{})}}".format(x, PANEL_MARGIN + HEADING_HEIGHT)
+	dialogues += _path_dialogues(layout, action_pairs, paths, duration)
+	origin = "{{\\an7\\pos({},{})}}".format(x, top)
 	for index, (seconds, _) in enumerate(action_pairs):
 		end = action_pairs[index + 1][0] if index + 1 < len(action_pairs) else duration
 		if end - seconds < MIN_SPAN_SECONDS:
@@ -313,18 +400,43 @@ def _action_dialogues(layout, action_pairs, duration):
 	return dialogues
 
 
+def _highlight_dialogues(layout, action_events, start_epoch, duration, convert):
+	dialogues = []
+	for started, ended in _annotation_spans(action_events, "highlight", start_epoch):
+		start = max(0.0, started["t"] - start_epoch)
+		end = duration if ended is None else ended["t"] - start_epoch
+		if end - start < MIN_SPAN_SECONDS:
+			continue
+		label = started.get("label")
+		for index, box in enumerate(started.get("boxes") or []):
+			left, top = convert(box[0], box[1])
+			right, bottom = convert(box[2], box[3])
+			left, right = _clamp(left, layout.video_width), _clamp(right, layout.video_width)
+			top, bottom = _clamp(top, layout.video_height), _clamp(bottom, layout.video_height)
+			width, height = right - left, bottom - top
+			shape = "m 0 0 l {0} 0 l {0} {1} l 0 {1}".format(width, height)
+			text = "{{\\an7\\pos({},{})\\p1\\bord2\\1a&HFF&\\3c{}}}{}".format(left, top, HIGHLIGHT_COLOUR, shape)
+			dialogues.append(_dialogue(1, start, end, "Highlight", text))
+			if label and index == 0:
+				position = "{{\\an1\\pos({},{})}}".format(left, max(top - HIGHLIGHT_LABEL_GAP, HIGHLIGHT_LABEL_HEIGHT))
+				dialogues.append(_dialogue(1, start, end, "Highlight", position + _sanitize(label)))
+	return dialogues
+
+
 def build_overlay_ass(layout, start_epoch, input_events, action_events, duration=None, gui_scale=None,
 		game_region=None):
 	"""Returns the ASS script for a recording whose first frame was captured at start_epoch (epoch seconds).
 
-	With a gui_scale, the harness's mouse calls are drawn too, merged into the cursor and click timeline. The game
-	window fills the video unless game_region gives its (x, y, width, height) inside it.
+	With a gui_scale, the harness's mouse calls are drawn too, merged into the cursor and click timeline, and so are
+	highlight boxes. The game window fills the video unless game_region gives its (x, y, width, height) inside it.
 	"""
+	convert = None
 	if gui_scale:
 		x, y, width, height = game_region or (0, 0, layout.video_width, layout.video_height)
+		convert = _gui_converter(width, height, gui_scale, (x, y))
 		input_events = list(input_events) + harness_mouse_events(action_events, width, height, gui_scale, (x, y))
 	input_pairs = _relative(input_events, start_epoch)
-	action_pairs = _relative(action_events, start_epoch)
+	action_pairs = _panel_events(action_events, start_epoch)
 	if duration is None:
 		last = max((seconds for seconds, _ in input_pairs + action_pairs), default=0.0)
 		duration = last + 2.0
@@ -332,6 +444,8 @@ def build_overlay_ass(layout, start_epoch, input_events, action_events, duration
 	dialogues = []
 	dialogues += _bottom_dialogues(layout, input_pairs, samples, duration)
 	dialogues += _action_dialogues(layout, action_pairs, duration)
+	if convert:
+		dialogues += _highlight_dialogues(layout, action_events, start_epoch, duration, convert)
 	dialogues += _cursor_dialogues(layout, samples, duration)
 	dialogues += _click_dialogues(layout, input_pairs)
 	return _header(layout) + "\n" + "\n".join(dialogues) + "\n"

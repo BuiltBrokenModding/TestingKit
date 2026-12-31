@@ -1,6 +1,9 @@
 """Authenticated Apache Thrift client for the Minecraft TestKit harness."""
 
 import os
+import time
+import uuid
+from contextlib import contextmanager
 
 from thrift.protocol import TBinaryProtocol
 from thrift.transport import TSocket, TTransport
@@ -15,6 +18,18 @@ else:
 
 TOKEN_ENVIRONMENT_VARIABLE = "TESTKIT_HARNESS_TOKEN"
 DEFAULT_TIMEOUT_MS = 30_000
+
+
+def _print(message):
+	print("[{}] {}".format(time.strftime("%H:%M:%S"), message), flush=True)
+
+
+def _box(bounds):
+	"""Returns [x1, y1, x2, y2] for screen bounds or a 4-item sequence."""
+	if hasattr(bounds, "startX"):
+		return [bounds.startX, bounds.startY, bounds.endX, bounds.endY]
+	x1, y1, x2, y2 = bounds
+	return [x1, y1, x2, y2]
 
 
 class HarnessClient:
@@ -62,6 +77,68 @@ class HarnessClient:
 
 	def __exit__(self, exception_type, exception, traceback):
 		self.close()
+
+	@contextmanager
+	def section(self, title):
+		"""Names the part of a script run inside the block, in the console, the action log and the replay video."""
+		identifier = uuid.uuid4().hex[:8]
+		_print("Start: {}".format(title))
+		if self._action_log is not None:
+			self._action_log.annotate("section", phase="start", id=identifier, title=str(title))
+		failed = True
+		try:
+			yield
+			failed = False
+		finally:
+			_print("End: {}{}".format(title, " (failed)" if failed else ""))
+			if self._action_log is not None:
+				self._action_log.annotate("section", phase="end", id=identifier, title=str(title), failed=failed)
+
+	@contextmanager
+	def highlight_slots(self, indexes, label=None):
+		"""Boxes container slots in the replay video while the block runs; slots are measured when it starts."""
+		boxes = []
+		if self._action_log is not None:
+			try:
+				# Looked up on the generated client, so that the annotation is not listed as a call of the script
+				slots = {slot.index: slot for slot in self._client.getContainerSlots().slots}
+				for index in indexes:
+					slot = slots.get(index)
+					if slot is None or slot.bounds is None:
+						_print("WARNING cannot highlight slot {}: it is not on the screen".format(index))
+					else:
+						boxes.append(_box(slot.bounds))
+			except Exception as error:
+				_print("WARNING cannot highlight slots: {}: {}".format(type(error).__name__, error))
+		with self._highlight(boxes, label):
+			yield
+
+	@contextmanager
+	def highlight_area(self, bounds, label=None):
+		"""Boxes a rectangle in the replay video while the block runs.
+
+		`bounds` is a `ScreenBounds` or `(x1, y1, x2, y2)`, in GUI-scaled pixels.
+		"""
+		boxes = []
+		try:
+			boxes.append(_box(bounds))
+		except (TypeError, ValueError) as error:
+			_print("WARNING cannot highlight {!r}: {}".format(bounds, error))
+		with self._highlight(boxes, label):
+			yield
+
+	@contextmanager
+	def _highlight(self, boxes, label):
+		if self._action_log is None or not boxes:
+			yield
+			return
+		identifier = uuid.uuid4().hex[:8]
+		self._action_log.annotate("highlight", phase="start", id=identifier,
+				label=None if label is None else str(label), boxes=boxes)
+		try:
+			yield
+		finally:
+			self._action_log.annotate("highlight", phase="end", id=identifier)
 
 	def __getattr__(self, name):
 		attribute = getattr(self._client, name)
