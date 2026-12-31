@@ -67,15 +67,15 @@ Position is (`startX`, `startY`); width is `endX - startX` and height is `endY -
 
 | Element | Content |
 | --- | --- |
-| `TextFieldWidget` | `text`: the whole input |
+| `TextFieldWidget` and subclasses | `text`: the whole input, when its formatter does not mask it |
 | Buttons (`AbstractButton`) | `text`: the label, empty for icon-only buttons |
 | World selection list (`WorldSelectionList`) | `entries`: every save matching the search box, including entries scrolled out of view |
 
-Unset `content` means the element is unsupported, its text is withheld, or reading it failed (logged by the harness). Supported but empty content is set, with an empty `text` or `entries`. Sliders, other lists and custom mod widgets are not supported.
+Unset `content` means the element is unsupported, its text is withheld, or reading it failed (logged by the harness). Supported but empty content is set, with an empty `text` or `entries`. Sliders, other lists and custom mod widgets that do not extend `TextFieldWidget` are not supported.
 
 ### Text field privacy
 
-A text field reports its text only when its class is exactly `TextFieldWidget` (not a mod subclass) and its text formatter leaves plain text unchanged apart from color. A masking formatter withholds the text. The harness does not inspect what was typed, so a secret shown unmasked in a plain `TextFieldWidget` is reported.
+A text field reports its text when its formatter leaves plain text unchanged apart from color. A masking formatter withholds the text, including for subclasses. Custom masking performed outside the formatter cannot be detected, so a subclass that renders masked text itself may still expose its raw input. The harness does not inspect what was typed; do not use this endpoint to inspect sensitive fields.
 
 ## What is not covered
 

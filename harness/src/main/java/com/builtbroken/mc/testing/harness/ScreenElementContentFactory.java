@@ -75,16 +75,9 @@ final class ScreenElementContentFactory
 		return null;
 	}
 
-	/**
-	 * Only Minecraft's own text field is read, as a subclass may hide its input by
-	 * other means than the formatter.
-	 */
+	/** Only expose the text when the field's formatter does not mask it. */
 	private ScreenElementContent textFieldContent(TextFieldWidget field)
 	{
-		if (field.getClass() != TextFieldWidget.class)
-		{
-			return null;
-		}
 		final String formatted = formatterReader.apply(field).apply(FORMATTER_PROBE, 0);
 		if (!FORMATTER_PROBE.equals(TextFormatting.getTextWithoutFormattingCodes(formatted)))
 		{

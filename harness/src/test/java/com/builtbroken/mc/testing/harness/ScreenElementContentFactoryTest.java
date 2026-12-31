@@ -78,18 +78,34 @@ class ScreenElementContentFactoryTest
 	}
 
 	@Test
-	@DisplayName("omits the text of a text field subclass")
-	void omitsSubclassText()
+	@DisplayName("reports text from an unmasked text field subclass")
+	void reportsSubclassText()
+	{
+		// Arrange - an extra interface makes Mockito generate a subclass
+		final TextFieldWidget field = mock(TextFieldWidget.class, withSettings().extraInterfaces(Runnable.class));
+		when(field.getText()).thenReturn("custom input");
+
+		// Act
+		final ScreenElementContent content = textFactory(PLAIN).create(field);
+
+		// Assert
+		assertEquals(new ScreenElementContent().setText("custom input"), content,
+				"Unmasked subclass input must be reported");
+	}
+
+	@Test
+	@DisplayName("omits masked text from a text field subclass")
+	void omitsMaskedSubclassText()
 	{
 		// Arrange - an extra interface makes Mockito generate a subclass
 		final TextFieldWidget field = mock(TextFieldWidget.class, withSettings().extraInterfaces(Runnable.class));
 		when(field.getText()).thenReturn(SECRET);
 
 		// Act
-		final ScreenElementContent content = textFactory(PLAIN).create(field);
+		final ScreenElementContent content = textFactory((text, offset) -> text.replaceAll(".", "*")).create(field);
 
 		// Assert
-		assertNull(content, "A mod's own text field may hide its input, so it must not be exposed");
+		assertNull(content, "Masked subclass input must not be exposed");
 	}
 
 	@Test
