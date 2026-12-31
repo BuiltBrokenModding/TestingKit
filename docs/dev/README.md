@@ -8,6 +8,7 @@ This index is for human contributors and coding agents working on the TestKit li
 |-----------------------------------------|-----------------------------------------------------------------------|
 | [AGENTS.md](../../AGENTS.md)            | Always, for agents: which shared rules apply to which files, and logs |
 | [Getting started](../getting-started.md) | Setting up a consumer project or publishing locally                  |
+| [Design a harness endpoint](harness-endpoints.md) | Adding or changing a harness endpoint                       |
 
 ## Shared guidelines
 
