@@ -339,14 +339,14 @@ public class SequenceResult implements org.apache.thrift.TBase<SequenceResult, S
           case 1: // STEPS
             if (schemeField.type == org.apache.thrift.protocol.TType.LIST) {
               {
-                org.apache.thrift.protocol.TList _list140 = iprot.readListBegin();
-                struct.steps = new java.util.ArrayList<SequenceStepResult>(_list140.size);
-                @org.apache.thrift.annotation.Nullable SequenceStepResult _elem141;
-                for (int _i142 = 0; _i142 < _list140.size; ++_i142)
+                org.apache.thrift.protocol.TList _list148 = iprot.readListBegin();
+                struct.steps = new java.util.ArrayList<SequenceStepResult>(_list148.size);
+                @org.apache.thrift.annotation.Nullable SequenceStepResult _elem149;
+                for (int _i150 = 0; _i150 < _list148.size; ++_i150)
                 {
-                  _elem141 = new SequenceStepResult();
-                  _elem141.read(iprot);
-                  struct.steps.add(_elem141);
+                  _elem149 = new SequenceStepResult();
+                  _elem149.read(iprot);
+                  struct.steps.add(_elem149);
                 }
                 iprot.readListEnd();
               }
@@ -375,9 +375,9 @@ public class SequenceResult implements org.apache.thrift.TBase<SequenceResult, S
         oprot.writeFieldBegin(STEPS_FIELD_DESC);
         {
           oprot.writeListBegin(new org.apache.thrift.protocol.TList(org.apache.thrift.protocol.TType.STRUCT, struct.steps.size()));
-          for (SequenceStepResult _iter143 : struct.steps)
+          for (SequenceStepResult _iter151 : struct.steps)
           {
-            _iter143.write(oprot);
+            _iter151.write(oprot);
           }
           oprot.writeListEnd();
         }
@@ -409,9 +409,9 @@ public class SequenceResult implements org.apache.thrift.TBase<SequenceResult, S
       if (struct.isSetSteps()) {
         {
           oprot.writeI32(struct.steps.size());
-          for (SequenceStepResult _iter144 : struct.steps)
+          for (SequenceStepResult _iter152 : struct.steps)
           {
-            _iter144.write(oprot);
+            _iter152.write(oprot);
           }
         }
       }
@@ -423,14 +423,14 @@ public class SequenceResult implements org.apache.thrift.TBase<SequenceResult, S
       java.util.BitSet incoming = iprot.readBitSet(1);
       if (incoming.get(0)) {
         {
-          org.apache.thrift.protocol.TList _list145 = iprot.readListBegin(org.apache.thrift.protocol.TType.STRUCT);
-          struct.steps = new java.util.ArrayList<SequenceStepResult>(_list145.size);
-          @org.apache.thrift.annotation.Nullable SequenceStepResult _elem146;
-          for (int _i147 = 0; _i147 < _list145.size; ++_i147)
+          org.apache.thrift.protocol.TList _list153 = iprot.readListBegin(org.apache.thrift.protocol.TType.STRUCT);
+          struct.steps = new java.util.ArrayList<SequenceStepResult>(_list153.size);
+          @org.apache.thrift.annotation.Nullable SequenceStepResult _elem154;
+          for (int _i155 = 0; _i155 < _list153.size; ++_i155)
           {
-            _elem146 = new SequenceStepResult();
-            _elem146.read(iprot);
-            struct.steps.add(_elem146);
+            _elem154 = new SequenceStepResult();
+            _elem154.read(iprot);
+            struct.steps.add(_elem154);
           }
         }
         struct.setStepsIsSet(true);

@@ -38,6 +38,7 @@ Breaking change for harness users: the harness moved to its own artifact, the Py
 * Added: Harness `scanBlocks` call that searches an area for blocks by registry name and state, without loading chunks
 * Added: Harness `raytrace` call that reports the block or entity a player's line of sight meets, without moving the view
 * Added: Client-only harness `getScreen` call returning the current screen and its unified, typed UI items with component class/state/bounds and extensible properties
+* Added: `getScreen` elements report optional `content`: unmasked text field input, button labels and the world selection list's entries; see `docs/harness/endpoints/get-screen.md`
 * Added: Client-only `getContainerSlots()` snapshot returning every global menu slot for the active container screen, with GUI-scaled slot bounds, registry/localized item details, counts, and optional damage fields; empty slots include bounds but omit their stack, and NBT is not included
 * Added: Client-only `getMousePosition` and `setMousePosition` Thrift calls for reading and moving the cursor in GUI-scaled coordinates
 * Added: Client-only `sendMouseButtonEvent` (`PRESS`/`RELEASE`) and `clickMouseButton` Thrift calls that press, release or click a mouse button in the game without sending operating system input

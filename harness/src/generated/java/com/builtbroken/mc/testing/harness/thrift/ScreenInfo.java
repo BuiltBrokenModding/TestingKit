@@ -453,14 +453,14 @@ public class ScreenInfo implements org.apache.thrift.TBase<ScreenInfo, ScreenInf
           case 2: // ELEMENTS
             if (schemeField.type == org.apache.thrift.protocol.TType.LIST) {
               {
-                org.apache.thrift.protocol.TList _list20 = iprot.readListBegin();
-                struct.elements = new java.util.ArrayList<ScreenElement>(_list20.size);
-                @org.apache.thrift.annotation.Nullable ScreenElement _elem21;
-                for (int _i22 = 0; _i22 < _list20.size; ++_i22)
+                org.apache.thrift.protocol.TList _list28 = iprot.readListBegin();
+                struct.elements = new java.util.ArrayList<ScreenElement>(_list28.size);
+                @org.apache.thrift.annotation.Nullable ScreenElement _elem29;
+                for (int _i30 = 0; _i30 < _list28.size; ++_i30)
                 {
-                  _elem21 = new ScreenElement();
-                  _elem21.read(iprot);
-                  struct.elements.add(_elem21);
+                  _elem29 = new ScreenElement();
+                  _elem29.read(iprot);
+                  struct.elements.add(_elem29);
                 }
                 iprot.readListEnd();
               }
@@ -494,9 +494,9 @@ public class ScreenInfo implements org.apache.thrift.TBase<ScreenInfo, ScreenInf
         oprot.writeFieldBegin(ELEMENTS_FIELD_DESC);
         {
           oprot.writeListBegin(new org.apache.thrift.protocol.TList(org.apache.thrift.protocol.TType.STRUCT, struct.elements.size()));
-          for (ScreenElement _iter23 : struct.elements)
+          for (ScreenElement _iter31 : struct.elements)
           {
-            _iter23.write(oprot);
+            _iter31.write(oprot);
           }
           oprot.writeListEnd();
         }
@@ -534,9 +534,9 @@ public class ScreenInfo implements org.apache.thrift.TBase<ScreenInfo, ScreenInf
       if (struct.isSetElements()) {
         {
           oprot.writeI32(struct.elements.size());
-          for (ScreenElement _iter24 : struct.elements)
+          for (ScreenElement _iter32 : struct.elements)
           {
-            _iter24.write(oprot);
+            _iter32.write(oprot);
           }
         }
       }
@@ -552,14 +552,14 @@ public class ScreenInfo implements org.apache.thrift.TBase<ScreenInfo, ScreenInf
       }
       if (incoming.get(1)) {
         {
-          org.apache.thrift.protocol.TList _list25 = iprot.readListBegin(org.apache.thrift.protocol.TType.STRUCT);
-          struct.elements = new java.util.ArrayList<ScreenElement>(_list25.size);
-          @org.apache.thrift.annotation.Nullable ScreenElement _elem26;
-          for (int _i27 = 0; _i27 < _list25.size; ++_i27)
+          org.apache.thrift.protocol.TList _list33 = iprot.readListBegin(org.apache.thrift.protocol.TType.STRUCT);
+          struct.elements = new java.util.ArrayList<ScreenElement>(_list33.size);
+          @org.apache.thrift.annotation.Nullable ScreenElement _elem34;
+          for (int _i35 = 0; _i35 < _list33.size; ++_i35)
           {
-            _elem26 = new ScreenElement();
-            _elem26.read(iprot);
-            struct.elements.add(_elem26);
+            _elem34 = new ScreenElement();
+            _elem34.read(iprot);
+            struct.elements.add(_elem34);
           }
         }
         struct.setElementsIsSet(true);

@@ -2609,11 +2609,11 @@ class runSequence_args(object):
             if fid == 1:
                 if ftype == TType.LIST:
                     self.steps = []
-                    (_etype134, _size131) = iprot.readListBegin()
-                    for _i135 in range(_size131):
-                        _elem136 = SequenceStep()
-                        _elem136.read(iprot)
-                        self.steps.append(_elem136)
+                    (_etype141, _size138) = iprot.readListBegin()
+                    for _i142 in range(_size138):
+                        _elem143 = SequenceStep()
+                        _elem143.read(iprot)
+                        self.steps.append(_elem143)
                     iprot.readListEnd()
                 else:
                     iprot.skip(ftype)
@@ -2635,8 +2635,8 @@ class runSequence_args(object):
         if self.steps is not None:
             oprot.writeFieldBegin('steps', TType.LIST, 1)
             oprot.writeListBegin(TType.STRUCT, len(self.steps))
-            for iter137 in self.steps:
-                iter137.write(oprot)
+            for iter144 in self.steps:
+                iter144.write(oprot)
             oprot.writeListEnd()
             oprot.writeFieldEnd()
         if self.waitMillis is not None:
@@ -3443,11 +3443,11 @@ class getWorlds_result(object):
             if fid == 0:
                 if ftype == TType.LIST:
                     self.success = []
-                    (_etype141, _size138) = iprot.readListBegin()
-                    for _i142 in range(_size138):
-                        _elem143 = WorldReference()
-                        _elem143.read(iprot)
-                        self.success.append(_elem143)
+                    (_etype148, _size145) = iprot.readListBegin()
+                    for _i149 in range(_size145):
+                        _elem150 = WorldReference()
+                        _elem150.read(iprot)
+                        self.success.append(_elem150)
                     iprot.readListEnd()
                 else:
                     iprot.skip(ftype)
@@ -3469,8 +3469,8 @@ class getWorlds_result(object):
         if self.success is not None:
             oprot.writeFieldBegin('success', TType.LIST, 0)
             oprot.writeListBegin(TType.STRUCT, len(self.success))
-            for iter144 in self.success:
-                iter144.write(oprot)
+            for iter151 in self.success:
+                iter151.write(oprot)
             oprot.writeListEnd()
             oprot.writeFieldEnd()
         if self.failure is not None:

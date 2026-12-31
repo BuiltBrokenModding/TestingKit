@@ -1432,15 +1432,15 @@ public class WorldSnapshot implements org.apache.thrift.TBase<WorldSnapshot, Wor
           case 12: // GAME_RULES
             if (schemeField.type == org.apache.thrift.protocol.TType.MAP) {
               {
-                org.apache.thrift.protocol.TMap _map52 = iprot.readMapBegin();
-                struct.gameRules = new java.util.HashMap<java.lang.String,java.lang.String>(2*_map52.size);
-                @org.apache.thrift.annotation.Nullable java.lang.String _key53;
-                @org.apache.thrift.annotation.Nullable java.lang.String _val54;
-                for (int _i55 = 0; _i55 < _map52.size; ++_i55)
+                org.apache.thrift.protocol.TMap _map60 = iprot.readMapBegin();
+                struct.gameRules = new java.util.HashMap<java.lang.String,java.lang.String>(2*_map60.size);
+                @org.apache.thrift.annotation.Nullable java.lang.String _key61;
+                @org.apache.thrift.annotation.Nullable java.lang.String _val62;
+                for (int _i63 = 0; _i63 < _map60.size; ++_i63)
                 {
-                  _key53 = iprot.readString();
-                  _val54 = iprot.readString();
-                  struct.gameRules.put(_key53, _val54);
+                  _key61 = iprot.readString();
+                  _val62 = iprot.readString();
+                  struct.gameRules.put(_key61, _val62);
                 }
                 iprot.readMapEnd();
               }
@@ -1540,10 +1540,10 @@ public class WorldSnapshot implements org.apache.thrift.TBase<WorldSnapshot, Wor
         oprot.writeFieldBegin(GAME_RULES_FIELD_DESC);
         {
           oprot.writeMapBegin(new org.apache.thrift.protocol.TMap(org.apache.thrift.protocol.TType.STRING, org.apache.thrift.protocol.TType.STRING, struct.gameRules.size()));
-          for (java.util.Map.Entry<java.lang.String, java.lang.String> _iter56 : struct.gameRules.entrySet())
+          for (java.util.Map.Entry<java.lang.String, java.lang.String> _iter64 : struct.gameRules.entrySet())
           {
-            oprot.writeString(_iter56.getKey());
-            oprot.writeString(_iter56.getValue());
+            oprot.writeString(_iter64.getKey());
+            oprot.writeString(_iter64.getValue());
           }
           oprot.writeMapEnd();
         }
@@ -1651,10 +1651,10 @@ public class WorldSnapshot implements org.apache.thrift.TBase<WorldSnapshot, Wor
       if (struct.isSetGameRules()) {
         {
           oprot.writeI32(struct.gameRules.size());
-          for (java.util.Map.Entry<java.lang.String, java.lang.String> _iter57 : struct.gameRules.entrySet())
+          for (java.util.Map.Entry<java.lang.String, java.lang.String> _iter65 : struct.gameRules.entrySet())
           {
-            oprot.writeString(_iter57.getKey());
-            oprot.writeString(_iter57.getValue());
+            oprot.writeString(_iter65.getKey());
+            oprot.writeString(_iter65.getValue());
           }
         }
       }
@@ -1713,15 +1713,15 @@ public class WorldSnapshot implements org.apache.thrift.TBase<WorldSnapshot, Wor
       }
       if (incoming.get(11)) {
         {
-          org.apache.thrift.protocol.TMap _map58 = iprot.readMapBegin(org.apache.thrift.protocol.TType.STRING, org.apache.thrift.protocol.TType.STRING); 
-          struct.gameRules = new java.util.HashMap<java.lang.String,java.lang.String>(2*_map58.size);
-          @org.apache.thrift.annotation.Nullable java.lang.String _key59;
-          @org.apache.thrift.annotation.Nullable java.lang.String _val60;
-          for (int _i61 = 0; _i61 < _map58.size; ++_i61)
+          org.apache.thrift.protocol.TMap _map66 = iprot.readMapBegin(org.apache.thrift.protocol.TType.STRING, org.apache.thrift.protocol.TType.STRING); 
+          struct.gameRules = new java.util.HashMap<java.lang.String,java.lang.String>(2*_map66.size);
+          @org.apache.thrift.annotation.Nullable java.lang.String _key67;
+          @org.apache.thrift.annotation.Nullable java.lang.String _val68;
+          for (int _i69 = 0; _i69 < _map66.size; ++_i69)
           {
-            _key59 = iprot.readString();
-            _val60 = iprot.readString();
-            struct.gameRules.put(_key59, _val60);
+            _key67 = iprot.readString();
+            _val68 = iprot.readString();
+            struct.gameRules.put(_key67, _val68);
           }
         }
         struct.setGameRulesIsSet(true);

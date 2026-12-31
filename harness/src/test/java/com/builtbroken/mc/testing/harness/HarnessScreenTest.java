@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.builtbroken.mc.testing.harness.thrift.ScreenBounds;
 import com.builtbroken.mc.testing.harness.thrift.ScreenElement;
+import com.builtbroken.mc.testing.harness.thrift.ScreenElementContent;
+import com.builtbroken.mc.testing.harness.thrift.ScreenElementEntry;
 import com.builtbroken.mc.testing.harness.thrift.ScreenElementType;
 import com.builtbroken.mc.testing.harness.thrift.ScreenInfo;
 import com.builtbroken.mc.testing.harness.thrift.StartupMessage;
@@ -13,6 +15,8 @@ import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.apache.thrift.transport.TSocket;
 import org.apache.thrift.transport.TTransport;
 import org.apache.thrift.transport.TTransportException;
@@ -20,6 +24,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @DisplayName("Harness screen endpoint")
 class HarnessScreenTest
@@ -46,6 +52,19 @@ class HarnessScreenTest
 	{
 		assertEquals((short) 2, ScreenInfo._Fields.findByName("elements").getThriftFieldId(),
 				"Renaming the field must preserve its Thrift field ID");
+	}
+
+	@Test
+	@DisplayName("adds element content as field 8 without renumbering existing fields")
+	void screenElementContentUsesTheNextThriftId()
+	{
+		// Act
+		final List<String> fields = Arrays.stream(ScreenElement._Fields.values())
+				.map(field -> field.getThriftFieldId() + ":" + field.getFieldName()).collect(Collectors.toList());
+
+		// Assert
+		assertEquals(Arrays.asList("1:className", "2:type", "3:enabled", "4:visible", "5:clickable", "6:bounds",
+				"7:properties", "8:content"), fields, "Existing Thrift field IDs must remain stable");
 	}
 
 	@BeforeEach
@@ -113,6 +132,43 @@ class HarnessScreenTest
 
 		// Assert
 		assertEquals(handler.getScreen(), screen, "Screen information received over the wire must match the handler");
+	}
+
+	@ParameterizedTest
+	@MethodSource("elementContents")
+	@Tag("integration")
+	@DisplayName("keeps absent, empty and filled element content distinct over the Thrift wire")
+	void elementContentSurvivesARoundTripOverTheWire(ScreenElementContent content) throws Exception
+	{
+		// Arrange
+		final ScreenElement element = new ScreenElement().setClassName("example.ui.List")
+				.setType(ScreenElementType.COMPONENT).setProperties(Collections.emptyMap()).setContent(content);
+		probe.screen = "WorldSelectionScreen";
+		probe.uiItems = Collections.singletonList(element);
+		final HarnessThriftServer server = new HarnessThriftServer(0, handler, HarnessThriftTestClient.TEST_TOKEN);
+		server.start();
+
+		// Act
+		final ScreenInfo screen;
+		try (TTransport transport = openTransport(server.getPort()))
+		{
+			screen = HarnessThriftTestClient.authenticated(transport, HarnessThriftTestClient.TEST_TOKEN).getScreen();
+		} finally
+		{
+			server.stop();
+		}
+
+		// Assert
+		assertEquals(content, screen.getElements().get(0).getContent(), "Element content must survive the wire");
+	}
+
+	static Stream<ScreenElementContent> elementContents()
+	{
+		return Stream.of(null, new ScreenElementContent().setText(""),
+				new ScreenElementContent().setEntries(Collections.emptyList()),
+				new ScreenElementContent().setEntries(
+						Arrays.asList(new ScreenElementEntry().setId("first").setLabel("First").setSelected(true),
+								new ScreenElementEntry().setId("second").setLabel("Second").setSelected(false))));
 	}
 
 	private static TTransport openTransport(int port) throws TTransportException

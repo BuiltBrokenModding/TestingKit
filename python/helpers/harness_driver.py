@@ -149,6 +149,13 @@ def describe_screen(screen):
 		entry = {"class": element.className.rsplit(".", 1)[-1], "clickable": bool(element.clickable)}
 		if element.bounds is not None:
 			entry["bounds"] = [element.bounds.startX, element.bounds.startY, element.bounds.endX, element.bounds.endY]
+		content = element.content
+		if content is not None:
+			if content.text is not None:
+				entry["text"] = content.text
+			if content.entries is not None:
+				entry["entries"] = [{"id": item.id, "label": item.label, "selected": item.selected}
+						for item in content.entries]
 		elements.append(entry)
 	return {"screen": screen.screen, "elements": elements}
 

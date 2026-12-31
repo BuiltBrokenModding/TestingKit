@@ -105,6 +105,24 @@ enum ScreenElementType {
     WIDGET = 2
 }
 
+/** One entry of a list shown by a screen element, such as a world save. */
+struct ScreenElementEntry {
+    /** Stable identifier of the entry, never a filesystem path; the save folder name for a world. */
+    1: string id,
+    /** Name shown to the player. */
+    2: string label,
+    /** True for the highlighted entry. */
+    3: optional bool selected
+}
+
+/** Current content of a supported screen element. */
+struct ScreenElementContent {
+    /** Text field input or button label; may be empty. */
+    1: optional string text,
+    /** List entries in list order; may be empty. */
+    2: optional list<ScreenElementEntry> entries
+}
+
 /** Inspectable details for one element on the active screen. */
 struct ScreenElement {
     /** Fully qualified Java class name. */
@@ -120,7 +138,9 @@ struct ScreenElement {
     /** Set for widgets; coordinates use GUI-scaled screen pixels. */
     6: optional ScreenBounds bounds,
     /** Additional string properties; empty until a component exposes useful extras. */
-    7: map<string, string> properties
+    7: map<string, string> properties,
+    /** Set for supported elements; unset when the content is unsupported, withheld or unreadable. */
+    8: optional ScreenElementContent content
 }
 
 /** Snapshot of the client screen and its inspectable child elements. */

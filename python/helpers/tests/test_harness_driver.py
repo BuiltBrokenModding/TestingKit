@@ -21,9 +21,9 @@ def make_png(width, height, pixel_rows):
 	return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b"")
 
 
-def element(class_name, bounds=None, clickable=True):
+def element(class_name, bounds=None, clickable=True, content=None):
 	box = None if bounds is None else SimpleNamespace(startX=bounds[0], startY=bounds[1], endX=bounds[2], endY=bounds[3])
-	return SimpleNamespace(className=class_name, bounds=box, clickable=clickable)
+	return SimpleNamespace(className=class_name, bounds=box, clickable=clickable, content=content)
 
 
 class GuiScaleTest(unittest.TestCase):
@@ -100,6 +100,23 @@ class ScreenHelperTest(unittest.TestCase):
 		self.assertEqual("Test", description["screen"])
 		self.assertEqual("Button", description["elements"][0]["class"])
 		json.dumps(description)
+
+	def test_describe_screen_includes_content_that_is_set(self):
+		save = SimpleNamespace(id="New World", label="First world", selected=True)
+		screen = SimpleNamespace(screen="Test", elements=[
+				element("a.TextFieldWidget", content=SimpleNamespace(text="", entries=None)),
+				element("a.WorldSelectionList", content=SimpleNamespace(text=None, entries=[save])),
+				element("a.WorldSelectionList", content=SimpleNamespace(text=None, entries=[])),
+				element("a.Other")])
+
+		elements = describe_screen(screen)["elements"]
+
+		self.assertEqual([
+				{"class": "TextFieldWidget", "clickable": True, "text": ""},
+				{"class": "WorldSelectionList", "clickable": True,
+						"entries": [{"id": "New World", "label": "First world", "selected": True}]},
+				{"class": "WorldSelectionList", "clickable": True, "entries": []},
+				{"class": "Other", "clickable": True}], elements)
 
 
 class ValidateArtifactsTest(unittest.TestCase):

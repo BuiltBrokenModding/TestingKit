@@ -27,6 +27,7 @@ import org.apache.logging.log4j.Logger;
 final class ClientLoadCheck
 {
 	private static final Logger LOGGER = LogManager.getLogger(ClientLoadCheck.class);
+	private static final ScreenElementContentFactory CONTENT_FACTORY = new ScreenElementContentFactory();
 
 	/**
 	 * @return true once the game's loading overlay has been dismissed
@@ -89,10 +90,16 @@ final class ClientLoadCheck
 		return screen == null ? "" : screen.getClass().getSimpleName();
 	}
 
+	/**
+	 * Read on the client thread, as screens change their children while running.
+	 */
 	static List<ScreenElement> currentScreenUIItems()
 	{
-		final Screen screen = currentScreen();
-		return screen == null ? Collections.emptyList() : screenUIItems(screen.children());
+		return ClientMouseCheck.callOnClientThread(() ->
+		{
+			final Screen screen = currentScreen();
+			return screen == null ? Collections.emptyList() : screenUIItems(screen.children());
+		});
 	}
 
 	static List<ScreenElement> screenUIItems(List<? extends IGuiEventListener> children)
@@ -109,7 +116,7 @@ final class ClientLoadCheck
 	{
 		final ScreenElement item = new ScreenElement().setClassName(child.getClass().getName())
 				.setType(child instanceof Widget ? ScreenElementType.WIDGET : ScreenElementType.COMPONENT)
-				.setProperties(Collections.emptyMap());
+				.setProperties(Collections.emptyMap()).setContent(CONTENT_FACTORY.create(child));
 		if (child instanceof Widget)
 		{
 			final Widget widget = (Widget) child;

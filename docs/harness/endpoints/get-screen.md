@@ -30,6 +30,7 @@ Source: [`harness.thrift`](../../../protocol/harness.thrift).
 | `clickable` | `optional bool` | Present for widgets; true when active and visible, indicating eligibility for mouse interaction |
 | `bounds` | `optional ScreenBounds` | Present for widgets; position and extent in Minecraft GUI-scaled screen coordinates |
 | `properties` | `map<string, string>` | Additional component-specific values; currently empty |
+| `content` | `optional ScreenElementContent` | Current content of a [supported element](#element-content) |
 
 ### ScreenElementType
 
@@ -51,6 +52,31 @@ Non-widget children do not expose enabled state, visibility, clickability, or bo
 
 Position is (`startX`, `startY`); width is `endX - startX` and height is `endY - startY`. These are Minecraft's scaled GUI coordinates, not physical framebuffer pixels.
 
+## Element content
+
+| `ScreenElementContent` field | Type | Meaning |
+| --- | --- | --- |
+| `text` | `optional string` | Text field input or button label |
+| `entries` | `optional list<ScreenElementEntry>` | List entries in list order |
+
+| `ScreenElementEntry` field | Type | Meaning |
+| --- | --- | --- |
+| `id` | `string` | Save folder name, never a filesystem path |
+| `label` | `string` | Display name, or the folder name when the display name is blank |
+| `selected` | `optional bool` | True for the highlighted entry |
+
+| Element | Content |
+| --- | --- |
+| `TextFieldWidget` | `text`: the whole input |
+| Buttons (`AbstractButton`) | `text`: the label, empty for icon-only buttons |
+| World selection list (`WorldSelectionList`) | `entries`: every save matching the search box, including entries scrolled out of view |
+
+Unset `content` means the element is unsupported, its text is withheld, or reading it failed (logged by the harness). Supported but empty content is set, with an empty `text` or `entries`. Sliders, other lists and custom mod widgets are not supported.
+
+### Text field privacy
+
+A text field reports its text only when its class is exactly `TextFieldWidget` (not a mod subclass) and its text formatter leaves plain text unchanged apart from color. A masking formatter withholds the text. The harness does not inspect what was typed, so a secret shown unmasked in a plain `TextFieldWidget` is reported.
+
 ## What is not covered
 
 [`ClientLoadCheck`](../../../harness/src/main/java/com/builtbroken/mc/testing/harness/ClientLoadCheck.java) reads the active screen's `children()`. Each child appears once, and `type` distinguishes widgets from other components. This does not enumerate every rendered element or other UI layers such as the HUD; Minecraft 1.14.4 does not expose a generic visible-layer list through the screen API.
@@ -65,11 +91,15 @@ System.out.println("Screen: " + screen.getScreen());
 for (ScreenElement element : screen.getElements())
 {
 	System.out.println(element.getType() + " " + element.getClassName());
+	if (element.isSetContent())
+	{
+		System.out.println(element.getContent());
+	}
 }
 ```
 
 ## Source and tests
 
 - Handler and environment checks: [`HarnessServiceHandler`](../../../harness/src/main/java/com/builtbroken/mc/testing/harness/HarnessServiceHandler.java), [`EndpointRegistry`](../../../harness/src/main/java/com/builtbroken/mc/testing/harness/EndpointRegistry.java)
-- Client extraction: [`ClientLoadCheck`](../../../harness/src/main/java/com/builtbroken/mc/testing/harness/ClientLoadCheck.java)
-- Tests: [`HarnessScreenTest`](../../../harness/src/test/java/com/builtbroken/mc/testing/harness/HarnessScreenTest.java), [`ClientLoadCheckTest`](../../../harness/src/test/java/com/builtbroken/mc/testing/harness/ClientLoadCheckTest.java), [`HarnessEndpointsTest`](../../../harness/src/test/java/com/builtbroken/mc/testing/harness/HarnessEndpointsTest.java)
+- Client extraction: [`ClientLoadCheck`](../../../harness/src/main/java/com/builtbroken/mc/testing/harness/ClientLoadCheck.java), [`ScreenElementContentFactory`](../../../harness/src/main/java/com/builtbroken/mc/testing/harness/ScreenElementContentFactory.java)
+- Tests: [`HarnessScreenTest`](../../../harness/src/test/java/com/builtbroken/mc/testing/harness/HarnessScreenTest.java), [`ClientLoadCheckTest`](../../../harness/src/test/java/com/builtbroken/mc/testing/harness/ClientLoadCheckTest.java), [`ScreenElementContentFactoryTest`](../../../harness/src/test/java/com/builtbroken/mc/testing/harness/ScreenElementContentFactoryTest.java), [`HarnessEndpointsTest`](../../../harness/src/test/java/com/builtbroken/mc/testing/harness/HarnessEndpointsTest.java)

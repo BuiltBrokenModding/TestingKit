@@ -20,6 +20,7 @@ public class ScreenElement implements org.apache.thrift.TBase<ScreenElement, Scr
   private static final org.apache.thrift.protocol.TField CLICKABLE_FIELD_DESC = new org.apache.thrift.protocol.TField("clickable", org.apache.thrift.protocol.TType.BOOL, (short)5);
   private static final org.apache.thrift.protocol.TField BOUNDS_FIELD_DESC = new org.apache.thrift.protocol.TField("bounds", org.apache.thrift.protocol.TType.STRUCT, (short)6);
   private static final org.apache.thrift.protocol.TField PROPERTIES_FIELD_DESC = new org.apache.thrift.protocol.TField("properties", org.apache.thrift.protocol.TType.MAP, (short)7);
+  private static final org.apache.thrift.protocol.TField CONTENT_FIELD_DESC = new org.apache.thrift.protocol.TField("content", org.apache.thrift.protocol.TType.STRUCT, (short)8);
 
   private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new ScreenElementStandardSchemeFactory();
   private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new ScreenElementTupleSchemeFactory();
@@ -54,6 +55,10 @@ public class ScreenElement implements org.apache.thrift.TBase<ScreenElement, Scr
    * Additional string properties; empty until a component exposes useful extras.
    */
   public @org.apache.thrift.annotation.Nullable java.util.Map<java.lang.String,java.lang.String> properties; // required
+  /**
+   * Set for supported elements; unset when the content is unsupported, withheld or unreadable.
+   */
+  public @org.apache.thrift.annotation.Nullable ScreenElementContent content; // optional
 
   /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
   public enum _Fields implements org.apache.thrift.TFieldIdEnum {
@@ -86,7 +91,11 @@ public class ScreenElement implements org.apache.thrift.TBase<ScreenElement, Scr
     /**
      * Additional string properties; empty until a component exposes useful extras.
      */
-    PROPERTIES((short)7, "properties");
+    PROPERTIES((short)7, "properties"),
+    /**
+     * Set for supported elements; unset when the content is unsupported, withheld or unreadable.
+     */
+    CONTENT((short)8, "content");
 
     private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
 
@@ -116,6 +125,8 @@ public class ScreenElement implements org.apache.thrift.TBase<ScreenElement, Scr
           return BOUNDS;
         case 7: // PROPERTIES
           return PROPERTIES;
+        case 8: // CONTENT
+          return CONTENT;
         default:
           return null;
       }
@@ -163,7 +174,7 @@ public class ScreenElement implements org.apache.thrift.TBase<ScreenElement, Scr
   private static final int __VISIBLE_ISSET_ID = 1;
   private static final int __CLICKABLE_ISSET_ID = 2;
   private byte __isset_bitfield = 0;
-  private static final _Fields optionals[] = {_Fields.ENABLED,_Fields.VISIBLE,_Fields.CLICKABLE,_Fields.BOUNDS};
+  private static final _Fields optionals[] = {_Fields.ENABLED,_Fields.VISIBLE,_Fields.CLICKABLE,_Fields.BOUNDS,_Fields.CONTENT};
   public static final java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> metaDataMap;
   static {
     java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
@@ -183,6 +194,8 @@ public class ScreenElement implements org.apache.thrift.TBase<ScreenElement, Scr
         new org.apache.thrift.meta_data.MapMetaData(org.apache.thrift.protocol.TType.MAP, 
             new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.STRING), 
             new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.STRING))));
+    tmpMap.put(_Fields.CONTENT, new org.apache.thrift.meta_data.FieldMetaData("content", org.apache.thrift.TFieldRequirementType.OPTIONAL, 
+        new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, ScreenElementContent.class)));
     metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
     org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(ScreenElement.class, metaDataMap);
   }
@@ -222,6 +235,9 @@ public class ScreenElement implements org.apache.thrift.TBase<ScreenElement, Scr
       java.util.Map<java.lang.String,java.lang.String> __this__properties = new java.util.HashMap<java.lang.String,java.lang.String>(other.properties);
       this.properties = __this__properties;
     }
+    if (other.isSetContent()) {
+      this.content = new ScreenElementContent(other.content);
+    }
   }
 
   @Override
@@ -241,6 +257,7 @@ public class ScreenElement implements org.apache.thrift.TBase<ScreenElement, Scr
     this.clickable = false;
     this.bounds = null;
     this.properties = null;
+    this.content = null;
   }
 
   /**
@@ -469,6 +486,37 @@ public class ScreenElement implements org.apache.thrift.TBase<ScreenElement, Scr
     }
   }
 
+  /**
+   * Set for supported elements; unset when the content is unsupported, withheld or unreadable.
+   */
+  @org.apache.thrift.annotation.Nullable
+  public ScreenElementContent getContent() {
+    return this.content;
+  }
+
+  /**
+   * Set for supported elements; unset when the content is unsupported, withheld or unreadable.
+   */
+  public ScreenElement setContent(@org.apache.thrift.annotation.Nullable ScreenElementContent content) {
+    this.content = content;
+    return this;
+  }
+
+  public void unsetContent() {
+    this.content = null;
+  }
+
+  /** Returns true if field content is set (has been assigned a value) and false otherwise */
+  public boolean isSetContent() {
+    return this.content != null;
+  }
+
+  public void setContentIsSet(boolean value) {
+    if (!value) {
+      this.content = null;
+    }
+  }
+
   @Override
   public void setFieldValue(_Fields field, @org.apache.thrift.annotation.Nullable java.lang.Object value) {
     switch (field) {
@@ -528,6 +576,14 @@ public class ScreenElement implements org.apache.thrift.TBase<ScreenElement, Scr
       }
       break;
 
+    case CONTENT:
+      if (value == null) {
+        unsetContent();
+      } else {
+        setContent((ScreenElementContent)value);
+      }
+      break;
+
     }
   }
 
@@ -556,6 +612,9 @@ public class ScreenElement implements org.apache.thrift.TBase<ScreenElement, Scr
     case PROPERTIES:
       return getProperties();
 
+    case CONTENT:
+      return getContent();
+
     }
     throw new java.lang.IllegalStateException();
   }
@@ -582,6 +641,8 @@ public class ScreenElement implements org.apache.thrift.TBase<ScreenElement, Scr
       return isSetBounds();
     case PROPERTIES:
       return isSetProperties();
+    case CONTENT:
+      return isSetContent();
     }
     throw new java.lang.IllegalStateException();
   }
@@ -662,6 +723,15 @@ public class ScreenElement implements org.apache.thrift.TBase<ScreenElement, Scr
         return false;
     }
 
+    boolean this_present_content = true && this.isSetContent();
+    boolean that_present_content = true && that.isSetContent();
+    if (this_present_content || that_present_content) {
+      if (!(this_present_content && that_present_content))
+        return false;
+      if (!this.content.equals(that.content))
+        return false;
+    }
+
     return true;
   }
 
@@ -696,6 +766,10 @@ public class ScreenElement implements org.apache.thrift.TBase<ScreenElement, Scr
     hashCode = hashCode * 8191 + ((isSetProperties()) ? 131071 : 524287);
     if (isSetProperties())
       hashCode = hashCode * 8191 + properties.hashCode();
+
+    hashCode = hashCode * 8191 + ((isSetContent()) ? 131071 : 524287);
+    if (isSetContent())
+      hashCode = hashCode * 8191 + content.hashCode();
 
     return hashCode;
   }
@@ -778,6 +852,16 @@ public class ScreenElement implements org.apache.thrift.TBase<ScreenElement, Scr
         return lastComparison;
       }
     }
+    lastComparison = java.lang.Boolean.compare(isSetContent(), other.isSetContent());
+    if (lastComparison != 0) {
+      return lastComparison;
+    }
+    if (isSetContent()) {
+      lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.content, other.content);
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+    }
     return 0;
   }
 
@@ -853,6 +937,16 @@ public class ScreenElement implements org.apache.thrift.TBase<ScreenElement, Scr
       sb.append(this.properties);
     }
     first = false;
+    if (isSetContent()) {
+      if (!first) sb.append(", ");
+      sb.append("content:");
+      if (this.content == null) {
+        sb.append("null");
+      } else {
+        sb.append(this.content);
+      }
+      first = false;
+    }
     sb.append(")");
     return sb.toString();
   }
@@ -862,6 +956,9 @@ public class ScreenElement implements org.apache.thrift.TBase<ScreenElement, Scr
     // check for sub-struct validity
     if (bounds != null) {
       bounds.validate();
+    }
+    if (content != null) {
+      content.validate();
     }
   }
 
@@ -955,19 +1052,28 @@ public class ScreenElement implements org.apache.thrift.TBase<ScreenElement, Scr
           case 7: // PROPERTIES
             if (schemeField.type == org.apache.thrift.protocol.TType.MAP) {
               {
-                org.apache.thrift.protocol.TMap _map10 = iprot.readMapBegin();
-                struct.properties = new java.util.HashMap<java.lang.String,java.lang.String>(2*_map10.size);
-                @org.apache.thrift.annotation.Nullable java.lang.String _key11;
-                @org.apache.thrift.annotation.Nullable java.lang.String _val12;
-                for (int _i13 = 0; _i13 < _map10.size; ++_i13)
+                org.apache.thrift.protocol.TMap _map18 = iprot.readMapBegin();
+                struct.properties = new java.util.HashMap<java.lang.String,java.lang.String>(2*_map18.size);
+                @org.apache.thrift.annotation.Nullable java.lang.String _key19;
+                @org.apache.thrift.annotation.Nullable java.lang.String _val20;
+                for (int _i21 = 0; _i21 < _map18.size; ++_i21)
                 {
-                  _key11 = iprot.readString();
-                  _val12 = iprot.readString();
-                  struct.properties.put(_key11, _val12);
+                  _key19 = iprot.readString();
+                  _val20 = iprot.readString();
+                  struct.properties.put(_key19, _val20);
                 }
                 iprot.readMapEnd();
               }
               struct.setPropertiesIsSet(true);
+            } else { 
+              org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+            }
+            break;
+          case 8: // CONTENT
+            if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
+              struct.content = new ScreenElementContent();
+              struct.content.read(iprot);
+              struct.setContentIsSet(true);
             } else { 
               org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
             }
@@ -1024,14 +1130,21 @@ public class ScreenElement implements org.apache.thrift.TBase<ScreenElement, Scr
         oprot.writeFieldBegin(PROPERTIES_FIELD_DESC);
         {
           oprot.writeMapBegin(new org.apache.thrift.protocol.TMap(org.apache.thrift.protocol.TType.STRING, org.apache.thrift.protocol.TType.STRING, struct.properties.size()));
-          for (java.util.Map.Entry<java.lang.String, java.lang.String> _iter14 : struct.properties.entrySet())
+          for (java.util.Map.Entry<java.lang.String, java.lang.String> _iter22 : struct.properties.entrySet())
           {
-            oprot.writeString(_iter14.getKey());
-            oprot.writeString(_iter14.getValue());
+            oprot.writeString(_iter22.getKey());
+            oprot.writeString(_iter22.getValue());
           }
           oprot.writeMapEnd();
         }
         oprot.writeFieldEnd();
+      }
+      if (struct.content != null) {
+        if (struct.isSetContent()) {
+          oprot.writeFieldBegin(CONTENT_FIELD_DESC);
+          struct.content.write(oprot);
+          oprot.writeFieldEnd();
+        }
       }
       oprot.writeFieldStop();
       oprot.writeStructEnd();
@@ -1073,7 +1186,10 @@ public class ScreenElement implements org.apache.thrift.TBase<ScreenElement, Scr
       if (struct.isSetProperties()) {
         optionals.set(6);
       }
-      oprot.writeBitSet(optionals, 7);
+      if (struct.isSetContent()) {
+        optionals.set(7);
+      }
+      oprot.writeBitSet(optionals, 8);
       if (struct.isSetClassName()) {
         oprot.writeString(struct.className);
       }
@@ -1095,19 +1211,22 @@ public class ScreenElement implements org.apache.thrift.TBase<ScreenElement, Scr
       if (struct.isSetProperties()) {
         {
           oprot.writeI32(struct.properties.size());
-          for (java.util.Map.Entry<java.lang.String, java.lang.String> _iter15 : struct.properties.entrySet())
+          for (java.util.Map.Entry<java.lang.String, java.lang.String> _iter23 : struct.properties.entrySet())
           {
-            oprot.writeString(_iter15.getKey());
-            oprot.writeString(_iter15.getValue());
+            oprot.writeString(_iter23.getKey());
+            oprot.writeString(_iter23.getValue());
           }
         }
+      }
+      if (struct.isSetContent()) {
+        struct.content.write(oprot);
       }
     }
 
     @Override
     public void read(org.apache.thrift.protocol.TProtocol prot, ScreenElement struct) throws org.apache.thrift.TException {
       org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
-      java.util.BitSet incoming = iprot.readBitSet(7);
+      java.util.BitSet incoming = iprot.readBitSet(8);
       if (incoming.get(0)) {
         struct.className = iprot.readString();
         struct.setClassNameIsSet(true);
@@ -1135,18 +1254,23 @@ public class ScreenElement implements org.apache.thrift.TBase<ScreenElement, Scr
       }
       if (incoming.get(6)) {
         {
-          org.apache.thrift.protocol.TMap _map16 = iprot.readMapBegin(org.apache.thrift.protocol.TType.STRING, org.apache.thrift.protocol.TType.STRING); 
-          struct.properties = new java.util.HashMap<java.lang.String,java.lang.String>(2*_map16.size);
-          @org.apache.thrift.annotation.Nullable java.lang.String _key17;
-          @org.apache.thrift.annotation.Nullable java.lang.String _val18;
-          for (int _i19 = 0; _i19 < _map16.size; ++_i19)
+          org.apache.thrift.protocol.TMap _map24 = iprot.readMapBegin(org.apache.thrift.protocol.TType.STRING, org.apache.thrift.protocol.TType.STRING); 
+          struct.properties = new java.util.HashMap<java.lang.String,java.lang.String>(2*_map24.size);
+          @org.apache.thrift.annotation.Nullable java.lang.String _key25;
+          @org.apache.thrift.annotation.Nullable java.lang.String _val26;
+          for (int _i27 = 0; _i27 < _map24.size; ++_i27)
           {
-            _key17 = iprot.readString();
-            _val18 = iprot.readString();
-            struct.properties.put(_key17, _val18);
+            _key25 = iprot.readString();
+            _val26 = iprot.readString();
+            struct.properties.put(_key25, _val26);
           }
         }
         struct.setPropertiesIsSet(true);
+      }
+      if (incoming.get(7)) {
+        struct.content = new ScreenElementContent();
+        struct.content.read(iprot);
+        struct.setContentIsSet(true);
       }
     }
   }
