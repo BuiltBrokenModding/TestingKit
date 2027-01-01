@@ -4,6 +4,8 @@ import com.builtbroken.mc.testing.harness.thrift.BlockInfo;
 import com.builtbroken.mc.testing.harness.thrift.BlockPosition;
 import com.builtbroken.mc.testing.harness.thrift.BlockScanRequest;
 import com.builtbroken.mc.testing.harness.thrift.BlockScanResult;
+import com.builtbroken.mc.testing.harness.thrift.EntityScanRequest;
+import com.builtbroken.mc.testing.harness.thrift.EntityScanResult;
 import com.builtbroken.mc.testing.harness.thrift.ContainerSlots;
 import com.builtbroken.mc.testing.harness.thrift.CreativeTabsInfo;
 import com.builtbroken.mc.testing.harness.thrift.EntityInfo;
@@ -260,6 +262,12 @@ public class ForgeEnvironmentProbe implements EnvironmentProbe
 	public BlockScanResult scanBlocks(BlockScanRequest request, WorldTarget target)
 	{
 		return readWorld(target, world -> BlockScanner.scan(world, request));
+	}
+
+	@Override
+	public EntityScanResult scanEntities(EntityScanRequest request, WorldTarget target)
+	{
+		return readWorld(target, world -> EntityScanner.scan(world, request, EntityInfoFactory::fromEntity));
 	}
 
 	@Override

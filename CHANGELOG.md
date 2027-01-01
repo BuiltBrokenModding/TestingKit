@@ -36,6 +36,7 @@ Breaking change for harness users: the harness moved to its own artifact, the Py
 * Added: Harness `aimAt` call that turns a player to look at a point in the world
 * Added: Harness `getBlock` call that reads a block's registry key, state, tags and a point to aim at from the client or a server world
 * Added: Harness `scanBlocks` call that searches an area for blocks by registry name and state, without loading chunks
+* Added: Harness `scanEntities` call that searches a box for entities by type, name and properties, nearest to its center first and without loading chunks, plus Python `harness_entities` helpers to find the entities around the local player
 * Added: Harness `raytrace` call that reports the block or entity a player's line of sight meets, without moving the view
 * Added: Client-only harness `getScreen` call returning the current screen and its unified, typed UI items with component class/state/bounds and extensible properties
 * Added: `getScreen` elements report optional `content`: unmasked text field input, button labels and the world selection list's entries; see `docs/harness/endpoints/get-screen.md`

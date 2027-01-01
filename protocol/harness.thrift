@@ -495,6 +495,38 @@ struct BlockScanResult {
     4: bool truncated
 }
 
+/**
+ * A box to search for entities. The two corners are inclusive and in any order; each horizontal side may be at most
+ * 512 blocks long. An entity is inside when the position of its feet is. At most one of player and dimensionId may
+ * be set; neither reads the local client's world.
+ */
+struct EntityScanRequest {
+    1: Vec3d start,
+    2: Vec3d end,
+    /** Only these entity types; the minecraft: namespace may be left out. Unset or empty matches every type. */
+    3: optional list<string> keys,
+    /** Only entities shown in game under one of these names, matched exactly. Unset or empty matches every name. */
+    4: optional list<string> names,
+    /** Only entities whose EntityInfo.properties has all of these values. */
+    5: optional map<string, string> properties,
+    /** Most entities to return, 1 to 32768; unset means 1024. */
+    6: optional i32 maxResults,
+    7: optional string player,
+    8: optional string dimensionId
+}
+
+/** Result of an entity search. */
+struct EntityScanResult {
+    /** Matching entities, nearest to the center of the box first. */
+    1: list<EntityInfo> entities,
+    /** Entities inside the box that were looked at. */
+    2: i32 scanned,
+    /** Chunks the box covers that are not loaded, so their entities are missing. */
+    3: i32 unloadedChunks,
+    /** True when more entities matched than maxResults allows. */
+    4: bool truncated
+}
+
 enum HitType {
     MISS = 1,
     BLOCK = 2,
@@ -847,6 +879,13 @@ service HarnessService {
 
     /** Finds blocks in an area of the local client's world or of a server world. */
     BlockScanResult scanBlocks(1: BlockScanRequest request)
+        throws (1: HarnessFailure failure)
+
+    /**
+     * Finds entities in a box of the local client's world or of a server world, without loading chunks. A client only
+     * knows the entities the server has sent to it.
+     */
+    EntityScanResult scanEntities(1: EntityScanRequest request)
         throws (1: HarnessFailure failure)
 
     /**

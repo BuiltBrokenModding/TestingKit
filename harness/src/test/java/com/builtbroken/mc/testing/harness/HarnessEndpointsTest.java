@@ -353,12 +353,14 @@ class HarnessEndpointsTest
 		final EndpointCatalog catalog = defaultHandler().getEndpoints();
 
 		// Assert
-		assertEquals(Arrays.asList("isReady", "getStatus", "getCurrentPlayerWorld", "getWorldInfo", "getWorlds",
-				"setGameRule", "getEntity", "getPlayer", "teleportPlayer", "getPlayerAim", "setPlayerAim", "aimAt",
-				"getBlock", "scanBlocks", "raytrace", "getScreen", "getCreativeTabs", "getContainerSlots",
-				"getMousePosition", "setMousePosition", "sendMouseButtonEvent", "clickMouseButton", "scrollMouseWheel",
-				"sendKeyEvent", "clickKey", "typeText", "getWindowFocus", "setWindowFocus", "clearWindowFocus",
-				"takeScreenshot", "takeScreenshotRegion", "runSequence", "waitForOperation", "getEndpoints"),
+		assertEquals(
+				Arrays.asList("isReady", "getStatus", "getCurrentPlayerWorld", "getWorldInfo", "getWorlds",
+						"setGameRule", "getEntity", "getPlayer", "teleportPlayer", "getPlayerAim", "setPlayerAim",
+						"aimAt", "getBlock", "scanBlocks", "scanEntities", "raytrace", "getScreen", "getCreativeTabs",
+						"getContainerSlots", "getMousePosition", "setMousePosition", "sendMouseButtonEvent",
+						"clickMouseButton", "scrollMouseWheel", "sendKeyEvent", "clickKey", "typeText",
+						"getWindowFocus", "setWindowFocus", "clearWindowFocus", "takeScreenshot",
+						"takeScreenshotRegion", "runSequence", "waitForOperation", "getEndpoints"),
 				endpointNames(catalog), "The catalog must list each call of the service");
 	}
 

@@ -40,6 +40,7 @@ if len(sys.argv) <= 1 or sys.argv[1] == '--help':
     print('  OperationResult aimAt(AimAtRequest request, i32 waitMillis)')
     print('  BlockInfo getBlock(BlockQuery query)')
     print('  BlockScanResult scanBlocks(BlockScanRequest request)')
+    print('  EntityScanResult scanEntities(EntityScanRequest request)')
     print('  RaytraceResult raytrace(RaytraceRequest request)')
     print('  ScreenInfo getScreen()')
     print('  CreativeTabsInfo getCreativeTabs()')
@@ -232,6 +233,12 @@ elif cmd == 'scanBlocks':
         print('scanBlocks requires 1 args')
         sys.exit(1)
     pp.pprint(client.scanBlocks(eval(args[0]),))
+
+elif cmd == 'scanEntities':
+    if len(args) != 1:
+        print('scanEntities requires 1 args')
+        sys.exit(1)
+    pp.pprint(client.scanEntities(eval(args[0]),))
 
 elif cmd == 'raytrace':
     if len(args) != 1:

@@ -25,10 +25,11 @@ import checkout_paths  # noqa: F401
 from container_suite import suite_main
 from harness_client import ACTION_WAIT_MILLIS, require_success
 from harness_driver import KEY_BACKSPACE, clickable_buttons, gui_to_pixel, png_has_content, png_size, text_fields
+from harness_entities import HarnessEntities
 from harness_steps import (FIRST_ITEM_SLOT, HOTBAR_FIRST_SLOT, IN_WORLD_SCREEN, NEUTRAL_MOUSE_POSITION, SLOT_SIZE,
 		WORLD_LIST_FIRST_ROW_Y, HarnessSteps, WorldSettings, slot_center, top_buttons)
 from testkit_harness import constants
-from testkit_harness.ttypes import HarnessFailure, OperationState, Vec3d
+from testkit_harness.ttypes import EntityScanRequest, HarnessFailure, OperationState, Vec3d
 
 WORLD_NAME = "container world"
 WORLD_COMMANDS = ("/gamemode creative", "/difficulty peaceful", "/time set day", "/gamerule doDaylightCycle false",
@@ -129,6 +130,28 @@ class WorldFlow:
 		report.check("getPlayer rejects a non-player entity", self.is_rejected(harness.getPlayer, PIG_UUID))
 		report.check("teleportPlayer rejects an unknown player",
 				self.is_rejected(self.teleport, target, "NoSuchPlayer"))
+		self.check_entity_scan(pig)
+
+	def check_entity_scan(self, pig):
+		harness, report = self.harness, self.report
+		name = harness.getPlayer("").name
+		position = pig.position
+		start = Vec3d(position.x - 8, position.y - 4, position.z - 8)
+		end = Vec3d(position.x + 8, position.y + 4, position.z + 8)
+		for arguments in ({}, {"player": name}, {"dimensionId": "minecraft:overworld"}):
+			result = harness.scanEntities(EntityScanRequest(start=start, end=end, keys=["pig"], **arguments))
+			report.check("scanEntities finds the summoned pig {}".format(sorted(arguments)),
+					pig.uuid in [entity.uuid for entity in result.entities] and result.unloadedChunks == 0
+					and all(entity.key == "minecraft:pig" for entity in result.entities), repr(result))
+		filtered = harness.scanEntities(EntityScanRequest(start=start, end=end, names=[pig.name],
+				properties={"health": "0.5"}))
+		report.check("scanEntities filters by state", not filtered.entities and filtered.scanned >= 2, repr(filtered))
+		nearby = HarnessEntities(harness).find_entities(radius=8)
+		report.check("find_entities finds the pig but not the player", pig.uuid in [entity.uuid for entity in nearby]
+				and all(entity.key != "minecraft:player" for entity in nearby), repr(nearby))
+		far = harness.scanEntities(EntityScanRequest(start=Vec3d(100000, 0, 100000), end=Vec3d(100001, 255, 100001),
+				dimensionId="minecraft:overworld"))
+		report.check("scanEntities counts unloaded chunks", far.unloadedChunks == 1 and not far.entities, repr(far))
 
 	@staticmethod
 	def failure_key(call, *arguments):

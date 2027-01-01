@@ -200,6 +200,17 @@ class Iface(object):
         """
         pass
 
+    def scanEntities(self, request):
+        """
+        Finds entities in a box of the local client's world or of a server world, without loading chunks. A client only
+        knows the entities the server has sent to it.
+
+        Parameters:
+         - request
+
+        """
+        pass
+
     def raytrace(self, request):
         """
         What a player's line of sight meets, without moving their view. The line stops at chunks that are not loaded.
@@ -1016,6 +1027,43 @@ class Client(Iface):
             raise result.failure
         raise TApplicationException(TApplicationException.MISSING_RESULT, "scanBlocks failed: unknown result")
 
+    def scanEntities(self, request):
+        """
+        Finds entities in a box of the local client's world or of a server world, without loading chunks. A client only
+        knows the entities the server has sent to it.
+
+        Parameters:
+         - request
+
+        """
+        self.send_scanEntities(request)
+        return self.recv_scanEntities()
+
+    def send_scanEntities(self, request):
+        self._oprot.writeMessageBegin('scanEntities', TMessageType.CALL, self._seqid)
+        args = scanEntities_args()
+        args.request = request
+        args.write(self._oprot)
+        self._oprot.writeMessageEnd()
+        self._oprot.trans.flush()
+
+    def recv_scanEntities(self):
+        iprot = self._iprot
+        (fname, mtype, rseqid) = iprot.readMessageBegin()
+        if mtype == TMessageType.EXCEPTION:
+            x = TApplicationException()
+            x.read(iprot)
+            iprot.readMessageEnd()
+            raise x
+        result = scanEntities_result()
+        result.read(iprot)
+        iprot.readMessageEnd()
+        if result.success is not None:
+            return result.success
+        if result.failure is not None:
+            raise result.failure
+        raise TApplicationException(TApplicationException.MISSING_RESULT, "scanEntities failed: unknown result")
+
     def raytrace(self, request):
         """
         What a player's line of sight meets, without moving their view. The line stops at chunks that are not loaded.
@@ -1723,6 +1771,7 @@ class Processor(Iface, TProcessor):
         self._processMap["aimAt"] = Processor.process_aimAt
         self._processMap["getBlock"] = Processor.process_getBlock
         self._processMap["scanBlocks"] = Processor.process_scanBlocks
+        self._processMap["scanEntities"] = Processor.process_scanEntities
         self._processMap["raytrace"] = Processor.process_raytrace
         self._processMap["getScreen"] = Processor.process_getScreen
         self._processMap["getCreativeTabs"] = Processor.process_getCreativeTabs
@@ -2175,6 +2224,32 @@ class Processor(Iface, TProcessor):
             msg_type = TMessageType.EXCEPTION
             result = TApplicationException(TApplicationException.INTERNAL_ERROR, 'Internal error')
         oprot.writeMessageBegin("scanBlocks", msg_type, seqid)
+        result.write(oprot)
+        oprot.writeMessageEnd()
+        oprot.trans.flush()
+
+    def process_scanEntities(self, seqid, iprot, oprot):
+        args = scanEntities_args()
+        args.read(iprot)
+        iprot.readMessageEnd()
+        result = scanEntities_result()
+        try:
+            result.success = self._handler.scanEntities(args.request)
+            msg_type = TMessageType.REPLY
+        except TTransport.TTransportException:
+            raise
+        except HarnessFailure as failure:
+            msg_type = TMessageType.REPLY
+            result.failure = failure
+        except TApplicationException as ex:
+            logging.exception('TApplication exception in handler')
+            msg_type = TMessageType.EXCEPTION
+            result = ex
+        except Exception:
+            logging.exception('Unexpected exception in handler')
+            msg_type = TMessageType.EXCEPTION
+            result = TApplicationException(TApplicationException.INTERNAL_ERROR, 'Internal error')
+        oprot.writeMessageBegin("scanEntities", msg_type, seqid)
         result.write(oprot)
         oprot.writeMessageEnd()
         oprot.trans.flush()
@@ -2675,11 +2750,11 @@ class runSequence_args(object):
             if fid == 1:
                 if ftype == TType.LIST:
                     self.steps = []
-                    (_etype148, _size145) = iprot.readListBegin()
-                    for _i149 in range(_size145):
-                        _elem150 = SequenceStep()
-                        _elem150.read(iprot)
-                        self.steps.append(_elem150)
+                    (_etype178, _size175) = iprot.readListBegin()
+                    for _i179 in range(_size175):
+                        _elem180 = SequenceStep()
+                        _elem180.read(iprot)
+                        self.steps.append(_elem180)
                     iprot.readListEnd()
                 else:
                     iprot.skip(ftype)
@@ -2701,8 +2776,8 @@ class runSequence_args(object):
         if self.steps is not None:
             oprot.writeFieldBegin('steps', TType.LIST, 1)
             oprot.writeListBegin(TType.STRUCT, len(self.steps))
-            for iter151 in self.steps:
-                iter151.write(oprot)
+            for iter181 in self.steps:
+                iter181.write(oprot)
             oprot.writeListEnd()
             oprot.writeFieldEnd()
         if self.waitMillis is not None:
@@ -3509,11 +3584,11 @@ class getWorlds_result(object):
             if fid == 0:
                 if ftype == TType.LIST:
                     self.success = []
-                    (_etype155, _size152) = iprot.readListBegin()
-                    for _i156 in range(_size152):
-                        _elem157 = WorldReference()
-                        _elem157.read(iprot)
-                        self.success.append(_elem157)
+                    (_etype185, _size182) = iprot.readListBegin()
+                    for _i186 in range(_size182):
+                        _elem187 = WorldReference()
+                        _elem187.read(iprot)
+                        self.success.append(_elem187)
                     iprot.readListEnd()
                 else:
                     iprot.skip(ftype)
@@ -3535,8 +3610,8 @@ class getWorlds_result(object):
         if self.success is not None:
             oprot.writeFieldBegin('success', TType.LIST, 0)
             oprot.writeListBegin(TType.STRUCT, len(self.success))
-            for iter158 in self.success:
-                iter158.write(oprot)
+            for iter188 in self.success:
+                iter188.write(oprot)
             oprot.writeListEnd()
             oprot.writeFieldEnd()
         if self.failure is not None:
@@ -4875,6 +4950,143 @@ class scanBlocks_result(object):
 all_structs.append(scanBlocks_result)
 scanBlocks_result.thrift_spec = (
     (0, TType.STRUCT, 'success', [BlockScanResult, None], None, ),  # 0
+    (1, TType.STRUCT, 'failure', [HarnessFailure, None], None, ),  # 1
+)
+
+
+class scanEntities_args(object):
+    """
+    Attributes:
+     - request
+
+    """
+
+
+    def __init__(self, request=None,):
+        self.request = request
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 1:
+                if ftype == TType.STRUCT:
+                    self.request = EntityScanRequest()
+                    self.request.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('scanEntities_args')
+        if self.request is not None:
+            oprot.writeFieldBegin('request', TType.STRUCT, 1)
+            self.request.write(oprot)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+all_structs.append(scanEntities_args)
+scanEntities_args.thrift_spec = (
+    None,  # 0
+    (1, TType.STRUCT, 'request', [EntityScanRequest, None], None, ),  # 1
+)
+
+
+class scanEntities_result(object):
+    """
+    Attributes:
+     - success
+     - failure
+
+    """
+
+
+    def __init__(self, success=None, failure=None,):
+        self.success = success
+        self.failure = failure
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 0:
+                if ftype == TType.STRUCT:
+                    self.success = EntityScanResult()
+                    self.success.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 1:
+                if ftype == TType.STRUCT:
+                    self.failure = HarnessFailure.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('scanEntities_result')
+        if self.success is not None:
+            oprot.writeFieldBegin('success', TType.STRUCT, 0)
+            self.success.write(oprot)
+            oprot.writeFieldEnd()
+        if self.failure is not None:
+            oprot.writeFieldBegin('failure', TType.STRUCT, 1)
+            self.failure.write(oprot)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+all_structs.append(scanEntities_result)
+scanEntities_result.thrift_spec = (
+    (0, TType.STRUCT, 'success', [EntityScanResult, None], None, ),  # 0
     (1, TType.STRUCT, 'failure', [HarnessFailure, None], None, ),  # 1
 )
 

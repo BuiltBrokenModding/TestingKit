@@ -75,6 +75,7 @@ The wheel version is read from `gradle.properties`; the runtime dependency is re
 | `harness_steps.py` | `HarnessSteps`: the reusable player-level steps listed below |
 | `harness_worlds.py` | File-level helpers: `world_exists`, `list_worlds`, `temporary_options` |
 | `harness_blocks.py` | `HarnessBlocks`: find, place and break blocks, see [Blocks](#blocks) |
+| `harness_entities.py` | `HarnessEntities`: find entities around the player, see [Entities](#entities) |
 | `harness_sections.py` | `section()` and `highlight_slots()` for [sections](#sections) on any harness object |
 | `examples/check_client_world.py` | A complete check to copy, built from the steps |
 | `examples/check_operations.py` | A check showing how to handle [results and errors](usage.md) of harness calls |
@@ -200,6 +201,25 @@ blocks.break_block(position)
 The player must be within reach, no screen may be open, and for placing they must hold the block. The helpers do not walk; move the player with [teleportPlayer](endpoints/teleport-player.md). A step that cannot be done raises `BlockError`; its `reason` is `no_block`, `not_replaceable`, `no_support`, `out_of_reach`, `obstructed`, `screen_open`, `not_loaded` or `timed_out`.
 
 `place_block` and `break_block` fake window focus while they act and restore it afterwards. They were checked live in a container client with [`check_block_interaction.py`](../../examples/python/check_block_interaction.py), not against a dedicated server.
+
+## Entities
+
+`HarnessEntities(harness)` finds the entities around the local player with [getEntity](endpoints/get-entity.md) and [scanEntities](endpoints/scan-entities.md).
+
+```python
+from builtbroken_testkit.helpers.harness_entities import HarnessEntities
+
+entities = HarnessEntities(harness)
+for pig in entities.find_entities(keys=["pig"], radius=16):
+    print(pig.uuid, pig.properties["health"])
+```
+
+| Method | What it does |
+| --- | --- |
+| `find_entities(keys=None, radius=8, names=None, properties=None)` | Matching entities in a cube around the player's feet, nearest first, without the player; `radius` is at most 256 |
+| `find_entity(...)` | The nearest of those, or `None` |
+
+Both read the client's world, which only holds the entities the server has sent to it.
 
 ## Checking for existing worlds
 

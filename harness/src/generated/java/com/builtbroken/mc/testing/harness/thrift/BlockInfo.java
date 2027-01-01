@@ -1267,15 +1267,15 @@ public class BlockInfo implements org.apache.thrift.TBase<BlockInfo, BlockInfo._
           case 5: // PROPERTIES
             if (schemeField.type == org.apache.thrift.protocol.TType.MAP) {
               {
-                org.apache.thrift.protocol.TMap _map80 = iprot.readMapBegin();
-                struct.properties = new java.util.HashMap<java.lang.String,java.lang.String>(2*_map80.size);
-                @org.apache.thrift.annotation.Nullable java.lang.String _key81;
-                @org.apache.thrift.annotation.Nullable java.lang.String _val82;
-                for (int _i83 = 0; _i83 < _map80.size; ++_i83)
+                org.apache.thrift.protocol.TMap _map88 = iprot.readMapBegin();
+                struct.properties = new java.util.HashMap<java.lang.String,java.lang.String>(2*_map88.size);
+                @org.apache.thrift.annotation.Nullable java.lang.String _key89;
+                @org.apache.thrift.annotation.Nullable java.lang.String _val90;
+                for (int _i91 = 0; _i91 < _map88.size; ++_i91)
                 {
-                  _key81 = iprot.readString();
-                  _val82 = iprot.readString();
-                  struct.properties.put(_key81, _val82);
+                  _key89 = iprot.readString();
+                  _val90 = iprot.readString();
+                  struct.properties.put(_key89, _val90);
                 }
                 iprot.readMapEnd();
               }
@@ -1287,13 +1287,13 @@ public class BlockInfo implements org.apache.thrift.TBase<BlockInfo, BlockInfo._
           case 6: // TAGS
             if (schemeField.type == org.apache.thrift.protocol.TType.LIST) {
               {
-                org.apache.thrift.protocol.TList _list84 = iprot.readListBegin();
-                struct.tags = new java.util.ArrayList<java.lang.String>(_list84.size);
-                @org.apache.thrift.annotation.Nullable java.lang.String _elem85;
-                for (int _i86 = 0; _i86 < _list84.size; ++_i86)
+                org.apache.thrift.protocol.TList _list92 = iprot.readListBegin();
+                struct.tags = new java.util.ArrayList<java.lang.String>(_list92.size);
+                @org.apache.thrift.annotation.Nullable java.lang.String _elem93;
+                for (int _i94 = 0; _i94 < _list92.size; ++_i94)
                 {
-                  _elem85 = iprot.readString();
-                  struct.tags.add(_elem85);
+                  _elem93 = iprot.readString();
+                  struct.tags.add(_elem93);
                 }
                 iprot.readListEnd();
               }
@@ -1385,10 +1385,10 @@ public class BlockInfo implements org.apache.thrift.TBase<BlockInfo, BlockInfo._
         oprot.writeFieldBegin(PROPERTIES_FIELD_DESC);
         {
           oprot.writeMapBegin(new org.apache.thrift.protocol.TMap(org.apache.thrift.protocol.TType.STRING, org.apache.thrift.protocol.TType.STRING, struct.properties.size()));
-          for (java.util.Map.Entry<java.lang.String, java.lang.String> _iter87 : struct.properties.entrySet())
+          for (java.util.Map.Entry<java.lang.String, java.lang.String> _iter95 : struct.properties.entrySet())
           {
-            oprot.writeString(_iter87.getKey());
-            oprot.writeString(_iter87.getValue());
+            oprot.writeString(_iter95.getKey());
+            oprot.writeString(_iter95.getValue());
           }
           oprot.writeMapEnd();
         }
@@ -1398,9 +1398,9 @@ public class BlockInfo implements org.apache.thrift.TBase<BlockInfo, BlockInfo._
         oprot.writeFieldBegin(TAGS_FIELD_DESC);
         {
           oprot.writeListBegin(new org.apache.thrift.protocol.TList(org.apache.thrift.protocol.TType.STRING, struct.tags.size()));
-          for (java.lang.String _iter88 : struct.tags)
+          for (java.lang.String _iter96 : struct.tags)
           {
-            oprot.writeString(_iter88);
+            oprot.writeString(_iter96);
           }
           oprot.writeListEnd();
         }
@@ -1501,19 +1501,19 @@ public class BlockInfo implements org.apache.thrift.TBase<BlockInfo, BlockInfo._
       if (struct.isSetProperties()) {
         {
           oprot.writeI32(struct.properties.size());
-          for (java.util.Map.Entry<java.lang.String, java.lang.String> _iter89 : struct.properties.entrySet())
+          for (java.util.Map.Entry<java.lang.String, java.lang.String> _iter97 : struct.properties.entrySet())
           {
-            oprot.writeString(_iter89.getKey());
-            oprot.writeString(_iter89.getValue());
+            oprot.writeString(_iter97.getKey());
+            oprot.writeString(_iter97.getValue());
           }
         }
       }
       if (struct.isSetTags()) {
         {
           oprot.writeI32(struct.tags.size());
-          for (java.lang.String _iter90 : struct.tags)
+          for (java.lang.String _iter98 : struct.tags)
           {
-            oprot.writeString(_iter90);
+            oprot.writeString(_iter98);
           }
         }
       }
@@ -1557,28 +1557,28 @@ public class BlockInfo implements org.apache.thrift.TBase<BlockInfo, BlockInfo._
       }
       if (incoming.get(4)) {
         {
-          org.apache.thrift.protocol.TMap _map91 = iprot.readMapBegin(org.apache.thrift.protocol.TType.STRING, org.apache.thrift.protocol.TType.STRING); 
-          struct.properties = new java.util.HashMap<java.lang.String,java.lang.String>(2*_map91.size);
-          @org.apache.thrift.annotation.Nullable java.lang.String _key92;
-          @org.apache.thrift.annotation.Nullable java.lang.String _val93;
-          for (int _i94 = 0; _i94 < _map91.size; ++_i94)
+          org.apache.thrift.protocol.TMap _map99 = iprot.readMapBegin(org.apache.thrift.protocol.TType.STRING, org.apache.thrift.protocol.TType.STRING); 
+          struct.properties = new java.util.HashMap<java.lang.String,java.lang.String>(2*_map99.size);
+          @org.apache.thrift.annotation.Nullable java.lang.String _key100;
+          @org.apache.thrift.annotation.Nullable java.lang.String _val101;
+          for (int _i102 = 0; _i102 < _map99.size; ++_i102)
           {
-            _key92 = iprot.readString();
-            _val93 = iprot.readString();
-            struct.properties.put(_key92, _val93);
+            _key100 = iprot.readString();
+            _val101 = iprot.readString();
+            struct.properties.put(_key100, _val101);
           }
         }
         struct.setPropertiesIsSet(true);
       }
       if (incoming.get(5)) {
         {
-          org.apache.thrift.protocol.TList _list95 = iprot.readListBegin(org.apache.thrift.protocol.TType.STRING);
-          struct.tags = new java.util.ArrayList<java.lang.String>(_list95.size);
-          @org.apache.thrift.annotation.Nullable java.lang.String _elem96;
-          for (int _i97 = 0; _i97 < _list95.size; ++_i97)
+          org.apache.thrift.protocol.TList _list103 = iprot.readListBegin(org.apache.thrift.protocol.TType.STRING);
+          struct.tags = new java.util.ArrayList<java.lang.String>(_list103.size);
+          @org.apache.thrift.annotation.Nullable java.lang.String _elem104;
+          for (int _i105 = 0; _i105 < _list103.size; ++_i105)
           {
-            _elem96 = iprot.readString();
-            struct.tags.add(_elem96);
+            _elem104 = iprot.readString();
+            struct.tags.add(_elem104);
           }
         }
         struct.setTagsIsSet(true);

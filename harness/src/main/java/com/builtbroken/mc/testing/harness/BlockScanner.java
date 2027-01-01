@@ -28,7 +28,7 @@ final class BlockScanner
 
 	static BlockScanResult scan(World world, BlockScanRequest request)
 	{
-		final Set<String> keys = keys(request);
+		final Set<String> keys = request.isSetKeys() ? registryNames(request.getKeys()) : Collections.emptySet();
 		final Map<String, String> properties = request.isSetProperties()
 				? request.getProperties()
 				: Collections.emptyMap();
@@ -84,14 +84,10 @@ final class BlockScanner
 		return IntStream.rangeClosed(Math.min(first, second), Math.max(first, second)).toArray();
 	}
 
-	private static Set<String> keys(BlockScanRequest request)
+	/** @return the keys with the minecraft namespace added where it was left out */
+	static Set<String> registryNames(List<String> keys)
 	{
-		if (!request.isSetKeys())
-		{
-			return Collections.emptySet();
-		}
-		return request.getKeys().stream().map(key -> key.indexOf(':') < 0 ? "minecraft:" + key : key)
-				.collect(Collectors.toSet());
+		return keys.stream().map(key -> key.indexOf(':') < 0 ? "minecraft:" + key : key).collect(Collectors.toSet());
 	}
 
 	private static boolean matches(BlockState state, World world, BlockPos position, Set<String> keys,

@@ -17,6 +17,8 @@ import com.builtbroken.mc.testing.harness.thrift.ContainerSlots;
 import com.builtbroken.mc.testing.harness.thrift.CreativeTabsInfo;
 import com.builtbroken.mc.testing.harness.thrift.EndpointCatalog;
 import com.builtbroken.mc.testing.harness.thrift.EntityInfo;
+import com.builtbroken.mc.testing.harness.thrift.EntityScanRequest;
+import com.builtbroken.mc.testing.harness.thrift.EntityScanResult;
 import com.builtbroken.mc.testing.harness.thrift.GameStatus;
 import com.builtbroken.mc.testing.harness.thrift.HarnessError;
 import com.builtbroken.mc.testing.harness.thrift.HarnessFailure;
@@ -64,6 +66,12 @@ public class HarnessServiceHandler implements HarnessService.Iface
 	private static final int MAX_TURN_TICKS = 200;
 	private static final double MAX_PITCH = 90;
 	private static final int MAX_SCAN_BLOCKS = 32_768;
+	/**
+	 * Longest horizontal side of an entity search, which bounds the chunks it
+	 * visits.
+	 */
+	private static final double MAX_ENTITY_SCAN_SIDE = 512;
+	private static final int MAX_SCAN_ENTITIES = 32_768;
 	private static final double MAX_TRACE_DISTANCE = 128;
 	private static final int MAX_SEQUENCE_STEPS = 100;
 	private static final int MAX_STEP_TIMEOUT_MILLIS = 600_000;
@@ -404,11 +412,31 @@ public class HarnessServiceHandler implements HarnessService.Iface
 			requireBlockPosition(request.getStart());
 			requireBlockPosition(request.getEnd());
 			requireScanSize(request.getStart(), request.getEnd());
-			if (request.isSetMaxResults() && (request.getMaxResults() < 1 || request.getMaxResults() > MAX_SCAN_BLOCKS))
+			if (request.isSetMaxResults())
 			{
-				throw invalidRequest("maxResults must be between 1 and " + MAX_SCAN_BLOCKS);
+				requireMaxResults(request.getMaxResults(), MAX_SCAN_BLOCKS);
 			}
 			return probe.scanBlocks(request, target);
+		});
+	}
+
+	@Override
+	public EntityScanResult scanEntities(EntityScanRequest request) throws HarnessFailure
+	{
+		return call(EndpointRegistry.SCAN_ENTITIES, () ->
+		{
+			if (request == null)
+			{
+				throw invalidRequest("A request is required");
+			}
+			final WorldTarget target = requireWorld(EndpointRegistry.SCAN_ENTITIES, request.getPlayer(),
+					request.getDimensionId());
+			requireEntityBox(request.getStart(), request.getEnd());
+			if (request.isSetMaxResults())
+			{
+				requireMaxResults(request.getMaxResults(), MAX_SCAN_ENTITIES);
+			}
+			return probe.scanEntities(request, target);
 		});
 	}
 
@@ -515,6 +543,31 @@ public class HarnessServiceHandler implements HarnessService.Iface
 				|| width * height > MAX_SCAN_BLOCKS || width * height * depth > MAX_SCAN_BLOCKS)
 		{
 			throw invalidRequest("A scan can cover at most " + MAX_SCAN_BLOCKS + " positions");
+		}
+	}
+
+	private static void requireMaxResults(int maxResults, int limit)
+	{
+		if (maxResults < 1 || maxResults > limit)
+		{
+			throw invalidRequest("maxResults must be between 1 and " + limit);
+		}
+	}
+
+	private static void requireEntityBox(Vec3d start, Vec3d end)
+	{
+		// The height is limited too, as the game overflows on extreme values
+		if (start == null || end == null || !isInWorld(start) || !isInWorld(end)
+				|| Math.abs(start.getY()) > MAX_HORIZONTAL_COORDINATE
+				|| Math.abs(end.getY()) > MAX_HORIZONTAL_COORDINATE)
+		{
+			throw invalidRequest(
+					"Two corners within " + MAX_HORIZONTAL_COORDINATE + " of the origin on every axis are required");
+		}
+		if (Math.abs(start.getX() - end.getX()) > MAX_ENTITY_SCAN_SIDE
+				|| Math.abs(start.getZ() - end.getZ()) > MAX_ENTITY_SCAN_SIDE)
+		{
+			throw invalidRequest("An entity scan can be at most " + MAX_ENTITY_SCAN_SIDE + " blocks long and wide");
 		}
 	}
 

@@ -122,7 +122,7 @@ public class ScreenElementContent implements org.apache.thrift.TBase<ScreenEleme
     tmpMap.put(_Fields.ENTRIES, new org.apache.thrift.meta_data.FieldMetaData("entries", org.apache.thrift.TFieldRequirementType.OPTIONAL, 
         new org.apache.thrift.meta_data.ListMetaData(org.apache.thrift.protocol.TType.LIST, 
             new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, ScreenElementEntry.class))));
-    tmpMap.put(_Fields.SLIDER_VALUE, new org.apache.thrift.meta_data.FieldMetaData("sliderValue", org.apache.thrift.TFieldRequirementType.OPTIONAL,
+    tmpMap.put(_Fields.SLIDER_VALUE, new org.apache.thrift.meta_data.FieldMetaData("sliderValue", org.apache.thrift.TFieldRequirementType.OPTIONAL, 
         new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.DOUBLE)));
     metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
     org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(ScreenElementContent.class, metaDataMap);
@@ -534,7 +534,7 @@ public class ScreenElementContent implements org.apache.thrift.TBase<ScreenEleme
             if (schemeField.type == org.apache.thrift.protocol.TType.STRING) {
               struct.text = iprot.readString();
               struct.setTextIsSet(true);
-            } else {
+            } else { 
               org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
             }
             break;
@@ -561,7 +561,7 @@ public class ScreenElementContent implements org.apache.thrift.TBase<ScreenEleme
             if (schemeField.type == org.apache.thrift.protocol.TType.DOUBLE) {
               struct.sliderValue = iprot.readDouble();
               struct.setSliderValueIsSet(true);
-            } else {
+            } else { 
               org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
             }
             break;

@@ -3614,6 +3614,273 @@ class BlockScanResult(object):
         return not (self == other)
 
 
+class EntityScanRequest(object):
+    """
+    A box to search for entities. The two corners are inclusive and in any order; each horizontal side may be at most
+    512 blocks long. An entity is inside when the position of its feet is. At most one of player and dimensionId may
+    be set; neither reads the local client's world.
+
+    Attributes:
+     - start
+     - end
+     - keys: Only these entity types; the minecraft: namespace may be left out. Unset or empty matches every type.
+     - names: Only entities shown in game under one of these names, matched exactly. Unset or empty matches every name.
+     - properties: Only entities whose EntityInfo.properties has all of these values.
+     - maxResults: Most entities to return, 1 to 32768; unset means 1024.
+     - player
+     - dimensionId
+
+    """
+
+
+    def __init__(self, start=None, end=None, keys=None, names=None, properties=None, maxResults=None, player=None, dimensionId=None,):
+        self.start = start
+        self.end = end
+        self.keys = keys
+        self.names = names
+        self.properties = properties
+        self.maxResults = maxResults
+        self.player = player
+        self.dimensionId = dimensionId
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 1:
+                if ftype == TType.STRUCT:
+                    self.start = Vec3d()
+                    self.start.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 2:
+                if ftype == TType.STRUCT:
+                    self.end = Vec3d()
+                    self.end.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 3:
+                if ftype == TType.LIST:
+                    self.keys = []
+                    (_etype120, _size117) = iprot.readListBegin()
+                    for _i121 in range(_size117):
+                        _elem122 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        self.keys.append(_elem122)
+                    iprot.readListEnd()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 4:
+                if ftype == TType.LIST:
+                    self.names = []
+                    (_etype126, _size123) = iprot.readListBegin()
+                    for _i127 in range(_size123):
+                        _elem128 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        self.names.append(_elem128)
+                    iprot.readListEnd()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 5:
+                if ftype == TType.MAP:
+                    self.properties = {}
+                    (_ktype130, _vtype131, _size129) = iprot.readMapBegin()
+                    for _i133 in range(_size129):
+                        _key134 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        _val135 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        self.properties[_key134] = _val135
+                    iprot.readMapEnd()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 6:
+                if ftype == TType.I32:
+                    self.maxResults = iprot.readI32()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 7:
+                if ftype == TType.STRING:
+                    self.player = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 8:
+                if ftype == TType.STRING:
+                    self.dimensionId = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('EntityScanRequest')
+        if self.start is not None:
+            oprot.writeFieldBegin('start', TType.STRUCT, 1)
+            self.start.write(oprot)
+            oprot.writeFieldEnd()
+        if self.end is not None:
+            oprot.writeFieldBegin('end', TType.STRUCT, 2)
+            self.end.write(oprot)
+            oprot.writeFieldEnd()
+        if self.keys is not None:
+            oprot.writeFieldBegin('keys', TType.LIST, 3)
+            oprot.writeListBegin(TType.STRING, len(self.keys))
+            for iter136 in self.keys:
+                oprot.writeString(iter136.encode('utf-8') if sys.version_info[0] == 2 else iter136)
+            oprot.writeListEnd()
+            oprot.writeFieldEnd()
+        if self.names is not None:
+            oprot.writeFieldBegin('names', TType.LIST, 4)
+            oprot.writeListBegin(TType.STRING, len(self.names))
+            for iter137 in self.names:
+                oprot.writeString(iter137.encode('utf-8') if sys.version_info[0] == 2 else iter137)
+            oprot.writeListEnd()
+            oprot.writeFieldEnd()
+        if self.properties is not None:
+            oprot.writeFieldBegin('properties', TType.MAP, 5)
+            oprot.writeMapBegin(TType.STRING, TType.STRING, len(self.properties))
+            for kiter138, viter139 in self.properties.items():
+                oprot.writeString(kiter138.encode('utf-8') if sys.version_info[0] == 2 else kiter138)
+                oprot.writeString(viter139.encode('utf-8') if sys.version_info[0] == 2 else viter139)
+            oprot.writeMapEnd()
+            oprot.writeFieldEnd()
+        if self.maxResults is not None:
+            oprot.writeFieldBegin('maxResults', TType.I32, 6)
+            oprot.writeI32(self.maxResults)
+            oprot.writeFieldEnd()
+        if self.player is not None:
+            oprot.writeFieldBegin('player', TType.STRING, 7)
+            oprot.writeString(self.player.encode('utf-8') if sys.version_info[0] == 2 else self.player)
+            oprot.writeFieldEnd()
+        if self.dimensionId is not None:
+            oprot.writeFieldBegin('dimensionId', TType.STRING, 8)
+            oprot.writeString(self.dimensionId.encode('utf-8') if sys.version_info[0] == 2 else self.dimensionId)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+
+
+class EntityScanResult(object):
+    """
+    Result of an entity search.
+
+    Attributes:
+     - entities: Matching entities, nearest to the center of the box first.
+     - scanned: Entities inside the box that were looked at.
+     - unloadedChunks: Chunks the box covers that are not loaded, so their entities are missing.
+     - truncated: True when more entities matched than maxResults allows.
+
+    """
+
+
+    def __init__(self, entities=None, scanned=None, unloadedChunks=None, truncated=None,):
+        self.entities = entities
+        self.scanned = scanned
+        self.unloadedChunks = unloadedChunks
+        self.truncated = truncated
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 1:
+                if ftype == TType.LIST:
+                    self.entities = []
+                    (_etype143, _size140) = iprot.readListBegin()
+                    for _i144 in range(_size140):
+                        _elem145 = EntityInfo()
+                        _elem145.read(iprot)
+                        self.entities.append(_elem145)
+                    iprot.readListEnd()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 2:
+                if ftype == TType.I32:
+                    self.scanned = iprot.readI32()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 3:
+                if ftype == TType.I32:
+                    self.unloadedChunks = iprot.readI32()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 4:
+                if ftype == TType.BOOL:
+                    self.truncated = iprot.readBool()
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('EntityScanResult')
+        if self.entities is not None:
+            oprot.writeFieldBegin('entities', TType.LIST, 1)
+            oprot.writeListBegin(TType.STRUCT, len(self.entities))
+            for iter146 in self.entities:
+                iter146.write(oprot)
+            oprot.writeListEnd()
+            oprot.writeFieldEnd()
+        if self.scanned is not None:
+            oprot.writeFieldBegin('scanned', TType.I32, 2)
+            oprot.writeI32(self.scanned)
+            oprot.writeFieldEnd()
+        if self.unloadedChunks is not None:
+            oprot.writeFieldBegin('unloadedChunks', TType.I32, 3)
+            oprot.writeI32(self.unloadedChunks)
+            oprot.writeFieldEnd()
+        if self.truncated is not None:
+            oprot.writeFieldBegin('truncated', TType.BOOL, 4)
+            oprot.writeBool(self.truncated)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+
+
 class RaytraceRequest(object):
     """
     A line of sight to follow from a player's eyes. Every field is optional.
@@ -3888,10 +4155,10 @@ class EndpointInfo(object):
             elif fid == 3:
                 if ftype == TType.LIST:
                     self.supportedEnvironments = []
-                    (_etype120, _size117) = iprot.readListBegin()
-                    for _i121 in range(_size117):
-                        _elem122 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                        self.supportedEnvironments.append(_elem122)
+                    (_etype150, _size147) = iprot.readListBegin()
+                    for _i151 in range(_size147):
+                        _elem152 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        self.supportedEnvironments.append(_elem152)
                     iprot.readListEnd()
                 else:
                     iprot.skip(ftype)
@@ -3926,8 +4193,8 @@ class EndpointInfo(object):
         if self.supportedEnvironments is not None:
             oprot.writeFieldBegin('supportedEnvironments', TType.LIST, 3)
             oprot.writeListBegin(TType.STRING, len(self.supportedEnvironments))
-            for iter123 in self.supportedEnvironments:
-                oprot.writeString(iter123.encode('utf-8') if sys.version_info[0] == 2 else iter123)
+            for iter153 in self.supportedEnvironments:
+                oprot.writeString(iter153.encode('utf-8') if sys.version_info[0] == 2 else iter153)
             oprot.writeListEnd()
             oprot.writeFieldEnd()
         if self.available is not None:
@@ -3984,21 +4251,21 @@ class EndpointCatalog(object):
             if fid == 1:
                 if ftype == TType.LIST:
                     self.activeEnvironments = []
-                    (_etype127, _size124) = iprot.readListBegin()
-                    for _i128 in range(_size124):
-                        _elem129 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                        self.activeEnvironments.append(_elem129)
+                    (_etype157, _size154) = iprot.readListBegin()
+                    for _i158 in range(_size154):
+                        _elem159 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        self.activeEnvironments.append(_elem159)
                     iprot.readListEnd()
                 else:
                     iprot.skip(ftype)
             elif fid == 2:
                 if ftype == TType.LIST:
                     self.endpoints = []
-                    (_etype133, _size130) = iprot.readListBegin()
-                    for _i134 in range(_size130):
-                        _elem135 = EndpointInfo()
-                        _elem135.read(iprot)
-                        self.endpoints.append(_elem135)
+                    (_etype163, _size160) = iprot.readListBegin()
+                    for _i164 in range(_size160):
+                        _elem165 = EndpointInfo()
+                        _elem165.read(iprot)
+                        self.endpoints.append(_elem165)
                     iprot.readListEnd()
                 else:
                     iprot.skip(ftype)
@@ -4015,15 +4282,15 @@ class EndpointCatalog(object):
         if self.activeEnvironments is not None:
             oprot.writeFieldBegin('activeEnvironments', TType.LIST, 1)
             oprot.writeListBegin(TType.STRING, len(self.activeEnvironments))
-            for iter136 in self.activeEnvironments:
-                oprot.writeString(iter136.encode('utf-8') if sys.version_info[0] == 2 else iter136)
+            for iter166 in self.activeEnvironments:
+                oprot.writeString(iter166.encode('utf-8') if sys.version_info[0] == 2 else iter166)
             oprot.writeListEnd()
             oprot.writeFieldEnd()
         if self.endpoints is not None:
             oprot.writeFieldBegin('endpoints', TType.LIST, 2)
             oprot.writeListBegin(TType.STRUCT, len(self.endpoints))
-            for iter137 in self.endpoints:
-                iter137.write(oprot)
+            for iter167 in self.endpoints:
+                iter167.write(oprot)
             oprot.writeListEnd()
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
@@ -4455,11 +4722,11 @@ class SequenceResult(object):
             if fid == 1:
                 if ftype == TType.LIST:
                     self.steps = []
-                    (_etype141, _size138) = iprot.readListBegin()
-                    for _i142 in range(_size138):
-                        _elem143 = SequenceStepResult()
-                        _elem143.read(iprot)
-                        self.steps.append(_elem143)
+                    (_etype171, _size168) = iprot.readListBegin()
+                    for _i172 in range(_size168):
+                        _elem173 = SequenceStepResult()
+                        _elem173.read(iprot)
+                        self.steps.append(_elem173)
                     iprot.readListEnd()
                 else:
                     iprot.skip(ftype)
@@ -4476,8 +4743,8 @@ class SequenceResult(object):
         if self.steps is not None:
             oprot.writeFieldBegin('steps', TType.LIST, 1)
             oprot.writeListBegin(TType.STRUCT, len(self.steps))
-            for iter144 in self.steps:
-                iter144.write(oprot)
+            for iter174 in self.steps:
+                iter174.write(oprot)
             oprot.writeListEnd()
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
@@ -6119,6 +6386,26 @@ BlockScanResult.thrift_spec = (
     (1, TType.LIST, 'blocks', (TType.STRUCT, [BlockInfo, None], False), None, ),  # 1
     (2, TType.I32, 'scanned', None, None, ),  # 2
     (3, TType.I32, 'unloaded', None, None, ),  # 3
+    (4, TType.BOOL, 'truncated', None, None, ),  # 4
+)
+all_structs.append(EntityScanRequest)
+EntityScanRequest.thrift_spec = (
+    None,  # 0
+    (1, TType.STRUCT, 'start', [Vec3d, None], None, ),  # 1
+    (2, TType.STRUCT, 'end', [Vec3d, None], None, ),  # 2
+    (3, TType.LIST, 'keys', (TType.STRING, 'UTF8', False), None, ),  # 3
+    (4, TType.LIST, 'names', (TType.STRING, 'UTF8', False), None, ),  # 4
+    (5, TType.MAP, 'properties', (TType.STRING, 'UTF8', TType.STRING, 'UTF8', False), None, ),  # 5
+    (6, TType.I32, 'maxResults', None, None, ),  # 6
+    (7, TType.STRING, 'player', 'UTF8', None, ),  # 7
+    (8, TType.STRING, 'dimensionId', 'UTF8', None, ),  # 8
+)
+all_structs.append(EntityScanResult)
+EntityScanResult.thrift_spec = (
+    None,  # 0
+    (1, TType.LIST, 'entities', (TType.STRUCT, [EntityInfo, None], False), None, ),  # 1
+    (2, TType.I32, 'scanned', None, None, ),  # 2
+    (3, TType.I32, 'unloadedChunks', None, None, ),  # 3
     (4, TType.BOOL, 'truncated', None, None, ),  # 4
 )
 all_structs.append(RaytraceRequest)

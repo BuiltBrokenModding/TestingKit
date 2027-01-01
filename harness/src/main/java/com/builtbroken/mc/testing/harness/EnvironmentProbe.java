@@ -4,6 +4,8 @@ import com.builtbroken.mc.testing.harness.thrift.BlockInfo;
 import com.builtbroken.mc.testing.harness.thrift.BlockPosition;
 import com.builtbroken.mc.testing.harness.thrift.BlockScanRequest;
 import com.builtbroken.mc.testing.harness.thrift.BlockScanResult;
+import com.builtbroken.mc.testing.harness.thrift.EntityScanRequest;
+import com.builtbroken.mc.testing.harness.thrift.EntityScanResult;
 import com.builtbroken.mc.testing.harness.thrift.ContainerSlots;
 import com.builtbroken.mc.testing.harness.thrift.CreativeTabsInfo;
 import com.builtbroken.mc.testing.harness.thrift.EntityInfo;
@@ -239,6 +241,18 @@ public interface EnvironmentProbe
 	 *             if the target has no loaded world
 	 */
 	default BlockScanResult scanBlocks(BlockScanRequest request, WorldTarget target)
+	{
+		throw HarnessErrors.refusal(harnessConstants.ERROR_WORLD_NOT_LOADED);
+	}
+
+	/**
+	 * @param request
+	 *            a box within the size limits
+	 * @return the matching entities in the target world
+	 * @throws HarnessRefusal
+	 *             if the target has no loaded world
+	 */
+	default EntityScanResult scanEntities(EntityScanRequest request, WorldTarget target)
 	{
 		throw HarnessErrors.refusal(harnessConstants.ERROR_WORLD_NOT_LOADED);
 	}
