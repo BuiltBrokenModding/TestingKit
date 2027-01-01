@@ -25,6 +25,21 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
   private static final org.apache.thrift.protocol.TField IS_GROUNDED_FIELD_DESC = new org.apache.thrift.protocol.TField("isGrounded", org.apache.thrift.protocol.TType.BOOL, (short)10);
   private static final org.apache.thrift.protocol.TField PROPERTIES_FIELD_DESC = new org.apache.thrift.protocol.TField("properties", org.apache.thrift.protocol.TType.MAP, (short)11);
   private static final org.apache.thrift.protocol.TField IS_FLYING_FIELD_DESC = new org.apache.thrift.protocol.TField("isFlying", org.apache.thrift.protocol.TType.BOOL, (short)12);
+  private static final org.apache.thrift.protocol.TField BOUNDING_BOX_FIELD_DESC = new org.apache.thrift.protocol.TField("boundingBox", org.apache.thrift.protocol.TType.STRUCT, (short)13);
+  private static final org.apache.thrift.protocol.TField CLICK_BOX_FIELD_DESC = new org.apache.thrift.protocol.TField("clickBox", org.apache.thrift.protocol.TType.STRUCT, (short)14);
+  private static final org.apache.thrift.protocol.TField AIM_POINT_FIELD_DESC = new org.apache.thrift.protocol.TField("aimPoint", org.apache.thrift.protocol.TType.STRUCT, (short)15);
+  private static final org.apache.thrift.protocol.TField COLLISION_BOX_FIELD_DESC = new org.apache.thrift.protocol.TField("collisionBox", org.apache.thrift.protocol.TType.STRUCT, (short)16);
+  private static final org.apache.thrift.protocol.TField IS_PUSHABLE_FIELD_DESC = new org.apache.thrift.protocol.TField("isPushable", org.apache.thrift.protocol.TType.BOOL, (short)17);
+  private static final org.apache.thrift.protocol.TField VELOCITY_FIELD_DESC = new org.apache.thrift.protocol.TField("velocity", org.apache.thrift.protocol.TType.STRUCT, (short)18);
+  private static final org.apache.thrift.protocol.TField EYE_POSITION_FIELD_DESC = new org.apache.thrift.protocol.TField("eyePosition", org.apache.thrift.protocol.TType.STRUCT, (short)19);
+  private static final org.apache.thrift.protocol.TField IS_COLLIDING_HORIZONTALLY_FIELD_DESC = new org.apache.thrift.protocol.TField("isCollidingHorizontally", org.apache.thrift.protocol.TType.BOOL, (short)20);
+  private static final org.apache.thrift.protocol.TField IS_COLLIDING_VERTICALLY_FIELD_DESC = new org.apache.thrift.protocol.TField("isCollidingVertically", org.apache.thrift.protocol.TType.BOOL, (short)21);
+  private static final org.apache.thrift.protocol.TField IS_NO_CLIP_FIELD_DESC = new org.apache.thrift.protocol.TField("isNoClip", org.apache.thrift.protocol.TType.BOOL, (short)22);
+  private static final org.apache.thrift.protocol.TField HAS_GRAVITY_FIELD_DESC = new org.apache.thrift.protocol.TField("hasGravity", org.apache.thrift.protocol.TType.BOOL, (short)23);
+  private static final org.apache.thrift.protocol.TField IS_INVISIBLE_FIELD_DESC = new org.apache.thrift.protocol.TField("isInvisible", org.apache.thrift.protocol.TType.BOOL, (short)24);
+  private static final org.apache.thrift.protocol.TField TICKS_EXISTED_FIELD_DESC = new org.apache.thrift.protocol.TField("ticksExisted", org.apache.thrift.protocol.TType.I32, (short)25);
+  private static final org.apache.thrift.protocol.TField VEHICLE_UUID_FIELD_DESC = new org.apache.thrift.protocol.TField("vehicleUuid", org.apache.thrift.protocol.TType.STRING, (short)26);
+  private static final org.apache.thrift.protocol.TField PASSENGER_UUIDS_FIELD_DESC = new org.apache.thrift.protocol.TField("passengerUuids", org.apache.thrift.protocol.TType.LIST, (short)27);
 
   private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new EntityInfoStandardSchemeFactory();
   private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new EntityInfoTupleSchemeFactory();
@@ -69,6 +84,61 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
    * True in creative flight, while gliding with an elytra, and for flying mobs that are off the ground.
    */
   public boolean isFlying; // required
+  /**
+   * Physical box of the entity, which collides with blocks.
+   */
+  public @org.apache.thrift.annotation.Nullable BoundingBox boundingBox; // required
+  /**
+   * Box the crosshair can hit, used to attack or use the entity: boundingBox grown by the entity's collision
+   * border. Unset when the entity cannot be targeted, such as a dropped item or a spectator.
+   */
+  public @org.apache.thrift.annotation.Nullable BoundingBox clickBox; // optional
+  /**
+   * Middle of clickBox, a point to aim at; set with clickBox. Something in front can still block it.
+   */
+  public @org.apache.thrift.annotation.Nullable Vec3d aimPoint; // optional
+  /**
+   * Box other entities cannot move into, as with a boat; unset for entities they can overlap, such as mobs.
+   */
+  public @org.apache.thrift.annotation.Nullable BoundingBox collisionBox; // optional
+  /**
+   * Whether other entities can push this one.
+   */
+  public boolean isPushable; // required
+  /**
+   * Motion in blocks per tick. A client does not keep this accurate for entities the server moves.
+   */
+  public @org.apache.thrift.annotation.Nullable Vec3d velocity; // required
+  /**
+   * Position the entity looks from.
+   */
+  public @org.apache.thrift.annotation.Nullable Vec3d eyePosition; // required
+  /**
+   * Whether the last movement was stopped horizontally by something solid.
+   */
+  public boolean isCollidingHorizontally; // required
+  /**
+   * Whether the last movement was stopped vertically, including by the ground.
+   */
+  public boolean isCollidingVertically; // required
+  /**
+   * True when the entity moves through blocks.
+   */
+  public boolean isNoClip; // required
+  public boolean hasGravity; // required
+  public boolean isInvisible; // required
+  /**
+   * Game ticks the entity has existed on the side that was read.
+   */
+  public int ticksExisted; // required
+  /**
+   * UUID of the entity being ridden; unset when not riding.
+   */
+  public @org.apache.thrift.annotation.Nullable java.lang.String vehicleUuid; // optional
+  /**
+   * UUIDs of the entities riding this one.
+   */
+  public @org.apache.thrift.annotation.Nullable java.util.List<java.lang.String> passengerUuids; // required
 
   /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
   public enum _Fields implements org.apache.thrift.TFieldIdEnum {
@@ -111,7 +181,62 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
     /**
      * True in creative flight, while gliding with an elytra, and for flying mobs that are off the ground.
      */
-    IS_FLYING((short)12, "isFlying");
+    IS_FLYING((short)12, "isFlying"),
+    /**
+     * Physical box of the entity, which collides with blocks.
+     */
+    BOUNDING_BOX((short)13, "boundingBox"),
+    /**
+     * Box the crosshair can hit, used to attack or use the entity: boundingBox grown by the entity's collision
+     * border. Unset when the entity cannot be targeted, such as a dropped item or a spectator.
+     */
+    CLICK_BOX((short)14, "clickBox"),
+    /**
+     * Middle of clickBox, a point to aim at; set with clickBox. Something in front can still block it.
+     */
+    AIM_POINT((short)15, "aimPoint"),
+    /**
+     * Box other entities cannot move into, as with a boat; unset for entities they can overlap, such as mobs.
+     */
+    COLLISION_BOX((short)16, "collisionBox"),
+    /**
+     * Whether other entities can push this one.
+     */
+    IS_PUSHABLE((short)17, "isPushable"),
+    /**
+     * Motion in blocks per tick. A client does not keep this accurate for entities the server moves.
+     */
+    VELOCITY((short)18, "velocity"),
+    /**
+     * Position the entity looks from.
+     */
+    EYE_POSITION((short)19, "eyePosition"),
+    /**
+     * Whether the last movement was stopped horizontally by something solid.
+     */
+    IS_COLLIDING_HORIZONTALLY((short)20, "isCollidingHorizontally"),
+    /**
+     * Whether the last movement was stopped vertically, including by the ground.
+     */
+    IS_COLLIDING_VERTICALLY((short)21, "isCollidingVertically"),
+    /**
+     * True when the entity moves through blocks.
+     */
+    IS_NO_CLIP((short)22, "isNoClip"),
+    HAS_GRAVITY((short)23, "hasGravity"),
+    IS_INVISIBLE((short)24, "isInvisible"),
+    /**
+     * Game ticks the entity has existed on the side that was read.
+     */
+    TICKS_EXISTED((short)25, "ticksExisted"),
+    /**
+     * UUID of the entity being ridden; unset when not riding.
+     */
+    VEHICLE_UUID((short)26, "vehicleUuid"),
+    /**
+     * UUIDs of the entities riding this one.
+     */
+    PASSENGER_UUIDS((short)27, "passengerUuids");
 
     private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
 
@@ -151,6 +276,36 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
           return PROPERTIES;
         case 12: // IS_FLYING
           return IS_FLYING;
+        case 13: // BOUNDING_BOX
+          return BOUNDING_BOX;
+        case 14: // CLICK_BOX
+          return CLICK_BOX;
+        case 15: // AIM_POINT
+          return AIM_POINT;
+        case 16: // COLLISION_BOX
+          return COLLISION_BOX;
+        case 17: // IS_PUSHABLE
+          return IS_PUSHABLE;
+        case 18: // VELOCITY
+          return VELOCITY;
+        case 19: // EYE_POSITION
+          return EYE_POSITION;
+        case 20: // IS_COLLIDING_HORIZONTALLY
+          return IS_COLLIDING_HORIZONTALLY;
+        case 21: // IS_COLLIDING_VERTICALLY
+          return IS_COLLIDING_VERTICALLY;
+        case 22: // IS_NO_CLIP
+          return IS_NO_CLIP;
+        case 23: // HAS_GRAVITY
+          return HAS_GRAVITY;
+        case 24: // IS_INVISIBLE
+          return IS_INVISIBLE;
+        case 25: // TICKS_EXISTED
+          return TICKS_EXISTED;
+        case 26: // VEHICLE_UUID
+          return VEHICLE_UUID;
+        case 27: // PASSENGER_UUIDS
+          return PASSENGER_UUIDS;
         default:
           return null;
       }
@@ -200,7 +355,15 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
   private static final int __ISALIVE_ISSET_ID = 3;
   private static final int __ISGROUNDED_ISSET_ID = 4;
   private static final int __ISFLYING_ISSET_ID = 5;
-  private byte __isset_bitfield = 0;
+  private static final int __ISPUSHABLE_ISSET_ID = 6;
+  private static final int __ISCOLLIDINGHORIZONTALLY_ISSET_ID = 7;
+  private static final int __ISCOLLIDINGVERTICALLY_ISSET_ID = 8;
+  private static final int __ISNOCLIP_ISSET_ID = 9;
+  private static final int __HASGRAVITY_ISSET_ID = 10;
+  private static final int __ISINVISIBLE_ISSET_ID = 11;
+  private static final int __TICKSEXISTED_ISSET_ID = 12;
+  private short __isset_bitfield = 0;
+  private static final _Fields optionals[] = {_Fields.CLICK_BOX,_Fields.AIM_POINT,_Fields.COLLISION_BOX,_Fields.VEHICLE_UUID};
   public static final java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> metaDataMap;
   static {
     java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
@@ -230,6 +393,37 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
             new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.STRING))));
     tmpMap.put(_Fields.IS_FLYING, new org.apache.thrift.meta_data.FieldMetaData("isFlying", org.apache.thrift.TFieldRequirementType.DEFAULT, 
         new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.BOOL)));
+    tmpMap.put(_Fields.BOUNDING_BOX, new org.apache.thrift.meta_data.FieldMetaData("boundingBox", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+        new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, BoundingBox.class)));
+    tmpMap.put(_Fields.CLICK_BOX, new org.apache.thrift.meta_data.FieldMetaData("clickBox", org.apache.thrift.TFieldRequirementType.OPTIONAL, 
+        new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, BoundingBox.class)));
+    tmpMap.put(_Fields.AIM_POINT, new org.apache.thrift.meta_data.FieldMetaData("aimPoint", org.apache.thrift.TFieldRequirementType.OPTIONAL, 
+        new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, Vec3d.class)));
+    tmpMap.put(_Fields.COLLISION_BOX, new org.apache.thrift.meta_data.FieldMetaData("collisionBox", org.apache.thrift.TFieldRequirementType.OPTIONAL, 
+        new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, BoundingBox.class)));
+    tmpMap.put(_Fields.IS_PUSHABLE, new org.apache.thrift.meta_data.FieldMetaData("isPushable", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+        new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.BOOL)));
+    tmpMap.put(_Fields.VELOCITY, new org.apache.thrift.meta_data.FieldMetaData("velocity", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+        new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, Vec3d.class)));
+    tmpMap.put(_Fields.EYE_POSITION, new org.apache.thrift.meta_data.FieldMetaData("eyePosition", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+        new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, Vec3d.class)));
+    tmpMap.put(_Fields.IS_COLLIDING_HORIZONTALLY, new org.apache.thrift.meta_data.FieldMetaData("isCollidingHorizontally", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+        new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.BOOL)));
+    tmpMap.put(_Fields.IS_COLLIDING_VERTICALLY, new org.apache.thrift.meta_data.FieldMetaData("isCollidingVertically", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+        new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.BOOL)));
+    tmpMap.put(_Fields.IS_NO_CLIP, new org.apache.thrift.meta_data.FieldMetaData("isNoClip", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+        new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.BOOL)));
+    tmpMap.put(_Fields.HAS_GRAVITY, new org.apache.thrift.meta_data.FieldMetaData("hasGravity", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+        new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.BOOL)));
+    tmpMap.put(_Fields.IS_INVISIBLE, new org.apache.thrift.meta_data.FieldMetaData("isInvisible", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+        new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.BOOL)));
+    tmpMap.put(_Fields.TICKS_EXISTED, new org.apache.thrift.meta_data.FieldMetaData("ticksExisted", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+        new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.I32)));
+    tmpMap.put(_Fields.VEHICLE_UUID, new org.apache.thrift.meta_data.FieldMetaData("vehicleUuid", org.apache.thrift.TFieldRequirementType.OPTIONAL, 
+        new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.STRING)));
+    tmpMap.put(_Fields.PASSENGER_UUIDS, new org.apache.thrift.meta_data.FieldMetaData("passengerUuids", org.apache.thrift.TFieldRequirementType.DEFAULT, 
+        new org.apache.thrift.meta_data.ListMetaData(org.apache.thrift.protocol.TType.LIST, 
+            new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.STRING))));
     metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
     org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(EntityInfo.class, metaDataMap);
   }
@@ -249,7 +443,18 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
     boolean isAlive,
     boolean isGrounded,
     java.util.Map<java.lang.String,java.lang.String> properties,
-    boolean isFlying)
+    boolean isFlying,
+    BoundingBox boundingBox,
+    boolean isPushable,
+    Vec3d velocity,
+    Vec3d eyePosition,
+    boolean isCollidingHorizontally,
+    boolean isCollidingVertically,
+    boolean isNoClip,
+    boolean hasGravity,
+    boolean isInvisible,
+    int ticksExisted,
+    java.util.List<java.lang.String> passengerUuids)
   {
     this();
     this.uuid = uuid;
@@ -270,6 +475,24 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
     this.properties = properties;
     this.isFlying = isFlying;
     setIsFlyingIsSet(true);
+    this.boundingBox = boundingBox;
+    this.isPushable = isPushable;
+    setIsPushableIsSet(true);
+    this.velocity = velocity;
+    this.eyePosition = eyePosition;
+    this.isCollidingHorizontally = isCollidingHorizontally;
+    setIsCollidingHorizontallyIsSet(true);
+    this.isCollidingVertically = isCollidingVertically;
+    setIsCollidingVerticallyIsSet(true);
+    this.isNoClip = isNoClip;
+    setIsNoClipIsSet(true);
+    this.hasGravity = hasGravity;
+    setHasGravityIsSet(true);
+    this.isInvisible = isInvisible;
+    setIsInvisibleIsSet(true);
+    this.ticksExisted = ticksExisted;
+    setTicksExistedIsSet(true);
+    this.passengerUuids = passengerUuids;
   }
 
   /**
@@ -302,6 +525,38 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
       this.properties = __this__properties;
     }
     this.isFlying = other.isFlying;
+    if (other.isSetBoundingBox()) {
+      this.boundingBox = new BoundingBox(other.boundingBox);
+    }
+    if (other.isSetClickBox()) {
+      this.clickBox = new BoundingBox(other.clickBox);
+    }
+    if (other.isSetAimPoint()) {
+      this.aimPoint = new Vec3d(other.aimPoint);
+    }
+    if (other.isSetCollisionBox()) {
+      this.collisionBox = new BoundingBox(other.collisionBox);
+    }
+    this.isPushable = other.isPushable;
+    if (other.isSetVelocity()) {
+      this.velocity = new Vec3d(other.velocity);
+    }
+    if (other.isSetEyePosition()) {
+      this.eyePosition = new Vec3d(other.eyePosition);
+    }
+    this.isCollidingHorizontally = other.isCollidingHorizontally;
+    this.isCollidingVertically = other.isCollidingVertically;
+    this.isNoClip = other.isNoClip;
+    this.hasGravity = other.hasGravity;
+    this.isInvisible = other.isInvisible;
+    this.ticksExisted = other.ticksExisted;
+    if (other.isSetVehicleUuid()) {
+      this.vehicleUuid = other.vehicleUuid;
+    }
+    if (other.isSetPassengerUuids()) {
+      java.util.List<java.lang.String> __this__passengerUuids = new java.util.ArrayList<java.lang.String>(other.passengerUuids);
+      this.passengerUuids = __this__passengerUuids;
+    }
   }
 
   @Override
@@ -329,6 +584,28 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
     this.properties = null;
     setIsFlyingIsSet(false);
     this.isFlying = false;
+    this.boundingBox = null;
+    this.clickBox = null;
+    this.aimPoint = null;
+    this.collisionBox = null;
+    setIsPushableIsSet(false);
+    this.isPushable = false;
+    this.velocity = null;
+    this.eyePosition = null;
+    setIsCollidingHorizontallyIsSet(false);
+    this.isCollidingHorizontally = false;
+    setIsCollidingVerticallyIsSet(false);
+    this.isCollidingVertically = false;
+    setIsNoClipIsSet(false);
+    this.isNoClip = false;
+    setHasGravityIsSet(false);
+    this.hasGravity = false;
+    setIsInvisibleIsSet(false);
+    this.isInvisible = false;
+    setTicksExistedIsSet(false);
+    this.ticksExisted = 0;
+    this.vehicleUuid = null;
+    this.passengerUuids = null;
   }
 
   @org.apache.thrift.annotation.Nullable
@@ -686,6 +963,463 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
     __isset_bitfield = org.apache.thrift.EncodingUtils.setBit(__isset_bitfield, __ISFLYING_ISSET_ID, value);
   }
 
+  /**
+   * Physical box of the entity, which collides with blocks.
+   */
+  @org.apache.thrift.annotation.Nullable
+  public BoundingBox getBoundingBox() {
+    return this.boundingBox;
+  }
+
+  /**
+   * Physical box of the entity, which collides with blocks.
+   */
+  public EntityInfo setBoundingBox(@org.apache.thrift.annotation.Nullable BoundingBox boundingBox) {
+    this.boundingBox = boundingBox;
+    return this;
+  }
+
+  public void unsetBoundingBox() {
+    this.boundingBox = null;
+  }
+
+  /** Returns true if field boundingBox is set (has been assigned a value) and false otherwise */
+  public boolean isSetBoundingBox() {
+    return this.boundingBox != null;
+  }
+
+  public void setBoundingBoxIsSet(boolean value) {
+    if (!value) {
+      this.boundingBox = null;
+    }
+  }
+
+  /**
+   * Box the crosshair can hit, used to attack or use the entity: boundingBox grown by the entity's collision
+   * border. Unset when the entity cannot be targeted, such as a dropped item or a spectator.
+   */
+  @org.apache.thrift.annotation.Nullable
+  public BoundingBox getClickBox() {
+    return this.clickBox;
+  }
+
+  /**
+   * Box the crosshair can hit, used to attack or use the entity: boundingBox grown by the entity's collision
+   * border. Unset when the entity cannot be targeted, such as a dropped item or a spectator.
+   */
+  public EntityInfo setClickBox(@org.apache.thrift.annotation.Nullable BoundingBox clickBox) {
+    this.clickBox = clickBox;
+    return this;
+  }
+
+  public void unsetClickBox() {
+    this.clickBox = null;
+  }
+
+  /** Returns true if field clickBox is set (has been assigned a value) and false otherwise */
+  public boolean isSetClickBox() {
+    return this.clickBox != null;
+  }
+
+  public void setClickBoxIsSet(boolean value) {
+    if (!value) {
+      this.clickBox = null;
+    }
+  }
+
+  /**
+   * Middle of clickBox, a point to aim at; set with clickBox. Something in front can still block it.
+   */
+  @org.apache.thrift.annotation.Nullable
+  public Vec3d getAimPoint() {
+    return this.aimPoint;
+  }
+
+  /**
+   * Middle of clickBox, a point to aim at; set with clickBox. Something in front can still block it.
+   */
+  public EntityInfo setAimPoint(@org.apache.thrift.annotation.Nullable Vec3d aimPoint) {
+    this.aimPoint = aimPoint;
+    return this;
+  }
+
+  public void unsetAimPoint() {
+    this.aimPoint = null;
+  }
+
+  /** Returns true if field aimPoint is set (has been assigned a value) and false otherwise */
+  public boolean isSetAimPoint() {
+    return this.aimPoint != null;
+  }
+
+  public void setAimPointIsSet(boolean value) {
+    if (!value) {
+      this.aimPoint = null;
+    }
+  }
+
+  /**
+   * Box other entities cannot move into, as with a boat; unset for entities they can overlap, such as mobs.
+   */
+  @org.apache.thrift.annotation.Nullable
+  public BoundingBox getCollisionBox() {
+    return this.collisionBox;
+  }
+
+  /**
+   * Box other entities cannot move into, as with a boat; unset for entities they can overlap, such as mobs.
+   */
+  public EntityInfo setCollisionBox(@org.apache.thrift.annotation.Nullable BoundingBox collisionBox) {
+    this.collisionBox = collisionBox;
+    return this;
+  }
+
+  public void unsetCollisionBox() {
+    this.collisionBox = null;
+  }
+
+  /** Returns true if field collisionBox is set (has been assigned a value) and false otherwise */
+  public boolean isSetCollisionBox() {
+    return this.collisionBox != null;
+  }
+
+  public void setCollisionBoxIsSet(boolean value) {
+    if (!value) {
+      this.collisionBox = null;
+    }
+  }
+
+  /**
+   * Whether other entities can push this one.
+   */
+  public boolean isIsPushable() {
+    return this.isPushable;
+  }
+
+  /**
+   * Whether other entities can push this one.
+   */
+  public EntityInfo setIsPushable(boolean isPushable) {
+    this.isPushable = isPushable;
+    setIsPushableIsSet(true);
+    return this;
+  }
+
+  public void unsetIsPushable() {
+    __isset_bitfield = org.apache.thrift.EncodingUtils.clearBit(__isset_bitfield, __ISPUSHABLE_ISSET_ID);
+  }
+
+  /** Returns true if field isPushable is set (has been assigned a value) and false otherwise */
+  public boolean isSetIsPushable() {
+    return org.apache.thrift.EncodingUtils.testBit(__isset_bitfield, __ISPUSHABLE_ISSET_ID);
+  }
+
+  public void setIsPushableIsSet(boolean value) {
+    __isset_bitfield = org.apache.thrift.EncodingUtils.setBit(__isset_bitfield, __ISPUSHABLE_ISSET_ID, value);
+  }
+
+  /**
+   * Motion in blocks per tick. A client does not keep this accurate for entities the server moves.
+   */
+  @org.apache.thrift.annotation.Nullable
+  public Vec3d getVelocity() {
+    return this.velocity;
+  }
+
+  /**
+   * Motion in blocks per tick. A client does not keep this accurate for entities the server moves.
+   */
+  public EntityInfo setVelocity(@org.apache.thrift.annotation.Nullable Vec3d velocity) {
+    this.velocity = velocity;
+    return this;
+  }
+
+  public void unsetVelocity() {
+    this.velocity = null;
+  }
+
+  /** Returns true if field velocity is set (has been assigned a value) and false otherwise */
+  public boolean isSetVelocity() {
+    return this.velocity != null;
+  }
+
+  public void setVelocityIsSet(boolean value) {
+    if (!value) {
+      this.velocity = null;
+    }
+  }
+
+  /**
+   * Position the entity looks from.
+   */
+  @org.apache.thrift.annotation.Nullable
+  public Vec3d getEyePosition() {
+    return this.eyePosition;
+  }
+
+  /**
+   * Position the entity looks from.
+   */
+  public EntityInfo setEyePosition(@org.apache.thrift.annotation.Nullable Vec3d eyePosition) {
+    this.eyePosition = eyePosition;
+    return this;
+  }
+
+  public void unsetEyePosition() {
+    this.eyePosition = null;
+  }
+
+  /** Returns true if field eyePosition is set (has been assigned a value) and false otherwise */
+  public boolean isSetEyePosition() {
+    return this.eyePosition != null;
+  }
+
+  public void setEyePositionIsSet(boolean value) {
+    if (!value) {
+      this.eyePosition = null;
+    }
+  }
+
+  /**
+   * Whether the last movement was stopped horizontally by something solid.
+   */
+  public boolean isIsCollidingHorizontally() {
+    return this.isCollidingHorizontally;
+  }
+
+  /**
+   * Whether the last movement was stopped horizontally by something solid.
+   */
+  public EntityInfo setIsCollidingHorizontally(boolean isCollidingHorizontally) {
+    this.isCollidingHorizontally = isCollidingHorizontally;
+    setIsCollidingHorizontallyIsSet(true);
+    return this;
+  }
+
+  public void unsetIsCollidingHorizontally() {
+    __isset_bitfield = org.apache.thrift.EncodingUtils.clearBit(__isset_bitfield, __ISCOLLIDINGHORIZONTALLY_ISSET_ID);
+  }
+
+  /** Returns true if field isCollidingHorizontally is set (has been assigned a value) and false otherwise */
+  public boolean isSetIsCollidingHorizontally() {
+    return org.apache.thrift.EncodingUtils.testBit(__isset_bitfield, __ISCOLLIDINGHORIZONTALLY_ISSET_ID);
+  }
+
+  public void setIsCollidingHorizontallyIsSet(boolean value) {
+    __isset_bitfield = org.apache.thrift.EncodingUtils.setBit(__isset_bitfield, __ISCOLLIDINGHORIZONTALLY_ISSET_ID, value);
+  }
+
+  /**
+   * Whether the last movement was stopped vertically, including by the ground.
+   */
+  public boolean isIsCollidingVertically() {
+    return this.isCollidingVertically;
+  }
+
+  /**
+   * Whether the last movement was stopped vertically, including by the ground.
+   */
+  public EntityInfo setIsCollidingVertically(boolean isCollidingVertically) {
+    this.isCollidingVertically = isCollidingVertically;
+    setIsCollidingVerticallyIsSet(true);
+    return this;
+  }
+
+  public void unsetIsCollidingVertically() {
+    __isset_bitfield = org.apache.thrift.EncodingUtils.clearBit(__isset_bitfield, __ISCOLLIDINGVERTICALLY_ISSET_ID);
+  }
+
+  /** Returns true if field isCollidingVertically is set (has been assigned a value) and false otherwise */
+  public boolean isSetIsCollidingVertically() {
+    return org.apache.thrift.EncodingUtils.testBit(__isset_bitfield, __ISCOLLIDINGVERTICALLY_ISSET_ID);
+  }
+
+  public void setIsCollidingVerticallyIsSet(boolean value) {
+    __isset_bitfield = org.apache.thrift.EncodingUtils.setBit(__isset_bitfield, __ISCOLLIDINGVERTICALLY_ISSET_ID, value);
+  }
+
+  /**
+   * True when the entity moves through blocks.
+   */
+  public boolean isIsNoClip() {
+    return this.isNoClip;
+  }
+
+  /**
+   * True when the entity moves through blocks.
+   */
+  public EntityInfo setIsNoClip(boolean isNoClip) {
+    this.isNoClip = isNoClip;
+    setIsNoClipIsSet(true);
+    return this;
+  }
+
+  public void unsetIsNoClip() {
+    __isset_bitfield = org.apache.thrift.EncodingUtils.clearBit(__isset_bitfield, __ISNOCLIP_ISSET_ID);
+  }
+
+  /** Returns true if field isNoClip is set (has been assigned a value) and false otherwise */
+  public boolean isSetIsNoClip() {
+    return org.apache.thrift.EncodingUtils.testBit(__isset_bitfield, __ISNOCLIP_ISSET_ID);
+  }
+
+  public void setIsNoClipIsSet(boolean value) {
+    __isset_bitfield = org.apache.thrift.EncodingUtils.setBit(__isset_bitfield, __ISNOCLIP_ISSET_ID, value);
+  }
+
+  public boolean isHasGravity() {
+    return this.hasGravity;
+  }
+
+  public EntityInfo setHasGravity(boolean hasGravity) {
+    this.hasGravity = hasGravity;
+    setHasGravityIsSet(true);
+    return this;
+  }
+
+  public void unsetHasGravity() {
+    __isset_bitfield = org.apache.thrift.EncodingUtils.clearBit(__isset_bitfield, __HASGRAVITY_ISSET_ID);
+  }
+
+  /** Returns true if field hasGravity is set (has been assigned a value) and false otherwise */
+  public boolean isSetHasGravity() {
+    return org.apache.thrift.EncodingUtils.testBit(__isset_bitfield, __HASGRAVITY_ISSET_ID);
+  }
+
+  public void setHasGravityIsSet(boolean value) {
+    __isset_bitfield = org.apache.thrift.EncodingUtils.setBit(__isset_bitfield, __HASGRAVITY_ISSET_ID, value);
+  }
+
+  public boolean isIsInvisible() {
+    return this.isInvisible;
+  }
+
+  public EntityInfo setIsInvisible(boolean isInvisible) {
+    this.isInvisible = isInvisible;
+    setIsInvisibleIsSet(true);
+    return this;
+  }
+
+  public void unsetIsInvisible() {
+    __isset_bitfield = org.apache.thrift.EncodingUtils.clearBit(__isset_bitfield, __ISINVISIBLE_ISSET_ID);
+  }
+
+  /** Returns true if field isInvisible is set (has been assigned a value) and false otherwise */
+  public boolean isSetIsInvisible() {
+    return org.apache.thrift.EncodingUtils.testBit(__isset_bitfield, __ISINVISIBLE_ISSET_ID);
+  }
+
+  public void setIsInvisibleIsSet(boolean value) {
+    __isset_bitfield = org.apache.thrift.EncodingUtils.setBit(__isset_bitfield, __ISINVISIBLE_ISSET_ID, value);
+  }
+
+  /**
+   * Game ticks the entity has existed on the side that was read.
+   */
+  public int getTicksExisted() {
+    return this.ticksExisted;
+  }
+
+  /**
+   * Game ticks the entity has existed on the side that was read.
+   */
+  public EntityInfo setTicksExisted(int ticksExisted) {
+    this.ticksExisted = ticksExisted;
+    setTicksExistedIsSet(true);
+    return this;
+  }
+
+  public void unsetTicksExisted() {
+    __isset_bitfield = org.apache.thrift.EncodingUtils.clearBit(__isset_bitfield, __TICKSEXISTED_ISSET_ID);
+  }
+
+  /** Returns true if field ticksExisted is set (has been assigned a value) and false otherwise */
+  public boolean isSetTicksExisted() {
+    return org.apache.thrift.EncodingUtils.testBit(__isset_bitfield, __TICKSEXISTED_ISSET_ID);
+  }
+
+  public void setTicksExistedIsSet(boolean value) {
+    __isset_bitfield = org.apache.thrift.EncodingUtils.setBit(__isset_bitfield, __TICKSEXISTED_ISSET_ID, value);
+  }
+
+  /**
+   * UUID of the entity being ridden; unset when not riding.
+   */
+  @org.apache.thrift.annotation.Nullable
+  public java.lang.String getVehicleUuid() {
+    return this.vehicleUuid;
+  }
+
+  /**
+   * UUID of the entity being ridden; unset when not riding.
+   */
+  public EntityInfo setVehicleUuid(@org.apache.thrift.annotation.Nullable java.lang.String vehicleUuid) {
+    this.vehicleUuid = vehicleUuid;
+    return this;
+  }
+
+  public void unsetVehicleUuid() {
+    this.vehicleUuid = null;
+  }
+
+  /** Returns true if field vehicleUuid is set (has been assigned a value) and false otherwise */
+  public boolean isSetVehicleUuid() {
+    return this.vehicleUuid != null;
+  }
+
+  public void setVehicleUuidIsSet(boolean value) {
+    if (!value) {
+      this.vehicleUuid = null;
+    }
+  }
+
+  public int getPassengerUuidsSize() {
+    return (this.passengerUuids == null) ? 0 : this.passengerUuids.size();
+  }
+
+  @org.apache.thrift.annotation.Nullable
+  public java.util.Iterator<java.lang.String> getPassengerUuidsIterator() {
+    return (this.passengerUuids == null) ? null : this.passengerUuids.iterator();
+  }
+
+  public void addToPassengerUuids(java.lang.String elem) {
+    if (this.passengerUuids == null) {
+      this.passengerUuids = new java.util.ArrayList<java.lang.String>();
+    }
+    this.passengerUuids.add(elem);
+  }
+
+  /**
+   * UUIDs of the entities riding this one.
+   */
+  @org.apache.thrift.annotation.Nullable
+  public java.util.List<java.lang.String> getPassengerUuids() {
+    return this.passengerUuids;
+  }
+
+  /**
+   * UUIDs of the entities riding this one.
+   */
+  public EntityInfo setPassengerUuids(@org.apache.thrift.annotation.Nullable java.util.List<java.lang.String> passengerUuids) {
+    this.passengerUuids = passengerUuids;
+    return this;
+  }
+
+  public void unsetPassengerUuids() {
+    this.passengerUuids = null;
+  }
+
+  /** Returns true if field passengerUuids is set (has been assigned a value) and false otherwise */
+  public boolean isSetPassengerUuids() {
+    return this.passengerUuids != null;
+  }
+
+  public void setPassengerUuidsIsSet(boolean value) {
+    if (!value) {
+      this.passengerUuids = null;
+    }
+  }
+
   @Override
   public void setFieldValue(_Fields field, @org.apache.thrift.annotation.Nullable java.lang.Object value) {
     switch (field) {
@@ -785,6 +1519,126 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
       }
       break;
 
+    case BOUNDING_BOX:
+      if (value == null) {
+        unsetBoundingBox();
+      } else {
+        setBoundingBox((BoundingBox)value);
+      }
+      break;
+
+    case CLICK_BOX:
+      if (value == null) {
+        unsetClickBox();
+      } else {
+        setClickBox((BoundingBox)value);
+      }
+      break;
+
+    case AIM_POINT:
+      if (value == null) {
+        unsetAimPoint();
+      } else {
+        setAimPoint((Vec3d)value);
+      }
+      break;
+
+    case COLLISION_BOX:
+      if (value == null) {
+        unsetCollisionBox();
+      } else {
+        setCollisionBox((BoundingBox)value);
+      }
+      break;
+
+    case IS_PUSHABLE:
+      if (value == null) {
+        unsetIsPushable();
+      } else {
+        setIsPushable((java.lang.Boolean)value);
+      }
+      break;
+
+    case VELOCITY:
+      if (value == null) {
+        unsetVelocity();
+      } else {
+        setVelocity((Vec3d)value);
+      }
+      break;
+
+    case EYE_POSITION:
+      if (value == null) {
+        unsetEyePosition();
+      } else {
+        setEyePosition((Vec3d)value);
+      }
+      break;
+
+    case IS_COLLIDING_HORIZONTALLY:
+      if (value == null) {
+        unsetIsCollidingHorizontally();
+      } else {
+        setIsCollidingHorizontally((java.lang.Boolean)value);
+      }
+      break;
+
+    case IS_COLLIDING_VERTICALLY:
+      if (value == null) {
+        unsetIsCollidingVertically();
+      } else {
+        setIsCollidingVertically((java.lang.Boolean)value);
+      }
+      break;
+
+    case IS_NO_CLIP:
+      if (value == null) {
+        unsetIsNoClip();
+      } else {
+        setIsNoClip((java.lang.Boolean)value);
+      }
+      break;
+
+    case HAS_GRAVITY:
+      if (value == null) {
+        unsetHasGravity();
+      } else {
+        setHasGravity((java.lang.Boolean)value);
+      }
+      break;
+
+    case IS_INVISIBLE:
+      if (value == null) {
+        unsetIsInvisible();
+      } else {
+        setIsInvisible((java.lang.Boolean)value);
+      }
+      break;
+
+    case TICKS_EXISTED:
+      if (value == null) {
+        unsetTicksExisted();
+      } else {
+        setTicksExisted((java.lang.Integer)value);
+      }
+      break;
+
+    case VEHICLE_UUID:
+      if (value == null) {
+        unsetVehicleUuid();
+      } else {
+        setVehicleUuid((java.lang.String)value);
+      }
+      break;
+
+    case PASSENGER_UUIDS:
+      if (value == null) {
+        unsetPassengerUuids();
+      } else {
+        setPassengerUuids((java.util.List<java.lang.String>)value);
+      }
+      break;
+
     }
   }
 
@@ -828,6 +1682,51 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
     case IS_FLYING:
       return isIsFlying();
 
+    case BOUNDING_BOX:
+      return getBoundingBox();
+
+    case CLICK_BOX:
+      return getClickBox();
+
+    case AIM_POINT:
+      return getAimPoint();
+
+    case COLLISION_BOX:
+      return getCollisionBox();
+
+    case IS_PUSHABLE:
+      return isIsPushable();
+
+    case VELOCITY:
+      return getVelocity();
+
+    case EYE_POSITION:
+      return getEyePosition();
+
+    case IS_COLLIDING_HORIZONTALLY:
+      return isIsCollidingHorizontally();
+
+    case IS_COLLIDING_VERTICALLY:
+      return isIsCollidingVertically();
+
+    case IS_NO_CLIP:
+      return isIsNoClip();
+
+    case HAS_GRAVITY:
+      return isHasGravity();
+
+    case IS_INVISIBLE:
+      return isIsInvisible();
+
+    case TICKS_EXISTED:
+      return getTicksExisted();
+
+    case VEHICLE_UUID:
+      return getVehicleUuid();
+
+    case PASSENGER_UUIDS:
+      return getPassengerUuids();
+
     }
     throw new java.lang.IllegalStateException();
   }
@@ -864,6 +1763,36 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
       return isSetProperties();
     case IS_FLYING:
       return isSetIsFlying();
+    case BOUNDING_BOX:
+      return isSetBoundingBox();
+    case CLICK_BOX:
+      return isSetClickBox();
+    case AIM_POINT:
+      return isSetAimPoint();
+    case COLLISION_BOX:
+      return isSetCollisionBox();
+    case IS_PUSHABLE:
+      return isSetIsPushable();
+    case VELOCITY:
+      return isSetVelocity();
+    case EYE_POSITION:
+      return isSetEyePosition();
+    case IS_COLLIDING_HORIZONTALLY:
+      return isSetIsCollidingHorizontally();
+    case IS_COLLIDING_VERTICALLY:
+      return isSetIsCollidingVertically();
+    case IS_NO_CLIP:
+      return isSetIsNoClip();
+    case HAS_GRAVITY:
+      return isSetHasGravity();
+    case IS_INVISIBLE:
+      return isSetIsInvisible();
+    case TICKS_EXISTED:
+      return isSetTicksExisted();
+    case VEHICLE_UUID:
+      return isSetVehicleUuid();
+    case PASSENGER_UUIDS:
+      return isSetPassengerUuids();
     }
     throw new java.lang.IllegalStateException();
   }
@@ -989,6 +1918,141 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
         return false;
     }
 
+    boolean this_present_boundingBox = true && this.isSetBoundingBox();
+    boolean that_present_boundingBox = true && that.isSetBoundingBox();
+    if (this_present_boundingBox || that_present_boundingBox) {
+      if (!(this_present_boundingBox && that_present_boundingBox))
+        return false;
+      if (!this.boundingBox.equals(that.boundingBox))
+        return false;
+    }
+
+    boolean this_present_clickBox = true && this.isSetClickBox();
+    boolean that_present_clickBox = true && that.isSetClickBox();
+    if (this_present_clickBox || that_present_clickBox) {
+      if (!(this_present_clickBox && that_present_clickBox))
+        return false;
+      if (!this.clickBox.equals(that.clickBox))
+        return false;
+    }
+
+    boolean this_present_aimPoint = true && this.isSetAimPoint();
+    boolean that_present_aimPoint = true && that.isSetAimPoint();
+    if (this_present_aimPoint || that_present_aimPoint) {
+      if (!(this_present_aimPoint && that_present_aimPoint))
+        return false;
+      if (!this.aimPoint.equals(that.aimPoint))
+        return false;
+    }
+
+    boolean this_present_collisionBox = true && this.isSetCollisionBox();
+    boolean that_present_collisionBox = true && that.isSetCollisionBox();
+    if (this_present_collisionBox || that_present_collisionBox) {
+      if (!(this_present_collisionBox && that_present_collisionBox))
+        return false;
+      if (!this.collisionBox.equals(that.collisionBox))
+        return false;
+    }
+
+    boolean this_present_isPushable = true;
+    boolean that_present_isPushable = true;
+    if (this_present_isPushable || that_present_isPushable) {
+      if (!(this_present_isPushable && that_present_isPushable))
+        return false;
+      if (this.isPushable != that.isPushable)
+        return false;
+    }
+
+    boolean this_present_velocity = true && this.isSetVelocity();
+    boolean that_present_velocity = true && that.isSetVelocity();
+    if (this_present_velocity || that_present_velocity) {
+      if (!(this_present_velocity && that_present_velocity))
+        return false;
+      if (!this.velocity.equals(that.velocity))
+        return false;
+    }
+
+    boolean this_present_eyePosition = true && this.isSetEyePosition();
+    boolean that_present_eyePosition = true && that.isSetEyePosition();
+    if (this_present_eyePosition || that_present_eyePosition) {
+      if (!(this_present_eyePosition && that_present_eyePosition))
+        return false;
+      if (!this.eyePosition.equals(that.eyePosition))
+        return false;
+    }
+
+    boolean this_present_isCollidingHorizontally = true;
+    boolean that_present_isCollidingHorizontally = true;
+    if (this_present_isCollidingHorizontally || that_present_isCollidingHorizontally) {
+      if (!(this_present_isCollidingHorizontally && that_present_isCollidingHorizontally))
+        return false;
+      if (this.isCollidingHorizontally != that.isCollidingHorizontally)
+        return false;
+    }
+
+    boolean this_present_isCollidingVertically = true;
+    boolean that_present_isCollidingVertically = true;
+    if (this_present_isCollidingVertically || that_present_isCollidingVertically) {
+      if (!(this_present_isCollidingVertically && that_present_isCollidingVertically))
+        return false;
+      if (this.isCollidingVertically != that.isCollidingVertically)
+        return false;
+    }
+
+    boolean this_present_isNoClip = true;
+    boolean that_present_isNoClip = true;
+    if (this_present_isNoClip || that_present_isNoClip) {
+      if (!(this_present_isNoClip && that_present_isNoClip))
+        return false;
+      if (this.isNoClip != that.isNoClip)
+        return false;
+    }
+
+    boolean this_present_hasGravity = true;
+    boolean that_present_hasGravity = true;
+    if (this_present_hasGravity || that_present_hasGravity) {
+      if (!(this_present_hasGravity && that_present_hasGravity))
+        return false;
+      if (this.hasGravity != that.hasGravity)
+        return false;
+    }
+
+    boolean this_present_isInvisible = true;
+    boolean that_present_isInvisible = true;
+    if (this_present_isInvisible || that_present_isInvisible) {
+      if (!(this_present_isInvisible && that_present_isInvisible))
+        return false;
+      if (this.isInvisible != that.isInvisible)
+        return false;
+    }
+
+    boolean this_present_ticksExisted = true;
+    boolean that_present_ticksExisted = true;
+    if (this_present_ticksExisted || that_present_ticksExisted) {
+      if (!(this_present_ticksExisted && that_present_ticksExisted))
+        return false;
+      if (this.ticksExisted != that.ticksExisted)
+        return false;
+    }
+
+    boolean this_present_vehicleUuid = true && this.isSetVehicleUuid();
+    boolean that_present_vehicleUuid = true && that.isSetVehicleUuid();
+    if (this_present_vehicleUuid || that_present_vehicleUuid) {
+      if (!(this_present_vehicleUuid && that_present_vehicleUuid))
+        return false;
+      if (!this.vehicleUuid.equals(that.vehicleUuid))
+        return false;
+    }
+
+    boolean this_present_passengerUuids = true && this.isSetPassengerUuids();
+    boolean that_present_passengerUuids = true && that.isSetPassengerUuids();
+    if (this_present_passengerUuids || that_present_passengerUuids) {
+      if (!(this_present_passengerUuids && that_present_passengerUuids))
+        return false;
+      if (!this.passengerUuids.equals(that.passengerUuids))
+        return false;
+    }
+
     return true;
   }
 
@@ -1031,6 +2095,52 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
       hashCode = hashCode * 8191 + properties.hashCode();
 
     hashCode = hashCode * 8191 + ((isFlying) ? 131071 : 524287);
+
+    hashCode = hashCode * 8191 + ((isSetBoundingBox()) ? 131071 : 524287);
+    if (isSetBoundingBox())
+      hashCode = hashCode * 8191 + boundingBox.hashCode();
+
+    hashCode = hashCode * 8191 + ((isSetClickBox()) ? 131071 : 524287);
+    if (isSetClickBox())
+      hashCode = hashCode * 8191 + clickBox.hashCode();
+
+    hashCode = hashCode * 8191 + ((isSetAimPoint()) ? 131071 : 524287);
+    if (isSetAimPoint())
+      hashCode = hashCode * 8191 + aimPoint.hashCode();
+
+    hashCode = hashCode * 8191 + ((isSetCollisionBox()) ? 131071 : 524287);
+    if (isSetCollisionBox())
+      hashCode = hashCode * 8191 + collisionBox.hashCode();
+
+    hashCode = hashCode * 8191 + ((isPushable) ? 131071 : 524287);
+
+    hashCode = hashCode * 8191 + ((isSetVelocity()) ? 131071 : 524287);
+    if (isSetVelocity())
+      hashCode = hashCode * 8191 + velocity.hashCode();
+
+    hashCode = hashCode * 8191 + ((isSetEyePosition()) ? 131071 : 524287);
+    if (isSetEyePosition())
+      hashCode = hashCode * 8191 + eyePosition.hashCode();
+
+    hashCode = hashCode * 8191 + ((isCollidingHorizontally) ? 131071 : 524287);
+
+    hashCode = hashCode * 8191 + ((isCollidingVertically) ? 131071 : 524287);
+
+    hashCode = hashCode * 8191 + ((isNoClip) ? 131071 : 524287);
+
+    hashCode = hashCode * 8191 + ((hasGravity) ? 131071 : 524287);
+
+    hashCode = hashCode * 8191 + ((isInvisible) ? 131071 : 524287);
+
+    hashCode = hashCode * 8191 + ticksExisted;
+
+    hashCode = hashCode * 8191 + ((isSetVehicleUuid()) ? 131071 : 524287);
+    if (isSetVehicleUuid())
+      hashCode = hashCode * 8191 + vehicleUuid.hashCode();
+
+    hashCode = hashCode * 8191 + ((isSetPassengerUuids()) ? 131071 : 524287);
+    if (isSetPassengerUuids())
+      hashCode = hashCode * 8191 + passengerUuids.hashCode();
 
     return hashCode;
   }
@@ -1163,6 +2273,156 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
         return lastComparison;
       }
     }
+    lastComparison = java.lang.Boolean.compare(isSetBoundingBox(), other.isSetBoundingBox());
+    if (lastComparison != 0) {
+      return lastComparison;
+    }
+    if (isSetBoundingBox()) {
+      lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.boundingBox, other.boundingBox);
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+    }
+    lastComparison = java.lang.Boolean.compare(isSetClickBox(), other.isSetClickBox());
+    if (lastComparison != 0) {
+      return lastComparison;
+    }
+    if (isSetClickBox()) {
+      lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.clickBox, other.clickBox);
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+    }
+    lastComparison = java.lang.Boolean.compare(isSetAimPoint(), other.isSetAimPoint());
+    if (lastComparison != 0) {
+      return lastComparison;
+    }
+    if (isSetAimPoint()) {
+      lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.aimPoint, other.aimPoint);
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+    }
+    lastComparison = java.lang.Boolean.compare(isSetCollisionBox(), other.isSetCollisionBox());
+    if (lastComparison != 0) {
+      return lastComparison;
+    }
+    if (isSetCollisionBox()) {
+      lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.collisionBox, other.collisionBox);
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+    }
+    lastComparison = java.lang.Boolean.compare(isSetIsPushable(), other.isSetIsPushable());
+    if (lastComparison != 0) {
+      return lastComparison;
+    }
+    if (isSetIsPushable()) {
+      lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.isPushable, other.isPushable);
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+    }
+    lastComparison = java.lang.Boolean.compare(isSetVelocity(), other.isSetVelocity());
+    if (lastComparison != 0) {
+      return lastComparison;
+    }
+    if (isSetVelocity()) {
+      lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.velocity, other.velocity);
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+    }
+    lastComparison = java.lang.Boolean.compare(isSetEyePosition(), other.isSetEyePosition());
+    if (lastComparison != 0) {
+      return lastComparison;
+    }
+    if (isSetEyePosition()) {
+      lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.eyePosition, other.eyePosition);
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+    }
+    lastComparison = java.lang.Boolean.compare(isSetIsCollidingHorizontally(), other.isSetIsCollidingHorizontally());
+    if (lastComparison != 0) {
+      return lastComparison;
+    }
+    if (isSetIsCollidingHorizontally()) {
+      lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.isCollidingHorizontally, other.isCollidingHorizontally);
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+    }
+    lastComparison = java.lang.Boolean.compare(isSetIsCollidingVertically(), other.isSetIsCollidingVertically());
+    if (lastComparison != 0) {
+      return lastComparison;
+    }
+    if (isSetIsCollidingVertically()) {
+      lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.isCollidingVertically, other.isCollidingVertically);
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+    }
+    lastComparison = java.lang.Boolean.compare(isSetIsNoClip(), other.isSetIsNoClip());
+    if (lastComparison != 0) {
+      return lastComparison;
+    }
+    if (isSetIsNoClip()) {
+      lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.isNoClip, other.isNoClip);
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+    }
+    lastComparison = java.lang.Boolean.compare(isSetHasGravity(), other.isSetHasGravity());
+    if (lastComparison != 0) {
+      return lastComparison;
+    }
+    if (isSetHasGravity()) {
+      lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.hasGravity, other.hasGravity);
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+    }
+    lastComparison = java.lang.Boolean.compare(isSetIsInvisible(), other.isSetIsInvisible());
+    if (lastComparison != 0) {
+      return lastComparison;
+    }
+    if (isSetIsInvisible()) {
+      lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.isInvisible, other.isInvisible);
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+    }
+    lastComparison = java.lang.Boolean.compare(isSetTicksExisted(), other.isSetTicksExisted());
+    if (lastComparison != 0) {
+      return lastComparison;
+    }
+    if (isSetTicksExisted()) {
+      lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.ticksExisted, other.ticksExisted);
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+    }
+    lastComparison = java.lang.Boolean.compare(isSetVehicleUuid(), other.isSetVehicleUuid());
+    if (lastComparison != 0) {
+      return lastComparison;
+    }
+    if (isSetVehicleUuid()) {
+      lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.vehicleUuid, other.vehicleUuid);
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+    }
+    lastComparison = java.lang.Boolean.compare(isSetPassengerUuids(), other.isSetPassengerUuids());
+    if (lastComparison != 0) {
+      return lastComparison;
+    }
+    if (isSetPassengerUuids()) {
+      lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.passengerUuids, other.passengerUuids);
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+    }
     return 0;
   }
 
@@ -1258,6 +2518,106 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
     sb.append("isFlying:");
     sb.append(this.isFlying);
     first = false;
+    if (!first) sb.append(", ");
+    sb.append("boundingBox:");
+    if (this.boundingBox == null) {
+      sb.append("null");
+    } else {
+      sb.append(this.boundingBox);
+    }
+    first = false;
+    if (isSetClickBox()) {
+      if (!first) sb.append(", ");
+      sb.append("clickBox:");
+      if (this.clickBox == null) {
+        sb.append("null");
+      } else {
+        sb.append(this.clickBox);
+      }
+      first = false;
+    }
+    if (isSetAimPoint()) {
+      if (!first) sb.append(", ");
+      sb.append("aimPoint:");
+      if (this.aimPoint == null) {
+        sb.append("null");
+      } else {
+        sb.append(this.aimPoint);
+      }
+      first = false;
+    }
+    if (isSetCollisionBox()) {
+      if (!first) sb.append(", ");
+      sb.append("collisionBox:");
+      if (this.collisionBox == null) {
+        sb.append("null");
+      } else {
+        sb.append(this.collisionBox);
+      }
+      first = false;
+    }
+    if (!first) sb.append(", ");
+    sb.append("isPushable:");
+    sb.append(this.isPushable);
+    first = false;
+    if (!first) sb.append(", ");
+    sb.append("velocity:");
+    if (this.velocity == null) {
+      sb.append("null");
+    } else {
+      sb.append(this.velocity);
+    }
+    first = false;
+    if (!first) sb.append(", ");
+    sb.append("eyePosition:");
+    if (this.eyePosition == null) {
+      sb.append("null");
+    } else {
+      sb.append(this.eyePosition);
+    }
+    first = false;
+    if (!first) sb.append(", ");
+    sb.append("isCollidingHorizontally:");
+    sb.append(this.isCollidingHorizontally);
+    first = false;
+    if (!first) sb.append(", ");
+    sb.append("isCollidingVertically:");
+    sb.append(this.isCollidingVertically);
+    first = false;
+    if (!first) sb.append(", ");
+    sb.append("isNoClip:");
+    sb.append(this.isNoClip);
+    first = false;
+    if (!first) sb.append(", ");
+    sb.append("hasGravity:");
+    sb.append(this.hasGravity);
+    first = false;
+    if (!first) sb.append(", ");
+    sb.append("isInvisible:");
+    sb.append(this.isInvisible);
+    first = false;
+    if (!first) sb.append(", ");
+    sb.append("ticksExisted:");
+    sb.append(this.ticksExisted);
+    first = false;
+    if (isSetVehicleUuid()) {
+      if (!first) sb.append(", ");
+      sb.append("vehicleUuid:");
+      if (this.vehicleUuid == null) {
+        sb.append("null");
+      } else {
+        sb.append(this.vehicleUuid);
+      }
+      first = false;
+    }
+    if (!first) sb.append(", ");
+    sb.append("passengerUuids:");
+    if (this.passengerUuids == null) {
+      sb.append("null");
+    } else {
+      sb.append(this.passengerUuids);
+    }
+    first = false;
     sb.append(")");
     return sb.toString();
   }
@@ -1267,6 +2627,24 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
     // check for sub-struct validity
     if (position != null) {
       position.validate();
+    }
+    if (boundingBox != null) {
+      boundingBox.validate();
+    }
+    if (clickBox != null) {
+      clickBox.validate();
+    }
+    if (aimPoint != null) {
+      aimPoint.validate();
+    }
+    if (collisionBox != null) {
+      collisionBox.validate();
+    }
+    if (velocity != null) {
+      velocity.validate();
+    }
+    if (eyePosition != null) {
+      eyePosition.validate();
     }
   }
 
@@ -1417,6 +2795,142 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
               org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
             }
             break;
+          case 13: // BOUNDING_BOX
+            if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
+              struct.boundingBox = new BoundingBox();
+              struct.boundingBox.read(iprot);
+              struct.setBoundingBoxIsSet(true);
+            } else { 
+              org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+            }
+            break;
+          case 14: // CLICK_BOX
+            if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
+              struct.clickBox = new BoundingBox();
+              struct.clickBox.read(iprot);
+              struct.setClickBoxIsSet(true);
+            } else { 
+              org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+            }
+            break;
+          case 15: // AIM_POINT
+            if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
+              struct.aimPoint = new Vec3d();
+              struct.aimPoint.read(iprot);
+              struct.setAimPointIsSet(true);
+            } else { 
+              org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+            }
+            break;
+          case 16: // COLLISION_BOX
+            if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
+              struct.collisionBox = new BoundingBox();
+              struct.collisionBox.read(iprot);
+              struct.setCollisionBoxIsSet(true);
+            } else { 
+              org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+            }
+            break;
+          case 17: // IS_PUSHABLE
+            if (schemeField.type == org.apache.thrift.protocol.TType.BOOL) {
+              struct.isPushable = iprot.readBool();
+              struct.setIsPushableIsSet(true);
+            } else { 
+              org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+            }
+            break;
+          case 18: // VELOCITY
+            if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
+              struct.velocity = new Vec3d();
+              struct.velocity.read(iprot);
+              struct.setVelocityIsSet(true);
+            } else { 
+              org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+            }
+            break;
+          case 19: // EYE_POSITION
+            if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
+              struct.eyePosition = new Vec3d();
+              struct.eyePosition.read(iprot);
+              struct.setEyePositionIsSet(true);
+            } else { 
+              org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+            }
+            break;
+          case 20: // IS_COLLIDING_HORIZONTALLY
+            if (schemeField.type == org.apache.thrift.protocol.TType.BOOL) {
+              struct.isCollidingHorizontally = iprot.readBool();
+              struct.setIsCollidingHorizontallyIsSet(true);
+            } else { 
+              org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+            }
+            break;
+          case 21: // IS_COLLIDING_VERTICALLY
+            if (schemeField.type == org.apache.thrift.protocol.TType.BOOL) {
+              struct.isCollidingVertically = iprot.readBool();
+              struct.setIsCollidingVerticallyIsSet(true);
+            } else { 
+              org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+            }
+            break;
+          case 22: // IS_NO_CLIP
+            if (schemeField.type == org.apache.thrift.protocol.TType.BOOL) {
+              struct.isNoClip = iprot.readBool();
+              struct.setIsNoClipIsSet(true);
+            } else { 
+              org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+            }
+            break;
+          case 23: // HAS_GRAVITY
+            if (schemeField.type == org.apache.thrift.protocol.TType.BOOL) {
+              struct.hasGravity = iprot.readBool();
+              struct.setHasGravityIsSet(true);
+            } else { 
+              org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+            }
+            break;
+          case 24: // IS_INVISIBLE
+            if (schemeField.type == org.apache.thrift.protocol.TType.BOOL) {
+              struct.isInvisible = iprot.readBool();
+              struct.setIsInvisibleIsSet(true);
+            } else { 
+              org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+            }
+            break;
+          case 25: // TICKS_EXISTED
+            if (schemeField.type == org.apache.thrift.protocol.TType.I32) {
+              struct.ticksExisted = iprot.readI32();
+              struct.setTicksExistedIsSet(true);
+            } else { 
+              org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+            }
+            break;
+          case 26: // VEHICLE_UUID
+            if (schemeField.type == org.apache.thrift.protocol.TType.STRING) {
+              struct.vehicleUuid = iprot.readString();
+              struct.setVehicleUuidIsSet(true);
+            } else { 
+              org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+            }
+            break;
+          case 27: // PASSENGER_UUIDS
+            if (schemeField.type == org.apache.thrift.protocol.TType.LIST) {
+              {
+                org.apache.thrift.protocol.TList _list82 = iprot.readListBegin();
+                struct.passengerUuids = new java.util.ArrayList<java.lang.String>(_list82.size);
+                @org.apache.thrift.annotation.Nullable java.lang.String _elem83;
+                for (int _i84 = 0; _i84 < _list82.size; ++_i84)
+                {
+                  _elem83 = iprot.readString();
+                  struct.passengerUuids.add(_elem83);
+                }
+                iprot.readListEnd();
+              }
+              struct.setPassengerUuidsIsSet(true);
+            } else { 
+              org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+            }
+            break;
           default:
             org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
         }
@@ -1477,10 +2991,10 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
         oprot.writeFieldBegin(PROPERTIES_FIELD_DESC);
         {
           oprot.writeMapBegin(new org.apache.thrift.protocol.TMap(org.apache.thrift.protocol.TType.STRING, org.apache.thrift.protocol.TType.STRING, struct.properties.size()));
-          for (java.util.Map.Entry<java.lang.String, java.lang.String> _iter82 : struct.properties.entrySet())
+          for (java.util.Map.Entry<java.lang.String, java.lang.String> _iter85 : struct.properties.entrySet())
           {
-            oprot.writeString(_iter82.getKey());
-            oprot.writeString(_iter82.getValue());
+            oprot.writeString(_iter85.getKey());
+            oprot.writeString(_iter85.getValue());
           }
           oprot.writeMapEnd();
         }
@@ -1489,6 +3003,82 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
       oprot.writeFieldBegin(IS_FLYING_FIELD_DESC);
       oprot.writeBool(struct.isFlying);
       oprot.writeFieldEnd();
+      if (struct.boundingBox != null) {
+        oprot.writeFieldBegin(BOUNDING_BOX_FIELD_DESC);
+        struct.boundingBox.write(oprot);
+        oprot.writeFieldEnd();
+      }
+      if (struct.clickBox != null) {
+        if (struct.isSetClickBox()) {
+          oprot.writeFieldBegin(CLICK_BOX_FIELD_DESC);
+          struct.clickBox.write(oprot);
+          oprot.writeFieldEnd();
+        }
+      }
+      if (struct.aimPoint != null) {
+        if (struct.isSetAimPoint()) {
+          oprot.writeFieldBegin(AIM_POINT_FIELD_DESC);
+          struct.aimPoint.write(oprot);
+          oprot.writeFieldEnd();
+        }
+      }
+      if (struct.collisionBox != null) {
+        if (struct.isSetCollisionBox()) {
+          oprot.writeFieldBegin(COLLISION_BOX_FIELD_DESC);
+          struct.collisionBox.write(oprot);
+          oprot.writeFieldEnd();
+        }
+      }
+      oprot.writeFieldBegin(IS_PUSHABLE_FIELD_DESC);
+      oprot.writeBool(struct.isPushable);
+      oprot.writeFieldEnd();
+      if (struct.velocity != null) {
+        oprot.writeFieldBegin(VELOCITY_FIELD_DESC);
+        struct.velocity.write(oprot);
+        oprot.writeFieldEnd();
+      }
+      if (struct.eyePosition != null) {
+        oprot.writeFieldBegin(EYE_POSITION_FIELD_DESC);
+        struct.eyePosition.write(oprot);
+        oprot.writeFieldEnd();
+      }
+      oprot.writeFieldBegin(IS_COLLIDING_HORIZONTALLY_FIELD_DESC);
+      oprot.writeBool(struct.isCollidingHorizontally);
+      oprot.writeFieldEnd();
+      oprot.writeFieldBegin(IS_COLLIDING_VERTICALLY_FIELD_DESC);
+      oprot.writeBool(struct.isCollidingVertically);
+      oprot.writeFieldEnd();
+      oprot.writeFieldBegin(IS_NO_CLIP_FIELD_DESC);
+      oprot.writeBool(struct.isNoClip);
+      oprot.writeFieldEnd();
+      oprot.writeFieldBegin(HAS_GRAVITY_FIELD_DESC);
+      oprot.writeBool(struct.hasGravity);
+      oprot.writeFieldEnd();
+      oprot.writeFieldBegin(IS_INVISIBLE_FIELD_DESC);
+      oprot.writeBool(struct.isInvisible);
+      oprot.writeFieldEnd();
+      oprot.writeFieldBegin(TICKS_EXISTED_FIELD_DESC);
+      oprot.writeI32(struct.ticksExisted);
+      oprot.writeFieldEnd();
+      if (struct.vehicleUuid != null) {
+        if (struct.isSetVehicleUuid()) {
+          oprot.writeFieldBegin(VEHICLE_UUID_FIELD_DESC);
+          oprot.writeString(struct.vehicleUuid);
+          oprot.writeFieldEnd();
+        }
+      }
+      if (struct.passengerUuids != null) {
+        oprot.writeFieldBegin(PASSENGER_UUIDS_FIELD_DESC);
+        {
+          oprot.writeListBegin(new org.apache.thrift.protocol.TList(org.apache.thrift.protocol.TType.STRING, struct.passengerUuids.size()));
+          for (java.lang.String _iter86 : struct.passengerUuids)
+          {
+            oprot.writeString(_iter86);
+          }
+          oprot.writeListEnd();
+        }
+        oprot.writeFieldEnd();
+      }
       oprot.writeFieldStop();
       oprot.writeStructEnd();
     }
@@ -1544,7 +3134,52 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
       if (struct.isSetIsFlying()) {
         optionals.set(11);
       }
-      oprot.writeBitSet(optionals, 12);
+      if (struct.isSetBoundingBox()) {
+        optionals.set(12);
+      }
+      if (struct.isSetClickBox()) {
+        optionals.set(13);
+      }
+      if (struct.isSetAimPoint()) {
+        optionals.set(14);
+      }
+      if (struct.isSetCollisionBox()) {
+        optionals.set(15);
+      }
+      if (struct.isSetIsPushable()) {
+        optionals.set(16);
+      }
+      if (struct.isSetVelocity()) {
+        optionals.set(17);
+      }
+      if (struct.isSetEyePosition()) {
+        optionals.set(18);
+      }
+      if (struct.isSetIsCollidingHorizontally()) {
+        optionals.set(19);
+      }
+      if (struct.isSetIsCollidingVertically()) {
+        optionals.set(20);
+      }
+      if (struct.isSetIsNoClip()) {
+        optionals.set(21);
+      }
+      if (struct.isSetHasGravity()) {
+        optionals.set(22);
+      }
+      if (struct.isSetIsInvisible()) {
+        optionals.set(23);
+      }
+      if (struct.isSetTicksExisted()) {
+        optionals.set(24);
+      }
+      if (struct.isSetVehicleUuid()) {
+        optionals.set(25);
+      }
+      if (struct.isSetPassengerUuids()) {
+        optionals.set(26);
+      }
+      oprot.writeBitSet(optionals, 27);
       if (struct.isSetUuid()) {
         oprot.writeString(struct.uuid);
       }
@@ -1578,22 +3213,73 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
       if (struct.isSetProperties()) {
         {
           oprot.writeI32(struct.properties.size());
-          for (java.util.Map.Entry<java.lang.String, java.lang.String> _iter83 : struct.properties.entrySet())
+          for (java.util.Map.Entry<java.lang.String, java.lang.String> _iter87 : struct.properties.entrySet())
           {
-            oprot.writeString(_iter83.getKey());
-            oprot.writeString(_iter83.getValue());
+            oprot.writeString(_iter87.getKey());
+            oprot.writeString(_iter87.getValue());
           }
         }
       }
       if (struct.isSetIsFlying()) {
         oprot.writeBool(struct.isFlying);
       }
+      if (struct.isSetBoundingBox()) {
+        struct.boundingBox.write(oprot);
+      }
+      if (struct.isSetClickBox()) {
+        struct.clickBox.write(oprot);
+      }
+      if (struct.isSetAimPoint()) {
+        struct.aimPoint.write(oprot);
+      }
+      if (struct.isSetCollisionBox()) {
+        struct.collisionBox.write(oprot);
+      }
+      if (struct.isSetIsPushable()) {
+        oprot.writeBool(struct.isPushable);
+      }
+      if (struct.isSetVelocity()) {
+        struct.velocity.write(oprot);
+      }
+      if (struct.isSetEyePosition()) {
+        struct.eyePosition.write(oprot);
+      }
+      if (struct.isSetIsCollidingHorizontally()) {
+        oprot.writeBool(struct.isCollidingHorizontally);
+      }
+      if (struct.isSetIsCollidingVertically()) {
+        oprot.writeBool(struct.isCollidingVertically);
+      }
+      if (struct.isSetIsNoClip()) {
+        oprot.writeBool(struct.isNoClip);
+      }
+      if (struct.isSetHasGravity()) {
+        oprot.writeBool(struct.hasGravity);
+      }
+      if (struct.isSetIsInvisible()) {
+        oprot.writeBool(struct.isInvisible);
+      }
+      if (struct.isSetTicksExisted()) {
+        oprot.writeI32(struct.ticksExisted);
+      }
+      if (struct.isSetVehicleUuid()) {
+        oprot.writeString(struct.vehicleUuid);
+      }
+      if (struct.isSetPassengerUuids()) {
+        {
+          oprot.writeI32(struct.passengerUuids.size());
+          for (java.lang.String _iter88 : struct.passengerUuids)
+          {
+            oprot.writeString(_iter88);
+          }
+        }
+      }
     }
 
     @Override
     public void read(org.apache.thrift.protocol.TProtocol prot, EntityInfo struct) throws org.apache.thrift.TException {
       org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
-      java.util.BitSet incoming = iprot.readBitSet(12);
+      java.util.BitSet incoming = iprot.readBitSet(27);
       if (incoming.get(0)) {
         struct.uuid = iprot.readString();
         struct.setUuidIsSet(true);
@@ -1637,15 +3323,15 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
       }
       if (incoming.get(10)) {
         {
-          org.apache.thrift.protocol.TMap _map84 = iprot.readMapBegin(org.apache.thrift.protocol.TType.STRING, org.apache.thrift.protocol.TType.STRING); 
-          struct.properties = new java.util.HashMap<java.lang.String,java.lang.String>(2*_map84.size);
-          @org.apache.thrift.annotation.Nullable java.lang.String _key85;
-          @org.apache.thrift.annotation.Nullable java.lang.String _val86;
-          for (int _i87 = 0; _i87 < _map84.size; ++_i87)
+          org.apache.thrift.protocol.TMap _map89 = iprot.readMapBegin(org.apache.thrift.protocol.TType.STRING, org.apache.thrift.protocol.TType.STRING); 
+          struct.properties = new java.util.HashMap<java.lang.String,java.lang.String>(2*_map89.size);
+          @org.apache.thrift.annotation.Nullable java.lang.String _key90;
+          @org.apache.thrift.annotation.Nullable java.lang.String _val91;
+          for (int _i92 = 0; _i92 < _map89.size; ++_i92)
           {
-            _key85 = iprot.readString();
-            _val86 = iprot.readString();
-            struct.properties.put(_key85, _val86);
+            _key90 = iprot.readString();
+            _val91 = iprot.readString();
+            struct.properties.put(_key90, _val91);
           }
         }
         struct.setPropertiesIsSet(true);
@@ -1653,6 +3339,81 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
       if (incoming.get(11)) {
         struct.isFlying = iprot.readBool();
         struct.setIsFlyingIsSet(true);
+      }
+      if (incoming.get(12)) {
+        struct.boundingBox = new BoundingBox();
+        struct.boundingBox.read(iprot);
+        struct.setBoundingBoxIsSet(true);
+      }
+      if (incoming.get(13)) {
+        struct.clickBox = new BoundingBox();
+        struct.clickBox.read(iprot);
+        struct.setClickBoxIsSet(true);
+      }
+      if (incoming.get(14)) {
+        struct.aimPoint = new Vec3d();
+        struct.aimPoint.read(iprot);
+        struct.setAimPointIsSet(true);
+      }
+      if (incoming.get(15)) {
+        struct.collisionBox = new BoundingBox();
+        struct.collisionBox.read(iprot);
+        struct.setCollisionBoxIsSet(true);
+      }
+      if (incoming.get(16)) {
+        struct.isPushable = iprot.readBool();
+        struct.setIsPushableIsSet(true);
+      }
+      if (incoming.get(17)) {
+        struct.velocity = new Vec3d();
+        struct.velocity.read(iprot);
+        struct.setVelocityIsSet(true);
+      }
+      if (incoming.get(18)) {
+        struct.eyePosition = new Vec3d();
+        struct.eyePosition.read(iprot);
+        struct.setEyePositionIsSet(true);
+      }
+      if (incoming.get(19)) {
+        struct.isCollidingHorizontally = iprot.readBool();
+        struct.setIsCollidingHorizontallyIsSet(true);
+      }
+      if (incoming.get(20)) {
+        struct.isCollidingVertically = iprot.readBool();
+        struct.setIsCollidingVerticallyIsSet(true);
+      }
+      if (incoming.get(21)) {
+        struct.isNoClip = iprot.readBool();
+        struct.setIsNoClipIsSet(true);
+      }
+      if (incoming.get(22)) {
+        struct.hasGravity = iprot.readBool();
+        struct.setHasGravityIsSet(true);
+      }
+      if (incoming.get(23)) {
+        struct.isInvisible = iprot.readBool();
+        struct.setIsInvisibleIsSet(true);
+      }
+      if (incoming.get(24)) {
+        struct.ticksExisted = iprot.readI32();
+        struct.setTicksExistedIsSet(true);
+      }
+      if (incoming.get(25)) {
+        struct.vehicleUuid = iprot.readString();
+        struct.setVehicleUuidIsSet(true);
+      }
+      if (incoming.get(26)) {
+        {
+          org.apache.thrift.protocol.TList _list93 = iprot.readListBegin(org.apache.thrift.protocol.TType.STRING);
+          struct.passengerUuids = new java.util.ArrayList<java.lang.String>(_list93.size);
+          @org.apache.thrift.annotation.Nullable java.lang.String _elem94;
+          for (int _i95 = 0; _i95 < _list93.size; ++_i95)
+          {
+            _elem94 = iprot.readString();
+            struct.passengerUuids.add(_elem94);
+          }
+        }
+        struct.setPassengerUuidsIsSet(true);
       }
     }
   }

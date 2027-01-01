@@ -347,6 +347,14 @@ struct Vec3d {
     3: double z
 }
 
+/** An axis aligned box in world coordinates, in blocks. */
+struct BoundingBox {
+    /** Corner with the lowest x, y and z. */
+    1: Vec3d min,
+    /** Corner with the highest x, y and z. */
+    2: Vec3d max
+}
+
 /** State every entity has, plus a map for values that depend on the kind of entity. */
 struct EntityInfo {
     1: string uuid,
@@ -372,7 +380,38 @@ struct EntityInfo {
      */
     11: map<string, string> properties,
     /** True in creative flight, while gliding with an elytra, and for flying mobs that are off the ground. */
-    12: bool isFlying
+    12: bool isFlying,
+    /** Physical box of the entity, which collides with blocks. */
+    13: BoundingBox boundingBox,
+    /**
+     * Box the crosshair can hit, used to attack or use the entity: boundingBox grown by the entity's collision
+     * border. Unset when the entity cannot be targeted, such as a dropped item or a spectator.
+     */
+    14: optional BoundingBox clickBox,
+    /** Middle of clickBox, a point to aim at; set with clickBox. Something in front can still block it. */
+    15: optional Vec3d aimPoint,
+    /** Box other entities cannot move into, as with a boat; unset for entities they can overlap, such as mobs. */
+    16: optional BoundingBox collisionBox,
+    /** Whether other entities can push this one. */
+    17: bool isPushable,
+    /** Motion in blocks per tick. A client does not keep this accurate for entities the server moves. */
+    18: Vec3d velocity,
+    /** Position the entity looks from. */
+    19: Vec3d eyePosition,
+    /** Whether the last movement was stopped horizontally by something solid. */
+    20: bool isCollidingHorizontally,
+    /** Whether the last movement was stopped vertically, including by the ground. */
+    21: bool isCollidingVertically,
+    /** True when the entity moves through blocks. */
+    22: bool isNoClip,
+    23: bool hasGravity,
+    24: bool isInvisible,
+    /** Game ticks the entity has existed on the side that was read. */
+    25: i32 ticksExisted,
+    /** UUID of the entity being ridden; unset when not riding. */
+    26: optional string vehicleUuid,
+    /** UUIDs of the entities riding this one. */
+    27: list<string> passengerUuids
 }
 
 /** A player: the basic entity state plus what only players have. */

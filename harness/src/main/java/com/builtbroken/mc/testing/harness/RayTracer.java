@@ -100,9 +100,9 @@ final class RayTracer
 		Entity closest = null;
 		Vec3d closestHit = end;
 		for (Entity entity : viewer.world.getEntitiesInAABBexcluding(viewer, new AxisAlignedBB(eye, end).grow(1),
-				candidate -> !candidate.isSpectator() && candidate.canBeCollidedWith()))
+				EntityInfoFactory::isClickable))
 		{
-			final AxisAlignedBB box = entity.getBoundingBox().grow(entity.getCollisionBorderSize());
+			final AxisAlignedBB box = EntityInfoFactory.clickBox(entity);
 			final Optional<Vec3d> hit = box.contains(eye) ? Optional.of(eye) : box.rayTrace(eye, end);
 			if (hit.isPresent() && eye.squareDistanceTo(hit.get()) < eye.squareDistanceTo(closestHit))
 			{

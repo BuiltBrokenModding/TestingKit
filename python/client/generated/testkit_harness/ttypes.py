@@ -2386,6 +2386,78 @@ class Vec3d(object):
         return not (self == other)
 
 
+class BoundingBox(object):
+    """
+    An axis aligned box in world coordinates, in blocks.
+
+    Attributes:
+     - min: Corner with the lowest x, y and z.
+     - max: Corner with the highest x, y and z.
+
+    """
+
+
+    def __init__(self, min=None, max=None,):
+        self.min = min
+        self.max = max
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 1:
+                if ftype == TType.STRUCT:
+                    self.min = Vec3d()
+                    self.min.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 2:
+                if ftype == TType.STRUCT:
+                    self.max = Vec3d()
+                    self.max.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('BoundingBox')
+        if self.min is not None:
+            oprot.writeFieldBegin('min', TType.STRUCT, 1)
+            self.min.write(oprot)
+            oprot.writeFieldEnd()
+        if self.max is not None:
+            oprot.writeFieldBegin('max', TType.STRUCT, 2)
+            self.max.write(oprot)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+
+
 class EntityInfo(object):
     """
     State every entity has, plus a map for values that depend on the kind of entity.
@@ -2404,11 +2476,27 @@ class EntityInfo(object):
      - properties: Values that only some entities have, as strings. Always present; a value that does not apply has no key.
     Keys are lowercase snake case. Living entities have health and max_health.
      - isFlying: True in creative flight, while gliding with an elytra, and for flying mobs that are off the ground.
+     - boundingBox: Physical box of the entity, which collides with blocks.
+     - clickBox: Box the crosshair can hit, used to attack or use the entity: boundingBox grown by the entity's collision
+    border. Unset when the entity cannot be targeted, such as a dropped item or a spectator.
+     - aimPoint: Middle of clickBox, a point to aim at; set with clickBox. Something in front can still block it.
+     - collisionBox: Box other entities cannot move into, as with a boat; unset for entities they can overlap, such as mobs.
+     - isPushable: Whether other entities can push this one.
+     - velocity: Motion in blocks per tick. A client does not keep this accurate for entities the server moves.
+     - eyePosition: Position the entity looks from.
+     - isCollidingHorizontally: Whether the last movement was stopped horizontally by something solid.
+     - isCollidingVertically: Whether the last movement was stopped vertically, including by the ground.
+     - isNoClip: True when the entity moves through blocks.
+     - hasGravity
+     - isInvisible
+     - ticksExisted: Game ticks the entity has existed on the side that was read.
+     - vehicleUuid: UUID of the entity being ridden; unset when not riding.
+     - passengerUuids: UUIDs of the entities riding this one.
 
     """
 
 
-    def __init__(self, uuid=None, entityId=None, key=None, name=None, position=None, yaw=None, pitch=None, dimensionId=None, isAlive=None, isGrounded=None, properties=None, isFlying=None,):
+    def __init__(self, uuid=None, entityId=None, key=None, name=None, position=None, yaw=None, pitch=None, dimensionId=None, isAlive=None, isGrounded=None, properties=None, isFlying=None, boundingBox=None, clickBox=None, aimPoint=None, collisionBox=None, isPushable=None, velocity=None, eyePosition=None, isCollidingHorizontally=None, isCollidingVertically=None, isNoClip=None, hasGravity=None, isInvisible=None, ticksExisted=None, vehicleUuid=None, passengerUuids=None,):
         self.uuid = uuid
         self.entityId = entityId
         self.key = key
@@ -2421,6 +2509,21 @@ class EntityInfo(object):
         self.isGrounded = isGrounded
         self.properties = properties
         self.isFlying = isFlying
+        self.boundingBox = boundingBox
+        self.clickBox = clickBox
+        self.aimPoint = aimPoint
+        self.collisionBox = collisionBox
+        self.isPushable = isPushable
+        self.velocity = velocity
+        self.eyePosition = eyePosition
+        self.isCollidingHorizontally = isCollidingHorizontally
+        self.isCollidingVertically = isCollidingVertically
+        self.isNoClip = isNoClip
+        self.hasGravity = hasGravity
+        self.isInvisible = isInvisible
+        self.ticksExisted = ticksExisted
+        self.vehicleUuid = vehicleUuid
+        self.passengerUuids = passengerUuids
 
     def read(self, iprot):
         if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
@@ -2498,6 +2601,92 @@ class EntityInfo(object):
                     self.isFlying = iprot.readBool()
                 else:
                     iprot.skip(ftype)
+            elif fid == 13:
+                if ftype == TType.STRUCT:
+                    self.boundingBox = BoundingBox()
+                    self.boundingBox.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 14:
+                if ftype == TType.STRUCT:
+                    self.clickBox = BoundingBox()
+                    self.clickBox.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 15:
+                if ftype == TType.STRUCT:
+                    self.aimPoint = Vec3d()
+                    self.aimPoint.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 16:
+                if ftype == TType.STRUCT:
+                    self.collisionBox = BoundingBox()
+                    self.collisionBox.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 17:
+                if ftype == TType.BOOL:
+                    self.isPushable = iprot.readBool()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 18:
+                if ftype == TType.STRUCT:
+                    self.velocity = Vec3d()
+                    self.velocity.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 19:
+                if ftype == TType.STRUCT:
+                    self.eyePosition = Vec3d()
+                    self.eyePosition.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 20:
+                if ftype == TType.BOOL:
+                    self.isCollidingHorizontally = iprot.readBool()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 21:
+                if ftype == TType.BOOL:
+                    self.isCollidingVertically = iprot.readBool()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 22:
+                if ftype == TType.BOOL:
+                    self.isNoClip = iprot.readBool()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 23:
+                if ftype == TType.BOOL:
+                    self.hasGravity = iprot.readBool()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 24:
+                if ftype == TType.BOOL:
+                    self.isInvisible = iprot.readBool()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 25:
+                if ftype == TType.I32:
+                    self.ticksExisted = iprot.readI32()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 26:
+                if ftype == TType.STRING:
+                    self.vehicleUuid = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 27:
+                if ftype == TType.LIST:
+                    self.passengerUuids = []
+                    (_etype79, _size76) = iprot.readListBegin()
+                    for _i80 in range(_size76):
+                        _elem81 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        self.passengerUuids.append(_elem81)
+                    iprot.readListEnd()
+                else:
+                    iprot.skip(ftype)
             else:
                 iprot.skip(ftype)
             iprot.readFieldEnd()
@@ -2551,14 +2740,77 @@ class EntityInfo(object):
         if self.properties is not None:
             oprot.writeFieldBegin('properties', TType.MAP, 11)
             oprot.writeMapBegin(TType.STRING, TType.STRING, len(self.properties))
-            for kiter76, viter77 in self.properties.items():
-                oprot.writeString(kiter76.encode('utf-8') if sys.version_info[0] == 2 else kiter76)
-                oprot.writeString(viter77.encode('utf-8') if sys.version_info[0] == 2 else viter77)
+            for kiter82, viter83 in self.properties.items():
+                oprot.writeString(kiter82.encode('utf-8') if sys.version_info[0] == 2 else kiter82)
+                oprot.writeString(viter83.encode('utf-8') if sys.version_info[0] == 2 else viter83)
             oprot.writeMapEnd()
             oprot.writeFieldEnd()
         if self.isFlying is not None:
             oprot.writeFieldBegin('isFlying', TType.BOOL, 12)
             oprot.writeBool(self.isFlying)
+            oprot.writeFieldEnd()
+        if self.boundingBox is not None:
+            oprot.writeFieldBegin('boundingBox', TType.STRUCT, 13)
+            self.boundingBox.write(oprot)
+            oprot.writeFieldEnd()
+        if self.clickBox is not None:
+            oprot.writeFieldBegin('clickBox', TType.STRUCT, 14)
+            self.clickBox.write(oprot)
+            oprot.writeFieldEnd()
+        if self.aimPoint is not None:
+            oprot.writeFieldBegin('aimPoint', TType.STRUCT, 15)
+            self.aimPoint.write(oprot)
+            oprot.writeFieldEnd()
+        if self.collisionBox is not None:
+            oprot.writeFieldBegin('collisionBox', TType.STRUCT, 16)
+            self.collisionBox.write(oprot)
+            oprot.writeFieldEnd()
+        if self.isPushable is not None:
+            oprot.writeFieldBegin('isPushable', TType.BOOL, 17)
+            oprot.writeBool(self.isPushable)
+            oprot.writeFieldEnd()
+        if self.velocity is not None:
+            oprot.writeFieldBegin('velocity', TType.STRUCT, 18)
+            self.velocity.write(oprot)
+            oprot.writeFieldEnd()
+        if self.eyePosition is not None:
+            oprot.writeFieldBegin('eyePosition', TType.STRUCT, 19)
+            self.eyePosition.write(oprot)
+            oprot.writeFieldEnd()
+        if self.isCollidingHorizontally is not None:
+            oprot.writeFieldBegin('isCollidingHorizontally', TType.BOOL, 20)
+            oprot.writeBool(self.isCollidingHorizontally)
+            oprot.writeFieldEnd()
+        if self.isCollidingVertically is not None:
+            oprot.writeFieldBegin('isCollidingVertically', TType.BOOL, 21)
+            oprot.writeBool(self.isCollidingVertically)
+            oprot.writeFieldEnd()
+        if self.isNoClip is not None:
+            oprot.writeFieldBegin('isNoClip', TType.BOOL, 22)
+            oprot.writeBool(self.isNoClip)
+            oprot.writeFieldEnd()
+        if self.hasGravity is not None:
+            oprot.writeFieldBegin('hasGravity', TType.BOOL, 23)
+            oprot.writeBool(self.hasGravity)
+            oprot.writeFieldEnd()
+        if self.isInvisible is not None:
+            oprot.writeFieldBegin('isInvisible', TType.BOOL, 24)
+            oprot.writeBool(self.isInvisible)
+            oprot.writeFieldEnd()
+        if self.ticksExisted is not None:
+            oprot.writeFieldBegin('ticksExisted', TType.I32, 25)
+            oprot.writeI32(self.ticksExisted)
+            oprot.writeFieldEnd()
+        if self.vehicleUuid is not None:
+            oprot.writeFieldBegin('vehicleUuid', TType.STRING, 26)
+            oprot.writeString(self.vehicleUuid.encode('utf-8') if sys.version_info[0] == 2 else self.vehicleUuid)
+            oprot.writeFieldEnd()
+        if self.passengerUuids is not None:
+            oprot.writeFieldBegin('passengerUuids', TType.LIST, 27)
+            oprot.writeListBegin(TType.STRING, len(self.passengerUuids))
+            for iter84 in self.passengerUuids:
+                oprot.writeString(iter84.encode('utf-8') if sys.version_info[0] == 2 else iter84)
+            oprot.writeListEnd()
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
         oprot.writeStructEnd()
@@ -3151,21 +3403,21 @@ class BlockInfo(object):
             elif fid == 5:
                 if ftype == TType.MAP:
                     self.properties = {}
-                    (_ktype79, _vtype80, _size78) = iprot.readMapBegin()
-                    for _i82 in range(_size78):
-                        _key83 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                        _val84 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                        self.properties[_key83] = _val84
+                    (_ktype86, _vtype87, _size85) = iprot.readMapBegin()
+                    for _i89 in range(_size85):
+                        _key90 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        _val91 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        self.properties[_key90] = _val91
                     iprot.readMapEnd()
                 else:
                     iprot.skip(ftype)
             elif fid == 6:
                 if ftype == TType.LIST:
                     self.tags = []
-                    (_etype88, _size85) = iprot.readListBegin()
-                    for _i89 in range(_size85):
-                        _elem90 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                        self.tags.append(_elem90)
+                    (_etype95, _size92) = iprot.readListBegin()
+                    for _i96 in range(_size92):
+                        _elem97 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        self.tags.append(_elem97)
                     iprot.readListEnd()
                 else:
                     iprot.skip(ftype)
@@ -3224,16 +3476,16 @@ class BlockInfo(object):
         if self.properties is not None:
             oprot.writeFieldBegin('properties', TType.MAP, 5)
             oprot.writeMapBegin(TType.STRING, TType.STRING, len(self.properties))
-            for kiter91, viter92 in self.properties.items():
-                oprot.writeString(kiter91.encode('utf-8') if sys.version_info[0] == 2 else kiter91)
-                oprot.writeString(viter92.encode('utf-8') if sys.version_info[0] == 2 else viter92)
+            for kiter98, viter99 in self.properties.items():
+                oprot.writeString(kiter98.encode('utf-8') if sys.version_info[0] == 2 else kiter98)
+                oprot.writeString(viter99.encode('utf-8') if sys.version_info[0] == 2 else viter99)
             oprot.writeMapEnd()
             oprot.writeFieldEnd()
         if self.tags is not None:
             oprot.writeFieldBegin('tags', TType.LIST, 6)
             oprot.writeListBegin(TType.STRING, len(self.tags))
-            for iter93 in self.tags:
-                oprot.writeString(iter93.encode('utf-8') if sys.version_info[0] == 2 else iter93)
+            for iter100 in self.tags:
+                oprot.writeString(iter100.encode('utf-8') if sys.version_info[0] == 2 else iter100)
             oprot.writeListEnd()
             oprot.writeFieldEnd()
         if self.isAir is not None:
@@ -3408,21 +3660,21 @@ class BlockScanRequest(object):
             elif fid == 3:
                 if ftype == TType.LIST:
                     self.keys = []
-                    (_etype97, _size94) = iprot.readListBegin()
-                    for _i98 in range(_size94):
-                        _elem99 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                        self.keys.append(_elem99)
+                    (_etype104, _size101) = iprot.readListBegin()
+                    for _i105 in range(_size101):
+                        _elem106 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        self.keys.append(_elem106)
                     iprot.readListEnd()
                 else:
                     iprot.skip(ftype)
             elif fid == 4:
                 if ftype == TType.MAP:
                     self.properties = {}
-                    (_ktype101, _vtype102, _size100) = iprot.readMapBegin()
-                    for _i104 in range(_size100):
-                        _key105 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                        _val106 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                        self.properties[_key105] = _val106
+                    (_ktype108, _vtype109, _size107) = iprot.readMapBegin()
+                    for _i111 in range(_size107):
+                        _key112 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        _val113 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        self.properties[_key112] = _val113
                     iprot.readMapEnd()
                 else:
                     iprot.skip(ftype)
@@ -3467,16 +3719,16 @@ class BlockScanRequest(object):
         if self.keys is not None:
             oprot.writeFieldBegin('keys', TType.LIST, 3)
             oprot.writeListBegin(TType.STRING, len(self.keys))
-            for iter107 in self.keys:
-                oprot.writeString(iter107.encode('utf-8') if sys.version_info[0] == 2 else iter107)
+            for iter114 in self.keys:
+                oprot.writeString(iter114.encode('utf-8') if sys.version_info[0] == 2 else iter114)
             oprot.writeListEnd()
             oprot.writeFieldEnd()
         if self.properties is not None:
             oprot.writeFieldBegin('properties', TType.MAP, 4)
             oprot.writeMapBegin(TType.STRING, TType.STRING, len(self.properties))
-            for kiter108, viter109 in self.properties.items():
-                oprot.writeString(kiter108.encode('utf-8') if sys.version_info[0] == 2 else kiter108)
-                oprot.writeString(viter109.encode('utf-8') if sys.version_info[0] == 2 else viter109)
+            for kiter115, viter116 in self.properties.items():
+                oprot.writeString(kiter115.encode('utf-8') if sys.version_info[0] == 2 else kiter115)
+                oprot.writeString(viter116.encode('utf-8') if sys.version_info[0] == 2 else viter116)
             oprot.writeMapEnd()
             oprot.writeFieldEnd()
         if self.includeAir is not None:
@@ -3544,11 +3796,11 @@ class BlockScanResult(object):
             if fid == 1:
                 if ftype == TType.LIST:
                     self.blocks = []
-                    (_etype113, _size110) = iprot.readListBegin()
-                    for _i114 in range(_size110):
-                        _elem115 = BlockInfo()
-                        _elem115.read(iprot)
-                        self.blocks.append(_elem115)
+                    (_etype120, _size117) = iprot.readListBegin()
+                    for _i121 in range(_size117):
+                        _elem122 = BlockInfo()
+                        _elem122.read(iprot)
+                        self.blocks.append(_elem122)
                     iprot.readListEnd()
                 else:
                     iprot.skip(ftype)
@@ -3580,8 +3832,8 @@ class BlockScanResult(object):
         if self.blocks is not None:
             oprot.writeFieldBegin('blocks', TType.LIST, 1)
             oprot.writeListBegin(TType.STRUCT, len(self.blocks))
-            for iter116 in self.blocks:
-                iter116.write(oprot)
+            for iter123 in self.blocks:
+                iter123.write(oprot)
             oprot.writeListEnd()
             oprot.writeFieldEnd()
         if self.scanned is not None:
@@ -3667,31 +3919,31 @@ class EntityScanRequest(object):
             elif fid == 3:
                 if ftype == TType.LIST:
                     self.keys = []
-                    (_etype120, _size117) = iprot.readListBegin()
-                    for _i121 in range(_size117):
-                        _elem122 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                        self.keys.append(_elem122)
+                    (_etype127, _size124) = iprot.readListBegin()
+                    for _i128 in range(_size124):
+                        _elem129 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        self.keys.append(_elem129)
                     iprot.readListEnd()
                 else:
                     iprot.skip(ftype)
             elif fid == 4:
                 if ftype == TType.LIST:
                     self.names = []
-                    (_etype126, _size123) = iprot.readListBegin()
-                    for _i127 in range(_size123):
-                        _elem128 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                        self.names.append(_elem128)
+                    (_etype133, _size130) = iprot.readListBegin()
+                    for _i134 in range(_size130):
+                        _elem135 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        self.names.append(_elem135)
                     iprot.readListEnd()
                 else:
                     iprot.skip(ftype)
             elif fid == 5:
                 if ftype == TType.MAP:
                     self.properties = {}
-                    (_ktype130, _vtype131, _size129) = iprot.readMapBegin()
-                    for _i133 in range(_size129):
-                        _key134 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                        _val135 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                        self.properties[_key134] = _val135
+                    (_ktype137, _vtype138, _size136) = iprot.readMapBegin()
+                    for _i140 in range(_size136):
+                        _key141 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        _val142 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        self.properties[_key141] = _val142
                     iprot.readMapEnd()
                 else:
                     iprot.skip(ftype)
@@ -3731,23 +3983,23 @@ class EntityScanRequest(object):
         if self.keys is not None:
             oprot.writeFieldBegin('keys', TType.LIST, 3)
             oprot.writeListBegin(TType.STRING, len(self.keys))
-            for iter136 in self.keys:
-                oprot.writeString(iter136.encode('utf-8') if sys.version_info[0] == 2 else iter136)
+            for iter143 in self.keys:
+                oprot.writeString(iter143.encode('utf-8') if sys.version_info[0] == 2 else iter143)
             oprot.writeListEnd()
             oprot.writeFieldEnd()
         if self.names is not None:
             oprot.writeFieldBegin('names', TType.LIST, 4)
             oprot.writeListBegin(TType.STRING, len(self.names))
-            for iter137 in self.names:
-                oprot.writeString(iter137.encode('utf-8') if sys.version_info[0] == 2 else iter137)
+            for iter144 in self.names:
+                oprot.writeString(iter144.encode('utf-8') if sys.version_info[0] == 2 else iter144)
             oprot.writeListEnd()
             oprot.writeFieldEnd()
         if self.properties is not None:
             oprot.writeFieldBegin('properties', TType.MAP, 5)
             oprot.writeMapBegin(TType.STRING, TType.STRING, len(self.properties))
-            for kiter138, viter139 in self.properties.items():
-                oprot.writeString(kiter138.encode('utf-8') if sys.version_info[0] == 2 else kiter138)
-                oprot.writeString(viter139.encode('utf-8') if sys.version_info[0] == 2 else viter139)
+            for kiter145, viter146 in self.properties.items():
+                oprot.writeString(kiter145.encode('utf-8') if sys.version_info[0] == 2 else kiter145)
+                oprot.writeString(viter146.encode('utf-8') if sys.version_info[0] == 2 else viter146)
             oprot.writeMapEnd()
             oprot.writeFieldEnd()
         if self.maxResults is not None:
@@ -3811,11 +4063,11 @@ class EntityScanResult(object):
             if fid == 1:
                 if ftype == TType.LIST:
                     self.entities = []
-                    (_etype143, _size140) = iprot.readListBegin()
-                    for _i144 in range(_size140):
-                        _elem145 = EntityInfo()
-                        _elem145.read(iprot)
-                        self.entities.append(_elem145)
+                    (_etype150, _size147) = iprot.readListBegin()
+                    for _i151 in range(_size147):
+                        _elem152 = EntityInfo()
+                        _elem152.read(iprot)
+                        self.entities.append(_elem152)
                     iprot.readListEnd()
                 else:
                     iprot.skip(ftype)
@@ -3847,8 +4099,8 @@ class EntityScanResult(object):
         if self.entities is not None:
             oprot.writeFieldBegin('entities', TType.LIST, 1)
             oprot.writeListBegin(TType.STRUCT, len(self.entities))
-            for iter146 in self.entities:
-                iter146.write(oprot)
+            for iter153 in self.entities:
+                iter153.write(oprot)
             oprot.writeListEnd()
             oprot.writeFieldEnd()
         if self.scanned is not None:
@@ -4155,10 +4407,10 @@ class EndpointInfo(object):
             elif fid == 3:
                 if ftype == TType.LIST:
                     self.supportedEnvironments = []
-                    (_etype150, _size147) = iprot.readListBegin()
-                    for _i151 in range(_size147):
-                        _elem152 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                        self.supportedEnvironments.append(_elem152)
+                    (_etype157, _size154) = iprot.readListBegin()
+                    for _i158 in range(_size154):
+                        _elem159 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        self.supportedEnvironments.append(_elem159)
                     iprot.readListEnd()
                 else:
                     iprot.skip(ftype)
@@ -4193,8 +4445,8 @@ class EndpointInfo(object):
         if self.supportedEnvironments is not None:
             oprot.writeFieldBegin('supportedEnvironments', TType.LIST, 3)
             oprot.writeListBegin(TType.STRING, len(self.supportedEnvironments))
-            for iter153 in self.supportedEnvironments:
-                oprot.writeString(iter153.encode('utf-8') if sys.version_info[0] == 2 else iter153)
+            for iter160 in self.supportedEnvironments:
+                oprot.writeString(iter160.encode('utf-8') if sys.version_info[0] == 2 else iter160)
             oprot.writeListEnd()
             oprot.writeFieldEnd()
         if self.available is not None:
@@ -4251,21 +4503,21 @@ class EndpointCatalog(object):
             if fid == 1:
                 if ftype == TType.LIST:
                     self.activeEnvironments = []
-                    (_etype157, _size154) = iprot.readListBegin()
-                    for _i158 in range(_size154):
-                        _elem159 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                        self.activeEnvironments.append(_elem159)
+                    (_etype164, _size161) = iprot.readListBegin()
+                    for _i165 in range(_size161):
+                        _elem166 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        self.activeEnvironments.append(_elem166)
                     iprot.readListEnd()
                 else:
                     iprot.skip(ftype)
             elif fid == 2:
                 if ftype == TType.LIST:
                     self.endpoints = []
-                    (_etype163, _size160) = iprot.readListBegin()
-                    for _i164 in range(_size160):
-                        _elem165 = EndpointInfo()
-                        _elem165.read(iprot)
-                        self.endpoints.append(_elem165)
+                    (_etype170, _size167) = iprot.readListBegin()
+                    for _i171 in range(_size167):
+                        _elem172 = EndpointInfo()
+                        _elem172.read(iprot)
+                        self.endpoints.append(_elem172)
                     iprot.readListEnd()
                 else:
                     iprot.skip(ftype)
@@ -4282,15 +4534,15 @@ class EndpointCatalog(object):
         if self.activeEnvironments is not None:
             oprot.writeFieldBegin('activeEnvironments', TType.LIST, 1)
             oprot.writeListBegin(TType.STRING, len(self.activeEnvironments))
-            for iter166 in self.activeEnvironments:
-                oprot.writeString(iter166.encode('utf-8') if sys.version_info[0] == 2 else iter166)
+            for iter173 in self.activeEnvironments:
+                oprot.writeString(iter173.encode('utf-8') if sys.version_info[0] == 2 else iter173)
             oprot.writeListEnd()
             oprot.writeFieldEnd()
         if self.endpoints is not None:
             oprot.writeFieldBegin('endpoints', TType.LIST, 2)
             oprot.writeListBegin(TType.STRUCT, len(self.endpoints))
-            for iter167 in self.endpoints:
-                iter167.write(oprot)
+            for iter174 in self.endpoints:
+                iter174.write(oprot)
             oprot.writeListEnd()
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
@@ -4722,11 +4974,11 @@ class SequenceResult(object):
             if fid == 1:
                 if ftype == TType.LIST:
                     self.steps = []
-                    (_etype171, _size168) = iprot.readListBegin()
-                    for _i172 in range(_size168):
-                        _elem173 = SequenceStepResult()
-                        _elem173.read(iprot)
-                        self.steps.append(_elem173)
+                    (_etype178, _size175) = iprot.readListBegin()
+                    for _i179 in range(_size175):
+                        _elem180 = SequenceStepResult()
+                        _elem180.read(iprot)
+                        self.steps.append(_elem180)
                     iprot.readListEnd()
                 else:
                     iprot.skip(ftype)
@@ -4743,8 +4995,8 @@ class SequenceResult(object):
         if self.steps is not None:
             oprot.writeFieldBegin('steps', TType.LIST, 1)
             oprot.writeListBegin(TType.STRUCT, len(self.steps))
-            for iter174 in self.steps:
-                iter174.write(oprot)
+            for iter181 in self.steps:
+                iter181.write(oprot)
             oprot.writeListEnd()
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
@@ -6286,6 +6538,12 @@ Vec3d.thrift_spec = (
     (2, TType.DOUBLE, 'y', None, None, ),  # 2
     (3, TType.DOUBLE, 'z', None, None, ),  # 3
 )
+all_structs.append(BoundingBox)
+BoundingBox.thrift_spec = (
+    None,  # 0
+    (1, TType.STRUCT, 'min', [Vec3d, None], None, ),  # 1
+    (2, TType.STRUCT, 'max', [Vec3d, None], None, ),  # 2
+)
 all_structs.append(EntityInfo)
 EntityInfo.thrift_spec = (
     None,  # 0
@@ -6301,6 +6559,21 @@ EntityInfo.thrift_spec = (
     (10, TType.BOOL, 'isGrounded', None, None, ),  # 10
     (11, TType.MAP, 'properties', (TType.STRING, 'UTF8', TType.STRING, 'UTF8', False), None, ),  # 11
     (12, TType.BOOL, 'isFlying', None, None, ),  # 12
+    (13, TType.STRUCT, 'boundingBox', [BoundingBox, None], None, ),  # 13
+    (14, TType.STRUCT, 'clickBox', [BoundingBox, None], None, ),  # 14
+    (15, TType.STRUCT, 'aimPoint', [Vec3d, None], None, ),  # 15
+    (16, TType.STRUCT, 'collisionBox', [BoundingBox, None], None, ),  # 16
+    (17, TType.BOOL, 'isPushable', None, None, ),  # 17
+    (18, TType.STRUCT, 'velocity', [Vec3d, None], None, ),  # 18
+    (19, TType.STRUCT, 'eyePosition', [Vec3d, None], None, ),  # 19
+    (20, TType.BOOL, 'isCollidingHorizontally', None, None, ),  # 20
+    (21, TType.BOOL, 'isCollidingVertically', None, None, ),  # 21
+    (22, TType.BOOL, 'isNoClip', None, None, ),  # 22
+    (23, TType.BOOL, 'hasGravity', None, None, ),  # 23
+    (24, TType.BOOL, 'isInvisible', None, None, ),  # 24
+    (25, TType.I32, 'ticksExisted', None, None, ),  # 25
+    (26, TType.STRING, 'vehicleUuid', 'UTF8', None, ),  # 26
+    (27, TType.LIST, 'passengerUuids', (TType.STRING, 'UTF8', False), None, ),  # 27
 )
 all_structs.append(PlayerInfo)
 PlayerInfo.thrift_spec = (

@@ -1,11 +1,13 @@
 package com.builtbroken.mc.testing.harness;
 
+import com.builtbroken.mc.testing.harness.thrift.BoundingBox;
 import com.builtbroken.mc.testing.harness.thrift.EntityInfo;
 import com.builtbroken.mc.testing.harness.thrift.PlayerAim;
 import com.builtbroken.mc.testing.harness.thrift.PlayerInfo;
 import com.builtbroken.mc.testing.harness.thrift.Vec3d;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.stream.Collectors;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import net.minecraft.entity.Entity;
@@ -17,6 +19,7 @@ import net.minecraft.entity.monster.VexEntity;
 import net.minecraft.entity.passive.BatEntity;
 import net.minecraft.entity.passive.ParrotEntity;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.world.GameType;
 
 /**
@@ -34,7 +37,55 @@ final class EntityInfoFactory
 				.setPosition(new Vec3d(entity.posX, entity.posY, entity.posZ)).setYaw(entity.rotationYaw)
 				.setPitch(entity.rotationPitch).setDimensionId(WorldSnapshotFactory.dimensionId(entity.world))
 				.setIsAlive(entity.isAlive()).setIsGrounded(entity.onGround).setIsFlying(isFlying(entity));
-		return info.setProperties(properties(entity));
+		return describeBody(entity, info.setProperties(properties(entity)));
+	}
+
+	/** Adds the boxes, motion and riding state of the entity. */
+	static EntityInfo describeBody(Entity entity, EntityInfo info)
+	{
+		final net.minecraft.util.math.Vec3d motion = entity.getMotion();
+		info.setBoundingBox(toWire(entity.getBoundingBox())).setIsPushable(entity.canBePushed())
+				.setVelocity(new Vec3d(motion.x, motion.y, motion.z))
+				.setEyePosition(new Vec3d(entity.posX, entity.posY + entity.getEyeHeight(), entity.posZ))
+				.setIsCollidingHorizontally(entity.collidedHorizontally)
+				.setIsCollidingVertically(entity.collidedVertically).setIsNoClip(entity.noClip)
+				.setHasGravity(!entity.hasNoGravity()).setIsInvisible(entity.isInvisible())
+				.setTicksExisted(entity.ticksExisted).setPassengerUuids(entity.getPassengers().stream()
+						.map(passenger -> passenger.getUniqueID().toString()).collect(Collectors.toList()));
+		if (isClickable(entity))
+		{
+			final AxisAlignedBB box = clickBox(entity);
+			final net.minecraft.util.math.Vec3d center = box.getCenter();
+			info.setClickBox(toWire(box)).setAimPoint(new Vec3d(center.x, center.y, center.z));
+		}
+		final AxisAlignedBB collisionBox = entity.getCollisionBoundingBox();
+		if (collisionBox != null)
+		{
+			info.setCollisionBox(toWire(collisionBox));
+		}
+		final Entity vehicle = entity.getRidingEntity();
+		if (vehicle != null)
+		{
+			info.setVehicleUuid(vehicle.getUniqueID().toString());
+		}
+		return info;
+	}
+
+	/** @return whether a player's crosshair can hit the entity */
+	static boolean isClickable(Entity entity)
+	{
+		return !entity.isSpectator() && entity.canBeCollidedWith();
+	}
+
+	/** @return the box a crosshair hits, for a clickable entity */
+	static AxisAlignedBB clickBox(Entity entity)
+	{
+		return entity.getBoundingBox().grow(entity.getCollisionBorderSize());
+	}
+
+	private static BoundingBox toWire(AxisAlignedBB box)
+	{
+		return new BoundingBox(new Vec3d(box.minX, box.minY, box.minZ), new Vec3d(box.maxX, box.maxY, box.maxZ));
 	}
 
 	/**

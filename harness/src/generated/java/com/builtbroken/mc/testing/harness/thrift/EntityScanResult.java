@@ -616,14 +616,14 @@ public class EntityScanResult implements org.apache.thrift.TBase<EntityScanResul
           case 1: // ENTITIES
             if (schemeField.type == org.apache.thrift.protocol.TType.LIST) {
               {
-                org.apache.thrift.protocol.TList _list158 = iprot.readListBegin();
-                struct.entities = new java.util.ArrayList<EntityInfo>(_list158.size);
-                @org.apache.thrift.annotation.Nullable EntityInfo _elem159;
-                for (int _i160 = 0; _i160 < _list158.size; ++_i160)
+                org.apache.thrift.protocol.TList _list166 = iprot.readListBegin();
+                struct.entities = new java.util.ArrayList<EntityInfo>(_list166.size);
+                @org.apache.thrift.annotation.Nullable EntityInfo _elem167;
+                for (int _i168 = 0; _i168 < _list166.size; ++_i168)
                 {
-                  _elem159 = new EntityInfo();
-                  _elem159.read(iprot);
-                  struct.entities.add(_elem159);
+                  _elem167 = new EntityInfo();
+                  _elem167.read(iprot);
+                  struct.entities.add(_elem167);
                 }
                 iprot.readListEnd();
               }
@@ -676,9 +676,9 @@ public class EntityScanResult implements org.apache.thrift.TBase<EntityScanResul
         oprot.writeFieldBegin(ENTITIES_FIELD_DESC);
         {
           oprot.writeListBegin(new org.apache.thrift.protocol.TList(org.apache.thrift.protocol.TType.STRUCT, struct.entities.size()));
-          for (EntityInfo _iter161 : struct.entities)
+          for (EntityInfo _iter169 : struct.entities)
           {
-            _iter161.write(oprot);
+            _iter169.write(oprot);
           }
           oprot.writeListEnd();
         }
@@ -728,9 +728,9 @@ public class EntityScanResult implements org.apache.thrift.TBase<EntityScanResul
       if (struct.isSetEntities()) {
         {
           oprot.writeI32(struct.entities.size());
-          for (EntityInfo _iter162 : struct.entities)
+          for (EntityInfo _iter170 : struct.entities)
           {
-            _iter162.write(oprot);
+            _iter170.write(oprot);
           }
         }
       }
@@ -751,14 +751,14 @@ public class EntityScanResult implements org.apache.thrift.TBase<EntityScanResul
       java.util.BitSet incoming = iprot.readBitSet(4);
       if (incoming.get(0)) {
         {
-          org.apache.thrift.protocol.TList _list163 = iprot.readListBegin(org.apache.thrift.protocol.TType.STRUCT);
-          struct.entities = new java.util.ArrayList<EntityInfo>(_list163.size);
-          @org.apache.thrift.annotation.Nullable EntityInfo _elem164;
-          for (int _i165 = 0; _i165 < _list163.size; ++_i165)
+          org.apache.thrift.protocol.TList _list171 = iprot.readListBegin(org.apache.thrift.protocol.TType.STRUCT);
+          struct.entities = new java.util.ArrayList<EntityInfo>(_list171.size);
+          @org.apache.thrift.annotation.Nullable EntityInfo _elem172;
+          for (int _i173 = 0; _i173 < _list171.size; ++_i173)
           {
-            _elem164 = new EntityInfo();
-            _elem164.read(iprot);
-            struct.entities.add(_elem164);
+            _elem172 = new EntityInfo();
+            _elem172.read(iprot);
+            struct.entities.add(_elem172);
           }
         }
         struct.setEntitiesIsSet(true);

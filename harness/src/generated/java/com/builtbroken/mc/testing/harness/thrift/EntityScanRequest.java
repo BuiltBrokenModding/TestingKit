@@ -1015,13 +1015,13 @@ public class EntityScanRequest implements org.apache.thrift.TBase<EntityScanRequ
           case 3: // KEYS
             if (schemeField.type == org.apache.thrift.protocol.TType.LIST) {
               {
-                org.apache.thrift.protocol.TList _list132 = iprot.readListBegin();
-                struct.keys = new java.util.ArrayList<java.lang.String>(_list132.size);
-                @org.apache.thrift.annotation.Nullable java.lang.String _elem133;
-                for (int _i134 = 0; _i134 < _list132.size; ++_i134)
+                org.apache.thrift.protocol.TList _list140 = iprot.readListBegin();
+                struct.keys = new java.util.ArrayList<java.lang.String>(_list140.size);
+                @org.apache.thrift.annotation.Nullable java.lang.String _elem141;
+                for (int _i142 = 0; _i142 < _list140.size; ++_i142)
                 {
-                  _elem133 = iprot.readString();
-                  struct.keys.add(_elem133);
+                  _elem141 = iprot.readString();
+                  struct.keys.add(_elem141);
                 }
                 iprot.readListEnd();
               }
@@ -1033,13 +1033,13 @@ public class EntityScanRequest implements org.apache.thrift.TBase<EntityScanRequ
           case 4: // NAMES
             if (schemeField.type == org.apache.thrift.protocol.TType.LIST) {
               {
-                org.apache.thrift.protocol.TList _list135 = iprot.readListBegin();
-                struct.names = new java.util.ArrayList<java.lang.String>(_list135.size);
-                @org.apache.thrift.annotation.Nullable java.lang.String _elem136;
-                for (int _i137 = 0; _i137 < _list135.size; ++_i137)
+                org.apache.thrift.protocol.TList _list143 = iprot.readListBegin();
+                struct.names = new java.util.ArrayList<java.lang.String>(_list143.size);
+                @org.apache.thrift.annotation.Nullable java.lang.String _elem144;
+                for (int _i145 = 0; _i145 < _list143.size; ++_i145)
                 {
-                  _elem136 = iprot.readString();
-                  struct.names.add(_elem136);
+                  _elem144 = iprot.readString();
+                  struct.names.add(_elem144);
                 }
                 iprot.readListEnd();
               }
@@ -1051,15 +1051,15 @@ public class EntityScanRequest implements org.apache.thrift.TBase<EntityScanRequ
           case 5: // PROPERTIES
             if (schemeField.type == org.apache.thrift.protocol.TType.MAP) {
               {
-                org.apache.thrift.protocol.TMap _map138 = iprot.readMapBegin();
-                struct.properties = new java.util.HashMap<java.lang.String,java.lang.String>(2*_map138.size);
-                @org.apache.thrift.annotation.Nullable java.lang.String _key139;
-                @org.apache.thrift.annotation.Nullable java.lang.String _val140;
-                for (int _i141 = 0; _i141 < _map138.size; ++_i141)
+                org.apache.thrift.protocol.TMap _map146 = iprot.readMapBegin();
+                struct.properties = new java.util.HashMap<java.lang.String,java.lang.String>(2*_map146.size);
+                @org.apache.thrift.annotation.Nullable java.lang.String _key147;
+                @org.apache.thrift.annotation.Nullable java.lang.String _val148;
+                for (int _i149 = 0; _i149 < _map146.size; ++_i149)
                 {
-                  _key139 = iprot.readString();
-                  _val140 = iprot.readString();
-                  struct.properties.put(_key139, _val140);
+                  _key147 = iprot.readString();
+                  _val148 = iprot.readString();
+                  struct.properties.put(_key147, _val148);
                 }
                 iprot.readMapEnd();
               }
@@ -1123,9 +1123,9 @@ public class EntityScanRequest implements org.apache.thrift.TBase<EntityScanRequ
           oprot.writeFieldBegin(KEYS_FIELD_DESC);
           {
             oprot.writeListBegin(new org.apache.thrift.protocol.TList(org.apache.thrift.protocol.TType.STRING, struct.keys.size()));
-            for (java.lang.String _iter142 : struct.keys)
+            for (java.lang.String _iter150 : struct.keys)
             {
-              oprot.writeString(_iter142);
+              oprot.writeString(_iter150);
             }
             oprot.writeListEnd();
           }
@@ -1137,9 +1137,9 @@ public class EntityScanRequest implements org.apache.thrift.TBase<EntityScanRequ
           oprot.writeFieldBegin(NAMES_FIELD_DESC);
           {
             oprot.writeListBegin(new org.apache.thrift.protocol.TList(org.apache.thrift.protocol.TType.STRING, struct.names.size()));
-            for (java.lang.String _iter143 : struct.names)
+            for (java.lang.String _iter151 : struct.names)
             {
-              oprot.writeString(_iter143);
+              oprot.writeString(_iter151);
             }
             oprot.writeListEnd();
           }
@@ -1151,10 +1151,10 @@ public class EntityScanRequest implements org.apache.thrift.TBase<EntityScanRequ
           oprot.writeFieldBegin(PROPERTIES_FIELD_DESC);
           {
             oprot.writeMapBegin(new org.apache.thrift.protocol.TMap(org.apache.thrift.protocol.TType.STRING, org.apache.thrift.protocol.TType.STRING, struct.properties.size()));
-            for (java.util.Map.Entry<java.lang.String, java.lang.String> _iter144 : struct.properties.entrySet())
+            for (java.util.Map.Entry<java.lang.String, java.lang.String> _iter152 : struct.properties.entrySet())
             {
-              oprot.writeString(_iter144.getKey());
-              oprot.writeString(_iter144.getValue());
+              oprot.writeString(_iter152.getKey());
+              oprot.writeString(_iter152.getValue());
             }
             oprot.writeMapEnd();
           }
@@ -1233,28 +1233,28 @@ public class EntityScanRequest implements org.apache.thrift.TBase<EntityScanRequ
       if (struct.isSetKeys()) {
         {
           oprot.writeI32(struct.keys.size());
-          for (java.lang.String _iter145 : struct.keys)
+          for (java.lang.String _iter153 : struct.keys)
           {
-            oprot.writeString(_iter145);
+            oprot.writeString(_iter153);
           }
         }
       }
       if (struct.isSetNames()) {
         {
           oprot.writeI32(struct.names.size());
-          for (java.lang.String _iter146 : struct.names)
+          for (java.lang.String _iter154 : struct.names)
           {
-            oprot.writeString(_iter146);
+            oprot.writeString(_iter154);
           }
         }
       }
       if (struct.isSetProperties()) {
         {
           oprot.writeI32(struct.properties.size());
-          for (java.util.Map.Entry<java.lang.String, java.lang.String> _iter147 : struct.properties.entrySet())
+          for (java.util.Map.Entry<java.lang.String, java.lang.String> _iter155 : struct.properties.entrySet())
           {
-            oprot.writeString(_iter147.getKey());
-            oprot.writeString(_iter147.getValue());
+            oprot.writeString(_iter155.getKey());
+            oprot.writeString(_iter155.getValue());
           }
         }
       }
@@ -1285,41 +1285,41 @@ public class EntityScanRequest implements org.apache.thrift.TBase<EntityScanRequ
       }
       if (incoming.get(2)) {
         {
-          org.apache.thrift.protocol.TList _list148 = iprot.readListBegin(org.apache.thrift.protocol.TType.STRING);
-          struct.keys = new java.util.ArrayList<java.lang.String>(_list148.size);
-          @org.apache.thrift.annotation.Nullable java.lang.String _elem149;
-          for (int _i150 = 0; _i150 < _list148.size; ++_i150)
+          org.apache.thrift.protocol.TList _list156 = iprot.readListBegin(org.apache.thrift.protocol.TType.STRING);
+          struct.keys = new java.util.ArrayList<java.lang.String>(_list156.size);
+          @org.apache.thrift.annotation.Nullable java.lang.String _elem157;
+          for (int _i158 = 0; _i158 < _list156.size; ++_i158)
           {
-            _elem149 = iprot.readString();
-            struct.keys.add(_elem149);
+            _elem157 = iprot.readString();
+            struct.keys.add(_elem157);
           }
         }
         struct.setKeysIsSet(true);
       }
       if (incoming.get(3)) {
         {
-          org.apache.thrift.protocol.TList _list151 = iprot.readListBegin(org.apache.thrift.protocol.TType.STRING);
-          struct.names = new java.util.ArrayList<java.lang.String>(_list151.size);
-          @org.apache.thrift.annotation.Nullable java.lang.String _elem152;
-          for (int _i153 = 0; _i153 < _list151.size; ++_i153)
+          org.apache.thrift.protocol.TList _list159 = iprot.readListBegin(org.apache.thrift.protocol.TType.STRING);
+          struct.names = new java.util.ArrayList<java.lang.String>(_list159.size);
+          @org.apache.thrift.annotation.Nullable java.lang.String _elem160;
+          for (int _i161 = 0; _i161 < _list159.size; ++_i161)
           {
-            _elem152 = iprot.readString();
-            struct.names.add(_elem152);
+            _elem160 = iprot.readString();
+            struct.names.add(_elem160);
           }
         }
         struct.setNamesIsSet(true);
       }
       if (incoming.get(4)) {
         {
-          org.apache.thrift.protocol.TMap _map154 = iprot.readMapBegin(org.apache.thrift.protocol.TType.STRING, org.apache.thrift.protocol.TType.STRING); 
-          struct.properties = new java.util.HashMap<java.lang.String,java.lang.String>(2*_map154.size);
-          @org.apache.thrift.annotation.Nullable java.lang.String _key155;
-          @org.apache.thrift.annotation.Nullable java.lang.String _val156;
-          for (int _i157 = 0; _i157 < _map154.size; ++_i157)
+          org.apache.thrift.protocol.TMap _map162 = iprot.readMapBegin(org.apache.thrift.protocol.TType.STRING, org.apache.thrift.protocol.TType.STRING); 
+          struct.properties = new java.util.HashMap<java.lang.String,java.lang.String>(2*_map162.size);
+          @org.apache.thrift.annotation.Nullable java.lang.String _key163;
+          @org.apache.thrift.annotation.Nullable java.lang.String _val164;
+          for (int _i165 = 0; _i165 < _map162.size; ++_i165)
           {
-            _key155 = iprot.readString();
-            _val156 = iprot.readString();
-            struct.properties.put(_key155, _val156);
+            _key163 = iprot.readString();
+            _val164 = iprot.readString();
+            struct.properties.put(_key163, _val164);
           }
         }
         struct.setPropertiesIsSet(true);
