@@ -45,6 +45,7 @@ except HarnessFailure as failure:
 | `error.item.not_found` | The slot holds no item stack |
 | `error.item.unknown` | No item is registered under the requested registry name |
 | `error.block.unknown` | No block is registered under the requested registry name |
+| `error.entity_type.unknown` | No entity type is registered under the requested registry name |
 | `error.item.save_failed` | An item stack threw while saving its NBT |
 | `error.screen.no_container` | No container screen is open |
 | `error.screen.not_creative` | The active screen is not a creative screen |

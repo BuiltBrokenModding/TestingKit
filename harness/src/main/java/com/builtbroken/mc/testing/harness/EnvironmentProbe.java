@@ -7,6 +7,7 @@ import com.builtbroken.mc.testing.harness.thrift.BlockScanResult;
 import com.builtbroken.mc.testing.harness.thrift.BlockTypeInfo;
 import com.builtbroken.mc.testing.harness.thrift.EntityScanRequest;
 import com.builtbroken.mc.testing.harness.thrift.EntityScanResult;
+import com.builtbroken.mc.testing.harness.thrift.EntityTypeInfo;
 import com.builtbroken.mc.testing.harness.thrift.ContainerSlots;
 import com.builtbroken.mc.testing.harness.thrift.CreativeTabsInfo;
 import com.builtbroken.mc.testing.harness.thrift.EntityInfo;
@@ -255,6 +256,26 @@ public interface EnvironmentProbe
 	{
 		throw HarnessErrors.refusal(harnessConstants.ERROR_ENDPOINT_UNSUPPORTED_ENVIRONMENT,
 				"This probe does not provide block registry access");
+	}
+
+	/**
+	 * @return the registered entity type and its localized properties
+	 * @throws HarnessRefusal
+	 *             if the registry name is invalid or unknown
+	 */
+	default EntityTypeInfo entityTypeInfo(String key)
+	{
+		throw HarnessErrors.refusal(harnessConstants.ERROR_ENDPOINT_UNSUPPORTED_ENVIRONMENT,
+				"This probe does not provide entity type registry access");
+	}
+
+	/**
+	 * @return every registered entity type and its localized properties
+	 */
+	default List<EntityTypeInfo> registeredEntityTypes()
+	{
+		throw HarnessErrors.refusal(harnessConstants.ERROR_ENDPOINT_UNSUPPORTED_ENVIRONMENT,
+				"This probe does not provide entity type registry access");
 	}
 
 	/**

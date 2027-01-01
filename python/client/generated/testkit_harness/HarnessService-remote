@@ -45,6 +45,8 @@ if len(sys.argv) <= 1 or sys.argv[1] == '--help':
     print('   getRegisteredItems()')
     print('  BlockTypeInfo getRegisteredBlock(string key)')
     print('   getRegisteredBlocks()')
+    print('  EntityTypeInfo getRegisteredEntity(string key)')
+    print('   getRegisteredEntities()')
     print('  BlockScanResult scanBlocks(BlockScanRequest request)')
     print('  EntityScanResult scanEntities(EntityScanRequest request)')
     print('  RaytraceResult raytrace(RaytraceRequest request)')
@@ -269,6 +271,18 @@ elif cmd == 'getRegisteredBlocks':
         print('getRegisteredBlocks requires 0 args')
         sys.exit(1)
     pp.pprint(client.getRegisteredBlocks())
+
+elif cmd == 'getRegisteredEntity':
+    if len(args) != 1:
+        print('getRegisteredEntity requires 1 args')
+        sys.exit(1)
+    pp.pprint(client.getRegisteredEntity(args[0],))
+
+elif cmd == 'getRegisteredEntities':
+    if len(args) != 0:
+        print('getRegisteredEntities requires 0 args')
+        sys.exit(1)
+    pp.pprint(client.getRegisteredEntities())
 
 elif cmd == 'scanBlocks':
     if len(args) != 1:

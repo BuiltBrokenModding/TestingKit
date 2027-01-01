@@ -43,6 +43,8 @@ public class harnessConstants {
 
   public static final java.lang.String ERROR_BLOCK_UNKNOWN = "error.block.unknown";
 
+  public static final java.lang.String ERROR_ENTITY_TYPE_UNKNOWN = "error.entity_type.unknown";
+
   public static final java.lang.String ERROR_SCREEN_NO_CONTAINER = "error.screen.no_container";
 
   public static final java.lang.String ERROR_SCREEN_NOT_CREATIVE = "error.screen.not_creative";

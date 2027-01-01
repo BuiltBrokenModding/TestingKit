@@ -35,6 +35,7 @@ const string ERROR_ITEM_NOT_FOUND = "error.item.not_found"
 const string ERROR_ITEM_UNKNOWN = "error.item.unknown"
 const string ERROR_ITEM_SAVE_FAILED = "error.item.save_failed"
 const string ERROR_BLOCK_UNKNOWN = "error.block.unknown"
+const string ERROR_ENTITY_TYPE_UNKNOWN = "error.entity_type.unknown"
 const string ERROR_SCREEN_NO_CONTAINER = "error.screen.no_container"
 const string ERROR_SCREEN_NOT_CREATIVE = "error.screen.not_creative"
 const string ERROR_SCREEN_CREATIVE_TABS_UNAVAILABLE = "error.screen.creative_tabs_unavailable"
@@ -263,6 +264,16 @@ struct BlockTypeInfo {
     /** Localized name of the block type. */
     2: string name,
     /** Translation key used to localize the block type. */
+    3: optional string translationKey
+}
+
+/** Registry and localized properties of an entity type. */
+struct EntityTypeInfo {
+    /** Registry name, for example minecraft:zombie. */
+    1: string key,
+    /** Localized name of the entity type. */
+    2: string name,
+    /** Translation key used to localize the entity type. */
     3: optional string translationKey
 }
 
@@ -1008,6 +1019,14 @@ service HarnessService {
 
     /** Lists every registered block's registry and localized properties. */
     list<BlockTypeInfo> getRegisteredBlocks()
+        throws (1: HarnessFailure failure)
+
+    /** Reads a registered entity type's registry and localized properties by registry name. */
+    EntityTypeInfo getRegisteredEntity(1: string key)
+        throws (1: HarnessFailure failure)
+
+    /** Lists every registered entity type's registry and localized properties. */
+    list<EntityTypeInfo> getRegisteredEntities()
         throws (1: HarnessFailure failure)
 
     /** Finds blocks in an area of the local client's world or of a server world. */

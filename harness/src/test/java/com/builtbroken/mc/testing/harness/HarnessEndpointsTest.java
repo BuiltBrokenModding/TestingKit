@@ -12,6 +12,7 @@ import com.builtbroken.mc.testing.harness.thrift.EndpointInfo;
 import com.builtbroken.mc.testing.harness.thrift.GameRuleResult;
 import com.builtbroken.mc.testing.harness.thrift.HarnessFailure;
 import com.builtbroken.mc.testing.harness.thrift.BlockTypeInfo;
+import com.builtbroken.mc.testing.harness.thrift.EntityTypeInfo;
 import com.builtbroken.mc.testing.harness.thrift.Item;
 import com.builtbroken.mc.testing.harness.thrift.OperationResult;
 import com.builtbroken.mc.testing.harness.thrift.OperationState;
@@ -355,16 +356,15 @@ class HarnessEndpointsTest
 		final EndpointCatalog catalog = defaultHandler().getEndpoints();
 
 		// Assert
-		assertEquals(
-				Arrays.asList("isReady", "getStatus", "getCurrentPlayerWorld", "getWorldInfo", "getWorlds",
-						"setGameRule", "getEntity", "getPlayer", "teleportPlayer", "getPlayerAim", "setPlayerAim",
-						"aimAt", "getBlock", "getRegisteredBlock", "getRegisteredBlocks", "getTileEntity",
-						"getItemStack", "getRegisteredItem", "getRegisteredItems", "scanBlocks", "scanEntities",
-						"raytrace", "getScreen", "getCreativeTabs", "getContainerSlots", "getMousePosition",
-						"setMousePosition", "sendMouseButtonEvent", "clickMouseButton", "scrollMouseWheel",
-						"sendKeyEvent", "clickKey", "typeText", "getWindowFocus", "setWindowFocus", "clearWindowFocus",
-						"takeScreenshot", "takeScreenshotRegion", "runSequence", "waitForOperation", "getEndpoints"),
-				endpointNames(catalog), "The catalog must list each call of the service");
+		assertEquals(Arrays.asList("isReady", "getStatus", "getCurrentPlayerWorld", "getWorldInfo", "getWorlds",
+				"setGameRule", "getEntity", "getPlayer", "teleportPlayer", "getPlayerAim", "setPlayerAim", "aimAt",
+				"getBlock", "getRegisteredBlock", "getRegisteredBlocks", "getTileEntity", "getItemStack",
+				"getRegisteredItem", "getRegisteredItems", "getRegisteredEntity", "getRegisteredEntities", "scanBlocks",
+				"scanEntities", "raytrace", "getScreen", "getCreativeTabs", "getContainerSlots", "getMousePosition",
+				"setMousePosition", "sendMouseButtonEvent", "clickMouseButton", "scrollMouseWheel", "sendKeyEvent",
+				"clickKey", "typeText", "getWindowFocus", "setWindowFocus", "clearWindowFocus", "takeScreenshot",
+				"takeScreenshotRegion", "runSequence", "waitForOperation", "getEndpoints"), endpointNames(catalog),
+				"The catalog must list each call of the service");
 	}
 
 	@Test
@@ -1125,6 +1125,9 @@ class HarnessEndpointsTest
 		private final BlockTypeInfo blockTypeInfo = new BlockTypeInfo("minecraft:stone", "Stone")
 				.setTranslationKey("block.minecraft.stone");
 		private List<BlockTypeInfo> blockTypeEntries = Collections.emptyList();
+		private final EntityTypeInfo entityTypeDetails = new EntityTypeInfo("minecraft:zombie", "Zombie")
+				.setTranslationKey("entity.minecraft.zombie");
+		private List<EntityTypeInfo> entityTypeEntries = Collections.emptyList();
 		private String requestedRuleDimensionId;
 		private String requestedRuleName;
 		private String requestedRuleValue;
@@ -1193,6 +1196,18 @@ class HarnessEndpointsTest
 		public List<BlockTypeInfo> registeredBlocks()
 		{
 			return blockTypeEntries;
+		}
+
+		@Override
+		public EntityTypeInfo entityTypeInfo(String key)
+		{
+			return entityTypeDetails;
+		}
+
+		@Override
+		public List<EntityTypeInfo> registeredEntityTypes()
+		{
+			return entityTypeEntries;
 		}
 
 		@Override
@@ -1358,6 +1373,32 @@ class HarnessEndpointsTest
 		}
 
 		@Test
+		@DisplayName("returns registered entity type details over the Thrift wire")
+		void entityTypeInfoTravelsOverTheWire() throws TException
+		{
+			// Act
+			final EntityTypeInfo actual = client.getRegisteredEntity("minecraft:zombie");
+
+			// Assert
+			assertEquals(probe.entityTypeDetails, actual, "Entity type metadata must survive a Thrift round trip");
+		}
+
+		@Test
+		@DisplayName("returns the entity type registry over the Thrift wire")
+		void entityTypeListTravelsOverTheWire() throws TException
+		{
+			// Arrange
+			probe.entityTypeEntries = Collections.singletonList(probe.entityTypeDetails);
+
+			// Act
+			final List<EntityTypeInfo> actual = client.getRegisteredEntities();
+
+			// Assert
+			assertEquals(Collections.singletonList(probe.entityTypeDetails), actual,
+					"Entity type metadata must survive a Thrift round trip");
+		}
+
+		@Test
 		@DisplayName("returns game-rule update success over the Thrift wire")
 		void gameRuleUpdateResultTravelsOverTheWire() throws TException
 		{
@@ -1431,20 +1472,21 @@ class HarnessEndpointsTest
 
 		private EndpointRegistry wireRegistry()
 		{
-			return new EndpointRegistry(
-					Arrays.asList(new EndpointDefinition(EndpointRegistry.IS_READY, "ready", CLIENT_ONLY),
-							new EndpointDefinition(EndpointRegistry.GET_STATUS, "status", EVERYWHERE),
-							new EndpointDefinition(EndpointRegistry.GET_CURRENT_PLAYER_WORLD, "player world",
-									CLIENT_ONLY),
-							new EndpointDefinition(EndpointRegistry.GET_WORLD_INFO, "world info", SERVER_WORLDS),
-							new EndpointDefinition(EndpointRegistry.GET_WORLDS, "world list", SERVER_WORLDS),
-							new EndpointDefinition(EndpointRegistry.SET_GAME_RULE, "set game rule", SERVER_WORLDS),
-							new EndpointDefinition(EndpointRegistry.GET_REGISTERED_BLOCK, "block info", EVERYWHERE),
-							new EndpointDefinition(EndpointRegistry.GET_REGISTERED_BLOCKS, "block list", EVERYWHERE),
-							new EndpointDefinition(EndpointRegistry.GET_REGISTERED_ITEM, "item info", EVERYWHERE),
-							new EndpointDefinition(EndpointRegistry.GET_REGISTERED_ITEMS, "item list", EVERYWHERE),
-							new EndpointDefinition(EndpointRegistry.GET_SCREEN, "screen", CLIENT_ONLY),
-							new EndpointDefinition(EndpointRegistry.GET_ENDPOINTS, "list", EVERYWHERE)));
+			return new EndpointRegistry(Arrays.asList(
+					new EndpointDefinition(EndpointRegistry.IS_READY, "ready", CLIENT_ONLY),
+					new EndpointDefinition(EndpointRegistry.GET_STATUS, "status", EVERYWHERE),
+					new EndpointDefinition(EndpointRegistry.GET_CURRENT_PLAYER_WORLD, "player world", CLIENT_ONLY),
+					new EndpointDefinition(EndpointRegistry.GET_WORLD_INFO, "world info", SERVER_WORLDS),
+					new EndpointDefinition(EndpointRegistry.GET_WORLDS, "world list", SERVER_WORLDS),
+					new EndpointDefinition(EndpointRegistry.SET_GAME_RULE, "set game rule", SERVER_WORLDS),
+					new EndpointDefinition(EndpointRegistry.GET_REGISTERED_BLOCK, "block info", EVERYWHERE),
+					new EndpointDefinition(EndpointRegistry.GET_REGISTERED_BLOCKS, "block list", EVERYWHERE),
+					new EndpointDefinition(EndpointRegistry.GET_REGISTERED_ITEM, "item info", EVERYWHERE),
+					new EndpointDefinition(EndpointRegistry.GET_REGISTERED_ITEMS, "item list", EVERYWHERE),
+					new EndpointDefinition(EndpointRegistry.GET_REGISTERED_ENTITY, "entity type info", EVERYWHERE),
+					new EndpointDefinition(EndpointRegistry.GET_REGISTERED_ENTITIES, "entity type list", EVERYWHERE),
+					new EndpointDefinition(EndpointRegistry.GET_SCREEN, "screen", CLIENT_ONLY),
+					new EndpointDefinition(EndpointRegistry.GET_ENDPOINTS, "list", EVERYWHERE)));
 		}
 	}
 }

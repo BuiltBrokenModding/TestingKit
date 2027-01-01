@@ -22,6 +22,7 @@ import com.builtbroken.mc.testing.harness.thrift.ItemStack;
 import com.builtbroken.mc.testing.harness.thrift.EntityInfo;
 import com.builtbroken.mc.testing.harness.thrift.EntityScanRequest;
 import com.builtbroken.mc.testing.harness.thrift.EntityScanResult;
+import com.builtbroken.mc.testing.harness.thrift.EntityTypeInfo;
 import com.builtbroken.mc.testing.harness.thrift.GameStatus;
 import com.builtbroken.mc.testing.harness.thrift.HarnessError;
 import com.builtbroken.mc.testing.harness.thrift.HarnessFailure;
@@ -414,6 +415,25 @@ public class HarnessServiceHandler implements HarnessService.Iface
 	public List<BlockTypeInfo> getRegisteredBlocks() throws HarnessFailure
 	{
 		return call(EndpointRegistry.GET_REGISTERED_BLOCKS, probe::registeredBlocks);
+	}
+
+	@Override
+	public EntityTypeInfo getRegisteredEntity(String key) throws HarnessFailure
+	{
+		return call(EndpointRegistry.GET_REGISTERED_ENTITY, () ->
+		{
+			if (key == null || key.trim().isEmpty())
+			{
+				throw invalidRequest("An entity type registry name is required");
+			}
+			return probe.entityTypeInfo(key);
+		});
+	}
+
+	@Override
+	public List<EntityTypeInfo> getRegisteredEntities() throws HarnessFailure
+	{
+		return call(EndpointRegistry.GET_REGISTERED_ENTITIES, probe::registeredEntityTypes);
 	}
 
 	@Override

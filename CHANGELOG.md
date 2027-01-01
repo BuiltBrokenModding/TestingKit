@@ -8,6 +8,7 @@ Record of version changes for developers
 Breaking change for harness users: the harness moved to its own artifact, the Python wheel has new import paths, and the Thrift API changed how calls report results and failures.
 
 * Changed: Renamed the harness registry endpoints to `getRegisteredItem`, `getRegisteredItems`, `getRegisteredBlock` and `getRegisteredBlocks`; the previous Thrift method names are no longer available
+* Added: Harness `getRegisteredEntity(key)` and `getRegisteredEntities()` calls for reading and listing entity types by registry name, localized name and translation key
 * Changed: Breaking harness API change. Every problem is reported as a `HarnessError` (stable `key`, `message`, `details`), replacing typed exceptions: a refused call or failed read throws `HarnessFailure` with the endpoint name, and an accepted action that fails returns it in its result without throwing; see `docs/harness/errors.md`
 * Changed: Breaking harness API change. Every call that changes the game takes a last argument `waitMillis` and returns an `OperationResult` (`operationId`, `state`, `payload`, `error`); `setGameRule` reports the previous value, the current value and whether it changed
 * Changed: `teleportPlayer` of the local player succeeds only once the client has moved too, and `typeText` with no screen open fails with `error.input.no_target`

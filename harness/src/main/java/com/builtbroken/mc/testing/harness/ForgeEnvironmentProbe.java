@@ -10,6 +10,7 @@ import com.builtbroken.mc.testing.harness.thrift.EntityScanResult;
 import com.builtbroken.mc.testing.harness.thrift.ContainerSlots;
 import com.builtbroken.mc.testing.harness.thrift.CreativeTabsInfo;
 import com.builtbroken.mc.testing.harness.thrift.EntityInfo;
+import com.builtbroken.mc.testing.harness.thrift.EntityTypeInfo;
 import com.builtbroken.mc.testing.harness.thrift.GameRuleResult;
 import com.builtbroken.mc.testing.harness.thrift.Item;
 import com.builtbroken.mc.testing.harness.thrift.ItemStack;
@@ -280,6 +281,20 @@ public class ForgeEnvironmentProbe implements EnvironmentProbe
 	{
 		return DistExecutor.runForDist(() -> () -> ClientEntityAccess.registeredBlocks(),
 				() -> () -> onServer(server -> new BlockCatalogInspector().all()));
+	}
+
+	@Override
+	public EntityTypeInfo entityTypeInfo(String key)
+	{
+		return DistExecutor.runForDist(() -> () -> ClientEntityAccess.entityTypeInfo(key),
+				() -> () -> onServer(server -> new EntityTypeInfoInspector().lookup(key)));
+	}
+
+	@Override
+	public List<EntityTypeInfo> registeredEntityTypes()
+	{
+		return DistExecutor.runForDist(() -> () -> ClientEntityAccess.registeredEntityTypes(),
+				() -> () -> onServer(server -> new EntityTypeCatalogInspector().all()));
 	}
 
 	@Override
