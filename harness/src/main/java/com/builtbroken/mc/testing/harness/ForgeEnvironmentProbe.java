@@ -4,6 +4,7 @@ import com.builtbroken.mc.testing.harness.thrift.BlockInfo;
 import com.builtbroken.mc.testing.harness.thrift.BlockPosition;
 import com.builtbroken.mc.testing.harness.thrift.BlockScanRequest;
 import com.builtbroken.mc.testing.harness.thrift.BlockScanResult;
+import com.builtbroken.mc.testing.harness.thrift.BlockTypeInfo;
 import com.builtbroken.mc.testing.harness.thrift.EntityScanRequest;
 import com.builtbroken.mc.testing.harness.thrift.EntityScanResult;
 import com.builtbroken.mc.testing.harness.thrift.ContainerSlots;
@@ -265,6 +266,13 @@ public class ForgeEnvironmentProbe implements EnvironmentProbe
 			TileEntityInspector.addTileEntity(info, world, pos);
 			return info;
 		});
+	}
+
+	@Override
+	public BlockTypeInfo blockInfo(String key)
+	{
+		return DistExecutor.runForDist(() -> () -> ClientEntityAccess.blockInfo(key),
+				() -> () -> onServer(server -> new BlockTypeInfoInspector().lookup(key)));
 	}
 
 	@Override

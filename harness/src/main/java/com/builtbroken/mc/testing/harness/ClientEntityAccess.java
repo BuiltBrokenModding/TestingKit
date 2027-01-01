@@ -1,6 +1,7 @@
 package com.builtbroken.mc.testing.harness;
 
 import com.builtbroken.mc.testing.harness.thrift.EntityInfo;
+import com.builtbroken.mc.testing.harness.thrift.BlockTypeInfo;
 import com.builtbroken.mc.testing.harness.thrift.Item;
 import com.builtbroken.mc.testing.harness.thrift.ItemStack;
 import com.builtbroken.mc.testing.harness.thrift.PlayerAim;
@@ -87,6 +88,11 @@ final class ClientEntityAccess
 	static Item itemInfo(String key)
 	{
 		return ClientMouseCheck.callOnClientThread(() -> new ItemInfoInspector().lookup(key));
+	}
+
+	static BlockTypeInfo blockInfo(String key)
+	{
+		return ClientMouseCheck.callOnClientThread(() -> new BlockTypeInfoInspector().lookup(key));
 	}
 
 	static List<Item> registeredItems()

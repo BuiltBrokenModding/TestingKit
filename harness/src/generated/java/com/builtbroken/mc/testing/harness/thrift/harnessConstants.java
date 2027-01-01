@@ -41,6 +41,8 @@ public class harnessConstants {
 
   public static final java.lang.String ERROR_ITEM_SAVE_FAILED = "error.item.save_failed";
 
+  public static final java.lang.String ERROR_BLOCK_UNKNOWN = "error.block.unknown";
+
   public static final java.lang.String ERROR_SCREEN_NO_CONTAINER = "error.screen.no_container";
 
   public static final java.lang.String ERROR_SCREEN_NOT_CREATIVE = "error.screen.not_creative";

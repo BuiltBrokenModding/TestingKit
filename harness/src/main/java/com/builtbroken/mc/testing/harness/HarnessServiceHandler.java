@@ -13,6 +13,7 @@ import com.builtbroken.mc.testing.harness.thrift.BlockPosition;
 import com.builtbroken.mc.testing.harness.thrift.BlockQuery;
 import com.builtbroken.mc.testing.harness.thrift.BlockScanRequest;
 import com.builtbroken.mc.testing.harness.thrift.BlockScanResult;
+import com.builtbroken.mc.testing.harness.thrift.BlockTypeInfo;
 import com.builtbroken.mc.testing.harness.thrift.ContainerSlots;
 import com.builtbroken.mc.testing.harness.thrift.CreativeTabsInfo;
 import com.builtbroken.mc.testing.harness.thrift.EndpointCatalog;
@@ -393,6 +394,19 @@ public class HarnessServiceHandler implements HarnessService.Iface
 		{
 			final WorldTarget target = requireBlockTarget(EndpointRegistry.GET_BLOCK, query);
 			return probe.block(query.getPosition(), target);
+		});
+	}
+
+	@Override
+	public BlockTypeInfo getBlockInfo(String key) throws HarnessFailure
+	{
+		return call(EndpointRegistry.GET_BLOCK_INFO, () ->
+		{
+			if (key == null || key.trim().isEmpty())
+			{
+				throw invalidRequest("A block registry name is required");
+			}
+			return probe.blockInfo(key);
 		});
 	}
 

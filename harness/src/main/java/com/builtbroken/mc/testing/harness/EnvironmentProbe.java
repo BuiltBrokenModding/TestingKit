@@ -4,6 +4,7 @@ import com.builtbroken.mc.testing.harness.thrift.BlockInfo;
 import com.builtbroken.mc.testing.harness.thrift.BlockPosition;
 import com.builtbroken.mc.testing.harness.thrift.BlockScanRequest;
 import com.builtbroken.mc.testing.harness.thrift.BlockScanResult;
+import com.builtbroken.mc.testing.harness.thrift.BlockTypeInfo;
 import com.builtbroken.mc.testing.harness.thrift.EntityScanRequest;
 import com.builtbroken.mc.testing.harness.thrift.EntityScanResult;
 import com.builtbroken.mc.testing.harness.thrift.ContainerSlots;
@@ -234,6 +235,17 @@ public interface EnvironmentProbe
 	default BlockInfo block(BlockPosition position, WorldTarget target)
 	{
 		throw HarnessErrors.refusal(harnessConstants.ERROR_WORLD_NOT_LOADED);
+	}
+
+	/**
+	 * @return the registered block type and its localized properties
+	 * @throws HarnessRefusal
+	 *             if the registry name is invalid or unknown
+	 */
+	default BlockTypeInfo blockInfo(String key)
+	{
+		throw HarnessErrors.refusal(harnessConstants.ERROR_ENDPOINT_UNSUPPORTED_ENVIRONMENT,
+				"This probe does not provide block registry access");
 	}
 
 	/**

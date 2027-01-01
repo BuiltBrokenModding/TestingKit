@@ -102,6 +102,7 @@ final class HarnessErrors
 		messages.put(harnessConstants.ERROR_ITEM_UNKNOWN, "Call failed because the item registry name is unknown");
 		messages.put(harnessConstants.ERROR_ITEM_SAVE_FAILED,
 				"Call failed because the item stack threw while saving its NBT; see the game log");
+		messages.put(harnessConstants.ERROR_BLOCK_UNKNOWN, "Call failed because the block registry name is unknown");
 		messages.put(harnessConstants.ERROR_SCREEN_NO_CONTAINER, "Call failed because no container screen is open");
 		messages.put(harnessConstants.ERROR_SCREEN_NOT_CREATIVE,
 				"Call failed because the active screen is not a creative screen");

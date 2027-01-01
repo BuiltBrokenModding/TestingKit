@@ -34,6 +34,7 @@ const string ERROR_CHUNK_NOT_LOADED = "error.chunk.not_loaded"
 const string ERROR_ITEM_NOT_FOUND = "error.item.not_found"
 const string ERROR_ITEM_UNKNOWN = "error.item.unknown"
 const string ERROR_ITEM_SAVE_FAILED = "error.item.save_failed"
+const string ERROR_BLOCK_UNKNOWN = "error.block.unknown"
 const string ERROR_SCREEN_NO_CONTAINER = "error.screen.no_container"
 const string ERROR_SCREEN_NOT_CREATIVE = "error.screen.not_creative"
 const string ERROR_SCREEN_CREATIVE_TABS_UNAVAILABLE = "error.screen.creative_tabs_unavailable"
@@ -253,6 +254,16 @@ struct Item {
     4: optional i32 maxStackSize,
     /** Maximum durability; unset when the item is not damageable. */
     5: optional i32 maxDamage
+}
+
+/** Registry and localized properties of a block type. */
+struct BlockTypeInfo {
+    /** Registry name, for example minecraft:stone. */
+    1: string key,
+    /** Localized name of the block type. */
+    2: string name,
+    /** Translation key used to localize the block type. */
+    3: optional string translationKey
 }
 
 /** Current mouse cursor position in Minecraft GUI-scaled screen coordinates. */
@@ -989,6 +1000,10 @@ service HarnessService {
 
     /** Lists every registered item's registry and localized properties. */
     list<Item> getItems()
+        throws (1: HarnessFailure failure)
+
+    /** Reads a block's registry and localized properties by registry name. */
+    BlockTypeInfo getBlockInfo(1: string key)
         throws (1: HarnessFailure failure)
 
     /** Finds blocks in an area of the local client's world or of a server world. */

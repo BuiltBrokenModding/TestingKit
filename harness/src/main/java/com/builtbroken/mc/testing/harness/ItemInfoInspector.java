@@ -22,7 +22,7 @@ final class ItemInfoInspector
 
 	Item lookup(String key)
 	{
-		if (!isValidRegistryName(key))
+		if (!RegistryNameValidator.isValid(key))
 		{
 			throw HarnessErrors.refusal(harnessConstants.ERROR_REQUEST_INVALID, "Invalid item registry name", "item",
 					key);
@@ -35,41 +35,6 @@ final class ItemInfoInspector
 					registryName.toString());
 		}
 		return describe(item);
-	}
-
-	private static boolean isValidRegistryName(String key)
-	{
-		if (key == null || key.isEmpty())
-		{
-			return false;
-		}
-		final int separator = key.indexOf(':');
-		if (separator != key.lastIndexOf(':') || separator == 0 || separator == key.length() - 1)
-		{
-			return false;
-		}
-		for (int index = 0; index < separator; index++)
-		{
-			if (!isNamespaceCharacter(key.charAt(index)))
-			{
-				return false;
-			}
-		}
-		for (int index = separator + 1; index < key.length(); index++)
-		{
-			final char character = key.charAt(index);
-			if (!isNamespaceCharacter(character) && character != '/')
-			{
-				return false;
-			}
-		}
-		return true;
-	}
-
-	private static boolean isNamespaceCharacter(char character)
-	{
-		return (character >= 'a' && character <= 'z') || (character >= '0' && character <= '9') || character == '_'
-				|| character == '-' || character == '.';
 	}
 
 	static Item describe(net.minecraft.item.Item item)

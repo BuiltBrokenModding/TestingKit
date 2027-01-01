@@ -11,6 +11,7 @@ import com.builtbroken.mc.testing.harness.thrift.EndpointCatalog;
 import com.builtbroken.mc.testing.harness.thrift.EndpointInfo;
 import com.builtbroken.mc.testing.harness.thrift.GameRuleResult;
 import com.builtbroken.mc.testing.harness.thrift.HarnessFailure;
+import com.builtbroken.mc.testing.harness.thrift.BlockTypeInfo;
 import com.builtbroken.mc.testing.harness.thrift.Item;
 import com.builtbroken.mc.testing.harness.thrift.OperationResult;
 import com.builtbroken.mc.testing.harness.thrift.OperationState;
@@ -356,11 +357,11 @@ class HarnessEndpointsTest
 		// Assert
 		assertEquals(Arrays.asList("isReady", "getStatus", "getCurrentPlayerWorld", "getWorldInfo", "getWorlds",
 				"setGameRule", "getEntity", "getPlayer", "teleportPlayer", "getPlayerAim", "setPlayerAim", "aimAt",
-				"getBlock", "getTileEntity", "getItemStack", "getItem", "getItems", "scanBlocks", "scanEntities",
-				"raytrace", "getScreen", "getCreativeTabs", "getContainerSlots", "getMousePosition", "setMousePosition",
-				"sendMouseButtonEvent", "clickMouseButton", "scrollMouseWheel", "sendKeyEvent", "clickKey", "typeText",
-				"getWindowFocus", "setWindowFocus", "clearWindowFocus", "takeScreenshot", "takeScreenshotRegion",
-				"runSequence", "waitForOperation", "getEndpoints"), endpointNames(catalog),
+				"getBlock", "getBlockInfo", "getTileEntity", "getItemStack", "getItem", "getItems", "scanBlocks",
+				"scanEntities", "raytrace", "getScreen", "getCreativeTabs", "getContainerSlots", "getMousePosition",
+				"setMousePosition", "sendMouseButtonEvent", "clickMouseButton", "scrollMouseWheel", "sendKeyEvent",
+				"clickKey", "typeText", "getWindowFocus", "setWindowFocus", "clearWindowFocus", "takeScreenshot",
+				"takeScreenshotRegion", "runSequence", "waitForOperation", "getEndpoints"), endpointNames(catalog),
 				"The catalog must list each call of the service");
 	}
 
@@ -1117,6 +1118,8 @@ class HarnessEndpointsTest
 		private String requestedDimensionId;
 		private final GameRuleResult gameRuleResult = new GameRuleResult("doWeatherCycle", "true", "false", true);
 		private List<Item> itemEntries = Collections.emptyList();
+		private final BlockTypeInfo blockTypeInfo = new BlockTypeInfo("minecraft:stone", "Stone")
+				.setTranslationKey("block.minecraft.stone");
 		private String requestedRuleDimensionId;
 		private String requestedRuleName;
 		private String requestedRuleValue;
@@ -1167,6 +1170,12 @@ class HarnessEndpointsTest
 		public List<Item> registeredItems()
 		{
 			return itemEntries;
+		}
+
+		@Override
+		public BlockTypeInfo blockInfo(String key)
+		{
+			return blockTypeInfo;
 		}
 
 		@Override
@@ -1295,6 +1304,17 @@ class HarnessEndpointsTest
 		}
 
 		@Test
+		@DisplayName("returns block registry details over the Thrift wire")
+		void blockInfoTravelsOverTheWire() throws TException
+		{
+			// Act
+			final BlockTypeInfo actual = client.getBlockInfo("minecraft:stone");
+
+			// Assert
+			assertEquals(probe.blockTypeInfo, actual, "Block metadata must survive a Thrift round trip");
+		}
+
+		@Test
 		@DisplayName("returns game-rule update success over the Thrift wire")
 		void gameRuleUpdateResultTravelsOverTheWire() throws TException
 		{
@@ -1376,6 +1396,7 @@ class HarnessEndpointsTest
 							new EndpointDefinition(EndpointRegistry.GET_WORLD_INFO, "world info", SERVER_WORLDS),
 							new EndpointDefinition(EndpointRegistry.GET_WORLDS, "world list", SERVER_WORLDS),
 							new EndpointDefinition(EndpointRegistry.SET_GAME_RULE, "set game rule", SERVER_WORLDS),
+							new EndpointDefinition(EndpointRegistry.GET_BLOCK_INFO, "block info", EVERYWHERE),
 							new EndpointDefinition(EndpointRegistry.GET_ITEMS, "item list", EVERYWHERE),
 							new EndpointDefinition(EndpointRegistry.GET_SCREEN, "screen", CLIENT_ONLY),
 							new EndpointDefinition(EndpointRegistry.GET_ENDPOINTS, "list", EVERYWHERE)));
