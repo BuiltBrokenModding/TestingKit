@@ -6,8 +6,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiFunction;
 import java.util.function.Function;
+import java.util.function.ToDoubleFunction;
 import net.minecraft.client.gui.IGuiEventListener;
 import net.minecraft.client.gui.screen.WorldSelectionList;
+import net.minecraft.client.gui.widget.AbstractSlider;
 import net.minecraft.client.gui.widget.TextFieldWidget;
 import net.minecraft.client.gui.widget.button.AbstractButton;
 import net.minecraft.util.text.TextFormatting;
@@ -29,20 +31,31 @@ final class ScreenElementContentFactory
 
 	private final Function<TextFieldWidget, BiFunction<String, Integer, String>> formatterReader;
 	private final Function<WorldSelectionList.Entry, WorldSummary> summaryReader;
+	private final ToDoubleFunction<AbstractSlider> sliderValueReader;
 
 	ScreenElementContentFactory()
 	{
-		// SRG names of TextFieldWidget.textFormatter and the list entry's WorldSummary
+		// SRG names for the text formatter, world summary, and slider value fields
 		this(field -> ObfuscationReflectionHelper.getPrivateValue(TextFieldWidget.class, field, "field_195613_A"),
 				entry -> ObfuscationReflectionHelper.getPrivateValue(WorldSelectionList.Entry.class, entry,
-						"field_214451_d"));
+						"field_214451_d"),
+				slider -> ObfuscationReflectionHelper.getPrivateValue(AbstractSlider.class, slider, "value"));
 	}
 
 	ScreenElementContentFactory(Function<TextFieldWidget, BiFunction<String, Integer, String>> formatterReader,
 			Function<WorldSelectionList.Entry, WorldSummary> summaryReader)
 	{
+		this(formatterReader, summaryReader,
+				slider -> ObfuscationReflectionHelper.getPrivateValue(AbstractSlider.class, slider, "value"));
+	}
+
+	ScreenElementContentFactory(Function<TextFieldWidget, BiFunction<String, Integer, String>> formatterReader,
+			Function<WorldSelectionList.Entry, WorldSummary> summaryReader,
+			ToDoubleFunction<AbstractSlider> sliderValueReader)
+	{
 		this.formatterReader = formatterReader;
 		this.summaryReader = summaryReader;
+		this.sliderValueReader = sliderValueReader;
 	}
 
 	/**
@@ -56,6 +69,10 @@ final class ScreenElementContentFactory
 			if (element instanceof AbstractButton)
 			{
 				return new ScreenElementContent().setText(((AbstractButton) element).getMessage());
+			}
+			if (element instanceof AbstractSlider)
+			{
+				return sliderContent((AbstractSlider) element);
 			}
 			if (element instanceof TextFieldWidget)
 			{
@@ -73,6 +90,12 @@ final class ScreenElementContentFactory
 			}
 		}
 		return null;
+	}
+
+	private ScreenElementContent sliderContent(AbstractSlider slider)
+	{
+		return new ScreenElementContent().setText(slider.getMessage())
+				.setSliderValue(sliderValueReader.applyAsDouble(slider));
 	}
 
 	/** Only expose the text when the field's formatter does not mask it. */

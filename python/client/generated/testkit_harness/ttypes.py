@@ -694,15 +694,17 @@ class ScreenElementContent(object):
     Current content of a supported screen element.
 
     Attributes:
-     - text: Text field input or button label; may be empty.
+     - text: Text field input, button label or slider message; may be empty.
      - entries: List entries in list order; may be empty.
+     - sliderValue: Normalized slider position in the range [0, 1].
 
     """
 
 
-    def __init__(self, text=None, entries=None,):
+    def __init__(self, text=None, entries=None, sliderValue=None,):
         self.text = text
         self.entries = entries
+        self.sliderValue = sliderValue
 
     def read(self, iprot):
         if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
@@ -729,6 +731,11 @@ class ScreenElementContent(object):
                     iprot.readListEnd()
                 else:
                     iprot.skip(ftype)
+            elif fid == 3:
+                if ftype == TType.DOUBLE:
+                    self.sliderValue = iprot.readDouble()
+                else:
+                    iprot.skip(ftype)
             else:
                 iprot.skip(ftype)
             iprot.readFieldEnd()
@@ -749,6 +756,10 @@ class ScreenElementContent(object):
             for iter15 in self.entries:
                 iter15.write(oprot)
             oprot.writeListEnd()
+            oprot.writeFieldEnd()
+        if self.sliderValue is not None:
+            oprot.writeFieldBegin('sliderValue', TType.DOUBLE, 3)
+            oprot.writeDouble(self.sliderValue)
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
         oprot.writeStructEnd()
@@ -5872,6 +5883,7 @@ ScreenElementContent.thrift_spec = (
     None,  # 0
     (1, TType.STRING, 'text', 'UTF8', None, ),  # 1
     (2, TType.LIST, 'entries', (TType.STRUCT, [ScreenElementEntry, None], False), None, ),  # 2
+    (3, TType.DOUBLE, 'sliderValue', None, None, ),  # 3
 )
 all_structs.append(ScreenElement)
 ScreenElement.thrift_spec = (

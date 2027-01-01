@@ -148,9 +148,26 @@ class ScreenElementContentFactoryTest
 		assertEquals(new ScreenElementContent().setText(label), content, "Button label must be reported");
 	}
 
+	@Test
+	@DisplayName("reports an abstract slider label and normalized value")
+	void reportsSliderContent()
+	{
+		// Arrange
+		final AbstractSlider slider = mock(AbstractSlider.class);
+		when(slider.getMessage()).thenReturn("Master volume: 75%");
+
+		// Act
+		final ScreenElementContent content = new ScreenElementContentFactory(field -> PLAIN, entry -> unreadable(),
+				element -> 0.75D).create(slider);
+
+		// Assert
+		assertEquals(new ScreenElementContent().setText("Master volume: 75%").setSliderValue(0.75D), content,
+				"Slider text and normalized value must be reported");
+	}
+
 	@ParameterizedTest
 	@ValueSource(classes =
-	{IGuiEventListener.class, AbstractSlider.class})
+	{IGuiEventListener.class})
 	@DisplayName("is unset for unsupported elements")
 	void leavesUnsupportedElementsUnset(Class<? extends IGuiEventListener> type)
 	{

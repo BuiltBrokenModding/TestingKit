@@ -207,6 +207,7 @@ class HarnessScreenTest
 	{
 		return Stream.of(null, new ScreenElementContent().setText(""),
 				new ScreenElementContent().setEntries(Collections.emptyList()),
+				new ScreenElementContent().setText("Master volume: 75%").setSliderValue(0.75D),
 				new ScreenElementContent().setEntries(
 						Arrays.asList(new ScreenElementEntry().setId("first").setLabel("First").setSelected(true),
 								new ScreenElementEntry().setId("second").setLabel("Second").setSelected(false))));

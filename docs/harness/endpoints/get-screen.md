@@ -56,8 +56,9 @@ Position is (`startX`, `startY`); width is `endX - startX` and height is `endY -
 
 | `ScreenElementContent` field | Type | Meaning |
 | --- | --- | --- |
-| `text` | `optional string` | Text field input or button label |
+| `text` | `optional string` | Text field input, button label or slider message |
 | `entries` | `optional list<ScreenElementEntry>` | List entries in list order |
+| `sliderValue` | `optional double` | Slider position normalized to the range `[0, 1]`; this may not be the underlying game setting |
 
 | `ScreenElementEntry` field | Type | Meaning |
 | --- | --- | --- |
@@ -69,9 +70,10 @@ Position is (`startX`, `startY`); width is `endX - startX` and height is `endY -
 | --- | --- |
 | `TextFieldWidget` and subclasses | `text`: the whole input, when its formatter does not mask it |
 | Buttons (`AbstractButton`) | `text`: the label, empty for icon-only buttons |
+| Sliders (`AbstractSlider`) | `text`: the displayed message; `sliderValue`: the normalized position in `[0, 1]` |
 | World selection list (`WorldSelectionList`) | `entries`: every save matching the search box, including entries scrolled out of view |
 
-Unset `content` means the element is unsupported, its text is withheld, or reading it failed (logged by the harness). Supported but empty content is set, with an empty `text` or `entries`. Sliders, other lists and custom mod widgets that do not extend `TextFieldWidget` are not supported.
+Unset `content` means the element is unsupported, its text is withheld, or reading it failed (logged by the harness). Supported but empty content is set, with an empty `text` or `entries`. Other lists and custom mod widgets that do not extend a supported Minecraft widget are not supported.
 
 ### Text field privacy
 

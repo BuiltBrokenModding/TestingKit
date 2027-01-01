@@ -119,10 +119,12 @@ struct ScreenElementEntry {
 
 /** Current content of a supported screen element. */
 struct ScreenElementContent {
-    /** Text field input or button label; may be empty. */
+    /** Text field input, button label or slider message; may be empty. */
     1: optional string text,
     /** List entries in list order; may be empty. */
-    2: optional list<ScreenElementEntry> entries
+    2: optional list<ScreenElementEntry> entries,
+    /** Normalized slider position in the range [0, 1]. */
+    3: optional double sliderValue
 }
 
 /** Inspectable details for one element on the active screen. */

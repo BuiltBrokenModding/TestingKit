@@ -15,29 +15,38 @@ public class ScreenElementContent implements org.apache.thrift.TBase<ScreenEleme
 
   private static final org.apache.thrift.protocol.TField TEXT_FIELD_DESC = new org.apache.thrift.protocol.TField("text", org.apache.thrift.protocol.TType.STRING, (short)1);
   private static final org.apache.thrift.protocol.TField ENTRIES_FIELD_DESC = new org.apache.thrift.protocol.TField("entries", org.apache.thrift.protocol.TType.LIST, (short)2);
+  private static final org.apache.thrift.protocol.TField SLIDER_VALUE_FIELD_DESC = new org.apache.thrift.protocol.TField("sliderValue", org.apache.thrift.protocol.TType.DOUBLE, (short)3);
 
   private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new ScreenElementContentStandardSchemeFactory();
   private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new ScreenElementContentTupleSchemeFactory();
 
   /**
-   * Text field input or button label; may be empty.
+   * Text field input, button label or slider message; may be empty.
    */
   public @org.apache.thrift.annotation.Nullable java.lang.String text; // optional
   /**
    * List entries in list order; may be empty.
    */
   public @org.apache.thrift.annotation.Nullable java.util.List<ScreenElementEntry> entries; // optional
+  /**
+   * Normalized slider position in the range [0, 1].
+   */
+  public double sliderValue; // optional
 
   /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
   public enum _Fields implements org.apache.thrift.TFieldIdEnum {
     /**
-     * Text field input or button label; may be empty.
+     * Text field input, button label or slider message; may be empty.
      */
     TEXT((short)1, "text"),
     /**
      * List entries in list order; may be empty.
      */
-    ENTRIES((short)2, "entries");
+    ENTRIES((short)2, "entries"),
+    /**
+     * Normalized slider position in the range [0, 1].
+     */
+    SLIDER_VALUE((short)3, "sliderValue");
 
     private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
 
@@ -57,6 +66,8 @@ public class ScreenElementContent implements org.apache.thrift.TBase<ScreenEleme
           return TEXT;
         case 2: // ENTRIES
           return ENTRIES;
+        case 3: // SLIDER_VALUE
+          return SLIDER_VALUE;
         default:
           return null;
       }
@@ -100,7 +111,9 @@ public class ScreenElementContent implements org.apache.thrift.TBase<ScreenEleme
   }
 
   // isset id assignments
-  private static final _Fields optionals[] = {_Fields.TEXT,_Fields.ENTRIES};
+  private static final int __SLIDERVALUE_ISSET_ID = 0;
+  private byte __isset_bitfield = 0;
+  private static final _Fields optionals[] = {_Fields.TEXT,_Fields.ENTRIES,_Fields.SLIDER_VALUE};
   public static final java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> metaDataMap;
   static {
     java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
@@ -109,6 +122,8 @@ public class ScreenElementContent implements org.apache.thrift.TBase<ScreenEleme
     tmpMap.put(_Fields.ENTRIES, new org.apache.thrift.meta_data.FieldMetaData("entries", org.apache.thrift.TFieldRequirementType.OPTIONAL, 
         new org.apache.thrift.meta_data.ListMetaData(org.apache.thrift.protocol.TType.LIST, 
             new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, ScreenElementEntry.class))));
+    tmpMap.put(_Fields.SLIDER_VALUE, new org.apache.thrift.meta_data.FieldMetaData("sliderValue", org.apache.thrift.TFieldRequirementType.OPTIONAL,
+        new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.DOUBLE)));
     metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
     org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(ScreenElementContent.class, metaDataMap);
   }
@@ -120,6 +135,7 @@ public class ScreenElementContent implements org.apache.thrift.TBase<ScreenEleme
    * Performs a deep copy on <i>other</i>.
    */
   public ScreenElementContent(ScreenElementContent other) {
+    __isset_bitfield = other.__isset_bitfield;
     if (other.isSetText()) {
       this.text = other.text;
     }
@@ -130,6 +146,7 @@ public class ScreenElementContent implements org.apache.thrift.TBase<ScreenEleme
       }
       this.entries = __this__entries;
     }
+    this.sliderValue = other.sliderValue;
   }
 
   @Override
@@ -141,10 +158,12 @@ public class ScreenElementContent implements org.apache.thrift.TBase<ScreenEleme
   public void clear() {
     this.text = null;
     this.entries = null;
+    setSliderValueIsSet(false);
+    this.sliderValue = 0.0;
   }
 
   /**
-   * Text field input or button label; may be empty.
+   * Text field input, button label or slider message; may be empty.
    */
   @org.apache.thrift.annotation.Nullable
   public java.lang.String getText() {
@@ -152,7 +171,7 @@ public class ScreenElementContent implements org.apache.thrift.TBase<ScreenEleme
   }
 
   /**
-   * Text field input or button label; may be empty.
+   * Text field input, button label or slider message; may be empty.
    */
   public ScreenElementContent setText(@org.apache.thrift.annotation.Nullable java.lang.String text) {
     this.text = text;
@@ -221,6 +240,35 @@ public class ScreenElementContent implements org.apache.thrift.TBase<ScreenEleme
     }
   }
 
+  /**
+   * Normalized slider position in the range [0, 1].
+   */
+  public double getSliderValue() {
+    return this.sliderValue;
+  }
+
+  /**
+   * Normalized slider position in the range [0, 1].
+   */
+  public ScreenElementContent setSliderValue(double sliderValue) {
+    this.sliderValue = sliderValue;
+    setSliderValueIsSet(true);
+    return this;
+  }
+
+  public void unsetSliderValue() {
+    __isset_bitfield = org.apache.thrift.EncodingUtils.clearBit(__isset_bitfield, __SLIDERVALUE_ISSET_ID);
+  }
+
+  /** Returns true if field sliderValue is set (has been assigned a value) and false otherwise */
+  public boolean isSetSliderValue() {
+    return org.apache.thrift.EncodingUtils.testBit(__isset_bitfield, __SLIDERVALUE_ISSET_ID);
+  }
+
+  public void setSliderValueIsSet(boolean value) {
+    __isset_bitfield = org.apache.thrift.EncodingUtils.setBit(__isset_bitfield, __SLIDERVALUE_ISSET_ID, value);
+  }
+
   @Override
   public void setFieldValue(_Fields field, @org.apache.thrift.annotation.Nullable java.lang.Object value) {
     switch (field) {
@@ -240,6 +288,14 @@ public class ScreenElementContent implements org.apache.thrift.TBase<ScreenEleme
       }
       break;
 
+    case SLIDER_VALUE:
+      if (value == null) {
+        unsetSliderValue();
+      } else {
+        setSliderValue((java.lang.Double)value);
+      }
+      break;
+
     }
   }
 
@@ -252,6 +308,9 @@ public class ScreenElementContent implements org.apache.thrift.TBase<ScreenEleme
 
     case ENTRIES:
       return getEntries();
+
+    case SLIDER_VALUE:
+      return getSliderValue();
 
     }
     throw new java.lang.IllegalStateException();
@@ -269,6 +328,8 @@ public class ScreenElementContent implements org.apache.thrift.TBase<ScreenEleme
       return isSetText();
     case ENTRIES:
       return isSetEntries();
+    case SLIDER_VALUE:
+      return isSetSliderValue();
     }
     throw new java.lang.IllegalStateException();
   }
@@ -304,6 +365,15 @@ public class ScreenElementContent implements org.apache.thrift.TBase<ScreenEleme
         return false;
     }
 
+    boolean this_present_sliderValue = true && this.isSetSliderValue();
+    boolean that_present_sliderValue = true && that.isSetSliderValue();
+    if (this_present_sliderValue || that_present_sliderValue) {
+      if (!(this_present_sliderValue && that_present_sliderValue))
+        return false;
+      if (this.sliderValue != that.sliderValue)
+        return false;
+    }
+
     return true;
   }
 
@@ -318,6 +388,10 @@ public class ScreenElementContent implements org.apache.thrift.TBase<ScreenEleme
     hashCode = hashCode * 8191 + ((isSetEntries()) ? 131071 : 524287);
     if (isSetEntries())
       hashCode = hashCode * 8191 + entries.hashCode();
+
+    hashCode = hashCode * 8191 + ((isSetSliderValue()) ? 131071 : 524287);
+    if (isSetSliderValue())
+      hashCode = hashCode * 8191 + org.apache.thrift.TBaseHelper.hashCode(sliderValue);
 
     return hashCode;
   }
@@ -346,6 +420,16 @@ public class ScreenElementContent implements org.apache.thrift.TBase<ScreenEleme
     }
     if (isSetEntries()) {
       lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.entries, other.entries);
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+    }
+    lastComparison = java.lang.Boolean.compare(isSetSliderValue(), other.isSetSliderValue());
+    if (lastComparison != 0) {
+      return lastComparison;
+    }
+    if (isSetSliderValue()) {
+      lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.sliderValue, other.sliderValue);
       if (lastComparison != 0) {
         return lastComparison;
       }
@@ -393,6 +477,12 @@ public class ScreenElementContent implements org.apache.thrift.TBase<ScreenEleme
       }
       first = false;
     }
+    if (isSetSliderValue()) {
+      if (!first) sb.append(", ");
+      sb.append("sliderValue:");
+      sb.append(this.sliderValue);
+      first = false;
+    }
     sb.append(")");
     return sb.toString();
   }
@@ -412,6 +502,8 @@ public class ScreenElementContent implements org.apache.thrift.TBase<ScreenEleme
 
   private void readObject(java.io.ObjectInputStream in) throws java.io.IOException, java.lang.ClassNotFoundException {
     try {
+      // it doesn't seem like you should have to do this, but java serialization is wacky, and doesn't call the default constructor.
+      __isset_bitfield = 0;
       read(new org.apache.thrift.protocol.TCompactProtocol(new org.apache.thrift.transport.TIOStreamTransport(in)));
     } catch (org.apache.thrift.TException te) {
       throw new java.io.IOException(te);
@@ -442,7 +534,7 @@ public class ScreenElementContent implements org.apache.thrift.TBase<ScreenEleme
             if (schemeField.type == org.apache.thrift.protocol.TType.STRING) {
               struct.text = iprot.readString();
               struct.setTextIsSet(true);
-            } else { 
+            } else {
               org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
             }
             break;
@@ -462,6 +554,14 @@ public class ScreenElementContent implements org.apache.thrift.TBase<ScreenEleme
               }
               struct.setEntriesIsSet(true);
             } else { 
+              org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+            }
+            break;
+          case 3: // SLIDER_VALUE
+            if (schemeField.type == org.apache.thrift.protocol.TType.DOUBLE) {
+              struct.sliderValue = iprot.readDouble();
+              struct.setSliderValueIsSet(true);
+            } else {
               org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
             }
             break;
@@ -502,6 +602,11 @@ public class ScreenElementContent implements org.apache.thrift.TBase<ScreenEleme
           oprot.writeFieldEnd();
         }
       }
+      if (struct.isSetSliderValue()) {
+        oprot.writeFieldBegin(SLIDER_VALUE_FIELD_DESC);
+        oprot.writeDouble(struct.sliderValue);
+        oprot.writeFieldEnd();
+      }
       oprot.writeFieldStop();
       oprot.writeStructEnd();
     }
@@ -527,7 +632,10 @@ public class ScreenElementContent implements org.apache.thrift.TBase<ScreenEleme
       if (struct.isSetEntries()) {
         optionals.set(1);
       }
-      oprot.writeBitSet(optionals, 2);
+      if (struct.isSetSliderValue()) {
+        optionals.set(2);
+      }
+      oprot.writeBitSet(optionals, 3);
       if (struct.isSetText()) {
         oprot.writeString(struct.text);
       }
@@ -540,12 +648,15 @@ public class ScreenElementContent implements org.apache.thrift.TBase<ScreenEleme
           }
         }
       }
+      if (struct.isSetSliderValue()) {
+        oprot.writeDouble(struct.sliderValue);
+      }
     }
 
     @Override
     public void read(org.apache.thrift.protocol.TProtocol prot, ScreenElementContent struct) throws org.apache.thrift.TException {
       org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
-      java.util.BitSet incoming = iprot.readBitSet(2);
+      java.util.BitSet incoming = iprot.readBitSet(3);
       if (incoming.get(0)) {
         struct.text = iprot.readString();
         struct.setTextIsSet(true);
@@ -563,6 +674,10 @@ public class ScreenElementContent implements org.apache.thrift.TBase<ScreenEleme
           }
         }
         struct.setEntriesIsSet(true);
+      }
+      if (incoming.get(2)) {
+        struct.sliderValue = iprot.readDouble();
+        struct.setSliderValueIsSet(true);
       }
     }
   }
