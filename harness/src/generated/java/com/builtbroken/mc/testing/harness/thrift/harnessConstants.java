@@ -29,6 +29,12 @@ public class harnessConstants {
 
   public static final java.lang.String ERROR_ENTITY_NOT_FOUND = "error.entity.not_found";
 
+  public static final java.lang.String ERROR_TILE_ENTITY_SAVE_FAILED = "error.tile_entity.save_failed";
+
+  public static final java.lang.String ERROR_TILE_ENTITY_NOT_FOUND = "error.tile_entity.not_found";
+
+  public static final java.lang.String ERROR_CHUNK_NOT_LOADED = "error.chunk.not_loaded";
+
   public static final java.lang.String ERROR_SCREEN_NO_CONTAINER = "error.screen.no_container";
 
   public static final java.lang.String ERROR_SCREEN_NOT_CREATIVE = "error.screen.not_creative";

@@ -21,6 +21,7 @@ import com.builtbroken.mc.testing.harness.thrift.RaytraceRequest;
 import com.builtbroken.mc.testing.harness.thrift.RaytraceResult;
 import com.builtbroken.mc.testing.harness.thrift.ScreenElement;
 import com.builtbroken.mc.testing.harness.thrift.StartupMessage;
+import com.builtbroken.mc.testing.harness.thrift.TileEntityInfo;
 import com.builtbroken.mc.testing.harness.thrift.Vec3d;
 import com.builtbroken.mc.testing.harness.thrift.WindowFocusState;
 import com.builtbroken.mc.testing.harness.thrift.WorldReference;
@@ -229,6 +230,17 @@ public interface EnvironmentProbe
 	 *             if the target has no loaded world
 	 */
 	default BlockInfo block(BlockPosition position, WorldTarget target)
+	{
+		throw HarnessErrors.refusal(harnessConstants.ERROR_WORLD_NOT_LOADED);
+	}
+
+	/**
+	 * @return the tile entity at the position in the target world, with its NBT
+	 * @throws HarnessRefusal
+	 *             if the target has no loaded world, the chunk is not loaded, there
+	 *             is no tile entity or it fails to save
+	 */
+	default TileEntityInfo tileEntity(BlockPosition position, WorldTarget target)
 	{
 		throw HarnessErrors.refusal(harnessConstants.ERROR_WORLD_NOT_LOADED);
 	}

@@ -33,6 +33,7 @@ import com.builtbroken.mc.testing.harness.thrift.PlayerInfo;
 import com.builtbroken.mc.testing.harness.thrift.RaytraceRequest;
 import com.builtbroken.mc.testing.harness.thrift.RaytraceResult;
 import com.builtbroken.mc.testing.harness.thrift.ScreenInfo;
+import com.builtbroken.mc.testing.harness.thrift.TileEntityInfo;
 import com.builtbroken.mc.testing.harness.thrift.Vec3d;
 import com.builtbroken.mc.testing.harness.thrift.WindowFocusState;
 import com.builtbroken.mc.testing.harness.thrift.WorldReference;
@@ -387,14 +388,18 @@ public class HarnessServiceHandler implements HarnessService.Iface
 	{
 		return call(EndpointRegistry.GET_BLOCK, () ->
 		{
-			if (query == null)
-			{
-				throw invalidRequest("A query is required");
-			}
-			final WorldTarget target = requireWorld(EndpointRegistry.GET_BLOCK, query.getPlayer(),
-					query.getDimensionId());
-			requireBlockPosition(query.getPosition());
+			final WorldTarget target = requireBlockTarget(EndpointRegistry.GET_BLOCK, query);
 			return probe.block(query.getPosition(), target);
+		});
+	}
+
+	@Override
+	public TileEntityInfo getTileEntity(BlockQuery query) throws HarnessFailure
+	{
+		return call(EndpointRegistry.GET_TILE_ENTITY, () ->
+		{
+			final WorldTarget target = requireBlockTarget(EndpointRegistry.GET_TILE_ENTITY, query);
+			return probe.tileEntity(query.getPosition(), target);
 		});
 	}
 
@@ -582,6 +587,17 @@ public class HarnessServiceHandler implements HarnessService.Iface
 			throw invalidRequest("Give a player or a dimensionId, not both");
 		}
 		return new WorldTarget(null, requireTarget(endpoint, dimensionId));
+	}
+
+	private WorldTarget requireBlockTarget(String endpoint, BlockQuery query)
+	{
+		if (query == null)
+		{
+			throw invalidRequest("A query is required");
+		}
+		final WorldTarget target = requireWorld(endpoint, query.getPlayer(), query.getDimensionId());
+		requireBlockPosition(query.getPosition());
+		return target;
 	}
 
 	private static void requireBlockPosition(BlockPosition position)

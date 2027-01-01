@@ -15,6 +15,7 @@ from container_suite import suite_main
 from harness_blocks import BlockError, HarnessBlocks
 from harness_client import ACTION_WAIT_MILLIS, require_success
 from harness_steps import HarnessSteps, WorldSettings
+from testkit_harness import constants
 from testkit_harness.ttypes import (AimAtRequest, AimRequest, BlockFace, BlockPosition, BlockQuery, BlockScanRequest,
 		HarnessFailure, HitType, MouseTargetType, RaytraceRequest, Vec3d)
 
@@ -101,7 +102,8 @@ class BlockFlow:
 	def stage_get_block(self):
 		harness, report = self.harness, self.report
 		self.steps.run_chat_commands(("/setblock 2 4 2 minecraft:oak_slab",
-				"/setblock -2 4 2 minecraft:chest[facing=east]"))
+				"/setblock -2 4 2 minecraft:chest[facing=east]",
+				"/replaceitem block -2 4 2 container.0 minecraft:diamond 3"))
 		time.sleep(1.0)
 		name = harness.getPlayer("").name
 
@@ -118,6 +120,22 @@ class BlockFlow:
 		chest = self.block(-2, 4, 2, player=name)
 		report.check("getBlock reads a chest from the player's server world", chest.key == "minecraft:chest"
 				and chest.properties.get("facing") == "east" and chest.hasTileEntity, repr(chest))
+		entity = chest.tileEntity
+		report.check("getBlock describes the chest's tile entity without NBT", entity is not None
+				and entity.key == "minecraft:chest" and entity.className.endswith("ChestTileEntity") and entity.isTicking
+				and entity.nbt is None, repr(entity))
+		saved = self.tile_entity(-2, 4, 2, player=name).nbt
+		items = [item.compoundValue for item in saved["Items"].listValue]
+		report.check("getTileEntity returns the NBT the server's chest saves", [(item["id"].stringValue,
+				item["Count"].byteValue) for item in items] == [("minecraft:diamond", 3)], repr(saved))
+		local = self.tile_entity(-2, 4, 2).nbt
+		report.check("getTileEntity returns the NBT of the client's chest",
+				local["id"].stringValue == "minecraft:chest" and local["x"].intValue == -2, repr(local))
+		report.check("getBlock has no tile entity for a slab", self.block(2, 4, 2).tileEntity is None)
+		report.check("getTileEntity refuses a slab",
+				self.tile_entity_refusal(2, 4, 2) == constants.ERROR_TILE_ENTITY_NOT_FOUND)
+		report.check("getTileEntity refuses a distant chunk",
+				self.tile_entity_refusal(100000, 4, 100000) == constants.ERROR_CHUNK_NOT_LOADED)
 		air = self.block(0, 10, 0, dimensionId="minecraft:overworld")
 		report.check("getBlock reads air by dimension", air.isAir and air.isReplaceable and air.aimPoint is None,
 				repr(air))
@@ -241,6 +259,16 @@ class BlockFlow:
 
 	def block(self, x, y, z, **target):
 		return self.harness.getBlock(BlockQuery(position=BlockPosition(x, y, z), **target))
+
+	def tile_entity(self, x, y, z, **target):
+		return self.harness.getTileEntity(BlockQuery(position=BlockPosition(x, y, z), **target))
+
+	def tile_entity_refusal(self, x, y, z):
+		try:
+			self.tile_entity(x, y, z)
+		except HarnessFailure as failure:
+			return failure.error.key
+		return None
 
 	def set_player_aim(self, request):
 		return require_success(self.harness.setPlayerAim(request, ACTION_WAIT_MILLIS), "setPlayerAim").aim

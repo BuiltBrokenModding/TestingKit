@@ -1,6 +1,6 @@
 # getBlock
 
-Reads one block. Back to the [harness overview](../README.md).
+Reads one block and describes its tile entity (BlockEntity). [getTileEntity](get-tile-entity.md) reads the tile entity's NBT. Back to the [harness overview](../README.md).
 
 ## Signature
 
@@ -40,11 +40,23 @@ The call throws `HarnessFailure`, see [Harness errors](../errors.md):
 | `tags` | `list<string>` | Block tags, sorted |
 | `isAir` | `bool` | Whether the block is air |
 | `isReplaceable` | `bool` | Whether placing a block here replaces this one |
-| `hasTileEntity` | `bool` | Whether the block has a tile entity. Its contents are not read |
+| `hasTileEntity` | `bool` | Whether the block state declares a tile entity |
 | `hardness` | `double` | Block hardness, `-1` for unbreakable blocks |
 | `aimPoint` | `Vec3d` | Middle of the largest box of the outline shape; unset without a shape, such as air |
+| `tileEntity` | `TileEntityInfo` | The tile entity at the position; unset when there is none. Only `getBlock` sets it |
 
 Match on `key` rather than `name`, which depends on the language. `aimPoint` is inside the block, but does not promise that the block is visible.
+
+## TileEntityInfo fields
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `key` | `string`, optional | Registry name of the type, such as `minecraft:chest`; unset for an unregistered type |
+| `className` | `string` | Java class of the tile entity |
+| `isTicking` | `bool` | Whether the class implements `ITickableTileEntity` |
+| `nbt` | `map<string, NbtTag>`, optional | Never set by `getBlock`; see [getTileEntity](get-tile-entity.md) |
+
+Reading does not create a missing tile entity, so `tileEntity` can be unset while `hasTileEntity` is `true`.
 
 ## Example
 
@@ -59,6 +71,6 @@ if block.loaded and not block.isAir:
 
 ## Source and tests
 
-- Blocks are read by [`BlockInspector`](../../../harness/src/main/java/com/builtbroken/mc/testing/harness/BlockInspector.java).
-- Tests: [`BlockInspectorTest`](../../../harness/src/test/java/com/builtbroken/mc/testing/harness/BlockInspectorTest.java) and [`HarnessBlockTest`](../../../harness/src/test/java/com/builtbroken/mc/testing/harness/HarnessBlockTest.java).
+- Blocks are read by [`BlockInspector`](../../../harness/src/main/java/com/builtbroken/mc/testing/harness/BlockInspector.java) and tile entities by [`TileEntityInspector`](../../../harness/src/main/java/com/builtbroken/mc/testing/harness/TileEntityInspector.java).
+- Tests: [`BlockInspectorTest`](../../../harness/src/test/java/com/builtbroken/mc/testing/harness/BlockInspectorTest.java), [`TileEntityInspectorTest`](../../../harness/src/test/java/com/builtbroken/mc/testing/harness/TileEntityInspectorTest.java) and [`HarnessBlockTest`](../../../harness/src/test/java/com/builtbroken/mc/testing/harness/HarnessBlockTest.java).
 - Live check: [`check_block_interaction.py`](../../../examples/python/check_block_interaction.py).

@@ -10,6 +10,7 @@ import com.builtbroken.mc.testing.harness.thrift.BlockScanRequest;
 import com.builtbroken.mc.testing.harness.thrift.BlockScanResult;
 import com.builtbroken.mc.testing.harness.thrift.HarnessFailure;
 import com.builtbroken.mc.testing.harness.thrift.StartupMessage;
+import com.builtbroken.mc.testing.harness.thrift.TileEntityInfo;
 import com.builtbroken.mc.testing.harness.thrift.harnessConstants;
 import java.util.Arrays;
 import java.util.Collections;
@@ -60,6 +61,48 @@ class HarnessBlockTest
 
 		// Assert
 		assertEquals(new WorldTarget(null, OVERWORLD), probe.target, "The dimension must reach the probe");
+	}
+
+	@Test
+	@DisplayName("getTileEntity reads the tile entity of the target world")
+	void tileEntityReadsTheTargetWorld() throws Exception
+	{
+		// Arrange
+		probe.environments = EnumSet.of(HarnessEnvironment.DEDICATED_SERVER);
+
+		// Act
+		final TileEntityInfo tileEntity = handler.getTileEntity(new BlockQuery(POSITION).setDimensionId(OVERWORLD));
+
+		// Assert
+		assertEquals(Arrays.asList(probe.tileReply, new WorldTarget(null, OVERWORLD)),
+				Arrays.asList(tileEntity, probe.target), "The dimension must be read");
+	}
+
+	@Test
+	@DisplayName("getTileEntity rejects a player together with a dimension")
+	@SuppressWarnings("PMD.DataflowAnomalyAnalysis")
+	void tileEntityRejectsTwoTargets()
+	{
+		// Arrange
+		probe.environments = EnumSet.of(HarnessEnvironment.DEDICATED_SERVER);
+		final BlockQuery query = new BlockQuery(POSITION).setPlayer(PLAYER_NAME).setDimensionId(OVERWORLD);
+
+		// Act and assert
+		assertRefused(EndpointRegistry.GET_TILE_ENTITY, harnessConstants.ERROR_REQUEST_INVALID,
+				() -> handler.getTileEntity(query), "Only one target is allowed");
+	}
+
+	@Test
+	@DisplayName("getTileEntity rejects a position outside the world")
+	void tileEntityRejectsPositionsOutsideTheWorld()
+	{
+		// Arrange
+		probe.environments = EnumSet.of(HarnessEnvironment.CLIENT);
+
+		// Act and assert
+		assertRefused(EndpointRegistry.GET_TILE_ENTITY, harnessConstants.ERROR_REQUEST_INVALID,
+				() -> handler.getTileEntity(new BlockQuery(new BlockPosition(30_000_001, 0, 0))),
+				"The position must be rejected");
 	}
 
 	@Test
@@ -147,6 +190,7 @@ class HarnessBlockTest
 		private BlockScanRequest scanned;
 		private final BlockInfo reply = new BlockInfo(POSITION, true, Collections.emptyMap(), Collections.emptyList())
 				.setKey("minecraft:stone");
+		private final TileEntityInfo tileReply = new TileEntityInfo("ExampleTileEntity", false);
 		private Set<HarnessEnvironment> environments;
 		private WorldTarget target;
 
@@ -161,6 +205,13 @@ class HarnessBlockTest
 		{
 			target = worldTarget;
 			return reply;
+		}
+
+		@Override
+		public TileEntityInfo tileEntity(BlockPosition position, WorldTarget worldTarget)
+		{
+			target = worldTarget;
+			return tileReply;
 		}
 
 		@Override

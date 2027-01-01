@@ -21,6 +21,7 @@ import com.builtbroken.mc.testing.harness.thrift.RaytraceRequest;
 import com.builtbroken.mc.testing.harness.thrift.RaytraceResult;
 import com.builtbroken.mc.testing.harness.thrift.ScreenElement;
 import com.builtbroken.mc.testing.harness.thrift.StartupMessage;
+import com.builtbroken.mc.testing.harness.thrift.TileEntityInfo;
 import com.builtbroken.mc.testing.harness.thrift.Vec3d;
 import com.builtbroken.mc.testing.harness.thrift.WindowFocusState;
 import com.builtbroken.mc.testing.harness.thrift.WorldReference;
@@ -255,7 +256,19 @@ public class ForgeEnvironmentProbe implements EnvironmentProbe
 	@Override
 	public BlockInfo block(BlockPosition position, WorldTarget target)
 	{
-		return readWorld(target, world -> BlockInspector.describe(world, toBlockPos(position)));
+		return readWorld(target, world ->
+		{
+			final BlockPos pos = toBlockPos(position);
+			final BlockInfo info = BlockInspector.describe(world, pos);
+			TileEntityInspector.addTileEntity(info, world, pos);
+			return info;
+		});
+	}
+
+	@Override
+	public TileEntityInfo tileEntity(BlockPosition position, WorldTarget target)
+	{
+		return readWorld(target, world -> TileEntityInspector.read(world, toBlockPos(position)));
 	}
 
 	@Override

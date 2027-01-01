@@ -93,6 +93,11 @@ final class HarnessErrors
 		messages.put(harnessConstants.ERROR_PLAYER_NOT_FOUND, "Call failed because no online player matches");
 		messages.put(harnessConstants.ERROR_ENTITY_NOT_FOUND,
 				"Call failed because no loaded entity or online player matches");
+		messages.put(harnessConstants.ERROR_TILE_ENTITY_SAVE_FAILED,
+				"Call failed because the tile entity threw while saving its NBT; see the game log");
+		messages.put(harnessConstants.ERROR_TILE_ENTITY_NOT_FOUND,
+				"Call failed because there is no tile entity at the position");
+		messages.put(harnessConstants.ERROR_CHUNK_NOT_LOADED, "Call failed because the chunk is not loaded");
 		messages.put(harnessConstants.ERROR_SCREEN_NO_CONTAINER, "Call failed because no container screen is open");
 		messages.put(harnessConstants.ERROR_SCREEN_NOT_CREATIVE,
 				"Call failed because the active screen is not a creative screen");

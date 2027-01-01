@@ -24,6 +24,7 @@ public class BlockInfo implements org.apache.thrift.TBase<BlockInfo, BlockInfo._
   private static final org.apache.thrift.protocol.TField HAS_TILE_ENTITY_FIELD_DESC = new org.apache.thrift.protocol.TField("hasTileEntity", org.apache.thrift.protocol.TType.BOOL, (short)9);
   private static final org.apache.thrift.protocol.TField HARDNESS_FIELD_DESC = new org.apache.thrift.protocol.TField("hardness", org.apache.thrift.protocol.TType.DOUBLE, (short)10);
   private static final org.apache.thrift.protocol.TField AIM_POINT_FIELD_DESC = new org.apache.thrift.protocol.TField("aimPoint", org.apache.thrift.protocol.TType.STRUCT, (short)11);
+  private static final org.apache.thrift.protocol.TField TILE_ENTITY_FIELD_DESC = new org.apache.thrift.protocol.TField("tileEntity", org.apache.thrift.protocol.TType.STRUCT, (short)12);
 
   private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new BlockInfoStandardSchemeFactory();
   private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new BlockInfoTupleSchemeFactory();
@@ -60,6 +61,10 @@ public class BlockInfo implements org.apache.thrift.TBase<BlockInfo, BlockInfo._
    * A point inside the block's outline shape to aim at; unset for blocks without a shape, such as air.
    */
   public @org.apache.thrift.annotation.Nullable Vec3d aimPoint; // optional
+  /**
+   * Set only by getBlock, when a tile entity exists at the position.
+   */
+  public @org.apache.thrift.annotation.Nullable TileEntityInfo tileEntity; // optional
 
   /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
   public enum _Fields implements org.apache.thrift.TFieldIdEnum {
@@ -94,7 +99,11 @@ public class BlockInfo implements org.apache.thrift.TBase<BlockInfo, BlockInfo._
     /**
      * A point inside the block's outline shape to aim at; unset for blocks without a shape, such as air.
      */
-    AIM_POINT((short)11, "aimPoint");
+    AIM_POINT((short)11, "aimPoint"),
+    /**
+     * Set only by getBlock, when a tile entity exists at the position.
+     */
+    TILE_ENTITY((short)12, "tileEntity");
 
     private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
 
@@ -132,6 +141,8 @@ public class BlockInfo implements org.apache.thrift.TBase<BlockInfo, BlockInfo._
           return HARDNESS;
         case 11: // AIM_POINT
           return AIM_POINT;
+        case 12: // TILE_ENTITY
+          return TILE_ENTITY;
         default:
           return null;
       }
@@ -181,7 +192,7 @@ public class BlockInfo implements org.apache.thrift.TBase<BlockInfo, BlockInfo._
   private static final int __HASTILEENTITY_ISSET_ID = 3;
   private static final int __HARDNESS_ISSET_ID = 4;
   private byte __isset_bitfield = 0;
-  private static final _Fields optionals[] = {_Fields.KEY,_Fields.NAME,_Fields.IS_AIR,_Fields.IS_REPLACEABLE,_Fields.HAS_TILE_ENTITY,_Fields.HARDNESS,_Fields.AIM_POINT};
+  private static final _Fields optionals[] = {_Fields.KEY,_Fields.NAME,_Fields.IS_AIR,_Fields.IS_REPLACEABLE,_Fields.HAS_TILE_ENTITY,_Fields.HARDNESS,_Fields.AIM_POINT,_Fields.TILE_ENTITY};
   public static final java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> metaDataMap;
   static {
     java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
@@ -210,6 +221,8 @@ public class BlockInfo implements org.apache.thrift.TBase<BlockInfo, BlockInfo._
         new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.DOUBLE)));
     tmpMap.put(_Fields.AIM_POINT, new org.apache.thrift.meta_data.FieldMetaData("aimPoint", org.apache.thrift.TFieldRequirementType.OPTIONAL, 
         new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, Vec3d.class)));
+    tmpMap.put(_Fields.TILE_ENTITY, new org.apache.thrift.meta_data.FieldMetaData("tileEntity", org.apache.thrift.TFieldRequirementType.OPTIONAL, 
+        new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, TileEntityInfo.class)));
     metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
     org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(BlockInfo.class, metaDataMap);
   }
@@ -261,6 +274,9 @@ public class BlockInfo implements org.apache.thrift.TBase<BlockInfo, BlockInfo._
     if (other.isSetAimPoint()) {
       this.aimPoint = new Vec3d(other.aimPoint);
     }
+    if (other.isSetTileEntity()) {
+      this.tileEntity = new TileEntityInfo(other.tileEntity);
+    }
   }
 
   @Override
@@ -286,6 +302,7 @@ public class BlockInfo implements org.apache.thrift.TBase<BlockInfo, BlockInfo._
     setHardnessIsSet(false);
     this.hardness = 0.0;
     this.aimPoint = null;
+    this.tileEntity = null;
   }
 
   @org.apache.thrift.annotation.Nullable
@@ -622,6 +639,37 @@ public class BlockInfo implements org.apache.thrift.TBase<BlockInfo, BlockInfo._
     }
   }
 
+  /**
+   * Set only by getBlock, when a tile entity exists at the position.
+   */
+  @org.apache.thrift.annotation.Nullable
+  public TileEntityInfo getTileEntity() {
+    return this.tileEntity;
+  }
+
+  /**
+   * Set only by getBlock, when a tile entity exists at the position.
+   */
+  public BlockInfo setTileEntity(@org.apache.thrift.annotation.Nullable TileEntityInfo tileEntity) {
+    this.tileEntity = tileEntity;
+    return this;
+  }
+
+  public void unsetTileEntity() {
+    this.tileEntity = null;
+  }
+
+  /** Returns true if field tileEntity is set (has been assigned a value) and false otherwise */
+  public boolean isSetTileEntity() {
+    return this.tileEntity != null;
+  }
+
+  public void setTileEntityIsSet(boolean value) {
+    if (!value) {
+      this.tileEntity = null;
+    }
+  }
+
   @Override
   public void setFieldValue(_Fields field, @org.apache.thrift.annotation.Nullable java.lang.Object value) {
     switch (field) {
@@ -713,6 +761,14 @@ public class BlockInfo implements org.apache.thrift.TBase<BlockInfo, BlockInfo._
       }
       break;
 
+    case TILE_ENTITY:
+      if (value == null) {
+        unsetTileEntity();
+      } else {
+        setTileEntity((TileEntityInfo)value);
+      }
+      break;
+
     }
   }
 
@@ -753,6 +809,9 @@ public class BlockInfo implements org.apache.thrift.TBase<BlockInfo, BlockInfo._
     case AIM_POINT:
       return getAimPoint();
 
+    case TILE_ENTITY:
+      return getTileEntity();
+
     }
     throw new java.lang.IllegalStateException();
   }
@@ -787,6 +846,8 @@ public class BlockInfo implements org.apache.thrift.TBase<BlockInfo, BlockInfo._
       return isSetHardness();
     case AIM_POINT:
       return isSetAimPoint();
+    case TILE_ENTITY:
+      return isSetTileEntity();
     }
     throw new java.lang.IllegalStateException();
   }
@@ -903,6 +964,15 @@ public class BlockInfo implements org.apache.thrift.TBase<BlockInfo, BlockInfo._
         return false;
     }
 
+    boolean this_present_tileEntity = true && this.isSetTileEntity();
+    boolean that_present_tileEntity = true && that.isSetTileEntity();
+    if (this_present_tileEntity || that_present_tileEntity) {
+      if (!(this_present_tileEntity && that_present_tileEntity))
+        return false;
+      if (!this.tileEntity.equals(that.tileEntity))
+        return false;
+    }
+
     return true;
   }
 
@@ -951,6 +1021,10 @@ public class BlockInfo implements org.apache.thrift.TBase<BlockInfo, BlockInfo._
     hashCode = hashCode * 8191 + ((isSetAimPoint()) ? 131071 : 524287);
     if (isSetAimPoint())
       hashCode = hashCode * 8191 + aimPoint.hashCode();
+
+    hashCode = hashCode * 8191 + ((isSetTileEntity()) ? 131071 : 524287);
+    if (isSetTileEntity())
+      hashCode = hashCode * 8191 + tileEntity.hashCode();
 
     return hashCode;
   }
@@ -1073,6 +1147,16 @@ public class BlockInfo implements org.apache.thrift.TBase<BlockInfo, BlockInfo._
         return lastComparison;
       }
     }
+    lastComparison = java.lang.Boolean.compare(isSetTileEntity(), other.isSetTileEntity());
+    if (lastComparison != 0) {
+      return lastComparison;
+    }
+    if (isSetTileEntity()) {
+      lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.tileEntity, other.tileEntity);
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+    }
     return 0;
   }
 
@@ -1178,6 +1262,16 @@ public class BlockInfo implements org.apache.thrift.TBase<BlockInfo, BlockInfo._
       }
       first = false;
     }
+    if (isSetTileEntity()) {
+      if (!first) sb.append(", ");
+      sb.append("tileEntity:");
+      if (this.tileEntity == null) {
+        sb.append("null");
+      } else {
+        sb.append(this.tileEntity);
+      }
+      first = false;
+    }
     sb.append(")");
     return sb.toString();
   }
@@ -1190,6 +1284,9 @@ public class BlockInfo implements org.apache.thrift.TBase<BlockInfo, BlockInfo._
     }
     if (aimPoint != null) {
       aimPoint.validate();
+    }
+    if (tileEntity != null) {
+      tileEntity.validate();
     }
   }
 
@@ -1267,15 +1364,15 @@ public class BlockInfo implements org.apache.thrift.TBase<BlockInfo, BlockInfo._
           case 5: // PROPERTIES
             if (schemeField.type == org.apache.thrift.protocol.TType.MAP) {
               {
-                org.apache.thrift.protocol.TMap _map96 = iprot.readMapBegin();
-                struct.properties = new java.util.HashMap<java.lang.String,java.lang.String>(2*_map96.size);
-                @org.apache.thrift.annotation.Nullable java.lang.String _key97;
-                @org.apache.thrift.annotation.Nullable java.lang.String _val98;
-                for (int _i99 = 0; _i99 < _map96.size; ++_i99)
+                org.apache.thrift.protocol.TMap _map140 = iprot.readMapBegin();
+                struct.properties = new java.util.HashMap<java.lang.String,java.lang.String>(2*_map140.size);
+                @org.apache.thrift.annotation.Nullable java.lang.String _key141;
+                @org.apache.thrift.annotation.Nullable java.lang.String _val142;
+                for (int _i143 = 0; _i143 < _map140.size; ++_i143)
                 {
-                  _key97 = iprot.readString();
-                  _val98 = iprot.readString();
-                  struct.properties.put(_key97, _val98);
+                  _key141 = iprot.readString();
+                  _val142 = iprot.readString();
+                  struct.properties.put(_key141, _val142);
                 }
                 iprot.readMapEnd();
               }
@@ -1287,13 +1384,13 @@ public class BlockInfo implements org.apache.thrift.TBase<BlockInfo, BlockInfo._
           case 6: // TAGS
             if (schemeField.type == org.apache.thrift.protocol.TType.LIST) {
               {
-                org.apache.thrift.protocol.TList _list100 = iprot.readListBegin();
-                struct.tags = new java.util.ArrayList<java.lang.String>(_list100.size);
-                @org.apache.thrift.annotation.Nullable java.lang.String _elem101;
-                for (int _i102 = 0; _i102 < _list100.size; ++_i102)
+                org.apache.thrift.protocol.TList _list144 = iprot.readListBegin();
+                struct.tags = new java.util.ArrayList<java.lang.String>(_list144.size);
+                @org.apache.thrift.annotation.Nullable java.lang.String _elem145;
+                for (int _i146 = 0; _i146 < _list144.size; ++_i146)
                 {
-                  _elem101 = iprot.readString();
-                  struct.tags.add(_elem101);
+                  _elem145 = iprot.readString();
+                  struct.tags.add(_elem145);
                 }
                 iprot.readListEnd();
               }
@@ -1343,6 +1440,15 @@ public class BlockInfo implements org.apache.thrift.TBase<BlockInfo, BlockInfo._
               org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
             }
             break;
+          case 12: // TILE_ENTITY
+            if (schemeField.type == org.apache.thrift.protocol.TType.STRUCT) {
+              struct.tileEntity = new TileEntityInfo();
+              struct.tileEntity.read(iprot);
+              struct.setTileEntityIsSet(true);
+            } else { 
+              org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+            }
+            break;
           default:
             org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
         }
@@ -1385,10 +1491,10 @@ public class BlockInfo implements org.apache.thrift.TBase<BlockInfo, BlockInfo._
         oprot.writeFieldBegin(PROPERTIES_FIELD_DESC);
         {
           oprot.writeMapBegin(new org.apache.thrift.protocol.TMap(org.apache.thrift.protocol.TType.STRING, org.apache.thrift.protocol.TType.STRING, struct.properties.size()));
-          for (java.util.Map.Entry<java.lang.String, java.lang.String> _iter103 : struct.properties.entrySet())
+          for (java.util.Map.Entry<java.lang.String, java.lang.String> _iter147 : struct.properties.entrySet())
           {
-            oprot.writeString(_iter103.getKey());
-            oprot.writeString(_iter103.getValue());
+            oprot.writeString(_iter147.getKey());
+            oprot.writeString(_iter147.getValue());
           }
           oprot.writeMapEnd();
         }
@@ -1398,9 +1504,9 @@ public class BlockInfo implements org.apache.thrift.TBase<BlockInfo, BlockInfo._
         oprot.writeFieldBegin(TAGS_FIELD_DESC);
         {
           oprot.writeListBegin(new org.apache.thrift.protocol.TList(org.apache.thrift.protocol.TType.STRING, struct.tags.size()));
-          for (java.lang.String _iter104 : struct.tags)
+          for (java.lang.String _iter148 : struct.tags)
           {
-            oprot.writeString(_iter104);
+            oprot.writeString(_iter148);
           }
           oprot.writeListEnd();
         }
@@ -1430,6 +1536,13 @@ public class BlockInfo implements org.apache.thrift.TBase<BlockInfo, BlockInfo._
         if (struct.isSetAimPoint()) {
           oprot.writeFieldBegin(AIM_POINT_FIELD_DESC);
           struct.aimPoint.write(oprot);
+          oprot.writeFieldEnd();
+        }
+      }
+      if (struct.tileEntity != null) {
+        if (struct.isSetTileEntity()) {
+          oprot.writeFieldBegin(TILE_ENTITY_FIELD_DESC);
+          struct.tileEntity.write(oprot);
           oprot.writeFieldEnd();
         }
       }
@@ -1485,7 +1598,10 @@ public class BlockInfo implements org.apache.thrift.TBase<BlockInfo, BlockInfo._
       if (struct.isSetAimPoint()) {
         optionals.set(10);
       }
-      oprot.writeBitSet(optionals, 11);
+      if (struct.isSetTileEntity()) {
+        optionals.set(11);
+      }
+      oprot.writeBitSet(optionals, 12);
       if (struct.isSetPosition()) {
         struct.position.write(oprot);
       }
@@ -1501,19 +1617,19 @@ public class BlockInfo implements org.apache.thrift.TBase<BlockInfo, BlockInfo._
       if (struct.isSetProperties()) {
         {
           oprot.writeI32(struct.properties.size());
-          for (java.util.Map.Entry<java.lang.String, java.lang.String> _iter105 : struct.properties.entrySet())
+          for (java.util.Map.Entry<java.lang.String, java.lang.String> _iter149 : struct.properties.entrySet())
           {
-            oprot.writeString(_iter105.getKey());
-            oprot.writeString(_iter105.getValue());
+            oprot.writeString(_iter149.getKey());
+            oprot.writeString(_iter149.getValue());
           }
         }
       }
       if (struct.isSetTags()) {
         {
           oprot.writeI32(struct.tags.size());
-          for (java.lang.String _iter106 : struct.tags)
+          for (java.lang.String _iter150 : struct.tags)
           {
-            oprot.writeString(_iter106);
+            oprot.writeString(_iter150);
           }
         }
       }
@@ -1532,12 +1648,15 @@ public class BlockInfo implements org.apache.thrift.TBase<BlockInfo, BlockInfo._
       if (struct.isSetAimPoint()) {
         struct.aimPoint.write(oprot);
       }
+      if (struct.isSetTileEntity()) {
+        struct.tileEntity.write(oprot);
+      }
     }
 
     @Override
     public void read(org.apache.thrift.protocol.TProtocol prot, BlockInfo struct) throws org.apache.thrift.TException {
       org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
-      java.util.BitSet incoming = iprot.readBitSet(11);
+      java.util.BitSet incoming = iprot.readBitSet(12);
       if (incoming.get(0)) {
         struct.position = new BlockPosition();
         struct.position.read(iprot);
@@ -1557,28 +1676,28 @@ public class BlockInfo implements org.apache.thrift.TBase<BlockInfo, BlockInfo._
       }
       if (incoming.get(4)) {
         {
-          org.apache.thrift.protocol.TMap _map107 = iprot.readMapBegin(org.apache.thrift.protocol.TType.STRING, org.apache.thrift.protocol.TType.STRING); 
-          struct.properties = new java.util.HashMap<java.lang.String,java.lang.String>(2*_map107.size);
-          @org.apache.thrift.annotation.Nullable java.lang.String _key108;
-          @org.apache.thrift.annotation.Nullable java.lang.String _val109;
-          for (int _i110 = 0; _i110 < _map107.size; ++_i110)
+          org.apache.thrift.protocol.TMap _map151 = iprot.readMapBegin(org.apache.thrift.protocol.TType.STRING, org.apache.thrift.protocol.TType.STRING); 
+          struct.properties = new java.util.HashMap<java.lang.String,java.lang.String>(2*_map151.size);
+          @org.apache.thrift.annotation.Nullable java.lang.String _key152;
+          @org.apache.thrift.annotation.Nullable java.lang.String _val153;
+          for (int _i154 = 0; _i154 < _map151.size; ++_i154)
           {
-            _key108 = iprot.readString();
-            _val109 = iprot.readString();
-            struct.properties.put(_key108, _val109);
+            _key152 = iprot.readString();
+            _val153 = iprot.readString();
+            struct.properties.put(_key152, _val153);
           }
         }
         struct.setPropertiesIsSet(true);
       }
       if (incoming.get(5)) {
         {
-          org.apache.thrift.protocol.TList _list111 = iprot.readListBegin(org.apache.thrift.protocol.TType.STRING);
-          struct.tags = new java.util.ArrayList<java.lang.String>(_list111.size);
-          @org.apache.thrift.annotation.Nullable java.lang.String _elem112;
-          for (int _i113 = 0; _i113 < _list111.size; ++_i113)
+          org.apache.thrift.protocol.TList _list155 = iprot.readListBegin(org.apache.thrift.protocol.TType.STRING);
+          struct.tags = new java.util.ArrayList<java.lang.String>(_list155.size);
+          @org.apache.thrift.annotation.Nullable java.lang.String _elem156;
+          for (int _i157 = 0; _i157 < _list155.size; ++_i157)
           {
-            _elem112 = iprot.readString();
-            struct.tags.add(_elem112);
+            _elem156 = iprot.readString();
+            struct.tags.add(_elem156);
           }
         }
         struct.setTagsIsSet(true);
@@ -1603,6 +1722,11 @@ public class BlockInfo implements org.apache.thrift.TBase<BlockInfo, BlockInfo._
         struct.aimPoint = new Vec3d();
         struct.aimPoint.read(iprot);
         struct.setAimPointIsSet(true);
+      }
+      if (incoming.get(11)) {
+        struct.tileEntity = new TileEntityInfo();
+        struct.tileEntity.read(iprot);
+        struct.setTileEntityIsSet(true);
       }
     }
   }

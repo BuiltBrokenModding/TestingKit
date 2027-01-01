@@ -28,6 +28,9 @@ const string ERROR_DIMENSION_UNKNOWN = "error.dimension.unknown"
 const string ERROR_DIMENSION_NOT_LOADED = "error.dimension.not_loaded"
 const string ERROR_PLAYER_NOT_FOUND = "error.player.not_found"
 const string ERROR_ENTITY_NOT_FOUND = "error.entity.not_found"
+const string ERROR_TILE_ENTITY_SAVE_FAILED = "error.tile_entity.save_failed"
+const string ERROR_TILE_ENTITY_NOT_FOUND = "error.tile_entity.not_found"
+const string ERROR_CHUNK_NOT_LOADED = "error.chunk.not_loaded"
 const string ERROR_SCREEN_NO_CONTAINER = "error.screen.no_container"
 const string ERROR_SCREEN_NOT_CREATIVE = "error.screen.not_creative"
 const string ERROR_SCREEN_CREATIVE_TABS_UNAVAILABLE = "error.screen.creative_tabs_unavailable"
@@ -472,6 +475,35 @@ struct BlockPosition {
     3: i32 z
 }
 
+/** One NBT tag. The field that is set is the type of the tag in the game. */
+union NbtTag {
+    1: i8 byteValue,
+    2: i16 shortValue,
+    3: i32 intValue,
+    4: i64 longValue,
+    5: double floatValue,
+    6: double doubleValue,
+    7: binary byteArrayValue,
+    8: string stringValue,
+    9: list<NbtTag> listValue,
+    /** A compound tag: its child tags by name. */
+    10: map<string, NbtTag> compoundValue,
+    11: list<i32> intArrayValue,
+    12: list<i64> longArrayValue
+}
+
+/** The tile entity (BlockEntity) of a block. */
+struct TileEntityInfo {
+    /** Registry name of the tile entity type, for example minecraft:chest; unset for an unregistered type. */
+    1: optional string key,
+    /** Java class of the tile entity. */
+    2: string className,
+    /** Whether the class is updated every tick. */
+    3: bool isTicking,
+    /** The compound tag the tile entity saves, by tag name; set only by getTileEntity. */
+    4: optional map<string, NbtTag> nbt
+}
+
 /** One block in a world. Only position, loaded, properties and tags are set for a position that is not loaded. */
 struct BlockInfo {
     1: BlockPosition position,
@@ -491,7 +523,9 @@ struct BlockInfo {
     9: optional bool hasTileEntity,
     10: optional double hardness,
     /** A point inside the block's outline shape to aim at; unset for blocks without a shape, such as air. */
-    11: optional Vec3d aimPoint
+    11: optional Vec3d aimPoint,
+    /** Set only by getBlock, when a tile entity exists at the position. */
+    12: optional TileEntityInfo tileEntity
 }
 
 /** Which block to read. At most one of player and dimensionId may be set; neither reads the local client's world. */
@@ -914,6 +948,13 @@ service HarnessService {
 
     /** Reads one block from the local client's world or from a server world. */
     BlockInfo getBlock(1: BlockQuery query)
+        throws (1: HarnessFailure failure)
+
+    /**
+     * Reads the tile entity (BlockEntity) of one block, including the NBT it saves. A client world only holds what was
+     * synced to it. Fails when the chunk is not loaded or there is no tile entity.
+     */
+    TileEntityInfo getTileEntity(1: BlockQuery query)
         throws (1: HarnessFailure failure)
 
     /** Finds blocks in an area of the local client's world or of a server world. */
