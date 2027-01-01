@@ -10,6 +10,7 @@ import com.builtbroken.mc.testing.harness.thrift.ContainerSlots;
 import com.builtbroken.mc.testing.harness.thrift.CreativeTabsInfo;
 import com.builtbroken.mc.testing.harness.thrift.EntityInfo;
 import com.builtbroken.mc.testing.harness.thrift.GameRuleResult;
+import com.builtbroken.mc.testing.harness.thrift.Item;
 import com.builtbroken.mc.testing.harness.thrift.ItemStack;
 import com.builtbroken.mc.testing.harness.thrift.InputResult;
 import com.builtbroken.mc.testing.harness.thrift.KeyAction;
@@ -281,6 +282,13 @@ public class ForgeEnvironmentProbe implements EnvironmentProbe
 					DistExecutor.runForDist(() -> () -> ClientEntityAccess.itemStack(slot), () -> () -> null));
 		}
 		return requirePlayer(onServer(server -> ServerEntityAccess.itemStack(server, player, slot)), player);
+	}
+
+	@Override
+	public Item itemInfo(String key)
+	{
+		return DistExecutor.runForDist(() -> () -> ClientEntityAccess.itemInfo(key),
+				() -> () -> onServer(server -> new ItemInfoInspector().lookup(key)));
 	}
 
 	@Override

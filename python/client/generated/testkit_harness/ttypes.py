@@ -1776,18 +1776,24 @@ class ItemQuery(object):
 
 class Item(object):
     """
-    Registry and localized display information for an item type.
+    Registry, localization and stack properties of an item type.
 
     Attributes:
      - key: Registry name, for example minecraft:iron_ingot.
      - name: Localized name of the item type, excluding stack-specific custom names.
+     - translationKey: Translation key used to localize the item type.
+     - maxStackSize: Largest stack the item type permits.
+     - maxDamage: Maximum durability; unset when the item is not damageable.
 
     """
 
 
-    def __init__(self, key=None, name=None,):
+    def __init__(self, key=None, name=None, translationKey=None, maxStackSize=None, maxDamage=None,):
         self.key = key
         self.name = name
+        self.translationKey = translationKey
+        self.maxStackSize = maxStackSize
+        self.maxDamage = maxDamage
 
     def read(self, iprot):
         if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
@@ -1808,6 +1814,21 @@ class Item(object):
                     self.name = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
                 else:
                     iprot.skip(ftype)
+            elif fid == 3:
+                if ftype == TType.STRING:
+                    self.translationKey = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 4:
+                if ftype == TType.I32:
+                    self.maxStackSize = iprot.readI32()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 5:
+                if ftype == TType.I32:
+                    self.maxDamage = iprot.readI32()
+                else:
+                    iprot.skip(ftype)
             else:
                 iprot.skip(ftype)
             iprot.readFieldEnd()
@@ -1825,6 +1846,18 @@ class Item(object):
         if self.name is not None:
             oprot.writeFieldBegin('name', TType.STRING, 2)
             oprot.writeString(self.name.encode('utf-8') if sys.version_info[0] == 2 else self.name)
+            oprot.writeFieldEnd()
+        if self.translationKey is not None:
+            oprot.writeFieldBegin('translationKey', TType.STRING, 3)
+            oprot.writeString(self.translationKey.encode('utf-8') if sys.version_info[0] == 2 else self.translationKey)
+            oprot.writeFieldEnd()
+        if self.maxStackSize is not None:
+            oprot.writeFieldBegin('maxStackSize', TType.I32, 4)
+            oprot.writeI32(self.maxStackSize)
+            oprot.writeFieldEnd()
+        if self.maxDamage is not None:
+            oprot.writeFieldBegin('maxDamage', TType.I32, 5)
+            oprot.writeI32(self.maxDamage)
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
         oprot.writeStructEnd()
@@ -6911,6 +6944,9 @@ Item.thrift_spec = (
     None,  # 0
     (1, TType.STRING, 'key', 'UTF8', None, ),  # 1
     (2, TType.STRING, 'name', 'UTF8', None, ),  # 2
+    (3, TType.STRING, 'translationKey', 'UTF8', None, ),  # 3
+    (4, TType.I32, 'maxStackSize', None, None, ),  # 4
+    (5, TType.I32, 'maxDamage', None, None, ),  # 5
 )
 all_structs.append(MousePosition)
 MousePosition.thrift_spec = (

@@ -32,6 +32,7 @@ const string ERROR_TILE_ENTITY_SAVE_FAILED = "error.tile_entity.save_failed"
 const string ERROR_TILE_ENTITY_NOT_FOUND = "error.tile_entity.not_found"
 const string ERROR_CHUNK_NOT_LOADED = "error.chunk.not_loaded"
 const string ERROR_ITEM_NOT_FOUND = "error.item.not_found"
+const string ERROR_ITEM_UNKNOWN = "error.item.unknown"
 const string ERROR_ITEM_SAVE_FAILED = "error.item.save_failed"
 const string ERROR_SCREEN_NO_CONTAINER = "error.screen.no_container"
 const string ERROR_SCREEN_NOT_CREATIVE = "error.screen.not_creative"
@@ -240,12 +241,18 @@ struct ItemQuery {
     2: optional string player
 }
 
-/** Registry and localized display information for an item type. */
+/** Registry, localization and stack properties of an item type. */
 struct Item {
     /** Registry name, for example minecraft:iron_ingot. */
     1: string key,
     /** Localized name of the item type, excluding stack-specific custom names. */
-    2: string name
+    2: string name,
+    /** Translation key used to localize the item type. */
+    3: optional string translationKey,
+    /** Largest stack the item type permits. */
+    4: optional i32 maxStackSize,
+    /** Maximum durability; unset when the item is not damageable. */
+    5: optional i32 maxDamage
 }
 
 /** Current mouse cursor position in Minecraft GUI-scaled screen coordinates. */
@@ -974,6 +981,10 @@ service HarnessService {
      * the menu is the player's inventory. A client only holds what was synced to it. Fails when the slot is empty.
      */
     ItemStack getItemStack(1: ItemQuery query)
+        throws (1: HarnessFailure failure)
+
+    /** Reads an item's registry and localized properties by registry name. */
+    Item getItem(1: string key)
         throws (1: HarnessFailure failure)
 
     /** Finds blocks in an area of the local client's world or of a server world. */

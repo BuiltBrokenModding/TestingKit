@@ -106,12 +106,10 @@ class HarnessContainerSlotsTest
 			final Slot menuSlot = container.inventorySlots.get(index);
 			expectedSlots.add(new ContainerSlot().setIndex(index).setBounds(slotBounds(menuSlot)));
 		}
-		final com.builtbroken.mc.testing.harness.thrift.ItemStack expectedCoal = expectedStack("minecraft:coal", coal,
-				COAL_STACK_COUNT);
+		final com.builtbroken.mc.testing.harness.thrift.ItemStack expectedCoal = expectedStack(coal, COAL_STACK_COUNT);
 		expectedSlots.get(0).setStack(expectedCoal);
-		final com.builtbroken.mc.testing.harness.thrift.ItemStack expectedPickaxe = expectedStack(
-				"minecraft:iron_pickaxe", pickaxeItem, PICKAXE_STACK_COUNT).setDamage(PICKAXE_DAMAGE)
-						.setMaxDamage(PICKAXE_MAX_DAMAGE);
+		final com.builtbroken.mc.testing.harness.thrift.ItemStack expectedPickaxe = expectedStack(pickaxeItem,
+				PICKAXE_STACK_COUNT).setDamage(PICKAXE_DAMAGE).setMaxDamage(PICKAXE_MAX_DAMAGE);
 		expectedSlots.get(PLAYER_HOTBAR_MENU_SLOT_INDEX).setStack(expectedPickaxe);
 		final ContainerSlots expected = new ContainerSlots().setScreen(screen.getClass().getSimpleName())
 				.setSlots(expectedSlots);
@@ -142,11 +140,9 @@ class HarnessContainerSlotsTest
 		return item;
 	}
 
-	private static com.builtbroken.mc.testing.harness.thrift.ItemStack expectedStack(String key, Item item, int count)
+	private static com.builtbroken.mc.testing.harness.thrift.ItemStack expectedStack(Item item, int count)
 	{
-		return new com.builtbroken.mc.testing.harness.thrift.ItemStack()
-				.setItem(new com.builtbroken.mc.testing.harness.thrift.Item().setKey(key)
-						.setName(item.getDefaultInstance().getDisplayName().getString()))
+		return new com.builtbroken.mc.testing.harness.thrift.ItemStack().setItem(ItemInfoInspector.describe(item))
 				.setCount(count);
 	}
 

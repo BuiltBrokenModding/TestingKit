@@ -1,6 +1,7 @@
 package com.builtbroken.mc.testing.harness;
 
 import com.builtbroken.mc.testing.harness.thrift.EntityInfo;
+import com.builtbroken.mc.testing.harness.thrift.Item;
 import com.builtbroken.mc.testing.harness.thrift.ItemStack;
 import com.builtbroken.mc.testing.harness.thrift.PlayerAim;
 import com.builtbroken.mc.testing.harness.thrift.PlayerInfo;
@@ -80,6 +81,11 @@ final class ClientEntityAccess
 			final ClientPlayerEntity player = Minecraft.getInstance().player;
 			return player == null ? null : ItemStackInspector.read(player.openContainer, slot);
 		});
+	}
+
+	static Item itemInfo(String key)
+	{
+		return ClientMouseCheck.callOnClientThread(() -> new ItemInfoInspector().lookup(key));
 	}
 
 	/** @return what was read from the client's world, or null without one */

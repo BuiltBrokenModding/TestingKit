@@ -38,6 +38,7 @@ Breaking change for harness users: the harness moved to its own artifact, the Py
 * Added: `getBlock` reports the tile entity (BlockEntity) at the position
 * Added: Harness `getTileEntity` call that returns a block's tile entity with the NBT it saves as nested `NbtTag` values with compounds as maps; it fails with `error.tile_entity.not_found`, `error.chunk.not_loaded` or `error.tile_entity.save_failed`
 * Added: Harness `getItemStack` call that returns the item stack in one slot of a player's open menu, as the client or the server has it, with the NBT it saves as `NbtTag` values; it fails with `error.item.not_found` or `error.item.save_failed`
+* Added: Harness `getItem(key)` call for registry lookup of an item's localized name, translation key, maximum stack size and optional durability; unknown names fail with `error.item.unknown`
 * Added: Harness `scanBlocks` call that searches an area for blocks by registry name and state, without loading chunks
 * Added: Harness `scanEntities` call that searches a box for entities by type, name and properties, nearest to its center first and without loading chunks, plus Python `harness_entities` helpers to find the entities around the local player
 * Added: `EntityInfo` reports the physical, clickable and solid collision boxes of an entity, a point to aim at, velocity, eye position, collision, gravity, visibility and riding state; see `docs/harness/endpoints/get-entity.md`

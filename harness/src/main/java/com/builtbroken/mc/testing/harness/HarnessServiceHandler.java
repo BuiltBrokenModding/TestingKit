@@ -25,6 +25,7 @@ import com.builtbroken.mc.testing.harness.thrift.GameStatus;
 import com.builtbroken.mc.testing.harness.thrift.HarnessError;
 import com.builtbroken.mc.testing.harness.thrift.HarnessFailure;
 import com.builtbroken.mc.testing.harness.thrift.HarnessService;
+import com.builtbroken.mc.testing.harness.thrift.Item;
 import com.builtbroken.mc.testing.harness.thrift.KeyAction;
 import com.builtbroken.mc.testing.harness.thrift.MouseButtonAction;
 import com.builtbroken.mc.testing.harness.thrift.MousePosition;
@@ -420,6 +421,19 @@ public class HarnessServiceHandler implements HarnessService.Iface
 				throw invalidRequest("The slot cannot be negative");
 			}
 			return probe.itemStack(query.getSlot(), player);
+		});
+	}
+
+	@Override
+	public Item getItem(String key) throws HarnessFailure
+	{
+		return call(EndpointRegistry.GET_ITEM, () ->
+		{
+			if (key == null || key.trim().isEmpty())
+			{
+				throw invalidRequest("An item registry name is required");
+			}
+			return probe.itemInfo(key);
 		});
 	}
 

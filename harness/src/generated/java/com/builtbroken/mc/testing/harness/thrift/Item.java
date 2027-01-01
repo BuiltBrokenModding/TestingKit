@@ -7,7 +7,7 @@
 package com.builtbroken.mc.testing.harness.thrift;
 
 /**
- * Registry and localized display information for an item type.
+ * Registry, localization and stack properties of an item type.
  */
 @SuppressWarnings({"cast", "rawtypes", "serial", "unchecked", "unused"})
 public class Item implements org.apache.thrift.TBase<Item, Item._Fields>, java.io.Serializable, Cloneable, Comparable<Item> {
@@ -15,6 +15,9 @@ public class Item implements org.apache.thrift.TBase<Item, Item._Fields>, java.i
 
   private static final org.apache.thrift.protocol.TField KEY_FIELD_DESC = new org.apache.thrift.protocol.TField("key", org.apache.thrift.protocol.TType.STRING, (short)1);
   private static final org.apache.thrift.protocol.TField NAME_FIELD_DESC = new org.apache.thrift.protocol.TField("name", org.apache.thrift.protocol.TType.STRING, (short)2);
+  private static final org.apache.thrift.protocol.TField TRANSLATION_KEY_FIELD_DESC = new org.apache.thrift.protocol.TField("translationKey", org.apache.thrift.protocol.TType.STRING, (short)3);
+  private static final org.apache.thrift.protocol.TField MAX_STACK_SIZE_FIELD_DESC = new org.apache.thrift.protocol.TField("maxStackSize", org.apache.thrift.protocol.TType.I32, (short)4);
+  private static final org.apache.thrift.protocol.TField MAX_DAMAGE_FIELD_DESC = new org.apache.thrift.protocol.TField("maxDamage", org.apache.thrift.protocol.TType.I32, (short)5);
 
   private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new ItemStandardSchemeFactory();
   private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new ItemTupleSchemeFactory();
@@ -27,6 +30,18 @@ public class Item implements org.apache.thrift.TBase<Item, Item._Fields>, java.i
    * Localized name of the item type, excluding stack-specific custom names.
    */
   public @org.apache.thrift.annotation.Nullable java.lang.String name; // required
+  /**
+   * Translation key used to localize the item type.
+   */
+  public @org.apache.thrift.annotation.Nullable java.lang.String translationKey; // optional
+  /**
+   * Largest stack the item type permits.
+   */
+  public int maxStackSize; // optional
+  /**
+   * Maximum durability; unset when the item is not damageable.
+   */
+  public int maxDamage; // optional
 
   /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
   public enum _Fields implements org.apache.thrift.TFieldIdEnum {
@@ -37,7 +52,19 @@ public class Item implements org.apache.thrift.TBase<Item, Item._Fields>, java.i
     /**
      * Localized name of the item type, excluding stack-specific custom names.
      */
-    NAME((short)2, "name");
+    NAME((short)2, "name"),
+    /**
+     * Translation key used to localize the item type.
+     */
+    TRANSLATION_KEY((short)3, "translationKey"),
+    /**
+     * Largest stack the item type permits.
+     */
+    MAX_STACK_SIZE((short)4, "maxStackSize"),
+    /**
+     * Maximum durability; unset when the item is not damageable.
+     */
+    MAX_DAMAGE((short)5, "maxDamage");
 
     private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
 
@@ -57,6 +84,12 @@ public class Item implements org.apache.thrift.TBase<Item, Item._Fields>, java.i
           return KEY;
         case 2: // NAME
           return NAME;
+        case 3: // TRANSLATION_KEY
+          return TRANSLATION_KEY;
+        case 4: // MAX_STACK_SIZE
+          return MAX_STACK_SIZE;
+        case 5: // MAX_DAMAGE
+          return MAX_DAMAGE;
         default:
           return null;
       }
@@ -100,6 +133,10 @@ public class Item implements org.apache.thrift.TBase<Item, Item._Fields>, java.i
   }
 
   // isset id assignments
+  private static final int __MAXSTACKSIZE_ISSET_ID = 0;
+  private static final int __MAXDAMAGE_ISSET_ID = 1;
+  private byte __isset_bitfield = 0;
+  private static final _Fields optionals[] = {_Fields.TRANSLATION_KEY,_Fields.MAX_STACK_SIZE,_Fields.MAX_DAMAGE};
   public static final java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> metaDataMap;
   static {
     java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
@@ -107,6 +144,12 @@ public class Item implements org.apache.thrift.TBase<Item, Item._Fields>, java.i
         new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.STRING)));
     tmpMap.put(_Fields.NAME, new org.apache.thrift.meta_data.FieldMetaData("name", org.apache.thrift.TFieldRequirementType.DEFAULT, 
         new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.STRING)));
+    tmpMap.put(_Fields.TRANSLATION_KEY, new org.apache.thrift.meta_data.FieldMetaData("translationKey", org.apache.thrift.TFieldRequirementType.OPTIONAL,
+        new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.STRING)));
+    tmpMap.put(_Fields.MAX_STACK_SIZE, new org.apache.thrift.meta_data.FieldMetaData("maxStackSize", org.apache.thrift.TFieldRequirementType.OPTIONAL,
+        new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.I32)));
+    tmpMap.put(_Fields.MAX_DAMAGE, new org.apache.thrift.meta_data.FieldMetaData("maxDamage", org.apache.thrift.TFieldRequirementType.OPTIONAL,
+        new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.I32)));
     metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
     org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(Item.class, metaDataMap);
   }
@@ -127,12 +170,18 @@ public class Item implements org.apache.thrift.TBase<Item, Item._Fields>, java.i
    * Performs a deep copy on <i>other</i>.
    */
   public Item(Item other) {
+    __isset_bitfield = other.__isset_bitfield;
     if (other.isSetKey()) {
       this.key = other.key;
     }
     if (other.isSetName()) {
       this.name = other.name;
     }
+    if (other.isSetTranslationKey()) {
+      this.translationKey = other.translationKey;
+    }
+    this.maxStackSize = other.maxStackSize;
+    this.maxDamage = other.maxDamage;
   }
 
   @Override
@@ -144,6 +193,11 @@ public class Item implements org.apache.thrift.TBase<Item, Item._Fields>, java.i
   public void clear() {
     this.key = null;
     this.name = null;
+    this.translationKey = null;
+    setMaxStackSizeIsSet(false);
+    this.maxStackSize = 0;
+    setMaxDamageIsSet(false);
+    this.maxDamage = 0;
   }
 
   /**
@@ -208,6 +262,95 @@ public class Item implements org.apache.thrift.TBase<Item, Item._Fields>, java.i
     }
   }
 
+  /**
+   * Translation key used to localize the item type.
+   */
+  @org.apache.thrift.annotation.Nullable
+  public java.lang.String getTranslationKey() {
+    return this.translationKey;
+  }
+
+  /**
+   * Translation key used to localize the item type.
+   */
+  public Item setTranslationKey(@org.apache.thrift.annotation.Nullable java.lang.String translationKey) {
+    this.translationKey = translationKey;
+    return this;
+  }
+
+  public void unsetTranslationKey() {
+    this.translationKey = null;
+  }
+
+  /** Returns true if field translationKey is set (has been assigned a value) and false otherwise */
+  public boolean isSetTranslationKey() {
+    return this.translationKey != null;
+  }
+
+  public void setTranslationKeyIsSet(boolean value) {
+    if (!value) {
+      this.translationKey = null;
+    }
+  }
+
+  /**
+   * Largest stack the item type permits.
+   */
+  public int getMaxStackSize() {
+    return this.maxStackSize;
+  }
+
+  /**
+   * Largest stack the item type permits.
+   */
+  public Item setMaxStackSize(int maxStackSize) {
+    this.maxStackSize = maxStackSize;
+    setMaxStackSizeIsSet(true);
+    return this;
+  }
+
+  public void unsetMaxStackSize() {
+    __isset_bitfield = org.apache.thrift.EncodingUtils.clearBit(__isset_bitfield, __MAXSTACKSIZE_ISSET_ID);
+  }
+
+  /** Returns true if field maxStackSize is set (has been assigned a value) and false otherwise */
+  public boolean isSetMaxStackSize() {
+    return org.apache.thrift.EncodingUtils.testBit(__isset_bitfield, __MAXSTACKSIZE_ISSET_ID);
+  }
+
+  public void setMaxStackSizeIsSet(boolean value) {
+    __isset_bitfield = org.apache.thrift.EncodingUtils.setBit(__isset_bitfield, __MAXSTACKSIZE_ISSET_ID, value);
+  }
+
+  /**
+   * Maximum durability; unset when the item is not damageable.
+   */
+  public int getMaxDamage() {
+    return this.maxDamage;
+  }
+
+  /**
+   * Maximum durability; unset when the item is not damageable.
+   */
+  public Item setMaxDamage(int maxDamage) {
+    this.maxDamage = maxDamage;
+    setMaxDamageIsSet(true);
+    return this;
+  }
+
+  public void unsetMaxDamage() {
+    __isset_bitfield = org.apache.thrift.EncodingUtils.clearBit(__isset_bitfield, __MAXDAMAGE_ISSET_ID);
+  }
+
+  /** Returns true if field maxDamage is set (has been assigned a value) and false otherwise */
+  public boolean isSetMaxDamage() {
+    return org.apache.thrift.EncodingUtils.testBit(__isset_bitfield, __MAXDAMAGE_ISSET_ID);
+  }
+
+  public void setMaxDamageIsSet(boolean value) {
+    __isset_bitfield = org.apache.thrift.EncodingUtils.setBit(__isset_bitfield, __MAXDAMAGE_ISSET_ID, value);
+  }
+
   @Override
   public void setFieldValue(_Fields field, @org.apache.thrift.annotation.Nullable java.lang.Object value) {
     switch (field) {
@@ -227,6 +370,30 @@ public class Item implements org.apache.thrift.TBase<Item, Item._Fields>, java.i
       }
       break;
 
+    case TRANSLATION_KEY:
+      if (value == null) {
+        unsetTranslationKey();
+      } else {
+        setTranslationKey((java.lang.String)value);
+      }
+      break;
+
+    case MAX_STACK_SIZE:
+      if (value == null) {
+        unsetMaxStackSize();
+      } else {
+        setMaxStackSize((java.lang.Integer)value);
+      }
+      break;
+
+    case MAX_DAMAGE:
+      if (value == null) {
+        unsetMaxDamage();
+      } else {
+        setMaxDamage((java.lang.Integer)value);
+      }
+      break;
+
     }
   }
 
@@ -239,6 +406,15 @@ public class Item implements org.apache.thrift.TBase<Item, Item._Fields>, java.i
 
     case NAME:
       return getName();
+
+    case TRANSLATION_KEY:
+      return getTranslationKey();
+
+    case MAX_STACK_SIZE:
+      return getMaxStackSize();
+
+    case MAX_DAMAGE:
+      return getMaxDamage();
 
     }
     throw new java.lang.IllegalStateException();
@@ -256,6 +432,12 @@ public class Item implements org.apache.thrift.TBase<Item, Item._Fields>, java.i
       return isSetKey();
     case NAME:
       return isSetName();
+    case TRANSLATION_KEY:
+      return isSetTranslationKey();
+    case MAX_STACK_SIZE:
+      return isSetMaxStackSize();
+    case MAX_DAMAGE:
+      return isSetMaxDamage();
     }
     throw new java.lang.IllegalStateException();
   }
@@ -291,6 +473,33 @@ public class Item implements org.apache.thrift.TBase<Item, Item._Fields>, java.i
         return false;
     }
 
+    boolean this_present_translationKey = true && this.isSetTranslationKey();
+    boolean that_present_translationKey = true && that.isSetTranslationKey();
+    if (this_present_translationKey || that_present_translationKey) {
+      if (!(this_present_translationKey && that_present_translationKey))
+        return false;
+      if (!this.translationKey.equals(that.translationKey))
+        return false;
+    }
+
+    boolean this_present_maxStackSize = true && this.isSetMaxStackSize();
+    boolean that_present_maxStackSize = true && that.isSetMaxStackSize();
+    if (this_present_maxStackSize || that_present_maxStackSize) {
+      if (!(this_present_maxStackSize && that_present_maxStackSize))
+        return false;
+      if (this.maxStackSize != that.maxStackSize)
+        return false;
+    }
+
+    boolean this_present_maxDamage = true && this.isSetMaxDamage();
+    boolean that_present_maxDamage = true && that.isSetMaxDamage();
+    if (this_present_maxDamage || that_present_maxDamage) {
+      if (!(this_present_maxDamage && that_present_maxDamage))
+        return false;
+      if (this.maxDamage != that.maxDamage)
+        return false;
+    }
+
     return true;
   }
 
@@ -305,6 +514,18 @@ public class Item implements org.apache.thrift.TBase<Item, Item._Fields>, java.i
     hashCode = hashCode * 8191 + ((isSetName()) ? 131071 : 524287);
     if (isSetName())
       hashCode = hashCode * 8191 + name.hashCode();
+
+    hashCode = hashCode * 8191 + ((isSetTranslationKey()) ? 131071 : 524287);
+    if (isSetTranslationKey())
+      hashCode = hashCode * 8191 + translationKey.hashCode();
+
+    hashCode = hashCode * 8191 + ((isSetMaxStackSize()) ? 131071 : 524287);
+    if (isSetMaxStackSize())
+      hashCode = hashCode * 8191 + maxStackSize;
+
+    hashCode = hashCode * 8191 + ((isSetMaxDamage()) ? 131071 : 524287);
+    if (isSetMaxDamage())
+      hashCode = hashCode * 8191 + maxDamage;
 
     return hashCode;
   }
@@ -333,6 +554,36 @@ public class Item implements org.apache.thrift.TBase<Item, Item._Fields>, java.i
     }
     if (isSetName()) {
       lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.name, other.name);
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+    }
+    lastComparison = java.lang.Boolean.compare(isSetTranslationKey(), other.isSetTranslationKey());
+    if (lastComparison != 0) {
+      return lastComparison;
+    }
+    if (isSetTranslationKey()) {
+      lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.translationKey, other.translationKey);
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+    }
+    lastComparison = java.lang.Boolean.compare(isSetMaxStackSize(), other.isSetMaxStackSize());
+    if (lastComparison != 0) {
+      return lastComparison;
+    }
+    if (isSetMaxStackSize()) {
+      lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.maxStackSize, other.maxStackSize);
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+    }
+    lastComparison = java.lang.Boolean.compare(isSetMaxDamage(), other.isSetMaxDamage());
+    if (lastComparison != 0) {
+      return lastComparison;
+    }
+    if (isSetMaxDamage()) {
+      lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.maxDamage, other.maxDamage);
       if (lastComparison != 0) {
         return lastComparison;
       }
@@ -376,6 +627,28 @@ public class Item implements org.apache.thrift.TBase<Item, Item._Fields>, java.i
       sb.append(this.name);
     }
     first = false;
+    if (isSetTranslationKey()) {
+      if (!first) sb.append(", ");
+      sb.append("translationKey:");
+      if (this.translationKey == null) {
+        sb.append("null");
+      } else {
+        sb.append(this.translationKey);
+      }
+      first = false;
+    }
+    if (isSetMaxStackSize()) {
+      if (!first) sb.append(", ");
+      sb.append("maxStackSize:");
+      sb.append(this.maxStackSize);
+      first = false;
+    }
+    if (isSetMaxDamage()) {
+      if (!first) sb.append(", ");
+      sb.append("maxDamage:");
+      sb.append(this.maxDamage);
+      first = false;
+    }
     sb.append(")");
     return sb.toString();
   }
@@ -395,6 +668,8 @@ public class Item implements org.apache.thrift.TBase<Item, Item._Fields>, java.i
 
   private void readObject(java.io.ObjectInputStream in) throws java.io.IOException, java.lang.ClassNotFoundException {
     try {
+      // it doesn't seem like you should have to do this, but java serialization is wacky, and doesn't call the default constructor.
+      __isset_bitfield = 0;
       read(new org.apache.thrift.protocol.TCompactProtocol(new org.apache.thrift.transport.TIOStreamTransport(in)));
     } catch (org.apache.thrift.TException te) {
       throw new java.io.IOException(te);
@@ -425,7 +700,7 @@ public class Item implements org.apache.thrift.TBase<Item, Item._Fields>, java.i
             if (schemeField.type == org.apache.thrift.protocol.TType.STRING) {
               struct.key = iprot.readString();
               struct.setKeyIsSet(true);
-            } else { 
+            } else {
               org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
             }
             break;
@@ -433,6 +708,30 @@ public class Item implements org.apache.thrift.TBase<Item, Item._Fields>, java.i
             if (schemeField.type == org.apache.thrift.protocol.TType.STRING) {
               struct.name = iprot.readString();
               struct.setNameIsSet(true);
+            } else {
+              org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+            }
+            break;
+          case 3: // TRANSLATION_KEY
+            if (schemeField.type == org.apache.thrift.protocol.TType.STRING) {
+              struct.translationKey = iprot.readString();
+              struct.setTranslationKeyIsSet(true);
+            } else {
+              org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+            }
+            break;
+          case 4: // MAX_STACK_SIZE
+            if (schemeField.type == org.apache.thrift.protocol.TType.I32) {
+              struct.maxStackSize = iprot.readI32();
+              struct.setMaxStackSizeIsSet(true);
+            } else {
+              org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+            }
+            break;
+          case 5: // MAX_DAMAGE
+            if (schemeField.type == org.apache.thrift.protocol.TType.I32) {
+              struct.maxDamage = iprot.readI32();
+              struct.setMaxDamageIsSet(true);
             } else { 
               org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
             }
@@ -463,6 +762,23 @@ public class Item implements org.apache.thrift.TBase<Item, Item._Fields>, java.i
         oprot.writeString(struct.name);
         oprot.writeFieldEnd();
       }
+      if (struct.translationKey != null) {
+        if (struct.isSetTranslationKey()) {
+          oprot.writeFieldBegin(TRANSLATION_KEY_FIELD_DESC);
+          oprot.writeString(struct.translationKey);
+          oprot.writeFieldEnd();
+        }
+      }
+      if (struct.isSetMaxStackSize()) {
+        oprot.writeFieldBegin(MAX_STACK_SIZE_FIELD_DESC);
+        oprot.writeI32(struct.maxStackSize);
+        oprot.writeFieldEnd();
+      }
+      if (struct.isSetMaxDamage()) {
+        oprot.writeFieldBegin(MAX_DAMAGE_FIELD_DESC);
+        oprot.writeI32(struct.maxDamage);
+        oprot.writeFieldEnd();
+      }
       oprot.writeFieldStop();
       oprot.writeStructEnd();
     }
@@ -488,19 +804,37 @@ public class Item implements org.apache.thrift.TBase<Item, Item._Fields>, java.i
       if (struct.isSetName()) {
         optionals.set(1);
       }
-      oprot.writeBitSet(optionals, 2);
+      if (struct.isSetTranslationKey()) {
+        optionals.set(2);
+      }
+      if (struct.isSetMaxStackSize()) {
+        optionals.set(3);
+      }
+      if (struct.isSetMaxDamage()) {
+        optionals.set(4);
+      }
+      oprot.writeBitSet(optionals, 5);
       if (struct.isSetKey()) {
         oprot.writeString(struct.key);
       }
       if (struct.isSetName()) {
         oprot.writeString(struct.name);
       }
+      if (struct.isSetTranslationKey()) {
+        oprot.writeString(struct.translationKey);
+      }
+      if (struct.isSetMaxStackSize()) {
+        oprot.writeI32(struct.maxStackSize);
+      }
+      if (struct.isSetMaxDamage()) {
+        oprot.writeI32(struct.maxDamage);
+      }
     }
 
     @Override
     public void read(org.apache.thrift.protocol.TProtocol prot, Item struct) throws org.apache.thrift.TException {
       org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
-      java.util.BitSet incoming = iprot.readBitSet(2);
+      java.util.BitSet incoming = iprot.readBitSet(5);
       if (incoming.get(0)) {
         struct.key = iprot.readString();
         struct.setKeyIsSet(true);
@@ -508,6 +842,18 @@ public class Item implements org.apache.thrift.TBase<Item, Item._Fields>, java.i
       if (incoming.get(1)) {
         struct.name = iprot.readString();
         struct.setNameIsSet(true);
+      }
+      if (incoming.get(2)) {
+        struct.translationKey = iprot.readString();
+        struct.setTranslationKeyIsSet(true);
+      }
+      if (incoming.get(3)) {
+        struct.maxStackSize = iprot.readI32();
+        struct.setMaxStackSizeIsSet(true);
+      }
+      if (incoming.get(4)) {
+        struct.maxDamage = iprot.readI32();
+        struct.setMaxDamageIsSet(true);
       }
     }
   }

@@ -1,6 +1,5 @@
 package com.builtbroken.mc.testing.harness;
 
-import com.builtbroken.mc.testing.harness.thrift.Item;
 import com.builtbroken.mc.testing.harness.thrift.ItemStack;
 import com.builtbroken.mc.testing.harness.thrift.NbtTag;
 import com.builtbroken.mc.testing.harness.thrift.harnessConstants;
@@ -11,7 +10,6 @@ import lombok.NoArgsConstructor;
 import net.minecraft.inventory.container.Container;
 import net.minecraft.inventory.container.Slot;
 import net.minecraft.nbt.CompoundNBT;
-import net.minecraft.util.ResourceLocation;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -55,14 +53,8 @@ final class ItemStackInspector
 	 */
 	static ItemStack describe(net.minecraft.item.ItemStack stack)
 	{
-		final net.minecraft.item.Item item = stack.getItem();
-		final ResourceLocation registryName = item.getRegistryName();
-		if (registryName == null)
-		{
-			throw new IllegalStateException("A container item has no registry name");
-		}
-		final ItemStack itemStack = new ItemStack().setItem(new Item().setKey(registryName.toString())
-				.setName(item.getDefaultInstance().getDisplayName().getString())).setCount(stack.getCount());
+		final ItemStack itemStack = new ItemStack().setItem(ItemInfoInspector.describe(stack.getItem()))
+				.setCount(stack.getCount());
 		final int maxDamage = stack.getMaxDamage();
 		if (maxDamage > 0)
 		{

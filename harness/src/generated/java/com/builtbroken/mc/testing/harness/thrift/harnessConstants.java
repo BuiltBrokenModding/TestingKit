@@ -37,6 +37,8 @@ public class harnessConstants {
 
   public static final java.lang.String ERROR_ITEM_NOT_FOUND = "error.item.not_found";
 
+  public static final java.lang.String ERROR_ITEM_UNKNOWN = "error.item.unknown";
+
   public static final java.lang.String ERROR_ITEM_SAVE_FAILED = "error.item.save_failed";
 
   public static final java.lang.String ERROR_SCREEN_NO_CONTAINER = "error.screen.no_container";

@@ -44,7 +44,7 @@ Source: [`harness.thrift`](../../../protocol/harness.thrift).
 
 | Field | Type | Meaning |
 | --- | --- | --- |
-| `item` | `Item` | Item type's registry key and localized name |
+| `item` | `Item` | Item type's registry, localization and stack properties |
 | `count` | `i32` | Number of items in the stack |
 | `damage` | `optional i32` | Current damage; set together with `maxDamage` for damageable items |
 | `maxDamage` | `optional i32` | Maximum damage; set together with `damage` for damageable items |
@@ -56,6 +56,9 @@ Source: [`harness.thrift`](../../../protocol/harness.thrift).
 | --- | --- | --- |
 | `key` | `string` | Registry name, such as `minecraft:iron_ingot` |
 | `name` | `string` | Localized name of the item type, excluding stack-specific custom names |
+| `translationKey` | `optional string` | Translation key used to localize the item type |
+| `maxStackSize` | `optional i32` | Largest stack the item type permits |
+| `maxDamage` | `optional i32` | Maximum durability; unset when the item is not damageable |
 
 Stack NBT is not included; read one slot with [getItemStack](get-item-stack.md) to get it.
 

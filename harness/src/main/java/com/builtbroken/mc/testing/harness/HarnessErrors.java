@@ -99,6 +99,7 @@ final class HarnessErrors
 				"Call failed because there is no tile entity at the position");
 		messages.put(harnessConstants.ERROR_CHUNK_NOT_LOADED, "Call failed because the chunk is not loaded");
 		messages.put(harnessConstants.ERROR_ITEM_NOT_FOUND, "Call failed because the slot holds no item stack");
+		messages.put(harnessConstants.ERROR_ITEM_UNKNOWN, "Call failed because the item registry name is unknown");
 		messages.put(harnessConstants.ERROR_ITEM_SAVE_FAILED,
 				"Call failed because the item stack threw while saving its NBT; see the game log");
 		messages.put(harnessConstants.ERROR_SCREEN_NO_CONTAINER, "Call failed because no container screen is open");
