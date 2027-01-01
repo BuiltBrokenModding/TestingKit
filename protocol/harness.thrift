@@ -987,6 +987,10 @@ service HarnessService {
     Item getItem(1: string key)
         throws (1: HarnessFailure failure)
 
+    /** Lists every registered item's registry and localized properties. */
+    list<Item> getItems()
+        throws (1: HarnessFailure failure)
+
     /** Finds blocks in an area of the local client's world or of a server world. */
     BlockScanResult scanBlocks(1: BlockScanRequest request)
         throws (1: HarnessFailure failure)

@@ -438,6 +438,12 @@ public class HarnessServiceHandler implements HarnessService.Iface
 	}
 
 	@Override
+	public List<Item> getItems() throws HarnessFailure
+	{
+		return call(EndpointRegistry.GET_ITEMS, probe::registeredItems);
+	}
+
+	@Override
 	public BlockScanResult scanBlocks(BlockScanRequest request) throws HarnessFailure
 	{
 		return call(EndpointRegistry.SCAN_BLOCKS, () ->

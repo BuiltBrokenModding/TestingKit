@@ -292,6 +292,13 @@ public class ForgeEnvironmentProbe implements EnvironmentProbe
 	}
 
 	@Override
+	public List<Item> registeredItems()
+	{
+		return DistExecutor.runForDist(() -> () -> ClientEntityAccess.registeredItems(),
+				() -> () -> onServer(server -> new ItemCatalogInspector().all()));
+	}
+
+	@Override
 	public BlockScanResult scanBlocks(BlockScanRequest request, WorldTarget target)
 	{
 		return readWorld(target, world -> BlockScanner.scan(world, request));

@@ -11,6 +11,7 @@ import com.builtbroken.mc.testing.harness.thrift.EndpointCatalog;
 import com.builtbroken.mc.testing.harness.thrift.EndpointInfo;
 import com.builtbroken.mc.testing.harness.thrift.GameRuleResult;
 import com.builtbroken.mc.testing.harness.thrift.HarnessFailure;
+import com.builtbroken.mc.testing.harness.thrift.Item;
 import com.builtbroken.mc.testing.harness.thrift.OperationResult;
 import com.builtbroken.mc.testing.harness.thrift.OperationState;
 import com.builtbroken.mc.testing.harness.thrift.HarnessService;
@@ -353,15 +354,14 @@ class HarnessEndpointsTest
 		final EndpointCatalog catalog = defaultHandler().getEndpoints();
 
 		// Assert
-		assertEquals(
-				Arrays.asList("isReady", "getStatus", "getCurrentPlayerWorld", "getWorldInfo", "getWorlds",
-						"setGameRule", "getEntity", "getPlayer", "teleportPlayer", "getPlayerAim", "setPlayerAim",
-						"aimAt", "getBlock", "getTileEntity", "getItemStack", "getItem", "scanBlocks", "scanEntities",
-						"raytrace", "getScreen", "getCreativeTabs", "getContainerSlots", "getMousePosition",
-						"setMousePosition", "sendMouseButtonEvent", "clickMouseButton", "scrollMouseWheel",
-						"sendKeyEvent", "clickKey", "typeText", "getWindowFocus", "setWindowFocus", "clearWindowFocus",
-						"takeScreenshot", "takeScreenshotRegion", "runSequence", "waitForOperation", "getEndpoints"),
-				endpointNames(catalog), "The catalog must list each call of the service");
+		assertEquals(Arrays.asList("isReady", "getStatus", "getCurrentPlayerWorld", "getWorldInfo", "getWorlds",
+				"setGameRule", "getEntity", "getPlayer", "teleportPlayer", "getPlayerAim", "setPlayerAim", "aimAt",
+				"getBlock", "getTileEntity", "getItemStack", "getItem", "getItems", "scanBlocks", "scanEntities",
+				"raytrace", "getScreen", "getCreativeTabs", "getContainerSlots", "getMousePosition", "setMousePosition",
+				"sendMouseButtonEvent", "clickMouseButton", "scrollMouseWheel", "sendKeyEvent", "clickKey", "typeText",
+				"getWindowFocus", "setWindowFocus", "clearWindowFocus", "takeScreenshot", "takeScreenshotRegion",
+				"runSequence", "waitForOperation", "getEndpoints"), endpointNames(catalog),
+				"The catalog must list each call of the service");
 	}
 
 	@Test
@@ -1116,6 +1116,7 @@ class HarnessEndpointsTest
 		private List<WorldReference> worldReferences = Collections.emptyList();
 		private String requestedDimensionId;
 		private final GameRuleResult gameRuleResult = new GameRuleResult("doWeatherCycle", "true", "false", true);
+		private List<Item> itemEntries = Collections.emptyList();
 		private String requestedRuleDimensionId;
 		private String requestedRuleName;
 		private String requestedRuleValue;
@@ -1160,6 +1161,12 @@ class HarnessEndpointsTest
 		public List<WorldReference> worlds()
 		{
 			return worldReferences;
+		}
+
+		@Override
+		public List<Item> registeredItems()
+		{
+			return itemEntries;
 		}
 
 		@Override
@@ -1271,6 +1278,23 @@ class HarnessEndpointsTest
 		}
 
 		@Test
+		@DisplayName("returns the item registry over the Thrift wire")
+		void itemListTravelsOverTheWire() throws TException
+		{
+			// Arrange
+			final Item expectedItem = new Item("minecraft:stone", "Stone").setTranslationKey("block.minecraft.stone")
+					.setMaxStackSize(64);
+			probe.itemEntries = Collections.singletonList(expectedItem);
+
+			// Act
+			final List<Item> actual = client.getItems();
+
+			// Assert
+			assertEquals(Collections.singletonList(expectedItem), actual,
+					"Item metadata must survive a Thrift round trip");
+		}
+
+		@Test
 		@DisplayName("returns game-rule update success over the Thrift wire")
 		void gameRuleUpdateResultTravelsOverTheWire() throws TException
 		{
@@ -1352,6 +1376,7 @@ class HarnessEndpointsTest
 							new EndpointDefinition(EndpointRegistry.GET_WORLD_INFO, "world info", SERVER_WORLDS),
 							new EndpointDefinition(EndpointRegistry.GET_WORLDS, "world list", SERVER_WORLDS),
 							new EndpointDefinition(EndpointRegistry.SET_GAME_RULE, "set game rule", SERVER_WORLDS),
+							new EndpointDefinition(EndpointRegistry.GET_ITEMS, "item list", EVERYWHERE),
 							new EndpointDefinition(EndpointRegistry.GET_SCREEN, "screen", CLIENT_ONLY),
 							new EndpointDefinition(EndpointRegistry.GET_ENDPOINTS, "list", EVERYWHERE)));
 		}

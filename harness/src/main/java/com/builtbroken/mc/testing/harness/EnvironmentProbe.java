@@ -273,6 +273,15 @@ public interface EnvironmentProbe
 	}
 
 	/**
+	 * @return every registered item type and its localized properties
+	 */
+	default List<Item> registeredItems()
+	{
+		throw HarnessErrors.refusal(harnessConstants.ERROR_ENDPOINT_UNSUPPORTED_ENVIRONMENT,
+				"This probe does not provide item registry access");
+	}
+
+	/**
 	 * @param request
 	 *            an area within the size limits
 	 * @return the matching blocks in the target world

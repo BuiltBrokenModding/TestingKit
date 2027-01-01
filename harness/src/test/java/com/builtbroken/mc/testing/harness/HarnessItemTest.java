@@ -46,6 +46,21 @@ class HarnessItemTest
 	}
 
 	@Test
+	@DisplayName("the registry listing returns all item details")
+	void registryListingReturnsItemDetails() throws Exception
+	{
+		// Arrange
+		probe.environments = EnumSet.of(HarnessEnvironment.CLIENT);
+
+		// Act
+		final List<Item> items = handler.getItems();
+
+		// Assert
+		assertEquals(Arrays.asList(probe.items, probe.items.get(0)), Arrays.asList(items, items.get(0)),
+				"Every registered item must be returned with its properties");
+	}
+
+	@Test
 	@DisplayName("item lookup is available in every environment")
 	void itemLookupIsAvailableEverywhere() throws Exception
 	{
@@ -59,6 +74,22 @@ class HarnessItemTest
 		assertEquals(Arrays.asList(Arrays.asList("CLIENT", "LAN_SERVER", "DEDICATED_SERVER"), true),
 				Arrays.asList(info.getSupportedEnvironments(), info.isAvailable()),
 				"Item lookup must be listed and available in client and server environments");
+	}
+
+	@Test
+	@DisplayName("item registry listing is available in every environment")
+	void itemRegistryListingIsAvailableEverywhere() throws Exception
+	{
+		// Arrange
+		probe.environments = EnumSet.allOf(HarnessEnvironment.class);
+
+		// Act
+		final EndpointInfo info = find(handler.getEndpoints(), EndpointRegistry.GET_ITEMS);
+
+		// Assert
+		assertEquals(Arrays.asList(Arrays.asList("CLIENT", "LAN_SERVER", "DEDICATED_SERVER"), true),
+				Arrays.asList(info.getSupportedEnvironments(), info.isAvailable()),
+				"Item registry listing must be available in client and server environments");
 	}
 
 	@Test
@@ -94,6 +125,7 @@ class HarnessItemTest
 	private static class FakeProbe implements EnvironmentProbe
 	{
 		private final Item reply = new Item(KEY, "Stone").setTranslationKey("item.minecraft.stone").setMaxStackSize(64);
+		private final List<Item> items = Collections.singletonList(reply);
 		private Set<HarnessEnvironment> environments;
 		private String key;
 
@@ -108,6 +140,12 @@ class HarnessItemTest
 		{
 			key = requestedKey;
 			return reply;
+		}
+
+		@Override
+		public List<Item> registeredItems()
+		{
+			return items;
 		}
 
 		@Override

@@ -35,6 +35,7 @@ public final class EndpointRegistry
 	public static final String GET_TILE_ENTITY = "getTileEntity";
 	public static final String GET_ITEM_STACK = "getItemStack";
 	public static final String GET_ITEM = "getItem";
+	public static final String GET_ITEMS = "getItems";
 	public static final String SCAN_BLOCKS = "scanBlocks";
 	public static final String SCAN_ENTITIES = "scanEntities";
 	public static final String RAYTRACE = "raytrace";
@@ -95,6 +96,7 @@ public final class EndpointRegistry
 				new EndpointDefinition(GET_ITEM_STACK, "Reports an item stack in a player's menu and its NBT",
 						everywhere),
 				new EndpointDefinition(GET_ITEM, "Reports an item's registry and localized properties", everywhere),
+				new EndpointDefinition(GET_ITEMS, "Lists registered items and their localized properties", everywhere),
 				new EndpointDefinition(SCAN_BLOCKS, "Finds blocks in an area of a world", everywhere),
 				new EndpointDefinition(SCAN_ENTITIES, "Finds entities in a box of a world", everywhere),
 				new EndpointDefinition(RAYTRACE, "Reports what a player's line of sight meets", everywhere),

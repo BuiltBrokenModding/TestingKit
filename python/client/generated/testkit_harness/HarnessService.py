@@ -222,6 +222,13 @@ class Iface(object):
         """
         pass
 
+    def getItems(self):
+        """
+        Lists every registered item's registry and localized properties.
+
+        """
+        pass
+
     def scanBlocks(self, request):
         """
         Finds blocks in an area of the local client's world or of a server world.
@@ -1133,6 +1140,38 @@ class Client(Iface):
             raise result.failure
         raise TApplicationException(TApplicationException.MISSING_RESULT, "getItem failed: unknown result")
 
+    def getItems(self):
+        """
+        Lists every registered item's registry and localized properties.
+
+        """
+        self.send_getItems()
+        return self.recv_getItems()
+
+    def send_getItems(self):
+        self._oprot.writeMessageBegin('getItems', TMessageType.CALL, self._seqid)
+        args = getItems_args()
+        args.write(self._oprot)
+        self._oprot.writeMessageEnd()
+        self._oprot.trans.flush()
+
+    def recv_getItems(self):
+        iprot = self._iprot
+        (fname, mtype, rseqid) = iprot.readMessageBegin()
+        if mtype == TMessageType.EXCEPTION:
+            x = TApplicationException()
+            x.read(iprot)
+            iprot.readMessageEnd()
+            raise x
+        result = getItems_result()
+        result.read(iprot)
+        iprot.readMessageEnd()
+        if result.success is not None:
+            return result.success
+        if result.failure is not None:
+            raise result.failure
+        raise TApplicationException(TApplicationException.MISSING_RESULT, "getItems failed: unknown result")
+
     def scanBlocks(self, request):
         """
         Finds blocks in an area of the local client's world or of a server world.
@@ -1915,6 +1954,7 @@ class Processor(Iface, TProcessor):
         self._processMap["getTileEntity"] = Processor.process_getTileEntity
         self._processMap["getItemStack"] = Processor.process_getItemStack
         self._processMap["getItem"] = Processor.process_getItem
+        self._processMap["getItems"] = Processor.process_getItems
         self._processMap["scanBlocks"] = Processor.process_scanBlocks
         self._processMap["scanEntities"] = Processor.process_scanEntities
         self._processMap["raytrace"] = Processor.process_raytrace
@@ -2421,6 +2461,32 @@ class Processor(Iface, TProcessor):
             msg_type = TMessageType.EXCEPTION
             result = TApplicationException(TApplicationException.INTERNAL_ERROR, 'Internal error')
         oprot.writeMessageBegin("getItem", msg_type, seqid)
+        result.write(oprot)
+        oprot.writeMessageEnd()
+        oprot.trans.flush()
+
+    def process_getItems(self, seqid, iprot, oprot):
+        args = getItems_args()
+        args.read(iprot)
+        iprot.readMessageEnd()
+        result = getItems_result()
+        try:
+            result.success = self._handler.getItems()
+            msg_type = TMessageType.REPLY
+        except TTransport.TTransportException:
+            raise
+        except HarnessFailure as failure:
+            msg_type = TMessageType.REPLY
+            result.failure = failure
+        except TApplicationException as ex:
+            logging.exception('TApplication exception in handler')
+            msg_type = TMessageType.EXCEPTION
+            result = ex
+        except Exception:
+            logging.exception('Unexpected exception in handler')
+            msg_type = TMessageType.EXCEPTION
+            result = TApplicationException(TApplicationException.INTERNAL_ERROR, 'Internal error')
+        oprot.writeMessageBegin("getItems", msg_type, seqid)
         result.write(oprot)
         oprot.writeMessageEnd()
         oprot.trans.flush()
@@ -5446,6 +5512,131 @@ class getItem_result(object):
 all_structs.append(getItem_result)
 getItem_result.thrift_spec = (
     (0, TType.STRUCT, 'success', [Item, None], None, ),  # 0
+    (1, TType.STRUCT, 'failure', [HarnessFailure, None], None, ),  # 1
+)
+
+
+class getItems_args(object):
+
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('getItems_args')
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+all_structs.append(getItems_args)
+getItems_args.thrift_spec = (
+)
+
+
+class getItems_result(object):
+    """
+    Attributes:
+     - success
+     - failure
+
+    """
+
+
+    def __init__(self, success=None, failure=None,):
+        self.success = success
+        self.failure = failure
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 0:
+                if ftype == TType.LIST:
+                    self.success = []
+                    (_etype247, _size244) = iprot.readListBegin()
+                    for _i248 in range(_size244):
+                        _elem249 = Item()
+                        _elem249.read(iprot)
+                        self.success.append(_elem249)
+                    iprot.readListEnd()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 1:
+                if ftype == TType.STRUCT:
+                    self.failure = HarnessFailure.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('getItems_result')
+        if self.success is not None:
+            oprot.writeFieldBegin('success', TType.LIST, 0)
+            oprot.writeListBegin(TType.STRUCT, len(self.success))
+            for iter250 in self.success:
+                iter250.write(oprot)
+            oprot.writeListEnd()
+            oprot.writeFieldEnd()
+        if self.failure is not None:
+            oprot.writeFieldBegin('failure', TType.STRUCT, 1)
+            self.failure.write(oprot)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+all_structs.append(getItems_result)
+getItems_result.thrift_spec = (
+    (0, TType.LIST, 'success', (TType.STRUCT, [Item, None], False), None, ),  # 0
     (1, TType.STRUCT, 'failure', [HarnessFailure, None], None, ),  # 1
 )
 

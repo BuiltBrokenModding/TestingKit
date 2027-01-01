@@ -9,6 +9,7 @@ import com.builtbroken.mc.testing.harness.thrift.RaytraceRequest;
 import com.builtbroken.mc.testing.harness.thrift.RaytraceResult;
 import com.builtbroken.mc.testing.harness.thrift.Vec3d;
 import com.builtbroken.mc.testing.harness.thrift.harnessConstants;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
@@ -86,6 +87,11 @@ final class ClientEntityAccess
 	static Item itemInfo(String key)
 	{
 		return ClientMouseCheck.callOnClientThread(() -> new ItemInfoInspector().lookup(key));
+	}
+
+	static List<Item> registeredItems()
+	{
+		return ClientMouseCheck.callOnClientThread(() -> new ItemCatalogInspector().all());
 	}
 
 	/** @return what was read from the client's world, or null without one */
