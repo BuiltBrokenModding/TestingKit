@@ -994,20 +994,20 @@ service HarnessService {
     ItemStack getItemStack(1: ItemQuery query)
         throws (1: HarnessFailure failure)
 
-    /** Reads an item's registry and localized properties by registry name. */
-    Item getItem(1: string key)
+    /** Reads a registered item's registry and localized properties by registry name. */
+    Item getRegisteredItem(1: string key)
         throws (1: HarnessFailure failure)
 
     /** Lists every registered item's registry and localized properties. */
-    list<Item> getItems()
+    list<Item> getRegisteredItems()
         throws (1: HarnessFailure failure)
 
-    /** Reads a block's registry and localized properties by registry name. */
-    BlockTypeInfo getBlockInfo(1: string key)
+    /** Reads a registered block's registry and localized properties by registry name. */
+    BlockTypeInfo getRegisteredBlock(1: string key)
         throws (1: HarnessFailure failure)
 
     /** Lists every registered block's registry and localized properties. */
-    list<BlockTypeInfo> getBlockInfos()
+    list<BlockTypeInfo> getRegisteredBlocks()
         throws (1: HarnessFailure failure)
 
     /** Finds blocks in an area of the local client's world or of a server world. */

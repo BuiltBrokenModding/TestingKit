@@ -158,28 +158,28 @@ public class HarnessService {
     public ItemStack getItemStack(ItemQuery query) throws HarnessFailure, org.apache.thrift.TException;
 
     /**
-     * Reads an item's registry and localized properties by registry name.
+     * Reads a registered item's registry and localized properties by registry name.
      * 
      * @param key
      */
-    public Item getItem(java.lang.String key) throws HarnessFailure, org.apache.thrift.TException;
+    public Item getRegisteredItem(java.lang.String key) throws HarnessFailure, org.apache.thrift.TException;
 
     /**
      * Lists every registered item's registry and localized properties.
      */
-    public java.util.List<Item> getItems() throws HarnessFailure, org.apache.thrift.TException;
+    public java.util.List<Item> getRegisteredItems() throws HarnessFailure, org.apache.thrift.TException;
 
     /**
-     * Reads a block's registry and localized properties by registry name.
+     * Reads a registered block's registry and localized properties by registry name.
      * 
      * @param key
      */
-    public BlockTypeInfo getBlockInfo(java.lang.String key) throws HarnessFailure, org.apache.thrift.TException;
+    public BlockTypeInfo getRegisteredBlock(java.lang.String key) throws HarnessFailure, org.apache.thrift.TException;
 
     /**
      * Lists every registered block's registry and localized properties.
      */
-    public java.util.List<BlockTypeInfo> getBlockInfos() throws HarnessFailure, org.apache.thrift.TException;
+    public java.util.List<BlockTypeInfo> getRegisteredBlocks() throws HarnessFailure, org.apache.thrift.TException;
 
     /**
      * Finds blocks in an area of the local client's world or of a server world.
@@ -393,13 +393,13 @@ public class HarnessService {
 
     public void getItemStack(ItemQuery query, org.apache.thrift.async.AsyncMethodCallback<ItemStack> resultHandler) throws org.apache.thrift.TException;
 
-    public void getItem(java.lang.String key, org.apache.thrift.async.AsyncMethodCallback<Item> resultHandler) throws org.apache.thrift.TException;
+    public void getRegisteredItem(java.lang.String key, org.apache.thrift.async.AsyncMethodCallback<Item> resultHandler) throws org.apache.thrift.TException;
 
-    public void getItems(org.apache.thrift.async.AsyncMethodCallback<java.util.List<Item>> resultHandler) throws org.apache.thrift.TException;
+    public void getRegisteredItems(org.apache.thrift.async.AsyncMethodCallback<java.util.List<Item>> resultHandler) throws org.apache.thrift.TException;
 
-    public void getBlockInfo(java.lang.String key, org.apache.thrift.async.AsyncMethodCallback<BlockTypeInfo> resultHandler) throws org.apache.thrift.TException;
+    public void getRegisteredBlock(java.lang.String key, org.apache.thrift.async.AsyncMethodCallback<BlockTypeInfo> resultHandler) throws org.apache.thrift.TException;
 
-    public void getBlockInfos(org.apache.thrift.async.AsyncMethodCallback<java.util.List<BlockTypeInfo>> resultHandler) throws org.apache.thrift.TException;
+    public void getRegisteredBlocks(org.apache.thrift.async.AsyncMethodCallback<java.util.List<BlockTypeInfo>> resultHandler) throws org.apache.thrift.TException;
 
     public void scanBlocks(BlockScanRequest request, org.apache.thrift.async.AsyncMethodCallback<BlockScanResult> resultHandler) throws org.apache.thrift.TException;
 
@@ -930,109 +930,109 @@ public class HarnessService {
     }
 
     @Override
-    public Item getItem(java.lang.String key) throws HarnessFailure, org.apache.thrift.TException
+    public Item getRegisteredItem(java.lang.String key) throws HarnessFailure, org.apache.thrift.TException
     {
-      send_getItem(key);
-      return recv_getItem();
+      send_getRegisteredItem(key);
+      return recv_getRegisteredItem();
     }
 
-    public void send_getItem(java.lang.String key) throws org.apache.thrift.TException
+    public void send_getRegisteredItem(java.lang.String key) throws org.apache.thrift.TException
     {
-      getItem_args args = new getItem_args();
+      getRegisteredItem_args args = new getRegisteredItem_args();
       args.setKey(key);
-      sendBase("getItem", args);
+      sendBase("getRegisteredItem", args);
     }
 
-    public Item recv_getItem() throws HarnessFailure, org.apache.thrift.TException
+    public Item recv_getRegisteredItem() throws HarnessFailure, org.apache.thrift.TException
     {
-      getItem_result result = new getItem_result();
-      receiveBase(result, "getItem");
+      getRegisteredItem_result result = new getRegisteredItem_result();
+      receiveBase(result, "getRegisteredItem");
       if (result.isSetSuccess()) {
         return result.success;
       }
       if (result.failure != null) {
         throw result.failure;
       }
-      throw new org.apache.thrift.TApplicationException(org.apache.thrift.TApplicationException.MISSING_RESULT, "getItem failed: unknown result");
+      throw new org.apache.thrift.TApplicationException(org.apache.thrift.TApplicationException.MISSING_RESULT, "getRegisteredItem failed: unknown result");
     }
 
     @Override
-    public java.util.List<Item> getItems() throws HarnessFailure, org.apache.thrift.TException
+    public java.util.List<Item> getRegisteredItems() throws HarnessFailure, org.apache.thrift.TException
     {
-      send_getItems();
-      return recv_getItems();
+      send_getRegisteredItems();
+      return recv_getRegisteredItems();
     }
 
-    public void send_getItems() throws org.apache.thrift.TException
+    public void send_getRegisteredItems() throws org.apache.thrift.TException
     {
-      getItems_args args = new getItems_args();
-      sendBase("getItems", args);
+      getRegisteredItems_args args = new getRegisteredItems_args();
+      sendBase("getRegisteredItems", args);
     }
 
-    public java.util.List<Item> recv_getItems() throws HarnessFailure, org.apache.thrift.TException
+    public java.util.List<Item> recv_getRegisteredItems() throws HarnessFailure, org.apache.thrift.TException
     {
-      getItems_result result = new getItems_result();
-      receiveBase(result, "getItems");
+      getRegisteredItems_result result = new getRegisteredItems_result();
+      receiveBase(result, "getRegisteredItems");
       if (result.isSetSuccess()) {
         return result.success;
       }
       if (result.failure != null) {
         throw result.failure;
       }
-      throw new org.apache.thrift.TApplicationException(org.apache.thrift.TApplicationException.MISSING_RESULT, "getItems failed: unknown result");
+      throw new org.apache.thrift.TApplicationException(org.apache.thrift.TApplicationException.MISSING_RESULT, "getRegisteredItems failed: unknown result");
     }
 
     @Override
-    public BlockTypeInfo getBlockInfo(java.lang.String key) throws HarnessFailure, org.apache.thrift.TException
+    public BlockTypeInfo getRegisteredBlock(java.lang.String key) throws HarnessFailure, org.apache.thrift.TException
     {
-      send_getBlockInfo(key);
-      return recv_getBlockInfo();
+      send_getRegisteredBlock(key);
+      return recv_getRegisteredBlock();
     }
 
-    public void send_getBlockInfo(java.lang.String key) throws org.apache.thrift.TException
+    public void send_getRegisteredBlock(java.lang.String key) throws org.apache.thrift.TException
     {
-      getBlockInfo_args args = new getBlockInfo_args();
+      getRegisteredBlock_args args = new getRegisteredBlock_args();
       args.setKey(key);
-      sendBase("getBlockInfo", args);
+      sendBase("getRegisteredBlock", args);
     }
 
-    public BlockTypeInfo recv_getBlockInfo() throws HarnessFailure, org.apache.thrift.TException
+    public BlockTypeInfo recv_getRegisteredBlock() throws HarnessFailure, org.apache.thrift.TException
     {
-      getBlockInfo_result result = new getBlockInfo_result();
-      receiveBase(result, "getBlockInfo");
+      getRegisteredBlock_result result = new getRegisteredBlock_result();
+      receiveBase(result, "getRegisteredBlock");
       if (result.isSetSuccess()) {
         return result.success;
       }
       if (result.failure != null) {
         throw result.failure;
       }
-      throw new org.apache.thrift.TApplicationException(org.apache.thrift.TApplicationException.MISSING_RESULT, "getBlockInfo failed: unknown result");
+      throw new org.apache.thrift.TApplicationException(org.apache.thrift.TApplicationException.MISSING_RESULT, "getRegisteredBlock failed: unknown result");
     }
 
     @Override
-    public java.util.List<BlockTypeInfo> getBlockInfos() throws HarnessFailure, org.apache.thrift.TException
+    public java.util.List<BlockTypeInfo> getRegisteredBlocks() throws HarnessFailure, org.apache.thrift.TException
     {
-      send_getBlockInfos();
-      return recv_getBlockInfos();
+      send_getRegisteredBlocks();
+      return recv_getRegisteredBlocks();
     }
 
-    public void send_getBlockInfos() throws org.apache.thrift.TException
+    public void send_getRegisteredBlocks() throws org.apache.thrift.TException
     {
-      getBlockInfos_args args = new getBlockInfos_args();
-      sendBase("getBlockInfos", args);
+      getRegisteredBlocks_args args = new getRegisteredBlocks_args();
+      sendBase("getRegisteredBlocks", args);
     }
 
-    public java.util.List<BlockTypeInfo> recv_getBlockInfos() throws HarnessFailure, org.apache.thrift.TException
+    public java.util.List<BlockTypeInfo> recv_getRegisteredBlocks() throws HarnessFailure, org.apache.thrift.TException
     {
-      getBlockInfos_result result = new getBlockInfos_result();
-      receiveBase(result, "getBlockInfos");
+      getRegisteredBlocks_result result = new getRegisteredBlocks_result();
+      receiveBase(result, "getRegisteredBlocks");
       if (result.isSetSuccess()) {
         return result.success;
       }
       if (result.failure != null) {
         throw result.failure;
       }
-      throw new org.apache.thrift.TApplicationException(org.apache.thrift.TApplicationException.MISSING_RESULT, "getBlockInfos failed: unknown result");
+      throw new org.apache.thrift.TApplicationException(org.apache.thrift.TApplicationException.MISSING_RESULT, "getRegisteredBlocks failed: unknown result");
     }
 
     @Override
@@ -2217,24 +2217,24 @@ public class HarnessService {
     }
 
     @Override
-    public void getItem(java.lang.String key, org.apache.thrift.async.AsyncMethodCallback<Item> resultHandler) throws org.apache.thrift.TException {
+    public void getRegisteredItem(java.lang.String key, org.apache.thrift.async.AsyncMethodCallback<Item> resultHandler) throws org.apache.thrift.TException {
       checkReady();
-      getItem_call method_call = new getItem_call(key, resultHandler, this, ___protocolFactory, ___transport);
+      getRegisteredItem_call method_call = new getRegisteredItem_call(key, resultHandler, this, ___protocolFactory, ___transport);
       this.___currentMethod = method_call;
       ___manager.call(method_call);
     }
 
-    public static class getItem_call extends org.apache.thrift.async.TAsyncMethodCall<Item> {
+    public static class getRegisteredItem_call extends org.apache.thrift.async.TAsyncMethodCall<Item> {
       private java.lang.String key;
-      public getItem_call(java.lang.String key, org.apache.thrift.async.AsyncMethodCallback<Item> resultHandler, org.apache.thrift.async.TAsyncClient client, org.apache.thrift.protocol.TProtocolFactory protocolFactory, org.apache.thrift.transport.TNonblockingTransport transport) throws org.apache.thrift.TException {
+      public getRegisteredItem_call(java.lang.String key, org.apache.thrift.async.AsyncMethodCallback<Item> resultHandler, org.apache.thrift.async.TAsyncClient client, org.apache.thrift.protocol.TProtocolFactory protocolFactory, org.apache.thrift.transport.TNonblockingTransport transport) throws org.apache.thrift.TException {
         super(client, protocolFactory, transport, resultHandler, false);
         this.key = key;
       }
 
       @Override
       public void write_args(org.apache.thrift.protocol.TProtocol prot) throws org.apache.thrift.TException {
-        prot.writeMessageBegin(new org.apache.thrift.protocol.TMessage("getItem", org.apache.thrift.protocol.TMessageType.CALL, 0));
-        getItem_args args = new getItem_args();
+        prot.writeMessageBegin(new org.apache.thrift.protocol.TMessage("getRegisteredItem", org.apache.thrift.protocol.TMessageType.CALL, 0));
+        getRegisteredItem_args args = new getRegisteredItem_args();
         args.setKey(key);
         args.write(prot);
         prot.writeMessageEnd();
@@ -2247,27 +2247,27 @@ public class HarnessService {
         }
         org.apache.thrift.transport.TMemoryInputTransport memoryTransport = new org.apache.thrift.transport.TMemoryInputTransport(getFrameBuffer().array());
         org.apache.thrift.protocol.TProtocol prot = client.getProtocolFactory().getProtocol(memoryTransport);
-        return (new Client(prot)).recv_getItem();
+        return (new Client(prot)).recv_getRegisteredItem();
       }
     }
 
     @Override
-    public void getItems(org.apache.thrift.async.AsyncMethodCallback<java.util.List<Item>> resultHandler) throws org.apache.thrift.TException {
+    public void getRegisteredItems(org.apache.thrift.async.AsyncMethodCallback<java.util.List<Item>> resultHandler) throws org.apache.thrift.TException {
       checkReady();
-      getItems_call method_call = new getItems_call(resultHandler, this, ___protocolFactory, ___transport);
+      getRegisteredItems_call method_call = new getRegisteredItems_call(resultHandler, this, ___protocolFactory, ___transport);
       this.___currentMethod = method_call;
       ___manager.call(method_call);
     }
 
-    public static class getItems_call extends org.apache.thrift.async.TAsyncMethodCall<java.util.List<Item>> {
-      public getItems_call(org.apache.thrift.async.AsyncMethodCallback<java.util.List<Item>> resultHandler, org.apache.thrift.async.TAsyncClient client, org.apache.thrift.protocol.TProtocolFactory protocolFactory, org.apache.thrift.transport.TNonblockingTransport transport) throws org.apache.thrift.TException {
+    public static class getRegisteredItems_call extends org.apache.thrift.async.TAsyncMethodCall<java.util.List<Item>> {
+      public getRegisteredItems_call(org.apache.thrift.async.AsyncMethodCallback<java.util.List<Item>> resultHandler, org.apache.thrift.async.TAsyncClient client, org.apache.thrift.protocol.TProtocolFactory protocolFactory, org.apache.thrift.transport.TNonblockingTransport transport) throws org.apache.thrift.TException {
         super(client, protocolFactory, transport, resultHandler, false);
       }
 
       @Override
       public void write_args(org.apache.thrift.protocol.TProtocol prot) throws org.apache.thrift.TException {
-        prot.writeMessageBegin(new org.apache.thrift.protocol.TMessage("getItems", org.apache.thrift.protocol.TMessageType.CALL, 0));
-        getItems_args args = new getItems_args();
+        prot.writeMessageBegin(new org.apache.thrift.protocol.TMessage("getRegisteredItems", org.apache.thrift.protocol.TMessageType.CALL, 0));
+        getRegisteredItems_args args = new getRegisteredItems_args();
         args.write(prot);
         prot.writeMessageEnd();
       }
@@ -2279,29 +2279,29 @@ public class HarnessService {
         }
         org.apache.thrift.transport.TMemoryInputTransport memoryTransport = new org.apache.thrift.transport.TMemoryInputTransport(getFrameBuffer().array());
         org.apache.thrift.protocol.TProtocol prot = client.getProtocolFactory().getProtocol(memoryTransport);
-        return (new Client(prot)).recv_getItems();
+        return (new Client(prot)).recv_getRegisteredItems();
       }
     }
 
     @Override
-    public void getBlockInfo(java.lang.String key, org.apache.thrift.async.AsyncMethodCallback<BlockTypeInfo> resultHandler) throws org.apache.thrift.TException {
+    public void getRegisteredBlock(java.lang.String key, org.apache.thrift.async.AsyncMethodCallback<BlockTypeInfo> resultHandler) throws org.apache.thrift.TException {
       checkReady();
-      getBlockInfo_call method_call = new getBlockInfo_call(key, resultHandler, this, ___protocolFactory, ___transport);
+      getRegisteredBlock_call method_call = new getRegisteredBlock_call(key, resultHandler, this, ___protocolFactory, ___transport);
       this.___currentMethod = method_call;
       ___manager.call(method_call);
     }
 
-    public static class getBlockInfo_call extends org.apache.thrift.async.TAsyncMethodCall<BlockTypeInfo> {
+    public static class getRegisteredBlock_call extends org.apache.thrift.async.TAsyncMethodCall<BlockTypeInfo> {
       private java.lang.String key;
-      public getBlockInfo_call(java.lang.String key, org.apache.thrift.async.AsyncMethodCallback<BlockTypeInfo> resultHandler, org.apache.thrift.async.TAsyncClient client, org.apache.thrift.protocol.TProtocolFactory protocolFactory, org.apache.thrift.transport.TNonblockingTransport transport) throws org.apache.thrift.TException {
+      public getRegisteredBlock_call(java.lang.String key, org.apache.thrift.async.AsyncMethodCallback<BlockTypeInfo> resultHandler, org.apache.thrift.async.TAsyncClient client, org.apache.thrift.protocol.TProtocolFactory protocolFactory, org.apache.thrift.transport.TNonblockingTransport transport) throws org.apache.thrift.TException {
         super(client, protocolFactory, transport, resultHandler, false);
         this.key = key;
       }
 
       @Override
       public void write_args(org.apache.thrift.protocol.TProtocol prot) throws org.apache.thrift.TException {
-        prot.writeMessageBegin(new org.apache.thrift.protocol.TMessage("getBlockInfo", org.apache.thrift.protocol.TMessageType.CALL, 0));
-        getBlockInfo_args args = new getBlockInfo_args();
+        prot.writeMessageBegin(new org.apache.thrift.protocol.TMessage("getRegisteredBlock", org.apache.thrift.protocol.TMessageType.CALL, 0));
+        getRegisteredBlock_args args = new getRegisteredBlock_args();
         args.setKey(key);
         args.write(prot);
         prot.writeMessageEnd();
@@ -2314,27 +2314,27 @@ public class HarnessService {
         }
         org.apache.thrift.transport.TMemoryInputTransport memoryTransport = new org.apache.thrift.transport.TMemoryInputTransport(getFrameBuffer().array());
         org.apache.thrift.protocol.TProtocol prot = client.getProtocolFactory().getProtocol(memoryTransport);
-        return (new Client(prot)).recv_getBlockInfo();
+        return (new Client(prot)).recv_getRegisteredBlock();
       }
     }
 
     @Override
-    public void getBlockInfos(org.apache.thrift.async.AsyncMethodCallback<java.util.List<BlockTypeInfo>> resultHandler) throws org.apache.thrift.TException {
+    public void getRegisteredBlocks(org.apache.thrift.async.AsyncMethodCallback<java.util.List<BlockTypeInfo>> resultHandler) throws org.apache.thrift.TException {
       checkReady();
-      getBlockInfos_call method_call = new getBlockInfos_call(resultHandler, this, ___protocolFactory, ___transport);
+      getRegisteredBlocks_call method_call = new getRegisteredBlocks_call(resultHandler, this, ___protocolFactory, ___transport);
       this.___currentMethod = method_call;
       ___manager.call(method_call);
     }
 
-    public static class getBlockInfos_call extends org.apache.thrift.async.TAsyncMethodCall<java.util.List<BlockTypeInfo>> {
-      public getBlockInfos_call(org.apache.thrift.async.AsyncMethodCallback<java.util.List<BlockTypeInfo>> resultHandler, org.apache.thrift.async.TAsyncClient client, org.apache.thrift.protocol.TProtocolFactory protocolFactory, org.apache.thrift.transport.TNonblockingTransport transport) throws org.apache.thrift.TException {
+    public static class getRegisteredBlocks_call extends org.apache.thrift.async.TAsyncMethodCall<java.util.List<BlockTypeInfo>> {
+      public getRegisteredBlocks_call(org.apache.thrift.async.AsyncMethodCallback<java.util.List<BlockTypeInfo>> resultHandler, org.apache.thrift.async.TAsyncClient client, org.apache.thrift.protocol.TProtocolFactory protocolFactory, org.apache.thrift.transport.TNonblockingTransport transport) throws org.apache.thrift.TException {
         super(client, protocolFactory, transport, resultHandler, false);
       }
 
       @Override
       public void write_args(org.apache.thrift.protocol.TProtocol prot) throws org.apache.thrift.TException {
-        prot.writeMessageBegin(new org.apache.thrift.protocol.TMessage("getBlockInfos", org.apache.thrift.protocol.TMessageType.CALL, 0));
-        getBlockInfos_args args = new getBlockInfos_args();
+        prot.writeMessageBegin(new org.apache.thrift.protocol.TMessage("getRegisteredBlocks", org.apache.thrift.protocol.TMessageType.CALL, 0));
+        getRegisteredBlocks_args args = new getRegisteredBlocks_args();
         args.write(prot);
         prot.writeMessageEnd();
       }
@@ -2346,7 +2346,7 @@ public class HarnessService {
         }
         org.apache.thrift.transport.TMemoryInputTransport memoryTransport = new org.apache.thrift.transport.TMemoryInputTransport(getFrameBuffer().array());
         org.apache.thrift.protocol.TProtocol prot = client.getProtocolFactory().getProtocol(memoryTransport);
-        return (new Client(prot)).recv_getBlockInfos();
+        return (new Client(prot)).recv_getRegisteredBlocks();
       }
     }
 
@@ -3116,10 +3116,10 @@ public class HarnessService {
       processMap.put("getBlock", new getBlock());
       processMap.put("getTileEntity", new getTileEntity());
       processMap.put("getItemStack", new getItemStack());
-      processMap.put("getItem", new getItem());
-      processMap.put("getItems", new getItems());
-      processMap.put("getBlockInfo", new getBlockInfo());
-      processMap.put("getBlockInfos", new getBlockInfos());
+      processMap.put("getRegisteredItem", new getRegisteredItem());
+      processMap.put("getRegisteredItems", new getRegisteredItems());
+      processMap.put("getRegisteredBlock", new getRegisteredBlock());
+      processMap.put("getRegisteredBlocks", new getRegisteredBlocks());
       processMap.put("scanBlocks", new scanBlocks());
       processMap.put("scanEntities", new scanEntities());
       processMap.put("raytrace", new raytrace());
@@ -3688,14 +3688,14 @@ public class HarnessService {
       }
     }
 
-    public static class getItem<I extends Iface> extends org.apache.thrift.ProcessFunction<I, getItem_args> {
-      public getItem() {
-        super("getItem");
+    public static class getRegisteredItem<I extends Iface> extends org.apache.thrift.ProcessFunction<I, getRegisteredItem_args> {
+      public getRegisteredItem() {
+        super("getRegisteredItem");
       }
 
       @Override
-      public getItem_args getEmptyArgsInstance() {
-        return new getItem_args();
+      public getRegisteredItem_args getEmptyArgsInstance() {
+        return new getRegisteredItem_args();
       }
 
       @Override
@@ -3709,10 +3709,10 @@ public class HarnessService {
       }
 
       @Override
-      public getItem_result getResult(I iface, getItem_args args) throws org.apache.thrift.TException {
-        getItem_result result = new getItem_result();
+      public getRegisteredItem_result getResult(I iface, getRegisteredItem_args args) throws org.apache.thrift.TException {
+        getRegisteredItem_result result = new getRegisteredItem_result();
         try {
-          result.success = iface.getItem(args.key);
+          result.success = iface.getRegisteredItem(args.key);
         } catch (HarnessFailure failure) {
           result.failure = failure;
         }
@@ -3720,14 +3720,14 @@ public class HarnessService {
       }
     }
 
-    public static class getItems<I extends Iface> extends org.apache.thrift.ProcessFunction<I, getItems_args> {
-      public getItems() {
-        super("getItems");
+    public static class getRegisteredItems<I extends Iface> extends org.apache.thrift.ProcessFunction<I, getRegisteredItems_args> {
+      public getRegisteredItems() {
+        super("getRegisteredItems");
       }
 
       @Override
-      public getItems_args getEmptyArgsInstance() {
-        return new getItems_args();
+      public getRegisteredItems_args getEmptyArgsInstance() {
+        return new getRegisteredItems_args();
       }
 
       @Override
@@ -3741,10 +3741,10 @@ public class HarnessService {
       }
 
       @Override
-      public getItems_result getResult(I iface, getItems_args args) throws org.apache.thrift.TException {
-        getItems_result result = new getItems_result();
+      public getRegisteredItems_result getResult(I iface, getRegisteredItems_args args) throws org.apache.thrift.TException {
+        getRegisteredItems_result result = new getRegisteredItems_result();
         try {
-          result.success = iface.getItems();
+          result.success = iface.getRegisteredItems();
         } catch (HarnessFailure failure) {
           result.failure = failure;
         }
@@ -3752,14 +3752,14 @@ public class HarnessService {
       }
     }
 
-    public static class getBlockInfo<I extends Iface> extends org.apache.thrift.ProcessFunction<I, getBlockInfo_args> {
-      public getBlockInfo() {
-        super("getBlockInfo");
+    public static class getRegisteredBlock<I extends Iface> extends org.apache.thrift.ProcessFunction<I, getRegisteredBlock_args> {
+      public getRegisteredBlock() {
+        super("getRegisteredBlock");
       }
 
       @Override
-      public getBlockInfo_args getEmptyArgsInstance() {
-        return new getBlockInfo_args();
+      public getRegisteredBlock_args getEmptyArgsInstance() {
+        return new getRegisteredBlock_args();
       }
 
       @Override
@@ -3773,10 +3773,10 @@ public class HarnessService {
       }
 
       @Override
-      public getBlockInfo_result getResult(I iface, getBlockInfo_args args) throws org.apache.thrift.TException {
-        getBlockInfo_result result = new getBlockInfo_result();
+      public getRegisteredBlock_result getResult(I iface, getRegisteredBlock_args args) throws org.apache.thrift.TException {
+        getRegisteredBlock_result result = new getRegisteredBlock_result();
         try {
-          result.success = iface.getBlockInfo(args.key);
+          result.success = iface.getRegisteredBlock(args.key);
         } catch (HarnessFailure failure) {
           result.failure = failure;
         }
@@ -3784,14 +3784,14 @@ public class HarnessService {
       }
     }
 
-    public static class getBlockInfos<I extends Iface> extends org.apache.thrift.ProcessFunction<I, getBlockInfos_args> {
-      public getBlockInfos() {
-        super("getBlockInfos");
+    public static class getRegisteredBlocks<I extends Iface> extends org.apache.thrift.ProcessFunction<I, getRegisteredBlocks_args> {
+      public getRegisteredBlocks() {
+        super("getRegisteredBlocks");
       }
 
       @Override
-      public getBlockInfos_args getEmptyArgsInstance() {
-        return new getBlockInfos_args();
+      public getRegisteredBlocks_args getEmptyArgsInstance() {
+        return new getRegisteredBlocks_args();
       }
 
       @Override
@@ -3805,10 +3805,10 @@ public class HarnessService {
       }
 
       @Override
-      public getBlockInfos_result getResult(I iface, getBlockInfos_args args) throws org.apache.thrift.TException {
-        getBlockInfos_result result = new getBlockInfos_result();
+      public getRegisteredBlocks_result getResult(I iface, getRegisteredBlocks_args args) throws org.apache.thrift.TException {
+        getRegisteredBlocks_result result = new getRegisteredBlocks_result();
         try {
-          result.success = iface.getBlockInfos();
+          result.success = iface.getRegisteredBlocks();
         } catch (HarnessFailure failure) {
           result.failure = failure;
         }
@@ -4486,10 +4486,10 @@ public class HarnessService {
       processMap.put("getBlock", new getBlock());
       processMap.put("getTileEntity", new getTileEntity());
       processMap.put("getItemStack", new getItemStack());
-      processMap.put("getItem", new getItem());
-      processMap.put("getItems", new getItems());
-      processMap.put("getBlockInfo", new getBlockInfo());
-      processMap.put("getBlockInfos", new getBlockInfos());
+      processMap.put("getRegisteredItem", new getRegisteredItem());
+      processMap.put("getRegisteredItems", new getRegisteredItems());
+      processMap.put("getRegisteredBlock", new getRegisteredBlock());
+      processMap.put("getRegisteredBlocks", new getRegisteredBlocks());
       processMap.put("scanBlocks", new scanBlocks());
       processMap.put("scanEntities", new scanEntities());
       processMap.put("raytrace", new raytrace());
@@ -5721,14 +5721,14 @@ public class HarnessService {
       }
     }
 
-    public static class getItem<I extends AsyncIface> extends org.apache.thrift.AsyncProcessFunction<I, getItem_args, Item> {
-      public getItem() {
-        super("getItem");
+    public static class getRegisteredItem<I extends AsyncIface> extends org.apache.thrift.AsyncProcessFunction<I, getRegisteredItem_args, Item> {
+      public getRegisteredItem() {
+        super("getRegisteredItem");
       }
 
       @Override
-      public getItem_args getEmptyArgsInstance() {
-        return new getItem_args();
+      public getRegisteredItem_args getEmptyArgsInstance() {
+        return new getRegisteredItem_args();
       }
 
       @Override
@@ -5737,7 +5737,7 @@ public class HarnessService {
         return new org.apache.thrift.async.AsyncMethodCallback<Item>() { 
           @Override
           public void onComplete(Item o) {
-            getItem_result result = new getItem_result();
+            getRegisteredItem_result result = new getRegisteredItem_result();
             result.success = o;
             try {
               fcall.sendResponse(fb, result, org.apache.thrift.protocol.TMessageType.REPLY,seqid);
@@ -5753,7 +5753,7 @@ public class HarnessService {
           public void onError(java.lang.Exception e) {
             byte msgType = org.apache.thrift.protocol.TMessageType.REPLY;
             org.apache.thrift.TSerializable msg;
-            getItem_result result = new getItem_result();
+            getRegisteredItem_result result = new getRegisteredItem_result();
             if (e instanceof HarnessFailure) {
               result.failure = (HarnessFailure) e;
               result.setFailureIsSet(true);
@@ -5787,19 +5787,19 @@ public class HarnessService {
       }
 
       @Override
-      public void start(I iface, getItem_args args, org.apache.thrift.async.AsyncMethodCallback<Item> resultHandler) throws org.apache.thrift.TException {
-        iface.getItem(args.key,resultHandler);
+      public void start(I iface, getRegisteredItem_args args, org.apache.thrift.async.AsyncMethodCallback<Item> resultHandler) throws org.apache.thrift.TException {
+        iface.getRegisteredItem(args.key,resultHandler);
       }
     }
 
-    public static class getItems<I extends AsyncIface> extends org.apache.thrift.AsyncProcessFunction<I, getItems_args, java.util.List<Item>> {
-      public getItems() {
-        super("getItems");
+    public static class getRegisteredItems<I extends AsyncIface> extends org.apache.thrift.AsyncProcessFunction<I, getRegisteredItems_args, java.util.List<Item>> {
+      public getRegisteredItems() {
+        super("getRegisteredItems");
       }
 
       @Override
-      public getItems_args getEmptyArgsInstance() {
-        return new getItems_args();
+      public getRegisteredItems_args getEmptyArgsInstance() {
+        return new getRegisteredItems_args();
       }
 
       @Override
@@ -5808,7 +5808,7 @@ public class HarnessService {
         return new org.apache.thrift.async.AsyncMethodCallback<java.util.List<Item>>() { 
           @Override
           public void onComplete(java.util.List<Item> o) {
-            getItems_result result = new getItems_result();
+            getRegisteredItems_result result = new getRegisteredItems_result();
             result.success = o;
             try {
               fcall.sendResponse(fb, result, org.apache.thrift.protocol.TMessageType.REPLY,seqid);
@@ -5824,7 +5824,7 @@ public class HarnessService {
           public void onError(java.lang.Exception e) {
             byte msgType = org.apache.thrift.protocol.TMessageType.REPLY;
             org.apache.thrift.TSerializable msg;
-            getItems_result result = new getItems_result();
+            getRegisteredItems_result result = new getRegisteredItems_result();
             if (e instanceof HarnessFailure) {
               result.failure = (HarnessFailure) e;
               result.setFailureIsSet(true);
@@ -5858,19 +5858,19 @@ public class HarnessService {
       }
 
       @Override
-      public void start(I iface, getItems_args args, org.apache.thrift.async.AsyncMethodCallback<java.util.List<Item>> resultHandler) throws org.apache.thrift.TException {
-        iface.getItems(resultHandler);
+      public void start(I iface, getRegisteredItems_args args, org.apache.thrift.async.AsyncMethodCallback<java.util.List<Item>> resultHandler) throws org.apache.thrift.TException {
+        iface.getRegisteredItems(resultHandler);
       }
     }
 
-    public static class getBlockInfo<I extends AsyncIface> extends org.apache.thrift.AsyncProcessFunction<I, getBlockInfo_args, BlockTypeInfo> {
-      public getBlockInfo() {
-        super("getBlockInfo");
+    public static class getRegisteredBlock<I extends AsyncIface> extends org.apache.thrift.AsyncProcessFunction<I, getRegisteredBlock_args, BlockTypeInfo> {
+      public getRegisteredBlock() {
+        super("getRegisteredBlock");
       }
 
       @Override
-      public getBlockInfo_args getEmptyArgsInstance() {
-        return new getBlockInfo_args();
+      public getRegisteredBlock_args getEmptyArgsInstance() {
+        return new getRegisteredBlock_args();
       }
 
       @Override
@@ -5879,7 +5879,7 @@ public class HarnessService {
         return new org.apache.thrift.async.AsyncMethodCallback<BlockTypeInfo>() { 
           @Override
           public void onComplete(BlockTypeInfo o) {
-            getBlockInfo_result result = new getBlockInfo_result();
+            getRegisteredBlock_result result = new getRegisteredBlock_result();
             result.success = o;
             try {
               fcall.sendResponse(fb, result, org.apache.thrift.protocol.TMessageType.REPLY,seqid);
@@ -5895,7 +5895,7 @@ public class HarnessService {
           public void onError(java.lang.Exception e) {
             byte msgType = org.apache.thrift.protocol.TMessageType.REPLY;
             org.apache.thrift.TSerializable msg;
-            getBlockInfo_result result = new getBlockInfo_result();
+            getRegisteredBlock_result result = new getRegisteredBlock_result();
             if (e instanceof HarnessFailure) {
               result.failure = (HarnessFailure) e;
               result.setFailureIsSet(true);
@@ -5929,19 +5929,19 @@ public class HarnessService {
       }
 
       @Override
-      public void start(I iface, getBlockInfo_args args, org.apache.thrift.async.AsyncMethodCallback<BlockTypeInfo> resultHandler) throws org.apache.thrift.TException {
-        iface.getBlockInfo(args.key,resultHandler);
+      public void start(I iface, getRegisteredBlock_args args, org.apache.thrift.async.AsyncMethodCallback<BlockTypeInfo> resultHandler) throws org.apache.thrift.TException {
+        iface.getRegisteredBlock(args.key,resultHandler);
       }
     }
 
-    public static class getBlockInfos<I extends AsyncIface> extends org.apache.thrift.AsyncProcessFunction<I, getBlockInfos_args, java.util.List<BlockTypeInfo>> {
-      public getBlockInfos() {
-        super("getBlockInfos");
+    public static class getRegisteredBlocks<I extends AsyncIface> extends org.apache.thrift.AsyncProcessFunction<I, getRegisteredBlocks_args, java.util.List<BlockTypeInfo>> {
+      public getRegisteredBlocks() {
+        super("getRegisteredBlocks");
       }
 
       @Override
-      public getBlockInfos_args getEmptyArgsInstance() {
-        return new getBlockInfos_args();
+      public getRegisteredBlocks_args getEmptyArgsInstance() {
+        return new getRegisteredBlocks_args();
       }
 
       @Override
@@ -5950,7 +5950,7 @@ public class HarnessService {
         return new org.apache.thrift.async.AsyncMethodCallback<java.util.List<BlockTypeInfo>>() { 
           @Override
           public void onComplete(java.util.List<BlockTypeInfo> o) {
-            getBlockInfos_result result = new getBlockInfos_result();
+            getRegisteredBlocks_result result = new getRegisteredBlocks_result();
             result.success = o;
             try {
               fcall.sendResponse(fb, result, org.apache.thrift.protocol.TMessageType.REPLY,seqid);
@@ -5966,7 +5966,7 @@ public class HarnessService {
           public void onError(java.lang.Exception e) {
             byte msgType = org.apache.thrift.protocol.TMessageType.REPLY;
             org.apache.thrift.TSerializable msg;
-            getBlockInfos_result result = new getBlockInfos_result();
+            getRegisteredBlocks_result result = new getRegisteredBlocks_result();
             if (e instanceof HarnessFailure) {
               result.failure = (HarnessFailure) e;
               result.setFailureIsSet(true);
@@ -6000,8 +6000,8 @@ public class HarnessService {
       }
 
       @Override
-      public void start(I iface, getBlockInfos_args args, org.apache.thrift.async.AsyncMethodCallback<java.util.List<BlockTypeInfo>> resultHandler) throws org.apache.thrift.TException {
-        iface.getBlockInfos(resultHandler);
+      public void start(I iface, getRegisteredBlocks_args args, org.apache.thrift.async.AsyncMethodCallback<java.util.List<BlockTypeInfo>> resultHandler) throws org.apache.thrift.TException {
+        iface.getRegisteredBlocks(resultHandler);
       }
     }
 
@@ -22791,13 +22791,13 @@ public class HarnessService {
   }
 
   @SuppressWarnings({"cast", "rawtypes", "serial", "unchecked", "unused"})
-  public static class getItem_args implements org.apache.thrift.TBase<getItem_args, getItem_args._Fields>, java.io.Serializable, Cloneable, Comparable<getItem_args>   {
-    private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("getItem_args");
+  public static class getRegisteredItem_args implements org.apache.thrift.TBase<getRegisteredItem_args, getRegisteredItem_args._Fields>, java.io.Serializable, Cloneable, Comparable<getRegisteredItem_args>   {
+    private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("getRegisteredItem_args");
 
     private static final org.apache.thrift.protocol.TField KEY_FIELD_DESC = new org.apache.thrift.protocol.TField("key", org.apache.thrift.protocol.TType.STRING, (short)1);
 
-    private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new getItem_argsStandardSchemeFactory();
-    private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new getItem_argsTupleSchemeFactory();
+    private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new getRegisteredItem_argsStandardSchemeFactory();
+    private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new getRegisteredItem_argsTupleSchemeFactory();
 
     public @org.apache.thrift.annotation.Nullable java.lang.String key; // required
 
@@ -22870,13 +22870,13 @@ public class HarnessService {
       tmpMap.put(_Fields.KEY, new org.apache.thrift.meta_data.FieldMetaData("key", org.apache.thrift.TFieldRequirementType.DEFAULT, 
           new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.STRING)));
       metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
-      org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(getItem_args.class, metaDataMap);
+      org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(getRegisteredItem_args.class, metaDataMap);
     }
 
-    public getItem_args() {
+    public getRegisteredItem_args() {
     }
 
-    public getItem_args(
+    public getRegisteredItem_args(
       java.lang.String key)
     {
       this();
@@ -22886,15 +22886,15 @@ public class HarnessService {
     /**
      * Performs a deep copy on <i>other</i>.
      */
-    public getItem_args(getItem_args other) {
+    public getRegisteredItem_args(getRegisteredItem_args other) {
       if (other.isSetKey()) {
         this.key = other.key;
       }
     }
 
     @Override
-    public getItem_args deepCopy() {
-      return new getItem_args(this);
+    public getRegisteredItem_args deepCopy() {
+      return new getRegisteredItem_args(this);
     }
 
     @Override
@@ -22907,7 +22907,7 @@ public class HarnessService {
       return this.key;
     }
 
-    public getItem_args setKey(@org.apache.thrift.annotation.Nullable java.lang.String key) {
+    public getRegisteredItem_args setKey(@org.apache.thrift.annotation.Nullable java.lang.String key) {
       this.key = key;
       return this;
     }
@@ -22968,12 +22968,12 @@ public class HarnessService {
 
     @Override
     public boolean equals(java.lang.Object that) {
-      if (that instanceof getItem_args)
-        return this.equals((getItem_args)that);
+      if (that instanceof getRegisteredItem_args)
+        return this.equals((getRegisteredItem_args)that);
       return false;
     }
 
-    public boolean equals(getItem_args that) {
+    public boolean equals(getRegisteredItem_args that) {
       if (that == null)
         return false;
       if (this == that)
@@ -23003,7 +23003,7 @@ public class HarnessService {
     }
 
     @Override
-    public int compareTo(getItem_args other) {
+    public int compareTo(getRegisteredItem_args other) {
       if (!getClass().equals(other.getClass())) {
         return getClass().getName().compareTo(other.getClass().getName());
       }
@@ -23041,7 +23041,7 @@ public class HarnessService {
 
     @Override
     public java.lang.String toString() {
-      java.lang.StringBuilder sb = new java.lang.StringBuilder("getItem_args(");
+      java.lang.StringBuilder sb = new java.lang.StringBuilder("getRegisteredItem_args(");
       boolean first = true;
 
       sb.append("key:");
@@ -23076,17 +23076,17 @@ public class HarnessService {
       }
     }
 
-    private static class getItem_argsStandardSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+    private static class getRegisteredItem_argsStandardSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
       @Override
-      public getItem_argsStandardScheme getScheme() {
-        return new getItem_argsStandardScheme();
+      public getRegisteredItem_argsStandardScheme getScheme() {
+        return new getRegisteredItem_argsStandardScheme();
       }
     }
 
-    private static class getItem_argsStandardScheme extends org.apache.thrift.scheme.StandardScheme<getItem_args> {
+    private static class getRegisteredItem_argsStandardScheme extends org.apache.thrift.scheme.StandardScheme<getRegisteredItem_args> {
 
       @Override
-      public void read(org.apache.thrift.protocol.TProtocol iprot, getItem_args struct) throws org.apache.thrift.TException {
+      public void read(org.apache.thrift.protocol.TProtocol iprot, getRegisteredItem_args struct) throws org.apache.thrift.TException {
         org.apache.thrift.protocol.TField schemeField;
         iprot.readStructBegin();
         while (true)
@@ -23116,7 +23116,7 @@ public class HarnessService {
       }
 
       @Override
-      public void write(org.apache.thrift.protocol.TProtocol oprot, getItem_args struct) throws org.apache.thrift.TException {
+      public void write(org.apache.thrift.protocol.TProtocol oprot, getRegisteredItem_args struct) throws org.apache.thrift.TException {
         struct.validate();
 
         oprot.writeStructBegin(STRUCT_DESC);
@@ -23131,17 +23131,17 @@ public class HarnessService {
 
     }
 
-    private static class getItem_argsTupleSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+    private static class getRegisteredItem_argsTupleSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
       @Override
-      public getItem_argsTupleScheme getScheme() {
-        return new getItem_argsTupleScheme();
+      public getRegisteredItem_argsTupleScheme getScheme() {
+        return new getRegisteredItem_argsTupleScheme();
       }
     }
 
-    private static class getItem_argsTupleScheme extends org.apache.thrift.scheme.TupleScheme<getItem_args> {
+    private static class getRegisteredItem_argsTupleScheme extends org.apache.thrift.scheme.TupleScheme<getRegisteredItem_args> {
 
       @Override
-      public void write(org.apache.thrift.protocol.TProtocol prot, getItem_args struct) throws org.apache.thrift.TException {
+      public void write(org.apache.thrift.protocol.TProtocol prot, getRegisteredItem_args struct) throws org.apache.thrift.TException {
         org.apache.thrift.protocol.TTupleProtocol oprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
         java.util.BitSet optionals = new java.util.BitSet();
         if (struct.isSetKey()) {
@@ -23154,7 +23154,7 @@ public class HarnessService {
       }
 
       @Override
-      public void read(org.apache.thrift.protocol.TProtocol prot, getItem_args struct) throws org.apache.thrift.TException {
+      public void read(org.apache.thrift.protocol.TProtocol prot, getRegisteredItem_args struct) throws org.apache.thrift.TException {
         org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
         java.util.BitSet incoming = iprot.readBitSet(1);
         if (incoming.get(0)) {
@@ -23170,14 +23170,14 @@ public class HarnessService {
   }
 
   @SuppressWarnings({"cast", "rawtypes", "serial", "unchecked", "unused"})
-  public static class getItem_result implements org.apache.thrift.TBase<getItem_result, getItem_result._Fields>, java.io.Serializable, Cloneable, Comparable<getItem_result>   {
-    private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("getItem_result");
+  public static class getRegisteredItem_result implements org.apache.thrift.TBase<getRegisteredItem_result, getRegisteredItem_result._Fields>, java.io.Serializable, Cloneable, Comparable<getRegisteredItem_result>   {
+    private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("getRegisteredItem_result");
 
     private static final org.apache.thrift.protocol.TField SUCCESS_FIELD_DESC = new org.apache.thrift.protocol.TField("success", org.apache.thrift.protocol.TType.STRUCT, (short)0);
     private static final org.apache.thrift.protocol.TField FAILURE_FIELD_DESC = new org.apache.thrift.protocol.TField("failure", org.apache.thrift.protocol.TType.STRUCT, (short)1);
 
-    private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new getItem_resultStandardSchemeFactory();
-    private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new getItem_resultTupleSchemeFactory();
+    private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new getRegisteredItem_resultStandardSchemeFactory();
+    private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new getRegisteredItem_resultTupleSchemeFactory();
 
     public @org.apache.thrift.annotation.Nullable Item success; // required
     public @org.apache.thrift.annotation.Nullable HarnessFailure failure; // required
@@ -23256,13 +23256,13 @@ public class HarnessService {
       tmpMap.put(_Fields.FAILURE, new org.apache.thrift.meta_data.FieldMetaData("failure", org.apache.thrift.TFieldRequirementType.DEFAULT, 
           new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, HarnessFailure.class)));
       metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
-      org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(getItem_result.class, metaDataMap);
+      org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(getRegisteredItem_result.class, metaDataMap);
     }
 
-    public getItem_result() {
+    public getRegisteredItem_result() {
     }
 
-    public getItem_result(
+    public getRegisteredItem_result(
       Item success,
       HarnessFailure failure)
     {
@@ -23274,7 +23274,7 @@ public class HarnessService {
     /**
      * Performs a deep copy on <i>other</i>.
      */
-    public getItem_result(getItem_result other) {
+    public getRegisteredItem_result(getRegisteredItem_result other) {
       if (other.isSetSuccess()) {
         this.success = new Item(other.success);
       }
@@ -23284,8 +23284,8 @@ public class HarnessService {
     }
 
     @Override
-    public getItem_result deepCopy() {
-      return new getItem_result(this);
+    public getRegisteredItem_result deepCopy() {
+      return new getRegisteredItem_result(this);
     }
 
     @Override
@@ -23299,7 +23299,7 @@ public class HarnessService {
       return this.success;
     }
 
-    public getItem_result setSuccess(@org.apache.thrift.annotation.Nullable Item success) {
+    public getRegisteredItem_result setSuccess(@org.apache.thrift.annotation.Nullable Item success) {
       this.success = success;
       return this;
     }
@@ -23324,7 +23324,7 @@ public class HarnessService {
       return this.failure;
     }
 
-    public getItem_result setFailure(@org.apache.thrift.annotation.Nullable HarnessFailure failure) {
+    public getRegisteredItem_result setFailure(@org.apache.thrift.annotation.Nullable HarnessFailure failure) {
       this.failure = failure;
       return this;
     }
@@ -23398,12 +23398,12 @@ public class HarnessService {
 
     @Override
     public boolean equals(java.lang.Object that) {
-      if (that instanceof getItem_result)
-        return this.equals((getItem_result)that);
+      if (that instanceof getRegisteredItem_result)
+        return this.equals((getRegisteredItem_result)that);
       return false;
     }
 
-    public boolean equals(getItem_result that) {
+    public boolean equals(getRegisteredItem_result that) {
       if (that == null)
         return false;
       if (this == that)
@@ -23446,7 +23446,7 @@ public class HarnessService {
     }
 
     @Override
-    public int compareTo(getItem_result other) {
+    public int compareTo(getRegisteredItem_result other) {
       if (!getClass().equals(other.getClass())) {
         return getClass().getName().compareTo(other.getClass().getName());
       }
@@ -23493,7 +23493,7 @@ public class HarnessService {
 
     @Override
     public java.lang.String toString() {
-      java.lang.StringBuilder sb = new java.lang.StringBuilder("getItem_result(");
+      java.lang.StringBuilder sb = new java.lang.StringBuilder("getRegisteredItem_result(");
       boolean first = true;
 
       sb.append("success:");
@@ -23539,17 +23539,17 @@ public class HarnessService {
       }
     }
 
-    private static class getItem_resultStandardSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+    private static class getRegisteredItem_resultStandardSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
       @Override
-      public getItem_resultStandardScheme getScheme() {
-        return new getItem_resultStandardScheme();
+      public getRegisteredItem_resultStandardScheme getScheme() {
+        return new getRegisteredItem_resultStandardScheme();
       }
     }
 
-    private static class getItem_resultStandardScheme extends org.apache.thrift.scheme.StandardScheme<getItem_result> {
+    private static class getRegisteredItem_resultStandardScheme extends org.apache.thrift.scheme.StandardScheme<getRegisteredItem_result> {
 
       @Override
-      public void read(org.apache.thrift.protocol.TProtocol iprot, getItem_result struct) throws org.apache.thrift.TException {
+      public void read(org.apache.thrift.protocol.TProtocol iprot, getRegisteredItem_result struct) throws org.apache.thrift.TException {
         org.apache.thrift.protocol.TField schemeField;
         iprot.readStructBegin();
         while (true)
@@ -23589,7 +23589,7 @@ public class HarnessService {
       }
 
       @Override
-      public void write(org.apache.thrift.protocol.TProtocol oprot, getItem_result struct) throws org.apache.thrift.TException {
+      public void write(org.apache.thrift.protocol.TProtocol oprot, getRegisteredItem_result struct) throws org.apache.thrift.TException {
         struct.validate();
 
         oprot.writeStructBegin(STRUCT_DESC);
@@ -23609,17 +23609,17 @@ public class HarnessService {
 
     }
 
-    private static class getItem_resultTupleSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+    private static class getRegisteredItem_resultTupleSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
       @Override
-      public getItem_resultTupleScheme getScheme() {
-        return new getItem_resultTupleScheme();
+      public getRegisteredItem_resultTupleScheme getScheme() {
+        return new getRegisteredItem_resultTupleScheme();
       }
     }
 
-    private static class getItem_resultTupleScheme extends org.apache.thrift.scheme.TupleScheme<getItem_result> {
+    private static class getRegisteredItem_resultTupleScheme extends org.apache.thrift.scheme.TupleScheme<getRegisteredItem_result> {
 
       @Override
-      public void write(org.apache.thrift.protocol.TProtocol prot, getItem_result struct) throws org.apache.thrift.TException {
+      public void write(org.apache.thrift.protocol.TProtocol prot, getRegisteredItem_result struct) throws org.apache.thrift.TException {
         org.apache.thrift.protocol.TTupleProtocol oprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
         java.util.BitSet optionals = new java.util.BitSet();
         if (struct.isSetSuccess()) {
@@ -23638,7 +23638,7 @@ public class HarnessService {
       }
 
       @Override
-      public void read(org.apache.thrift.protocol.TProtocol prot, getItem_result struct) throws org.apache.thrift.TException {
+      public void read(org.apache.thrift.protocol.TProtocol prot, getRegisteredItem_result struct) throws org.apache.thrift.TException {
         org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
         java.util.BitSet incoming = iprot.readBitSet(2);
         if (incoming.get(0)) {
@@ -23660,12 +23660,12 @@ public class HarnessService {
   }
 
   @SuppressWarnings({"cast", "rawtypes", "serial", "unchecked", "unused"})
-  public static class getItems_args implements org.apache.thrift.TBase<getItems_args, getItems_args._Fields>, java.io.Serializable, Cloneable, Comparable<getItems_args>   {
-    private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("getItems_args");
+  public static class getRegisteredItems_args implements org.apache.thrift.TBase<getRegisteredItems_args, getRegisteredItems_args._Fields>, java.io.Serializable, Cloneable, Comparable<getRegisteredItems_args>   {
+    private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("getRegisteredItems_args");
 
 
-    private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new getItems_argsStandardSchemeFactory();
-    private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new getItems_argsTupleSchemeFactory();
+    private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new getRegisteredItems_argsStandardSchemeFactory();
+    private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new getRegisteredItems_argsTupleSchemeFactory();
 
 
     /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
@@ -23731,21 +23731,21 @@ public class HarnessService {
     static {
       java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
       metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
-      org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(getItems_args.class, metaDataMap);
+      org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(getRegisteredItems_args.class, metaDataMap);
     }
 
-    public getItems_args() {
+    public getRegisteredItems_args() {
     }
 
     /**
      * Performs a deep copy on <i>other</i>.
      */
-    public getItems_args(getItems_args other) {
+    public getRegisteredItems_args(getRegisteredItems_args other) {
     }
 
     @Override
-    public getItems_args deepCopy() {
-      return new getItems_args(this);
+    public getRegisteredItems_args deepCopy() {
+      return new getRegisteredItems_args(this);
     }
 
     @Override
@@ -23780,12 +23780,12 @@ public class HarnessService {
 
     @Override
     public boolean equals(java.lang.Object that) {
-      if (that instanceof getItems_args)
-        return this.equals((getItems_args)that);
+      if (that instanceof getRegisteredItems_args)
+        return this.equals((getRegisteredItems_args)that);
       return false;
     }
 
-    public boolean equals(getItems_args that) {
+    public boolean equals(getRegisteredItems_args that) {
       if (that == null)
         return false;
       if (this == that)
@@ -23802,7 +23802,7 @@ public class HarnessService {
     }
 
     @Override
-    public int compareTo(getItems_args other) {
+    public int compareTo(getRegisteredItems_args other) {
       if (!getClass().equals(other.getClass())) {
         return getClass().getName().compareTo(other.getClass().getName());
       }
@@ -23830,7 +23830,7 @@ public class HarnessService {
 
     @Override
     public java.lang.String toString() {
-      java.lang.StringBuilder sb = new java.lang.StringBuilder("getItems_args(");
+      java.lang.StringBuilder sb = new java.lang.StringBuilder("getRegisteredItems_args(");
       boolean first = true;
 
       sb.append(")");
@@ -23858,17 +23858,17 @@ public class HarnessService {
       }
     }
 
-    private static class getItems_argsStandardSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+    private static class getRegisteredItems_argsStandardSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
       @Override
-      public getItems_argsStandardScheme getScheme() {
-        return new getItems_argsStandardScheme();
+      public getRegisteredItems_argsStandardScheme getScheme() {
+        return new getRegisteredItems_argsStandardScheme();
       }
     }
 
-    private static class getItems_argsStandardScheme extends org.apache.thrift.scheme.StandardScheme<getItems_args> {
+    private static class getRegisteredItems_argsStandardScheme extends org.apache.thrift.scheme.StandardScheme<getRegisteredItems_args> {
 
       @Override
-      public void read(org.apache.thrift.protocol.TProtocol iprot, getItems_args struct) throws org.apache.thrift.TException {
+      public void read(org.apache.thrift.protocol.TProtocol iprot, getRegisteredItems_args struct) throws org.apache.thrift.TException {
         org.apache.thrift.protocol.TField schemeField;
         iprot.readStructBegin();
         while (true)
@@ -23890,7 +23890,7 @@ public class HarnessService {
       }
 
       @Override
-      public void write(org.apache.thrift.protocol.TProtocol oprot, getItems_args struct) throws org.apache.thrift.TException {
+      public void write(org.apache.thrift.protocol.TProtocol oprot, getRegisteredItems_args struct) throws org.apache.thrift.TException {
         struct.validate();
 
         oprot.writeStructBegin(STRUCT_DESC);
@@ -23900,22 +23900,22 @@ public class HarnessService {
 
     }
 
-    private static class getItems_argsTupleSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+    private static class getRegisteredItems_argsTupleSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
       @Override
-      public getItems_argsTupleScheme getScheme() {
-        return new getItems_argsTupleScheme();
+      public getRegisteredItems_argsTupleScheme getScheme() {
+        return new getRegisteredItems_argsTupleScheme();
       }
     }
 
-    private static class getItems_argsTupleScheme extends org.apache.thrift.scheme.TupleScheme<getItems_args> {
+    private static class getRegisteredItems_argsTupleScheme extends org.apache.thrift.scheme.TupleScheme<getRegisteredItems_args> {
 
       @Override
-      public void write(org.apache.thrift.protocol.TProtocol prot, getItems_args struct) throws org.apache.thrift.TException {
+      public void write(org.apache.thrift.protocol.TProtocol prot, getRegisteredItems_args struct) throws org.apache.thrift.TException {
         org.apache.thrift.protocol.TTupleProtocol oprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
       }
 
       @Override
-      public void read(org.apache.thrift.protocol.TProtocol prot, getItems_args struct) throws org.apache.thrift.TException {
+      public void read(org.apache.thrift.protocol.TProtocol prot, getRegisteredItems_args struct) throws org.apache.thrift.TException {
         org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
       }
     }
@@ -23926,14 +23926,14 @@ public class HarnessService {
   }
 
   @SuppressWarnings({"cast", "rawtypes", "serial", "unchecked", "unused"})
-  public static class getItems_result implements org.apache.thrift.TBase<getItems_result, getItems_result._Fields>, java.io.Serializable, Cloneable, Comparable<getItems_result>   {
-    private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("getItems_result");
+  public static class getRegisteredItems_result implements org.apache.thrift.TBase<getRegisteredItems_result, getRegisteredItems_result._Fields>, java.io.Serializable, Cloneable, Comparable<getRegisteredItems_result>   {
+    private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("getRegisteredItems_result");
 
     private static final org.apache.thrift.protocol.TField SUCCESS_FIELD_DESC = new org.apache.thrift.protocol.TField("success", org.apache.thrift.protocol.TType.LIST, (short)0);
     private static final org.apache.thrift.protocol.TField FAILURE_FIELD_DESC = new org.apache.thrift.protocol.TField("failure", org.apache.thrift.protocol.TType.STRUCT, (short)1);
 
-    private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new getItems_resultStandardSchemeFactory();
-    private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new getItems_resultTupleSchemeFactory();
+    private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new getRegisteredItems_resultStandardSchemeFactory();
+    private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new getRegisteredItems_resultTupleSchemeFactory();
 
     public @org.apache.thrift.annotation.Nullable java.util.List<Item> success; // required
     public @org.apache.thrift.annotation.Nullable HarnessFailure failure; // required
@@ -24013,13 +24013,13 @@ public class HarnessService {
       tmpMap.put(_Fields.FAILURE, new org.apache.thrift.meta_data.FieldMetaData("failure", org.apache.thrift.TFieldRequirementType.DEFAULT, 
           new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, HarnessFailure.class)));
       metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
-      org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(getItems_result.class, metaDataMap);
+      org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(getRegisteredItems_result.class, metaDataMap);
     }
 
-    public getItems_result() {
+    public getRegisteredItems_result() {
     }
 
-    public getItems_result(
+    public getRegisteredItems_result(
       java.util.List<Item> success,
       HarnessFailure failure)
     {
@@ -24031,7 +24031,7 @@ public class HarnessService {
     /**
      * Performs a deep copy on <i>other</i>.
      */
-    public getItems_result(getItems_result other) {
+    public getRegisteredItems_result(getRegisteredItems_result other) {
       if (other.isSetSuccess()) {
         java.util.List<Item> __this__success = new java.util.ArrayList<Item>(other.success.size());
         for (Item other_element : other.success) {
@@ -24045,8 +24045,8 @@ public class HarnessService {
     }
 
     @Override
-    public getItems_result deepCopy() {
-      return new getItems_result(this);
+    public getRegisteredItems_result deepCopy() {
+      return new getRegisteredItems_result(this);
     }
 
     @Override
@@ -24076,7 +24076,7 @@ public class HarnessService {
       return this.success;
     }
 
-    public getItems_result setSuccess(@org.apache.thrift.annotation.Nullable java.util.List<Item> success) {
+    public getRegisteredItems_result setSuccess(@org.apache.thrift.annotation.Nullable java.util.List<Item> success) {
       this.success = success;
       return this;
     }
@@ -24101,7 +24101,7 @@ public class HarnessService {
       return this.failure;
     }
 
-    public getItems_result setFailure(@org.apache.thrift.annotation.Nullable HarnessFailure failure) {
+    public getRegisteredItems_result setFailure(@org.apache.thrift.annotation.Nullable HarnessFailure failure) {
       this.failure = failure;
       return this;
     }
@@ -24175,12 +24175,12 @@ public class HarnessService {
 
     @Override
     public boolean equals(java.lang.Object that) {
-      if (that instanceof getItems_result)
-        return this.equals((getItems_result)that);
+      if (that instanceof getRegisteredItems_result)
+        return this.equals((getRegisteredItems_result)that);
       return false;
     }
 
-    public boolean equals(getItems_result that) {
+    public boolean equals(getRegisteredItems_result that) {
       if (that == null)
         return false;
       if (this == that)
@@ -24223,7 +24223,7 @@ public class HarnessService {
     }
 
     @Override
-    public int compareTo(getItems_result other) {
+    public int compareTo(getRegisteredItems_result other) {
       if (!getClass().equals(other.getClass())) {
         return getClass().getName().compareTo(other.getClass().getName());
       }
@@ -24270,7 +24270,7 @@ public class HarnessService {
 
     @Override
     public java.lang.String toString() {
-      java.lang.StringBuilder sb = new java.lang.StringBuilder("getItems_result(");
+      java.lang.StringBuilder sb = new java.lang.StringBuilder("getRegisteredItems_result(");
       boolean first = true;
 
       sb.append("success:");
@@ -24313,17 +24313,17 @@ public class HarnessService {
       }
     }
 
-    private static class getItems_resultStandardSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+    private static class getRegisteredItems_resultStandardSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
       @Override
-      public getItems_resultStandardScheme getScheme() {
-        return new getItems_resultStandardScheme();
+      public getRegisteredItems_resultStandardScheme getScheme() {
+        return new getRegisteredItems_resultStandardScheme();
       }
     }
 
-    private static class getItems_resultStandardScheme extends org.apache.thrift.scheme.StandardScheme<getItems_result> {
+    private static class getRegisteredItems_resultStandardScheme extends org.apache.thrift.scheme.StandardScheme<getRegisteredItems_result> {
 
       @Override
-      public void read(org.apache.thrift.protocol.TProtocol iprot, getItems_result struct) throws org.apache.thrift.TException {
+      public void read(org.apache.thrift.protocol.TProtocol iprot, getRegisteredItems_result struct) throws org.apache.thrift.TException {
         org.apache.thrift.protocol.TField schemeField;
         iprot.readStructBegin();
         while (true)
@@ -24373,7 +24373,7 @@ public class HarnessService {
       }
 
       @Override
-      public void write(org.apache.thrift.protocol.TProtocol oprot, getItems_result struct) throws org.apache.thrift.TException {
+      public void write(org.apache.thrift.protocol.TProtocol oprot, getRegisteredItems_result struct) throws org.apache.thrift.TException {
         struct.validate();
 
         oprot.writeStructBegin(STRUCT_DESC);
@@ -24400,17 +24400,17 @@ public class HarnessService {
 
     }
 
-    private static class getItems_resultTupleSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+    private static class getRegisteredItems_resultTupleSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
       @Override
-      public getItems_resultTupleScheme getScheme() {
-        return new getItems_resultTupleScheme();
+      public getRegisteredItems_resultTupleScheme getScheme() {
+        return new getRegisteredItems_resultTupleScheme();
       }
     }
 
-    private static class getItems_resultTupleScheme extends org.apache.thrift.scheme.TupleScheme<getItems_result> {
+    private static class getRegisteredItems_resultTupleScheme extends org.apache.thrift.scheme.TupleScheme<getRegisteredItems_result> {
 
       @Override
-      public void write(org.apache.thrift.protocol.TProtocol prot, getItems_result struct) throws org.apache.thrift.TException {
+      public void write(org.apache.thrift.protocol.TProtocol prot, getRegisteredItems_result struct) throws org.apache.thrift.TException {
         org.apache.thrift.protocol.TTupleProtocol oprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
         java.util.BitSet optionals = new java.util.BitSet();
         if (struct.isSetSuccess()) {
@@ -24435,7 +24435,7 @@ public class HarnessService {
       }
 
       @Override
-      public void read(org.apache.thrift.protocol.TProtocol prot, getItems_result struct) throws org.apache.thrift.TException {
+      public void read(org.apache.thrift.protocol.TProtocol prot, getRegisteredItems_result struct) throws org.apache.thrift.TException {
         org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
         java.util.BitSet incoming = iprot.readBitSet(2);
         if (incoming.get(0)) {
@@ -24466,13 +24466,13 @@ public class HarnessService {
   }
 
   @SuppressWarnings({"cast", "rawtypes", "serial", "unchecked", "unused"})
-  public static class getBlockInfo_args implements org.apache.thrift.TBase<getBlockInfo_args, getBlockInfo_args._Fields>, java.io.Serializable, Cloneable, Comparable<getBlockInfo_args>   {
-    private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("getBlockInfo_args");
+  public static class getRegisteredBlock_args implements org.apache.thrift.TBase<getRegisteredBlock_args, getRegisteredBlock_args._Fields>, java.io.Serializable, Cloneable, Comparable<getRegisteredBlock_args>   {
+    private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("getRegisteredBlock_args");
 
     private static final org.apache.thrift.protocol.TField KEY_FIELD_DESC = new org.apache.thrift.protocol.TField("key", org.apache.thrift.protocol.TType.STRING, (short)1);
 
-    private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new getBlockInfo_argsStandardSchemeFactory();
-    private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new getBlockInfo_argsTupleSchemeFactory();
+    private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new getRegisteredBlock_argsStandardSchemeFactory();
+    private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new getRegisteredBlock_argsTupleSchemeFactory();
 
     public @org.apache.thrift.annotation.Nullable java.lang.String key; // required
 
@@ -24545,13 +24545,13 @@ public class HarnessService {
       tmpMap.put(_Fields.KEY, new org.apache.thrift.meta_data.FieldMetaData("key", org.apache.thrift.TFieldRequirementType.DEFAULT, 
           new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.STRING)));
       metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
-      org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(getBlockInfo_args.class, metaDataMap);
+      org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(getRegisteredBlock_args.class, metaDataMap);
     }
 
-    public getBlockInfo_args() {
+    public getRegisteredBlock_args() {
     }
 
-    public getBlockInfo_args(
+    public getRegisteredBlock_args(
       java.lang.String key)
     {
       this();
@@ -24561,15 +24561,15 @@ public class HarnessService {
     /**
      * Performs a deep copy on <i>other</i>.
      */
-    public getBlockInfo_args(getBlockInfo_args other) {
+    public getRegisteredBlock_args(getRegisteredBlock_args other) {
       if (other.isSetKey()) {
         this.key = other.key;
       }
     }
 
     @Override
-    public getBlockInfo_args deepCopy() {
-      return new getBlockInfo_args(this);
+    public getRegisteredBlock_args deepCopy() {
+      return new getRegisteredBlock_args(this);
     }
 
     @Override
@@ -24582,7 +24582,7 @@ public class HarnessService {
       return this.key;
     }
 
-    public getBlockInfo_args setKey(@org.apache.thrift.annotation.Nullable java.lang.String key) {
+    public getRegisteredBlock_args setKey(@org.apache.thrift.annotation.Nullable java.lang.String key) {
       this.key = key;
       return this;
     }
@@ -24643,12 +24643,12 @@ public class HarnessService {
 
     @Override
     public boolean equals(java.lang.Object that) {
-      if (that instanceof getBlockInfo_args)
-        return this.equals((getBlockInfo_args)that);
+      if (that instanceof getRegisteredBlock_args)
+        return this.equals((getRegisteredBlock_args)that);
       return false;
     }
 
-    public boolean equals(getBlockInfo_args that) {
+    public boolean equals(getRegisteredBlock_args that) {
       if (that == null)
         return false;
       if (this == that)
@@ -24678,7 +24678,7 @@ public class HarnessService {
     }
 
     @Override
-    public int compareTo(getBlockInfo_args other) {
+    public int compareTo(getRegisteredBlock_args other) {
       if (!getClass().equals(other.getClass())) {
         return getClass().getName().compareTo(other.getClass().getName());
       }
@@ -24716,7 +24716,7 @@ public class HarnessService {
 
     @Override
     public java.lang.String toString() {
-      java.lang.StringBuilder sb = new java.lang.StringBuilder("getBlockInfo_args(");
+      java.lang.StringBuilder sb = new java.lang.StringBuilder("getRegisteredBlock_args(");
       boolean first = true;
 
       sb.append("key:");
@@ -24751,17 +24751,17 @@ public class HarnessService {
       }
     }
 
-    private static class getBlockInfo_argsStandardSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+    private static class getRegisteredBlock_argsStandardSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
       @Override
-      public getBlockInfo_argsStandardScheme getScheme() {
-        return new getBlockInfo_argsStandardScheme();
+      public getRegisteredBlock_argsStandardScheme getScheme() {
+        return new getRegisteredBlock_argsStandardScheme();
       }
     }
 
-    private static class getBlockInfo_argsStandardScheme extends org.apache.thrift.scheme.StandardScheme<getBlockInfo_args> {
+    private static class getRegisteredBlock_argsStandardScheme extends org.apache.thrift.scheme.StandardScheme<getRegisteredBlock_args> {
 
       @Override
-      public void read(org.apache.thrift.protocol.TProtocol iprot, getBlockInfo_args struct) throws org.apache.thrift.TException {
+      public void read(org.apache.thrift.protocol.TProtocol iprot, getRegisteredBlock_args struct) throws org.apache.thrift.TException {
         org.apache.thrift.protocol.TField schemeField;
         iprot.readStructBegin();
         while (true)
@@ -24791,7 +24791,7 @@ public class HarnessService {
       }
 
       @Override
-      public void write(org.apache.thrift.protocol.TProtocol oprot, getBlockInfo_args struct) throws org.apache.thrift.TException {
+      public void write(org.apache.thrift.protocol.TProtocol oprot, getRegisteredBlock_args struct) throws org.apache.thrift.TException {
         struct.validate();
 
         oprot.writeStructBegin(STRUCT_DESC);
@@ -24806,17 +24806,17 @@ public class HarnessService {
 
     }
 
-    private static class getBlockInfo_argsTupleSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+    private static class getRegisteredBlock_argsTupleSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
       @Override
-      public getBlockInfo_argsTupleScheme getScheme() {
-        return new getBlockInfo_argsTupleScheme();
+      public getRegisteredBlock_argsTupleScheme getScheme() {
+        return new getRegisteredBlock_argsTupleScheme();
       }
     }
 
-    private static class getBlockInfo_argsTupleScheme extends org.apache.thrift.scheme.TupleScheme<getBlockInfo_args> {
+    private static class getRegisteredBlock_argsTupleScheme extends org.apache.thrift.scheme.TupleScheme<getRegisteredBlock_args> {
 
       @Override
-      public void write(org.apache.thrift.protocol.TProtocol prot, getBlockInfo_args struct) throws org.apache.thrift.TException {
+      public void write(org.apache.thrift.protocol.TProtocol prot, getRegisteredBlock_args struct) throws org.apache.thrift.TException {
         org.apache.thrift.protocol.TTupleProtocol oprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
         java.util.BitSet optionals = new java.util.BitSet();
         if (struct.isSetKey()) {
@@ -24829,7 +24829,7 @@ public class HarnessService {
       }
 
       @Override
-      public void read(org.apache.thrift.protocol.TProtocol prot, getBlockInfo_args struct) throws org.apache.thrift.TException {
+      public void read(org.apache.thrift.protocol.TProtocol prot, getRegisteredBlock_args struct) throws org.apache.thrift.TException {
         org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
         java.util.BitSet incoming = iprot.readBitSet(1);
         if (incoming.get(0)) {
@@ -24845,14 +24845,14 @@ public class HarnessService {
   }
 
   @SuppressWarnings({"cast", "rawtypes", "serial", "unchecked", "unused"})
-  public static class getBlockInfo_result implements org.apache.thrift.TBase<getBlockInfo_result, getBlockInfo_result._Fields>, java.io.Serializable, Cloneable, Comparable<getBlockInfo_result>   {
-    private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("getBlockInfo_result");
+  public static class getRegisteredBlock_result implements org.apache.thrift.TBase<getRegisteredBlock_result, getRegisteredBlock_result._Fields>, java.io.Serializable, Cloneable, Comparable<getRegisteredBlock_result>   {
+    private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("getRegisteredBlock_result");
 
     private static final org.apache.thrift.protocol.TField SUCCESS_FIELD_DESC = new org.apache.thrift.protocol.TField("success", org.apache.thrift.protocol.TType.STRUCT, (short)0);
     private static final org.apache.thrift.protocol.TField FAILURE_FIELD_DESC = new org.apache.thrift.protocol.TField("failure", org.apache.thrift.protocol.TType.STRUCT, (short)1);
 
-    private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new getBlockInfo_resultStandardSchemeFactory();
-    private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new getBlockInfo_resultTupleSchemeFactory();
+    private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new getRegisteredBlock_resultStandardSchemeFactory();
+    private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new getRegisteredBlock_resultTupleSchemeFactory();
 
     public @org.apache.thrift.annotation.Nullable BlockTypeInfo success; // required
     public @org.apache.thrift.annotation.Nullable HarnessFailure failure; // required
@@ -24931,13 +24931,13 @@ public class HarnessService {
       tmpMap.put(_Fields.FAILURE, new org.apache.thrift.meta_data.FieldMetaData("failure", org.apache.thrift.TFieldRequirementType.DEFAULT, 
           new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, HarnessFailure.class)));
       metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
-      org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(getBlockInfo_result.class, metaDataMap);
+      org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(getRegisteredBlock_result.class, metaDataMap);
     }
 
-    public getBlockInfo_result() {
+    public getRegisteredBlock_result() {
     }
 
-    public getBlockInfo_result(
+    public getRegisteredBlock_result(
       BlockTypeInfo success,
       HarnessFailure failure)
     {
@@ -24949,7 +24949,7 @@ public class HarnessService {
     /**
      * Performs a deep copy on <i>other</i>.
      */
-    public getBlockInfo_result(getBlockInfo_result other) {
+    public getRegisteredBlock_result(getRegisteredBlock_result other) {
       if (other.isSetSuccess()) {
         this.success = new BlockTypeInfo(other.success);
       }
@@ -24959,8 +24959,8 @@ public class HarnessService {
     }
 
     @Override
-    public getBlockInfo_result deepCopy() {
-      return new getBlockInfo_result(this);
+    public getRegisteredBlock_result deepCopy() {
+      return new getRegisteredBlock_result(this);
     }
 
     @Override
@@ -24974,7 +24974,7 @@ public class HarnessService {
       return this.success;
     }
 
-    public getBlockInfo_result setSuccess(@org.apache.thrift.annotation.Nullable BlockTypeInfo success) {
+    public getRegisteredBlock_result setSuccess(@org.apache.thrift.annotation.Nullable BlockTypeInfo success) {
       this.success = success;
       return this;
     }
@@ -24999,7 +24999,7 @@ public class HarnessService {
       return this.failure;
     }
 
-    public getBlockInfo_result setFailure(@org.apache.thrift.annotation.Nullable HarnessFailure failure) {
+    public getRegisteredBlock_result setFailure(@org.apache.thrift.annotation.Nullable HarnessFailure failure) {
       this.failure = failure;
       return this;
     }
@@ -25073,12 +25073,12 @@ public class HarnessService {
 
     @Override
     public boolean equals(java.lang.Object that) {
-      if (that instanceof getBlockInfo_result)
-        return this.equals((getBlockInfo_result)that);
+      if (that instanceof getRegisteredBlock_result)
+        return this.equals((getRegisteredBlock_result)that);
       return false;
     }
 
-    public boolean equals(getBlockInfo_result that) {
+    public boolean equals(getRegisteredBlock_result that) {
       if (that == null)
         return false;
       if (this == that)
@@ -25121,7 +25121,7 @@ public class HarnessService {
     }
 
     @Override
-    public int compareTo(getBlockInfo_result other) {
+    public int compareTo(getRegisteredBlock_result other) {
       if (!getClass().equals(other.getClass())) {
         return getClass().getName().compareTo(other.getClass().getName());
       }
@@ -25168,7 +25168,7 @@ public class HarnessService {
 
     @Override
     public java.lang.String toString() {
-      java.lang.StringBuilder sb = new java.lang.StringBuilder("getBlockInfo_result(");
+      java.lang.StringBuilder sb = new java.lang.StringBuilder("getRegisteredBlock_result(");
       boolean first = true;
 
       sb.append("success:");
@@ -25214,17 +25214,17 @@ public class HarnessService {
       }
     }
 
-    private static class getBlockInfo_resultStandardSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+    private static class getRegisteredBlock_resultStandardSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
       @Override
-      public getBlockInfo_resultStandardScheme getScheme() {
-        return new getBlockInfo_resultStandardScheme();
+      public getRegisteredBlock_resultStandardScheme getScheme() {
+        return new getRegisteredBlock_resultStandardScheme();
       }
     }
 
-    private static class getBlockInfo_resultStandardScheme extends org.apache.thrift.scheme.StandardScheme<getBlockInfo_result> {
+    private static class getRegisteredBlock_resultStandardScheme extends org.apache.thrift.scheme.StandardScheme<getRegisteredBlock_result> {
 
       @Override
-      public void read(org.apache.thrift.protocol.TProtocol iprot, getBlockInfo_result struct) throws org.apache.thrift.TException {
+      public void read(org.apache.thrift.protocol.TProtocol iprot, getRegisteredBlock_result struct) throws org.apache.thrift.TException {
         org.apache.thrift.protocol.TField schemeField;
         iprot.readStructBegin();
         while (true)
@@ -25264,7 +25264,7 @@ public class HarnessService {
       }
 
       @Override
-      public void write(org.apache.thrift.protocol.TProtocol oprot, getBlockInfo_result struct) throws org.apache.thrift.TException {
+      public void write(org.apache.thrift.protocol.TProtocol oprot, getRegisteredBlock_result struct) throws org.apache.thrift.TException {
         struct.validate();
 
         oprot.writeStructBegin(STRUCT_DESC);
@@ -25284,17 +25284,17 @@ public class HarnessService {
 
     }
 
-    private static class getBlockInfo_resultTupleSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+    private static class getRegisteredBlock_resultTupleSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
       @Override
-      public getBlockInfo_resultTupleScheme getScheme() {
-        return new getBlockInfo_resultTupleScheme();
+      public getRegisteredBlock_resultTupleScheme getScheme() {
+        return new getRegisteredBlock_resultTupleScheme();
       }
     }
 
-    private static class getBlockInfo_resultTupleScheme extends org.apache.thrift.scheme.TupleScheme<getBlockInfo_result> {
+    private static class getRegisteredBlock_resultTupleScheme extends org.apache.thrift.scheme.TupleScheme<getRegisteredBlock_result> {
 
       @Override
-      public void write(org.apache.thrift.protocol.TProtocol prot, getBlockInfo_result struct) throws org.apache.thrift.TException {
+      public void write(org.apache.thrift.protocol.TProtocol prot, getRegisteredBlock_result struct) throws org.apache.thrift.TException {
         org.apache.thrift.protocol.TTupleProtocol oprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
         java.util.BitSet optionals = new java.util.BitSet();
         if (struct.isSetSuccess()) {
@@ -25313,7 +25313,7 @@ public class HarnessService {
       }
 
       @Override
-      public void read(org.apache.thrift.protocol.TProtocol prot, getBlockInfo_result struct) throws org.apache.thrift.TException {
+      public void read(org.apache.thrift.protocol.TProtocol prot, getRegisteredBlock_result struct) throws org.apache.thrift.TException {
         org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
         java.util.BitSet incoming = iprot.readBitSet(2);
         if (incoming.get(0)) {
@@ -25335,12 +25335,12 @@ public class HarnessService {
   }
 
   @SuppressWarnings({"cast", "rawtypes", "serial", "unchecked", "unused"})
-  public static class getBlockInfos_args implements org.apache.thrift.TBase<getBlockInfos_args, getBlockInfos_args._Fields>, java.io.Serializable, Cloneable, Comparable<getBlockInfos_args>   {
-    private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("getBlockInfos_args");
+  public static class getRegisteredBlocks_args implements org.apache.thrift.TBase<getRegisteredBlocks_args, getRegisteredBlocks_args._Fields>, java.io.Serializable, Cloneable, Comparable<getRegisteredBlocks_args>   {
+    private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("getRegisteredBlocks_args");
 
 
-    private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new getBlockInfos_argsStandardSchemeFactory();
-    private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new getBlockInfos_argsTupleSchemeFactory();
+    private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new getRegisteredBlocks_argsStandardSchemeFactory();
+    private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new getRegisteredBlocks_argsTupleSchemeFactory();
 
 
     /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
@@ -25406,21 +25406,21 @@ public class HarnessService {
     static {
       java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
       metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
-      org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(getBlockInfos_args.class, metaDataMap);
+      org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(getRegisteredBlocks_args.class, metaDataMap);
     }
 
-    public getBlockInfos_args() {
+    public getRegisteredBlocks_args() {
     }
 
     /**
      * Performs a deep copy on <i>other</i>.
      */
-    public getBlockInfos_args(getBlockInfos_args other) {
+    public getRegisteredBlocks_args(getRegisteredBlocks_args other) {
     }
 
     @Override
-    public getBlockInfos_args deepCopy() {
-      return new getBlockInfos_args(this);
+    public getRegisteredBlocks_args deepCopy() {
+      return new getRegisteredBlocks_args(this);
     }
 
     @Override
@@ -25455,12 +25455,12 @@ public class HarnessService {
 
     @Override
     public boolean equals(java.lang.Object that) {
-      if (that instanceof getBlockInfos_args)
-        return this.equals((getBlockInfos_args)that);
+      if (that instanceof getRegisteredBlocks_args)
+        return this.equals((getRegisteredBlocks_args)that);
       return false;
     }
 
-    public boolean equals(getBlockInfos_args that) {
+    public boolean equals(getRegisteredBlocks_args that) {
       if (that == null)
         return false;
       if (this == that)
@@ -25477,7 +25477,7 @@ public class HarnessService {
     }
 
     @Override
-    public int compareTo(getBlockInfos_args other) {
+    public int compareTo(getRegisteredBlocks_args other) {
       if (!getClass().equals(other.getClass())) {
         return getClass().getName().compareTo(other.getClass().getName());
       }
@@ -25505,7 +25505,7 @@ public class HarnessService {
 
     @Override
     public java.lang.String toString() {
-      java.lang.StringBuilder sb = new java.lang.StringBuilder("getBlockInfos_args(");
+      java.lang.StringBuilder sb = new java.lang.StringBuilder("getRegisteredBlocks_args(");
       boolean first = true;
 
       sb.append(")");
@@ -25533,17 +25533,17 @@ public class HarnessService {
       }
     }
 
-    private static class getBlockInfos_argsStandardSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+    private static class getRegisteredBlocks_argsStandardSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
       @Override
-      public getBlockInfos_argsStandardScheme getScheme() {
-        return new getBlockInfos_argsStandardScheme();
+      public getRegisteredBlocks_argsStandardScheme getScheme() {
+        return new getRegisteredBlocks_argsStandardScheme();
       }
     }
 
-    private static class getBlockInfos_argsStandardScheme extends org.apache.thrift.scheme.StandardScheme<getBlockInfos_args> {
+    private static class getRegisteredBlocks_argsStandardScheme extends org.apache.thrift.scheme.StandardScheme<getRegisteredBlocks_args> {
 
       @Override
-      public void read(org.apache.thrift.protocol.TProtocol iprot, getBlockInfos_args struct) throws org.apache.thrift.TException {
+      public void read(org.apache.thrift.protocol.TProtocol iprot, getRegisteredBlocks_args struct) throws org.apache.thrift.TException {
         org.apache.thrift.protocol.TField schemeField;
         iprot.readStructBegin();
         while (true)
@@ -25565,7 +25565,7 @@ public class HarnessService {
       }
 
       @Override
-      public void write(org.apache.thrift.protocol.TProtocol oprot, getBlockInfos_args struct) throws org.apache.thrift.TException {
+      public void write(org.apache.thrift.protocol.TProtocol oprot, getRegisteredBlocks_args struct) throws org.apache.thrift.TException {
         struct.validate();
 
         oprot.writeStructBegin(STRUCT_DESC);
@@ -25575,22 +25575,22 @@ public class HarnessService {
 
     }
 
-    private static class getBlockInfos_argsTupleSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+    private static class getRegisteredBlocks_argsTupleSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
       @Override
-      public getBlockInfos_argsTupleScheme getScheme() {
-        return new getBlockInfos_argsTupleScheme();
+      public getRegisteredBlocks_argsTupleScheme getScheme() {
+        return new getRegisteredBlocks_argsTupleScheme();
       }
     }
 
-    private static class getBlockInfos_argsTupleScheme extends org.apache.thrift.scheme.TupleScheme<getBlockInfos_args> {
+    private static class getRegisteredBlocks_argsTupleScheme extends org.apache.thrift.scheme.TupleScheme<getRegisteredBlocks_args> {
 
       @Override
-      public void write(org.apache.thrift.protocol.TProtocol prot, getBlockInfos_args struct) throws org.apache.thrift.TException {
+      public void write(org.apache.thrift.protocol.TProtocol prot, getRegisteredBlocks_args struct) throws org.apache.thrift.TException {
         org.apache.thrift.protocol.TTupleProtocol oprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
       }
 
       @Override
-      public void read(org.apache.thrift.protocol.TProtocol prot, getBlockInfos_args struct) throws org.apache.thrift.TException {
+      public void read(org.apache.thrift.protocol.TProtocol prot, getRegisteredBlocks_args struct) throws org.apache.thrift.TException {
         org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
       }
     }
@@ -25601,14 +25601,14 @@ public class HarnessService {
   }
 
   @SuppressWarnings({"cast", "rawtypes", "serial", "unchecked", "unused"})
-  public static class getBlockInfos_result implements org.apache.thrift.TBase<getBlockInfos_result, getBlockInfos_result._Fields>, java.io.Serializable, Cloneable, Comparable<getBlockInfos_result>   {
-    private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("getBlockInfos_result");
+  public static class getRegisteredBlocks_result implements org.apache.thrift.TBase<getRegisteredBlocks_result, getRegisteredBlocks_result._Fields>, java.io.Serializable, Cloneable, Comparable<getRegisteredBlocks_result>   {
+    private static final org.apache.thrift.protocol.TStruct STRUCT_DESC = new org.apache.thrift.protocol.TStruct("getRegisteredBlocks_result");
 
     private static final org.apache.thrift.protocol.TField SUCCESS_FIELD_DESC = new org.apache.thrift.protocol.TField("success", org.apache.thrift.protocol.TType.LIST, (short)0);
     private static final org.apache.thrift.protocol.TField FAILURE_FIELD_DESC = new org.apache.thrift.protocol.TField("failure", org.apache.thrift.protocol.TType.STRUCT, (short)1);
 
-    private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new getBlockInfos_resultStandardSchemeFactory();
-    private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new getBlockInfos_resultTupleSchemeFactory();
+    private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new getRegisteredBlocks_resultStandardSchemeFactory();
+    private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new getRegisteredBlocks_resultTupleSchemeFactory();
 
     public @org.apache.thrift.annotation.Nullable java.util.List<BlockTypeInfo> success; // required
     public @org.apache.thrift.annotation.Nullable HarnessFailure failure; // required
@@ -25688,13 +25688,13 @@ public class HarnessService {
       tmpMap.put(_Fields.FAILURE, new org.apache.thrift.meta_data.FieldMetaData("failure", org.apache.thrift.TFieldRequirementType.DEFAULT, 
           new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, HarnessFailure.class)));
       metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
-      org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(getBlockInfos_result.class, metaDataMap);
+      org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(getRegisteredBlocks_result.class, metaDataMap);
     }
 
-    public getBlockInfos_result() {
+    public getRegisteredBlocks_result() {
     }
 
-    public getBlockInfos_result(
+    public getRegisteredBlocks_result(
       java.util.List<BlockTypeInfo> success,
       HarnessFailure failure)
     {
@@ -25706,7 +25706,7 @@ public class HarnessService {
     /**
      * Performs a deep copy on <i>other</i>.
      */
-    public getBlockInfos_result(getBlockInfos_result other) {
+    public getRegisteredBlocks_result(getRegisteredBlocks_result other) {
       if (other.isSetSuccess()) {
         java.util.List<BlockTypeInfo> __this__success = new java.util.ArrayList<BlockTypeInfo>(other.success.size());
         for (BlockTypeInfo other_element : other.success) {
@@ -25720,8 +25720,8 @@ public class HarnessService {
     }
 
     @Override
-    public getBlockInfos_result deepCopy() {
-      return new getBlockInfos_result(this);
+    public getRegisteredBlocks_result deepCopy() {
+      return new getRegisteredBlocks_result(this);
     }
 
     @Override
@@ -25751,7 +25751,7 @@ public class HarnessService {
       return this.success;
     }
 
-    public getBlockInfos_result setSuccess(@org.apache.thrift.annotation.Nullable java.util.List<BlockTypeInfo> success) {
+    public getRegisteredBlocks_result setSuccess(@org.apache.thrift.annotation.Nullable java.util.List<BlockTypeInfo> success) {
       this.success = success;
       return this;
     }
@@ -25776,7 +25776,7 @@ public class HarnessService {
       return this.failure;
     }
 
-    public getBlockInfos_result setFailure(@org.apache.thrift.annotation.Nullable HarnessFailure failure) {
+    public getRegisteredBlocks_result setFailure(@org.apache.thrift.annotation.Nullable HarnessFailure failure) {
       this.failure = failure;
       return this;
     }
@@ -25850,12 +25850,12 @@ public class HarnessService {
 
     @Override
     public boolean equals(java.lang.Object that) {
-      if (that instanceof getBlockInfos_result)
-        return this.equals((getBlockInfos_result)that);
+      if (that instanceof getRegisteredBlocks_result)
+        return this.equals((getRegisteredBlocks_result)that);
       return false;
     }
 
-    public boolean equals(getBlockInfos_result that) {
+    public boolean equals(getRegisteredBlocks_result that) {
       if (that == null)
         return false;
       if (this == that)
@@ -25898,7 +25898,7 @@ public class HarnessService {
     }
 
     @Override
-    public int compareTo(getBlockInfos_result other) {
+    public int compareTo(getRegisteredBlocks_result other) {
       if (!getClass().equals(other.getClass())) {
         return getClass().getName().compareTo(other.getClass().getName());
       }
@@ -25945,7 +25945,7 @@ public class HarnessService {
 
     @Override
     public java.lang.String toString() {
-      java.lang.StringBuilder sb = new java.lang.StringBuilder("getBlockInfos_result(");
+      java.lang.StringBuilder sb = new java.lang.StringBuilder("getRegisteredBlocks_result(");
       boolean first = true;
 
       sb.append("success:");
@@ -25988,17 +25988,17 @@ public class HarnessService {
       }
     }
 
-    private static class getBlockInfos_resultStandardSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+    private static class getRegisteredBlocks_resultStandardSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
       @Override
-      public getBlockInfos_resultStandardScheme getScheme() {
-        return new getBlockInfos_resultStandardScheme();
+      public getRegisteredBlocks_resultStandardScheme getScheme() {
+        return new getRegisteredBlocks_resultStandardScheme();
       }
     }
 
-    private static class getBlockInfos_resultStandardScheme extends org.apache.thrift.scheme.StandardScheme<getBlockInfos_result> {
+    private static class getRegisteredBlocks_resultStandardScheme extends org.apache.thrift.scheme.StandardScheme<getRegisteredBlocks_result> {
 
       @Override
-      public void read(org.apache.thrift.protocol.TProtocol iprot, getBlockInfos_result struct) throws org.apache.thrift.TException {
+      public void read(org.apache.thrift.protocol.TProtocol iprot, getRegisteredBlocks_result struct) throws org.apache.thrift.TException {
         org.apache.thrift.protocol.TField schemeField;
         iprot.readStructBegin();
         while (true)
@@ -26048,7 +26048,7 @@ public class HarnessService {
       }
 
       @Override
-      public void write(org.apache.thrift.protocol.TProtocol oprot, getBlockInfos_result struct) throws org.apache.thrift.TException {
+      public void write(org.apache.thrift.protocol.TProtocol oprot, getRegisteredBlocks_result struct) throws org.apache.thrift.TException {
         struct.validate();
 
         oprot.writeStructBegin(STRUCT_DESC);
@@ -26075,17 +26075,17 @@ public class HarnessService {
 
     }
 
-    private static class getBlockInfos_resultTupleSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
+    private static class getRegisteredBlocks_resultTupleSchemeFactory implements org.apache.thrift.scheme.SchemeFactory {
       @Override
-      public getBlockInfos_resultTupleScheme getScheme() {
-        return new getBlockInfos_resultTupleScheme();
+      public getRegisteredBlocks_resultTupleScheme getScheme() {
+        return new getRegisteredBlocks_resultTupleScheme();
       }
     }
 
-    private static class getBlockInfos_resultTupleScheme extends org.apache.thrift.scheme.TupleScheme<getBlockInfos_result> {
+    private static class getRegisteredBlocks_resultTupleScheme extends org.apache.thrift.scheme.TupleScheme<getRegisteredBlocks_result> {
 
       @Override
-      public void write(org.apache.thrift.protocol.TProtocol prot, getBlockInfos_result struct) throws org.apache.thrift.TException {
+      public void write(org.apache.thrift.protocol.TProtocol prot, getRegisteredBlocks_result struct) throws org.apache.thrift.TException {
         org.apache.thrift.protocol.TTupleProtocol oprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
         java.util.BitSet optionals = new java.util.BitSet();
         if (struct.isSetSuccess()) {
@@ -26110,7 +26110,7 @@ public class HarnessService {
       }
 
       @Override
-      public void read(org.apache.thrift.protocol.TProtocol prot, getBlockInfos_result struct) throws org.apache.thrift.TException {
+      public void read(org.apache.thrift.protocol.TProtocol prot, getRegisteredBlocks_result struct) throws org.apache.thrift.TException {
         org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
         java.util.BitSet incoming = iprot.readBitSet(2);
         if (incoming.get(0)) {

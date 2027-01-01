@@ -41,10 +41,10 @@ if len(sys.argv) <= 1 or sys.argv[1] == '--help':
     print('  BlockInfo getBlock(BlockQuery query)')
     print('  TileEntityInfo getTileEntity(BlockQuery query)')
     print('  ItemStack getItemStack(ItemQuery query)')
-    print('  Item getItem(string key)')
-    print('   getItems()')
-    print('  BlockTypeInfo getBlockInfo(string key)')
-    print('   getBlockInfos()')
+    print('  Item getRegisteredItem(string key)')
+    print('   getRegisteredItems()')
+    print('  BlockTypeInfo getRegisteredBlock(string key)')
+    print('   getRegisteredBlocks()')
     print('  BlockScanResult scanBlocks(BlockScanRequest request)')
     print('  EntityScanResult scanEntities(EntityScanRequest request)')
     print('  RaytraceResult raytrace(RaytraceRequest request)')
@@ -246,29 +246,29 @@ elif cmd == 'getItemStack':
         sys.exit(1)
     pp.pprint(client.getItemStack(eval(args[0]),))
 
-elif cmd == 'getItem':
+elif cmd == 'getRegisteredItem':
     if len(args) != 1:
-        print('getItem requires 1 args')
+        print('getRegisteredItem requires 1 args')
         sys.exit(1)
-    pp.pprint(client.getItem(args[0],))
+    pp.pprint(client.getRegisteredItem(args[0],))
 
-elif cmd == 'getItems':
+elif cmd == 'getRegisteredItems':
     if len(args) != 0:
-        print('getItems requires 0 args')
+        print('getRegisteredItems requires 0 args')
         sys.exit(1)
-    pp.pprint(client.getItems())
+    pp.pprint(client.getRegisteredItems())
 
-elif cmd == 'getBlockInfo':
+elif cmd == 'getRegisteredBlock':
     if len(args) != 1:
-        print('getBlockInfo requires 1 args')
+        print('getRegisteredBlock requires 1 args')
         sys.exit(1)
-    pp.pprint(client.getBlockInfo(args[0],))
+    pp.pprint(client.getRegisteredBlock(args[0],))
 
-elif cmd == 'getBlockInfos':
+elif cmd == 'getRegisteredBlocks':
     if len(args) != 0:
-        print('getBlockInfos requires 0 args')
+        print('getRegisteredBlocks requires 0 args')
         sys.exit(1)
-    pp.pprint(client.getBlockInfos())
+    pp.pprint(client.getRegisteredBlocks())
 
 elif cmd == 'scanBlocks':
     if len(args) != 1:

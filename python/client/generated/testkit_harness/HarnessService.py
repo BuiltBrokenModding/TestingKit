@@ -212,9 +212,9 @@ class Iface(object):
         """
         pass
 
-    def getItem(self, key):
+    def getRegisteredItem(self, key):
         """
-        Reads an item's registry and localized properties by registry name.
+        Reads a registered item's registry and localized properties by registry name.
 
         Parameters:
          - key
@@ -222,16 +222,16 @@ class Iface(object):
         """
         pass
 
-    def getItems(self):
+    def getRegisteredItems(self):
         """
         Lists every registered item's registry and localized properties.
 
         """
         pass
 
-    def getBlockInfo(self, key):
+    def getRegisteredBlock(self, key):
         """
-        Reads a block's registry and localized properties by registry name.
+        Reads a registered block's registry and localized properties by registry name.
 
         Parameters:
          - key
@@ -239,7 +239,7 @@ class Iface(object):
         """
         pass
 
-    def getBlockInfos(self):
+    def getRegisteredBlocks(self):
         """
         Lists every registered block's registry and localized properties.
 
@@ -1121,26 +1121,26 @@ class Client(Iface):
             raise result.failure
         raise TApplicationException(TApplicationException.MISSING_RESULT, "getItemStack failed: unknown result")
 
-    def getItem(self, key):
+    def getRegisteredItem(self, key):
         """
-        Reads an item's registry and localized properties by registry name.
+        Reads a registered item's registry and localized properties by registry name.
 
         Parameters:
          - key
 
         """
-        self.send_getItem(key)
-        return self.recv_getItem()
+        self.send_getRegisteredItem(key)
+        return self.recv_getRegisteredItem()
 
-    def send_getItem(self, key):
-        self._oprot.writeMessageBegin('getItem', TMessageType.CALL, self._seqid)
-        args = getItem_args()
+    def send_getRegisteredItem(self, key):
+        self._oprot.writeMessageBegin('getRegisteredItem', TMessageType.CALL, self._seqid)
+        args = getRegisteredItem_args()
         args.key = key
         args.write(self._oprot)
         self._oprot.writeMessageEnd()
         self._oprot.trans.flush()
 
-    def recv_getItem(self):
+    def recv_getRegisteredItem(self):
         iprot = self._iprot
         (fname, mtype, rseqid) = iprot.readMessageBegin()
         if mtype == TMessageType.EXCEPTION:
@@ -1148,31 +1148,31 @@ class Client(Iface):
             x.read(iprot)
             iprot.readMessageEnd()
             raise x
-        result = getItem_result()
+        result = getRegisteredItem_result()
         result.read(iprot)
         iprot.readMessageEnd()
         if result.success is not None:
             return result.success
         if result.failure is not None:
             raise result.failure
-        raise TApplicationException(TApplicationException.MISSING_RESULT, "getItem failed: unknown result")
+        raise TApplicationException(TApplicationException.MISSING_RESULT, "getRegisteredItem failed: unknown result")
 
-    def getItems(self):
+    def getRegisteredItems(self):
         """
         Lists every registered item's registry and localized properties.
 
         """
-        self.send_getItems()
-        return self.recv_getItems()
+        self.send_getRegisteredItems()
+        return self.recv_getRegisteredItems()
 
-    def send_getItems(self):
-        self._oprot.writeMessageBegin('getItems', TMessageType.CALL, self._seqid)
-        args = getItems_args()
+    def send_getRegisteredItems(self):
+        self._oprot.writeMessageBegin('getRegisteredItems', TMessageType.CALL, self._seqid)
+        args = getRegisteredItems_args()
         args.write(self._oprot)
         self._oprot.writeMessageEnd()
         self._oprot.trans.flush()
 
-    def recv_getItems(self):
+    def recv_getRegisteredItems(self):
         iprot = self._iprot
         (fname, mtype, rseqid) = iprot.readMessageBegin()
         if mtype == TMessageType.EXCEPTION:
@@ -1180,35 +1180,35 @@ class Client(Iface):
             x.read(iprot)
             iprot.readMessageEnd()
             raise x
-        result = getItems_result()
+        result = getRegisteredItems_result()
         result.read(iprot)
         iprot.readMessageEnd()
         if result.success is not None:
             return result.success
         if result.failure is not None:
             raise result.failure
-        raise TApplicationException(TApplicationException.MISSING_RESULT, "getItems failed: unknown result")
+        raise TApplicationException(TApplicationException.MISSING_RESULT, "getRegisteredItems failed: unknown result")
 
-    def getBlockInfo(self, key):
+    def getRegisteredBlock(self, key):
         """
-        Reads a block's registry and localized properties by registry name.
+        Reads a registered block's registry and localized properties by registry name.
 
         Parameters:
          - key
 
         """
-        self.send_getBlockInfo(key)
-        return self.recv_getBlockInfo()
+        self.send_getRegisteredBlock(key)
+        return self.recv_getRegisteredBlock()
 
-    def send_getBlockInfo(self, key):
-        self._oprot.writeMessageBegin('getBlockInfo', TMessageType.CALL, self._seqid)
-        args = getBlockInfo_args()
+    def send_getRegisteredBlock(self, key):
+        self._oprot.writeMessageBegin('getRegisteredBlock', TMessageType.CALL, self._seqid)
+        args = getRegisteredBlock_args()
         args.key = key
         args.write(self._oprot)
         self._oprot.writeMessageEnd()
         self._oprot.trans.flush()
 
-    def recv_getBlockInfo(self):
+    def recv_getRegisteredBlock(self):
         iprot = self._iprot
         (fname, mtype, rseqid) = iprot.readMessageBegin()
         if mtype == TMessageType.EXCEPTION:
@@ -1216,31 +1216,31 @@ class Client(Iface):
             x.read(iprot)
             iprot.readMessageEnd()
             raise x
-        result = getBlockInfo_result()
+        result = getRegisteredBlock_result()
         result.read(iprot)
         iprot.readMessageEnd()
         if result.success is not None:
             return result.success
         if result.failure is not None:
             raise result.failure
-        raise TApplicationException(TApplicationException.MISSING_RESULT, "getBlockInfo failed: unknown result")
+        raise TApplicationException(TApplicationException.MISSING_RESULT, "getRegisteredBlock failed: unknown result")
 
-    def getBlockInfos(self):
+    def getRegisteredBlocks(self):
         """
         Lists every registered block's registry and localized properties.
 
         """
-        self.send_getBlockInfos()
-        return self.recv_getBlockInfos()
+        self.send_getRegisteredBlocks()
+        return self.recv_getRegisteredBlocks()
 
-    def send_getBlockInfos(self):
-        self._oprot.writeMessageBegin('getBlockInfos', TMessageType.CALL, self._seqid)
-        args = getBlockInfos_args()
+    def send_getRegisteredBlocks(self):
+        self._oprot.writeMessageBegin('getRegisteredBlocks', TMessageType.CALL, self._seqid)
+        args = getRegisteredBlocks_args()
         args.write(self._oprot)
         self._oprot.writeMessageEnd()
         self._oprot.trans.flush()
 
-    def recv_getBlockInfos(self):
+    def recv_getRegisteredBlocks(self):
         iprot = self._iprot
         (fname, mtype, rseqid) = iprot.readMessageBegin()
         if mtype == TMessageType.EXCEPTION:
@@ -1248,14 +1248,14 @@ class Client(Iface):
             x.read(iprot)
             iprot.readMessageEnd()
             raise x
-        result = getBlockInfos_result()
+        result = getRegisteredBlocks_result()
         result.read(iprot)
         iprot.readMessageEnd()
         if result.success is not None:
             return result.success
         if result.failure is not None:
             raise result.failure
-        raise TApplicationException(TApplicationException.MISSING_RESULT, "getBlockInfos failed: unknown result")
+        raise TApplicationException(TApplicationException.MISSING_RESULT, "getRegisteredBlocks failed: unknown result")
 
     def scanBlocks(self, request):
         """
@@ -2038,10 +2038,10 @@ class Processor(Iface, TProcessor):
         self._processMap["getBlock"] = Processor.process_getBlock
         self._processMap["getTileEntity"] = Processor.process_getTileEntity
         self._processMap["getItemStack"] = Processor.process_getItemStack
-        self._processMap["getItem"] = Processor.process_getItem
-        self._processMap["getItems"] = Processor.process_getItems
-        self._processMap["getBlockInfo"] = Processor.process_getBlockInfo
-        self._processMap["getBlockInfos"] = Processor.process_getBlockInfos
+        self._processMap["getRegisteredItem"] = Processor.process_getRegisteredItem
+        self._processMap["getRegisteredItems"] = Processor.process_getRegisteredItems
+        self._processMap["getRegisteredBlock"] = Processor.process_getRegisteredBlock
+        self._processMap["getRegisteredBlocks"] = Processor.process_getRegisteredBlocks
         self._processMap["scanBlocks"] = Processor.process_scanBlocks
         self._processMap["scanEntities"] = Processor.process_scanEntities
         self._processMap["raytrace"] = Processor.process_raytrace
@@ -2526,13 +2526,13 @@ class Processor(Iface, TProcessor):
         oprot.writeMessageEnd()
         oprot.trans.flush()
 
-    def process_getItem(self, seqid, iprot, oprot):
-        args = getItem_args()
+    def process_getRegisteredItem(self, seqid, iprot, oprot):
+        args = getRegisteredItem_args()
         args.read(iprot)
         iprot.readMessageEnd()
-        result = getItem_result()
+        result = getRegisteredItem_result()
         try:
-            result.success = self._handler.getItem(args.key)
+            result.success = self._handler.getRegisteredItem(args.key)
             msg_type = TMessageType.REPLY
         except TTransport.TTransportException:
             raise
@@ -2547,18 +2547,18 @@ class Processor(Iface, TProcessor):
             logging.exception('Unexpected exception in handler')
             msg_type = TMessageType.EXCEPTION
             result = TApplicationException(TApplicationException.INTERNAL_ERROR, 'Internal error')
-        oprot.writeMessageBegin("getItem", msg_type, seqid)
+        oprot.writeMessageBegin("getRegisteredItem", msg_type, seqid)
         result.write(oprot)
         oprot.writeMessageEnd()
         oprot.trans.flush()
 
-    def process_getItems(self, seqid, iprot, oprot):
-        args = getItems_args()
+    def process_getRegisteredItems(self, seqid, iprot, oprot):
+        args = getRegisteredItems_args()
         args.read(iprot)
         iprot.readMessageEnd()
-        result = getItems_result()
+        result = getRegisteredItems_result()
         try:
-            result.success = self._handler.getItems()
+            result.success = self._handler.getRegisteredItems()
             msg_type = TMessageType.REPLY
         except TTransport.TTransportException:
             raise
@@ -2573,18 +2573,18 @@ class Processor(Iface, TProcessor):
             logging.exception('Unexpected exception in handler')
             msg_type = TMessageType.EXCEPTION
             result = TApplicationException(TApplicationException.INTERNAL_ERROR, 'Internal error')
-        oprot.writeMessageBegin("getItems", msg_type, seqid)
+        oprot.writeMessageBegin("getRegisteredItems", msg_type, seqid)
         result.write(oprot)
         oprot.writeMessageEnd()
         oprot.trans.flush()
 
-    def process_getBlockInfo(self, seqid, iprot, oprot):
-        args = getBlockInfo_args()
+    def process_getRegisteredBlock(self, seqid, iprot, oprot):
+        args = getRegisteredBlock_args()
         args.read(iprot)
         iprot.readMessageEnd()
-        result = getBlockInfo_result()
+        result = getRegisteredBlock_result()
         try:
-            result.success = self._handler.getBlockInfo(args.key)
+            result.success = self._handler.getRegisteredBlock(args.key)
             msg_type = TMessageType.REPLY
         except TTransport.TTransportException:
             raise
@@ -2599,18 +2599,18 @@ class Processor(Iface, TProcessor):
             logging.exception('Unexpected exception in handler')
             msg_type = TMessageType.EXCEPTION
             result = TApplicationException(TApplicationException.INTERNAL_ERROR, 'Internal error')
-        oprot.writeMessageBegin("getBlockInfo", msg_type, seqid)
+        oprot.writeMessageBegin("getRegisteredBlock", msg_type, seqid)
         result.write(oprot)
         oprot.writeMessageEnd()
         oprot.trans.flush()
 
-    def process_getBlockInfos(self, seqid, iprot, oprot):
-        args = getBlockInfos_args()
+    def process_getRegisteredBlocks(self, seqid, iprot, oprot):
+        args = getRegisteredBlocks_args()
         args.read(iprot)
         iprot.readMessageEnd()
-        result = getBlockInfos_result()
+        result = getRegisteredBlocks_result()
         try:
-            result.success = self._handler.getBlockInfos()
+            result.success = self._handler.getRegisteredBlocks()
             msg_type = TMessageType.REPLY
         except TTransport.TTransportException:
             raise
@@ -2625,7 +2625,7 @@ class Processor(Iface, TProcessor):
             logging.exception('Unexpected exception in handler')
             msg_type = TMessageType.EXCEPTION
             result = TApplicationException(TApplicationException.INTERNAL_ERROR, 'Internal error')
-        oprot.writeMessageBegin("getBlockInfos", msg_type, seqid)
+        oprot.writeMessageBegin("getRegisteredBlocks", msg_type, seqid)
         result.write(oprot)
         oprot.writeMessageEnd()
         oprot.trans.flush()
@@ -5519,7 +5519,7 @@ getItemStack_result.thrift_spec = (
 )
 
 
-class getItem_args(object):
+class getRegisteredItem_args(object):
     """
     Attributes:
      - key
@@ -5553,7 +5553,7 @@ class getItem_args(object):
         if oprot._fast_encode is not None and self.thrift_spec is not None:
             oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
             return
-        oprot.writeStructBegin('getItem_args')
+        oprot.writeStructBegin('getRegisteredItem_args')
         if self.key is not None:
             oprot.writeFieldBegin('key', TType.STRING, 1)
             oprot.writeString(self.key.encode('utf-8') if sys.version_info[0] == 2 else self.key)
@@ -5574,14 +5574,14 @@ class getItem_args(object):
 
     def __ne__(self, other):
         return not (self == other)
-all_structs.append(getItem_args)
-getItem_args.thrift_spec = (
+all_structs.append(getRegisteredItem_args)
+getRegisteredItem_args.thrift_spec = (
     None,  # 0
     (1, TType.STRING, 'key', 'UTF8', None, ),  # 1
 )
 
 
-class getItem_result(object):
+class getRegisteredItem_result(object):
     """
     Attributes:
      - success
@@ -5623,7 +5623,7 @@ class getItem_result(object):
         if oprot._fast_encode is not None and self.thrift_spec is not None:
             oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
             return
-        oprot.writeStructBegin('getItem_result')
+        oprot.writeStructBegin('getRegisteredItem_result')
         if self.success is not None:
             oprot.writeFieldBegin('success', TType.STRUCT, 0)
             self.success.write(oprot)
@@ -5648,14 +5648,14 @@ class getItem_result(object):
 
     def __ne__(self, other):
         return not (self == other)
-all_structs.append(getItem_result)
-getItem_result.thrift_spec = (
+all_structs.append(getRegisteredItem_result)
+getRegisteredItem_result.thrift_spec = (
     (0, TType.STRUCT, 'success', [Item, None], None, ),  # 0
     (1, TType.STRUCT, 'failure', [HarnessFailure, None], None, ),  # 1
 )
 
 
-class getItems_args(object):
+class getRegisteredItems_args(object):
 
 
     def read(self, iprot):
@@ -5676,7 +5676,7 @@ class getItems_args(object):
         if oprot._fast_encode is not None and self.thrift_spec is not None:
             oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
             return
-        oprot.writeStructBegin('getItems_args')
+        oprot.writeStructBegin('getRegisteredItems_args')
         oprot.writeFieldStop()
         oprot.writeStructEnd()
 
@@ -5693,12 +5693,12 @@ class getItems_args(object):
 
     def __ne__(self, other):
         return not (self == other)
-all_structs.append(getItems_args)
-getItems_args.thrift_spec = (
+all_structs.append(getRegisteredItems_args)
+getRegisteredItems_args.thrift_spec = (
 )
 
 
-class getItems_result(object):
+class getRegisteredItems_result(object):
     """
     Attributes:
      - success
@@ -5745,7 +5745,7 @@ class getItems_result(object):
         if oprot._fast_encode is not None and self.thrift_spec is not None:
             oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
             return
-        oprot.writeStructBegin('getItems_result')
+        oprot.writeStructBegin('getRegisteredItems_result')
         if self.success is not None:
             oprot.writeFieldBegin('success', TType.LIST, 0)
             oprot.writeListBegin(TType.STRUCT, len(self.success))
@@ -5773,14 +5773,14 @@ class getItems_result(object):
 
     def __ne__(self, other):
         return not (self == other)
-all_structs.append(getItems_result)
-getItems_result.thrift_spec = (
+all_structs.append(getRegisteredItems_result)
+getRegisteredItems_result.thrift_spec = (
     (0, TType.LIST, 'success', (TType.STRUCT, [Item, None], False), None, ),  # 0
     (1, TType.STRUCT, 'failure', [HarnessFailure, None], None, ),  # 1
 )
 
 
-class getBlockInfo_args(object):
+class getRegisteredBlock_args(object):
     """
     Attributes:
      - key
@@ -5814,7 +5814,7 @@ class getBlockInfo_args(object):
         if oprot._fast_encode is not None and self.thrift_spec is not None:
             oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
             return
-        oprot.writeStructBegin('getBlockInfo_args')
+        oprot.writeStructBegin('getRegisteredBlock_args')
         if self.key is not None:
             oprot.writeFieldBegin('key', TType.STRING, 1)
             oprot.writeString(self.key.encode('utf-8') if sys.version_info[0] == 2 else self.key)
@@ -5835,14 +5835,14 @@ class getBlockInfo_args(object):
 
     def __ne__(self, other):
         return not (self == other)
-all_structs.append(getBlockInfo_args)
-getBlockInfo_args.thrift_spec = (
+all_structs.append(getRegisteredBlock_args)
+getRegisteredBlock_args.thrift_spec = (
     None,  # 0
     (1, TType.STRING, 'key', 'UTF8', None, ),  # 1
 )
 
 
-class getBlockInfo_result(object):
+class getRegisteredBlock_result(object):
     """
     Attributes:
      - success
@@ -5884,7 +5884,7 @@ class getBlockInfo_result(object):
         if oprot._fast_encode is not None and self.thrift_spec is not None:
             oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
             return
-        oprot.writeStructBegin('getBlockInfo_result')
+        oprot.writeStructBegin('getRegisteredBlock_result')
         if self.success is not None:
             oprot.writeFieldBegin('success', TType.STRUCT, 0)
             self.success.write(oprot)
@@ -5909,14 +5909,14 @@ class getBlockInfo_result(object):
 
     def __ne__(self, other):
         return not (self == other)
-all_structs.append(getBlockInfo_result)
-getBlockInfo_result.thrift_spec = (
+all_structs.append(getRegisteredBlock_result)
+getRegisteredBlock_result.thrift_spec = (
     (0, TType.STRUCT, 'success', [BlockTypeInfo, None], None, ),  # 0
     (1, TType.STRUCT, 'failure', [HarnessFailure, None], None, ),  # 1
 )
 
 
-class getBlockInfos_args(object):
+class getRegisteredBlocks_args(object):
 
 
     def read(self, iprot):
@@ -5937,7 +5937,7 @@ class getBlockInfos_args(object):
         if oprot._fast_encode is not None and self.thrift_spec is not None:
             oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
             return
-        oprot.writeStructBegin('getBlockInfos_args')
+        oprot.writeStructBegin('getRegisteredBlocks_args')
         oprot.writeFieldStop()
         oprot.writeStructEnd()
 
@@ -5954,12 +5954,12 @@ class getBlockInfos_args(object):
 
     def __ne__(self, other):
         return not (self == other)
-all_structs.append(getBlockInfos_args)
-getBlockInfos_args.thrift_spec = (
+all_structs.append(getRegisteredBlocks_args)
+getRegisteredBlocks_args.thrift_spec = (
 )
 
 
-class getBlockInfos_result(object):
+class getRegisteredBlocks_result(object):
     """
     Attributes:
      - success
@@ -6006,7 +6006,7 @@ class getBlockInfos_result(object):
         if oprot._fast_encode is not None and self.thrift_spec is not None:
             oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
             return
-        oprot.writeStructBegin('getBlockInfos_result')
+        oprot.writeStructBegin('getRegisteredBlocks_result')
         if self.success is not None:
             oprot.writeFieldBegin('success', TType.LIST, 0)
             oprot.writeListBegin(TType.STRUCT, len(self.success))
@@ -6034,8 +6034,8 @@ class getBlockInfos_result(object):
 
     def __ne__(self, other):
         return not (self == other)
-all_structs.append(getBlockInfos_result)
-getBlockInfos_result.thrift_spec = (
+all_structs.append(getRegisteredBlocks_result)
+getRegisteredBlocks_result.thrift_spec = (
     (0, TType.LIST, 'success', (TType.STRUCT, [BlockTypeInfo, None], False), None, ),  # 0
     (1, TType.STRUCT, 'failure', [HarnessFailure, None], None, ),  # 1
 )

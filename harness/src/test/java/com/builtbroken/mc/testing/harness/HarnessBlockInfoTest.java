@@ -37,7 +37,7 @@ class HarnessBlockInfoTest
 		probe.environments = EnumSet.of(HarnessEnvironment.CLIENT);
 
 		// Act
-		final BlockTypeInfo block = handler.getBlockInfo(KEY);
+		final BlockTypeInfo block = handler.getRegisteredBlock(KEY);
 
 		// Assert
 		assertEquals(Arrays.asList(probe.reply, KEY), Arrays.asList(block, probe.key),
@@ -52,7 +52,7 @@ class HarnessBlockInfoTest
 		probe.environments = EnumSet.allOf(HarnessEnvironment.class);
 
 		// Act
-		final EndpointInfo info = find(handler.getEndpoints(), EndpointRegistry.GET_BLOCK_INFO);
+		final EndpointInfo info = find(handler.getEndpoints(), EndpointRegistry.GET_REGISTERED_BLOCK);
 
 		// Assert
 		assertEquals(Arrays.asList(Arrays.asList("CLIENT", "LAN_SERVER", "DEDICATED_SERVER"), true),
@@ -68,7 +68,7 @@ class HarnessBlockInfoTest
 		probe.environments = EnumSet.of(HarnessEnvironment.CLIENT);
 
 		// Act
-		final List<BlockTypeInfo> blocks = handler.getBlockInfos();
+		final List<BlockTypeInfo> blocks = handler.getRegisteredBlocks();
 
 		// Assert
 		assertEquals(probe.blocks, blocks, "Every registered block must be returned with its properties");
@@ -82,7 +82,7 @@ class HarnessBlockInfoTest
 		probe.environments = EnumSet.allOf(HarnessEnvironment.class);
 
 		// Act
-		final EndpointInfo info = find(handler.getEndpoints(), EndpointRegistry.GET_BLOCK_INFOS);
+		final EndpointInfo info = find(handler.getEndpoints(), EndpointRegistry.GET_REGISTERED_BLOCKS);
 
 		// Assert
 		assertEquals(Arrays.asList(Arrays.asList("CLIENT", "LAN_SERVER", "DEDICATED_SERVER"), true),
@@ -98,14 +98,14 @@ class HarnessBlockInfoTest
 		probe.environments = EnumSet.of(HarnessEnvironment.CLIENT);
 
 		// Act and assert
-		assertRefused(harnessConstants.ERROR_REQUEST_INVALID, () -> handler.getBlockInfo(""),
+		assertRefused(harnessConstants.ERROR_REQUEST_INVALID, () -> handler.getRegisteredBlock(""),
 				"A registry name is required");
 	}
 
 	private static void assertRefused(String key, Executable call, String message)
 	{
 		final HarnessFailure failure = assertThrows(HarnessFailure.class, call, message);
-		assertEquals(Arrays.asList("getBlockInfo", key),
+		assertEquals(Arrays.asList("getRegisteredBlock", key),
 				Arrays.asList(failure.getEndpoint(), failure.getError().getKey()), message);
 	}
 

@@ -37,7 +37,7 @@ class HarnessItemTest
 		probe.environments = EnumSet.of(HarnessEnvironment.CLIENT);
 
 		// Act
-		final Item item = handler.getItem(KEY);
+		final Item item = handler.getRegisteredItem(KEY);
 
 		// Assert
 		assertEquals(Arrays.asList(probe.reply, KEY, "item.minecraft.stone", 64),
@@ -53,7 +53,7 @@ class HarnessItemTest
 		probe.environments = EnumSet.of(HarnessEnvironment.CLIENT);
 
 		// Act
-		final List<Item> items = handler.getItems();
+		final List<Item> items = handler.getRegisteredItems();
 
 		// Assert
 		assertEquals(Arrays.asList(probe.items, probe.items.get(0)), Arrays.asList(items, items.get(0)),
@@ -68,7 +68,7 @@ class HarnessItemTest
 		probe.environments = EnumSet.allOf(HarnessEnvironment.class);
 
 		// Act
-		final EndpointInfo info = find(handler.getEndpoints(), EndpointRegistry.GET_ITEM);
+		final EndpointInfo info = find(handler.getEndpoints(), EndpointRegistry.GET_REGISTERED_ITEM);
 
 		// Assert
 		assertEquals(Arrays.asList(Arrays.asList("CLIENT", "LAN_SERVER", "DEDICATED_SERVER"), true),
@@ -84,7 +84,7 @@ class HarnessItemTest
 		probe.environments = EnumSet.allOf(HarnessEnvironment.class);
 
 		// Act
-		final EndpointInfo info = find(handler.getEndpoints(), EndpointRegistry.GET_ITEMS);
+		final EndpointInfo info = find(handler.getEndpoints(), EndpointRegistry.GET_REGISTERED_ITEMS);
 
 		// Assert
 		assertEquals(Arrays.asList(Arrays.asList("CLIENT", "LAN_SERVER", "DEDICATED_SERVER"), true),
@@ -100,14 +100,15 @@ class HarnessItemTest
 		probe.environments = EnumSet.of(HarnessEnvironment.CLIENT);
 
 		// Act and assert
-		assertRefused(harnessConstants.ERROR_REQUEST_INVALID, () -> handler.getItem(""), "A registry name is required");
+		assertRefused(harnessConstants.ERROR_REQUEST_INVALID, () -> handler.getRegisteredItem(""),
+				"A registry name is required");
 	}
 
 	private static void assertRefused(String key, Executable call, String message)
 	{
 		final HarnessFailure failure = assertThrows(HarnessFailure.class, call, message);
-		assertEquals(Arrays.asList("getItem", key), Arrays.asList(failure.getEndpoint(), failure.getError().getKey()),
-				message);
+		assertEquals(Arrays.asList("getRegisteredItem", key),
+				Arrays.asList(failure.getEndpoint(), failure.getError().getKey()), message);
 	}
 
 	private static EndpointInfo find(EndpointCatalog catalog, String name)

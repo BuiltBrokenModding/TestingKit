@@ -32,12 +32,12 @@ public final class EndpointRegistry
 	public static final String SET_PLAYER_AIM = "setPlayerAim";
 	public static final String AIM_AT = "aimAt";
 	public static final String GET_BLOCK = "getBlock";
-	public static final String GET_BLOCK_INFO = "getBlockInfo";
-	public static final String GET_BLOCK_INFOS = "getBlockInfos";
+	public static final String GET_REGISTERED_BLOCK = "getRegisteredBlock";
+	public static final String GET_REGISTERED_BLOCKS = "getRegisteredBlocks";
 	public static final String GET_TILE_ENTITY = "getTileEntity";
 	public static final String GET_ITEM_STACK = "getItemStack";
-	public static final String GET_ITEM = "getItem";
-	public static final String GET_ITEMS = "getItems";
+	public static final String GET_REGISTERED_ITEM = "getRegisteredItem";
+	public static final String GET_REGISTERED_ITEMS = "getRegisteredItems";
 	public static final String SCAN_BLOCKS = "scanBlocks";
 	public static final String SCAN_ENTITIES = "scanEntities";
 	public static final String RAYTRACE = "raytrace";
@@ -94,15 +94,17 @@ public final class EndpointRegistry
 				new EndpointDefinition(SET_PLAYER_AIM, "Turns a player's view", everywhere),
 				new EndpointDefinition(AIM_AT, "Turns a player to look at a point", everywhere),
 				new EndpointDefinition(GET_BLOCK, "Reports one block in a world", everywhere),
-				new EndpointDefinition(GET_BLOCK_INFO, "Reports a block's registry and localized properties",
+				new EndpointDefinition(GET_REGISTERED_BLOCK, "Reports a block's registry and localized properties",
 						everywhere),
-				new EndpointDefinition(GET_BLOCK_INFOS, "Lists registered blocks and their localized properties",
+				new EndpointDefinition(GET_REGISTERED_BLOCKS, "Lists registered blocks and their localized properties",
 						everywhere),
 				new EndpointDefinition(GET_TILE_ENTITY, "Reports a block's tile entity and its NBT", everywhere),
 				new EndpointDefinition(GET_ITEM_STACK, "Reports an item stack in a player's menu and its NBT",
 						everywhere),
-				new EndpointDefinition(GET_ITEM, "Reports an item's registry and localized properties", everywhere),
-				new EndpointDefinition(GET_ITEMS, "Lists registered items and their localized properties", everywhere),
+				new EndpointDefinition(GET_REGISTERED_ITEM, "Reports an item's registry and localized properties",
+						everywhere),
+				new EndpointDefinition(GET_REGISTERED_ITEMS, "Lists registered items and their localized properties",
+						everywhere),
 				new EndpointDefinition(SCAN_BLOCKS, "Finds blocks in an area of a world", everywhere),
 				new EndpointDefinition(SCAN_ENTITIES, "Finds entities in a box of a world", everywhere),
 				new EndpointDefinition(RAYTRACE, "Reports what a player's line of sight meets", everywhere),

@@ -355,13 +355,15 @@ class HarnessEndpointsTest
 		final EndpointCatalog catalog = defaultHandler().getEndpoints();
 
 		// Assert
-		assertEquals(Arrays.asList("isReady", "getStatus", "getCurrentPlayerWorld", "getWorldInfo", "getWorlds",
-				"setGameRule", "getEntity", "getPlayer", "teleportPlayer", "getPlayerAim", "setPlayerAim", "aimAt",
-				"getBlock", "getBlockInfo", "getBlockInfos", "getTileEntity", "getItemStack", "getItem", "getItems",
-				"scanBlocks", "scanEntities", "raytrace", "getScreen", "getCreativeTabs", "getContainerSlots",
-				"getMousePosition", "setMousePosition", "sendMouseButtonEvent", "clickMouseButton", "scrollMouseWheel",
-				"sendKeyEvent", "clickKey", "typeText", "getWindowFocus", "setWindowFocus", "clearWindowFocus",
-				"takeScreenshot", "takeScreenshotRegion", "runSequence", "waitForOperation", "getEndpoints"),
+		assertEquals(
+				Arrays.asList("isReady", "getStatus", "getCurrentPlayerWorld", "getWorldInfo", "getWorlds",
+						"setGameRule", "getEntity", "getPlayer", "teleportPlayer", "getPlayerAim", "setPlayerAim",
+						"aimAt", "getBlock", "getRegisteredBlock", "getRegisteredBlocks", "getTileEntity",
+						"getItemStack", "getRegisteredItem", "getRegisteredItems", "scanBlocks", "scanEntities",
+						"raytrace", "getScreen", "getCreativeTabs", "getContainerSlots", "getMousePosition",
+						"setMousePosition", "sendMouseButtonEvent", "clickMouseButton", "scrollMouseWheel",
+						"sendKeyEvent", "clickKey", "typeText", "getWindowFocus", "setWindowFocus", "clearWindowFocus",
+						"takeScreenshot", "takeScreenshotRegion", "runSequence", "waitForOperation", "getEndpoints"),
 				endpointNames(catalog), "The catalog must list each call of the service");
 	}
 
@@ -1117,6 +1119,8 @@ class HarnessEndpointsTest
 		private List<WorldReference> worldReferences = Collections.emptyList();
 		private String requestedDimensionId;
 		private final GameRuleResult gameRuleResult = new GameRuleResult("doWeatherCycle", "true", "false", true);
+		private final Item itemInfo = new Item("minecraft:stone", "Stone").setTranslationKey("item.minecraft.stone")
+				.setMaxStackSize(64);
 		private List<Item> itemEntries = Collections.emptyList();
 		private final BlockTypeInfo blockTypeInfo = new BlockTypeInfo("minecraft:stone", "Stone")
 				.setTranslationKey("block.minecraft.stone");
@@ -1165,6 +1169,12 @@ class HarnessEndpointsTest
 		public List<WorldReference> worlds()
 		{
 			return worldReferences;
+		}
+
+		@Override
+		public Item itemInfo(String key)
+		{
+			return itemInfo;
 		}
 
 		@Override
@@ -1294,6 +1304,17 @@ class HarnessEndpointsTest
 		}
 
 		@Test
+		@DisplayName("returns registered item details over the Thrift wire")
+		void registeredItemInfoTravelsOverTheWire() throws TException
+		{
+			// Act
+			final Item actual = client.getRegisteredItem("minecraft:stone");
+
+			// Assert
+			assertEquals(probe.itemInfo, actual, "Item metadata must survive a Thrift round trip");
+		}
+
+		@Test
 		@DisplayName("returns the item registry over the Thrift wire")
 		void itemListTravelsOverTheWire() throws TException
 		{
@@ -1303,7 +1324,7 @@ class HarnessEndpointsTest
 			probe.itemEntries = Collections.singletonList(expectedItem);
 
 			// Act
-			final List<Item> actual = client.getItems();
+			final List<Item> actual = client.getRegisteredItems();
 
 			// Assert
 			assertEquals(Collections.singletonList(expectedItem), actual,
@@ -1315,7 +1336,7 @@ class HarnessEndpointsTest
 		void blockInfoTravelsOverTheWire() throws TException
 		{
 			// Act
-			final BlockTypeInfo actual = client.getBlockInfo("minecraft:stone");
+			final BlockTypeInfo actual = client.getRegisteredBlock("minecraft:stone");
 
 			// Assert
 			assertEquals(probe.blockTypeInfo, actual, "Block metadata must survive a Thrift round trip");
@@ -1329,7 +1350,7 @@ class HarnessEndpointsTest
 			probe.blockTypeEntries = Collections.singletonList(probe.blockTypeInfo);
 
 			// Act
-			final List<BlockTypeInfo> actual = client.getBlockInfos();
+			final List<BlockTypeInfo> actual = client.getRegisteredBlocks();
 
 			// Assert
 			assertEquals(Collections.singletonList(probe.blockTypeInfo), actual,
@@ -1418,9 +1439,10 @@ class HarnessEndpointsTest
 							new EndpointDefinition(EndpointRegistry.GET_WORLD_INFO, "world info", SERVER_WORLDS),
 							new EndpointDefinition(EndpointRegistry.GET_WORLDS, "world list", SERVER_WORLDS),
 							new EndpointDefinition(EndpointRegistry.SET_GAME_RULE, "set game rule", SERVER_WORLDS),
-							new EndpointDefinition(EndpointRegistry.GET_BLOCK_INFO, "block info", EVERYWHERE),
-							new EndpointDefinition(EndpointRegistry.GET_BLOCK_INFOS, "block list", EVERYWHERE),
-							new EndpointDefinition(EndpointRegistry.GET_ITEMS, "item list", EVERYWHERE),
+							new EndpointDefinition(EndpointRegistry.GET_REGISTERED_BLOCK, "block info", EVERYWHERE),
+							new EndpointDefinition(EndpointRegistry.GET_REGISTERED_BLOCKS, "block list", EVERYWHERE),
+							new EndpointDefinition(EndpointRegistry.GET_REGISTERED_ITEM, "item info", EVERYWHERE),
+							new EndpointDefinition(EndpointRegistry.GET_REGISTERED_ITEMS, "item list", EVERYWHERE),
 							new EndpointDefinition(EndpointRegistry.GET_SCREEN, "screen", CLIENT_ONLY),
 							new EndpointDefinition(EndpointRegistry.GET_ENDPOINTS, "list", EVERYWHERE)));
 		}

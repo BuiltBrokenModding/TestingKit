@@ -398,9 +398,9 @@ public class HarnessServiceHandler implements HarnessService.Iface
 	}
 
 	@Override
-	public BlockTypeInfo getBlockInfo(String key) throws HarnessFailure
+	public BlockTypeInfo getRegisteredBlock(String key) throws HarnessFailure
 	{
-		return call(EndpointRegistry.GET_BLOCK_INFO, () ->
+		return call(EndpointRegistry.GET_REGISTERED_BLOCK, () ->
 		{
 			if (key == null || key.trim().isEmpty())
 			{
@@ -411,9 +411,9 @@ public class HarnessServiceHandler implements HarnessService.Iface
 	}
 
 	@Override
-	public List<BlockTypeInfo> getBlockInfos() throws HarnessFailure
+	public List<BlockTypeInfo> getRegisteredBlocks() throws HarnessFailure
 	{
-		return call(EndpointRegistry.GET_BLOCK_INFOS, probe::registeredBlocks);
+		return call(EndpointRegistry.GET_REGISTERED_BLOCKS, probe::registeredBlocks);
 	}
 
 	@Override
@@ -445,9 +445,9 @@ public class HarnessServiceHandler implements HarnessService.Iface
 	}
 
 	@Override
-	public Item getItem(String key) throws HarnessFailure
+	public Item getRegisteredItem(String key) throws HarnessFailure
 	{
-		return call(EndpointRegistry.GET_ITEM, () ->
+		return call(EndpointRegistry.GET_REGISTERED_ITEM, () ->
 		{
 			if (key == null || key.trim().isEmpty())
 			{
@@ -458,9 +458,9 @@ public class HarnessServiceHandler implements HarnessService.Iface
 	}
 
 	@Override
-	public List<Item> getItems() throws HarnessFailure
+	public List<Item> getRegisteredItems() throws HarnessFailure
 	{
-		return call(EndpointRegistry.GET_ITEMS, probe::registeredItems);
+		return call(EndpointRegistry.GET_REGISTERED_ITEMS, probe::registeredItems);
 	}
 
 	@Override
