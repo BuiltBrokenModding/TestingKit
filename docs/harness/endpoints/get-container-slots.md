@@ -48,6 +48,7 @@ Source: [`harness.thrift`](../../../protocol/harness.thrift).
 | `count` | `i32` | Number of items in the stack |
 | `damage` | `optional i32` | Current damage; set together with `maxDamage` for damageable items |
 | `maxDamage` | `optional i32` | Maximum damage; set together with `damage` for damageable items |
+| `nbt` | `optional map<string, NbtTag>` | Never set by `getContainerSlots`; see [getItemStack](get-item-stack.md) |
 
 ### Item
 
@@ -56,7 +57,7 @@ Source: [`harness.thrift`](../../../protocol/harness.thrift).
 | `key` | `string` | Registry name, such as `minecraft:iron_ingot` |
 | `name` | `string` | Localized name of the item type, excluding stack-specific custom names |
 
-Stack NBT is not included.
+Stack NBT is not included; read one slot with [getItemStack](get-item-stack.md) to get it.
 
 ## Example
 

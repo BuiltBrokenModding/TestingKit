@@ -403,14 +403,14 @@ public class NbtTag extends org.apache.thrift.TUnion<NbtTag, NbtTag._Fields> {
           if (field.type == LIST_VALUE_FIELD_DESC.type) {
             java.util.List<NbtTag> listValue;
             {
-              org.apache.thrift.protocol.TList _list96 = iprot.readListBegin();
-              listValue = new java.util.ArrayList<NbtTag>(_list96.size);
-              @org.apache.thrift.annotation.Nullable NbtTag _elem97;
-              for (int _i98 = 0; _i98 < _list96.size; ++_i98)
+              org.apache.thrift.protocol.TList _list44 = iprot.readListBegin();
+              listValue = new java.util.ArrayList<NbtTag>(_list44.size);
+              @org.apache.thrift.annotation.Nullable NbtTag _elem45;
+              for (int _i46 = 0; _i46 < _list44.size; ++_i46)
               {
-                _elem97 = new NbtTag();
-                _elem97.read(iprot);
-                listValue.add(_elem97);
+                _elem45 = new NbtTag();
+                _elem45.read(iprot);
+                listValue.add(_elem45);
               }
               iprot.readListEnd();
             }
@@ -423,16 +423,16 @@ public class NbtTag extends org.apache.thrift.TUnion<NbtTag, NbtTag._Fields> {
           if (field.type == COMPOUND_VALUE_FIELD_DESC.type) {
             java.util.Map<java.lang.String,NbtTag> compoundValue;
             {
-              org.apache.thrift.protocol.TMap _map99 = iprot.readMapBegin();
-              compoundValue = new java.util.HashMap<java.lang.String,NbtTag>(2*_map99.size);
-              @org.apache.thrift.annotation.Nullable java.lang.String _key100;
-              @org.apache.thrift.annotation.Nullable NbtTag _val101;
-              for (int _i102 = 0; _i102 < _map99.size; ++_i102)
+              org.apache.thrift.protocol.TMap _map47 = iprot.readMapBegin();
+              compoundValue = new java.util.HashMap<java.lang.String,NbtTag>(2*_map47.size);
+              @org.apache.thrift.annotation.Nullable java.lang.String _key48;
+              @org.apache.thrift.annotation.Nullable NbtTag _val49;
+              for (int _i50 = 0; _i50 < _map47.size; ++_i50)
               {
-                _key100 = iprot.readString();
-                _val101 = new NbtTag();
-                _val101.read(iprot);
-                compoundValue.put(_key100, _val101);
+                _key48 = iprot.readString();
+                _val49 = new NbtTag();
+                _val49.read(iprot);
+                compoundValue.put(_key48, _val49);
               }
               iprot.readMapEnd();
             }
@@ -445,13 +445,13 @@ public class NbtTag extends org.apache.thrift.TUnion<NbtTag, NbtTag._Fields> {
           if (field.type == INT_ARRAY_VALUE_FIELD_DESC.type) {
             java.util.List<java.lang.Integer> intArrayValue;
             {
-              org.apache.thrift.protocol.TList _list103 = iprot.readListBegin();
-              intArrayValue = new java.util.ArrayList<java.lang.Integer>(_list103.size);
-              int _elem104;
-              for (int _i105 = 0; _i105 < _list103.size; ++_i105)
+              org.apache.thrift.protocol.TList _list51 = iprot.readListBegin();
+              intArrayValue = new java.util.ArrayList<java.lang.Integer>(_list51.size);
+              int _elem52;
+              for (int _i53 = 0; _i53 < _list51.size; ++_i53)
               {
-                _elem104 = iprot.readI32();
-                intArrayValue.add(_elem104);
+                _elem52 = iprot.readI32();
+                intArrayValue.add(_elem52);
               }
               iprot.readListEnd();
             }
@@ -464,13 +464,13 @@ public class NbtTag extends org.apache.thrift.TUnion<NbtTag, NbtTag._Fields> {
           if (field.type == LONG_ARRAY_VALUE_FIELD_DESC.type) {
             java.util.List<java.lang.Long> longArrayValue;
             {
-              org.apache.thrift.protocol.TList _list106 = iprot.readListBegin();
-              longArrayValue = new java.util.ArrayList<java.lang.Long>(_list106.size);
-              long _elem107;
-              for (int _i108 = 0; _i108 < _list106.size; ++_i108)
+              org.apache.thrift.protocol.TList _list54 = iprot.readListBegin();
+              longArrayValue = new java.util.ArrayList<java.lang.Long>(_list54.size);
+              long _elem55;
+              for (int _i56 = 0; _i56 < _list54.size; ++_i56)
               {
-                _elem107 = iprot.readI64();
-                longArrayValue.add(_elem107);
+                _elem55 = iprot.readI64();
+                longArrayValue.add(_elem55);
               }
               iprot.readListEnd();
             }
@@ -527,9 +527,9 @@ public class NbtTag extends org.apache.thrift.TUnion<NbtTag, NbtTag._Fields> {
         java.util.List<NbtTag> listValue = (java.util.List<NbtTag>)value_;
         {
           oprot.writeListBegin(new org.apache.thrift.protocol.TList(org.apache.thrift.protocol.TType.STRUCT, listValue.size()));
-          for (NbtTag _iter109 : listValue)
+          for (NbtTag _iter57 : listValue)
           {
-            _iter109.write(oprot);
+            _iter57.write(oprot);
           }
           oprot.writeListEnd();
         }
@@ -538,10 +538,10 @@ public class NbtTag extends org.apache.thrift.TUnion<NbtTag, NbtTag._Fields> {
         java.util.Map<java.lang.String,NbtTag> compoundValue = (java.util.Map<java.lang.String,NbtTag>)value_;
         {
           oprot.writeMapBegin(new org.apache.thrift.protocol.TMap(org.apache.thrift.protocol.TType.STRING, org.apache.thrift.protocol.TType.STRUCT, compoundValue.size()));
-          for (java.util.Map.Entry<java.lang.String, NbtTag> _iter110 : compoundValue.entrySet())
+          for (java.util.Map.Entry<java.lang.String, NbtTag> _iter58 : compoundValue.entrySet())
           {
-            oprot.writeString(_iter110.getKey());
-            _iter110.getValue().write(oprot);
+            oprot.writeString(_iter58.getKey());
+            _iter58.getValue().write(oprot);
           }
           oprot.writeMapEnd();
         }
@@ -550,9 +550,9 @@ public class NbtTag extends org.apache.thrift.TUnion<NbtTag, NbtTag._Fields> {
         java.util.List<java.lang.Integer> intArrayValue = (java.util.List<java.lang.Integer>)value_;
         {
           oprot.writeListBegin(new org.apache.thrift.protocol.TList(org.apache.thrift.protocol.TType.I32, intArrayValue.size()));
-          for (int _iter111 : intArrayValue)
+          for (int _iter59 : intArrayValue)
           {
-            oprot.writeI32(_iter111);
+            oprot.writeI32(_iter59);
           }
           oprot.writeListEnd();
         }
@@ -561,9 +561,9 @@ public class NbtTag extends org.apache.thrift.TUnion<NbtTag, NbtTag._Fields> {
         java.util.List<java.lang.Long> longArrayValue = (java.util.List<java.lang.Long>)value_;
         {
           oprot.writeListBegin(new org.apache.thrift.protocol.TList(org.apache.thrift.protocol.TType.I64, longArrayValue.size()));
-          for (long _iter112 : longArrayValue)
+          for (long _iter60 : longArrayValue)
           {
-            oprot.writeI64(_iter112);
+            oprot.writeI64(_iter60);
           }
           oprot.writeListEnd();
         }
@@ -613,14 +613,14 @@ public class NbtTag extends org.apache.thrift.TUnion<NbtTag, NbtTag._Fields> {
         case LIST_VALUE:
           java.util.List<NbtTag> listValue;
           {
-            org.apache.thrift.protocol.TList _list113 = iprot.readListBegin();
-            listValue = new java.util.ArrayList<NbtTag>(_list113.size);
-            @org.apache.thrift.annotation.Nullable NbtTag _elem114;
-            for (int _i115 = 0; _i115 < _list113.size; ++_i115)
+            org.apache.thrift.protocol.TList _list61 = iprot.readListBegin();
+            listValue = new java.util.ArrayList<NbtTag>(_list61.size);
+            @org.apache.thrift.annotation.Nullable NbtTag _elem62;
+            for (int _i63 = 0; _i63 < _list61.size; ++_i63)
             {
-              _elem114 = new NbtTag();
-              _elem114.read(iprot);
-              listValue.add(_elem114);
+              _elem62 = new NbtTag();
+              _elem62.read(iprot);
+              listValue.add(_elem62);
             }
             iprot.readListEnd();
           }
@@ -628,16 +628,16 @@ public class NbtTag extends org.apache.thrift.TUnion<NbtTag, NbtTag._Fields> {
         case COMPOUND_VALUE:
           java.util.Map<java.lang.String,NbtTag> compoundValue;
           {
-            org.apache.thrift.protocol.TMap _map116 = iprot.readMapBegin();
-            compoundValue = new java.util.HashMap<java.lang.String,NbtTag>(2*_map116.size);
-            @org.apache.thrift.annotation.Nullable java.lang.String _key117;
-            @org.apache.thrift.annotation.Nullable NbtTag _val118;
-            for (int _i119 = 0; _i119 < _map116.size; ++_i119)
+            org.apache.thrift.protocol.TMap _map64 = iprot.readMapBegin();
+            compoundValue = new java.util.HashMap<java.lang.String,NbtTag>(2*_map64.size);
+            @org.apache.thrift.annotation.Nullable java.lang.String _key65;
+            @org.apache.thrift.annotation.Nullable NbtTag _val66;
+            for (int _i67 = 0; _i67 < _map64.size; ++_i67)
             {
-              _key117 = iprot.readString();
-              _val118 = new NbtTag();
-              _val118.read(iprot);
-              compoundValue.put(_key117, _val118);
+              _key65 = iprot.readString();
+              _val66 = new NbtTag();
+              _val66.read(iprot);
+              compoundValue.put(_key65, _val66);
             }
             iprot.readMapEnd();
           }
@@ -645,13 +645,13 @@ public class NbtTag extends org.apache.thrift.TUnion<NbtTag, NbtTag._Fields> {
         case INT_ARRAY_VALUE:
           java.util.List<java.lang.Integer> intArrayValue;
           {
-            org.apache.thrift.protocol.TList _list120 = iprot.readListBegin();
-            intArrayValue = new java.util.ArrayList<java.lang.Integer>(_list120.size);
-            int _elem121;
-            for (int _i122 = 0; _i122 < _list120.size; ++_i122)
+            org.apache.thrift.protocol.TList _list68 = iprot.readListBegin();
+            intArrayValue = new java.util.ArrayList<java.lang.Integer>(_list68.size);
+            int _elem69;
+            for (int _i70 = 0; _i70 < _list68.size; ++_i70)
             {
-              _elem121 = iprot.readI32();
-              intArrayValue.add(_elem121);
+              _elem69 = iprot.readI32();
+              intArrayValue.add(_elem69);
             }
             iprot.readListEnd();
           }
@@ -659,13 +659,13 @@ public class NbtTag extends org.apache.thrift.TUnion<NbtTag, NbtTag._Fields> {
         case LONG_ARRAY_VALUE:
           java.util.List<java.lang.Long> longArrayValue;
           {
-            org.apache.thrift.protocol.TList _list123 = iprot.readListBegin();
-            longArrayValue = new java.util.ArrayList<java.lang.Long>(_list123.size);
-            long _elem124;
-            for (int _i125 = 0; _i125 < _list123.size; ++_i125)
+            org.apache.thrift.protocol.TList _list71 = iprot.readListBegin();
+            longArrayValue = new java.util.ArrayList<java.lang.Long>(_list71.size);
+            long _elem72;
+            for (int _i73 = 0; _i73 < _list71.size; ++_i73)
             {
-              _elem124 = iprot.readI64();
-              longArrayValue.add(_elem124);
+              _elem72 = iprot.readI64();
+              longArrayValue.add(_elem72);
             }
             iprot.readListEnd();
           }
@@ -717,9 +717,9 @@ public class NbtTag extends org.apache.thrift.TUnion<NbtTag, NbtTag._Fields> {
         java.util.List<NbtTag> listValue = (java.util.List<NbtTag>)value_;
         {
           oprot.writeListBegin(new org.apache.thrift.protocol.TList(org.apache.thrift.protocol.TType.STRUCT, listValue.size()));
-          for (NbtTag _iter126 : listValue)
+          for (NbtTag _iter74 : listValue)
           {
-            _iter126.write(oprot);
+            _iter74.write(oprot);
           }
           oprot.writeListEnd();
         }
@@ -728,10 +728,10 @@ public class NbtTag extends org.apache.thrift.TUnion<NbtTag, NbtTag._Fields> {
         java.util.Map<java.lang.String,NbtTag> compoundValue = (java.util.Map<java.lang.String,NbtTag>)value_;
         {
           oprot.writeMapBegin(new org.apache.thrift.protocol.TMap(org.apache.thrift.protocol.TType.STRING, org.apache.thrift.protocol.TType.STRUCT, compoundValue.size()));
-          for (java.util.Map.Entry<java.lang.String, NbtTag> _iter127 : compoundValue.entrySet())
+          for (java.util.Map.Entry<java.lang.String, NbtTag> _iter75 : compoundValue.entrySet())
           {
-            oprot.writeString(_iter127.getKey());
-            _iter127.getValue().write(oprot);
+            oprot.writeString(_iter75.getKey());
+            _iter75.getValue().write(oprot);
           }
           oprot.writeMapEnd();
         }
@@ -740,9 +740,9 @@ public class NbtTag extends org.apache.thrift.TUnion<NbtTag, NbtTag._Fields> {
         java.util.List<java.lang.Integer> intArrayValue = (java.util.List<java.lang.Integer>)value_;
         {
           oprot.writeListBegin(new org.apache.thrift.protocol.TList(org.apache.thrift.protocol.TType.I32, intArrayValue.size()));
-          for (int _iter128 : intArrayValue)
+          for (int _iter76 : intArrayValue)
           {
-            oprot.writeI32(_iter128);
+            oprot.writeI32(_iter76);
           }
           oprot.writeListEnd();
         }
@@ -751,9 +751,9 @@ public class NbtTag extends org.apache.thrift.TUnion<NbtTag, NbtTag._Fields> {
         java.util.List<java.lang.Long> longArrayValue = (java.util.List<java.lang.Long>)value_;
         {
           oprot.writeListBegin(new org.apache.thrift.protocol.TList(org.apache.thrift.protocol.TType.I64, longArrayValue.size()));
-          for (long _iter129 : longArrayValue)
+          for (long _iter77 : longArrayValue)
           {
-            oprot.writeI64(_iter129);
+            oprot.writeI64(_iter77);
           }
           oprot.writeListEnd();
         }

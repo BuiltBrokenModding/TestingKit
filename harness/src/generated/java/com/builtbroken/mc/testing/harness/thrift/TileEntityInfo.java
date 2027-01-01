@@ -659,16 +659,16 @@ public class TileEntityInfo implements org.apache.thrift.TBase<TileEntityInfo, T
           case 4: // NBT
             if (schemeField.type == org.apache.thrift.protocol.TType.MAP) {
               {
-                org.apache.thrift.protocol.TMap _map130 = iprot.readMapBegin();
-                struct.nbt = new java.util.HashMap<java.lang.String,NbtTag>(2*_map130.size);
-                @org.apache.thrift.annotation.Nullable java.lang.String _key131;
-                @org.apache.thrift.annotation.Nullable NbtTag _val132;
-                for (int _i133 = 0; _i133 < _map130.size; ++_i133)
+                org.apache.thrift.protocol.TMap _map140 = iprot.readMapBegin();
+                struct.nbt = new java.util.HashMap<java.lang.String,NbtTag>(2*_map140.size);
+                @org.apache.thrift.annotation.Nullable java.lang.String _key141;
+                @org.apache.thrift.annotation.Nullable NbtTag _val142;
+                for (int _i143 = 0; _i143 < _map140.size; ++_i143)
                 {
-                  _key131 = iprot.readString();
-                  _val132 = new NbtTag();
-                  _val132.read(iprot);
-                  struct.nbt.put(_key131, _val132);
+                  _key141 = iprot.readString();
+                  _val142 = new NbtTag();
+                  _val142.read(iprot);
+                  struct.nbt.put(_key141, _val142);
                 }
                 iprot.readMapEnd();
               }
@@ -713,10 +713,10 @@ public class TileEntityInfo implements org.apache.thrift.TBase<TileEntityInfo, T
           oprot.writeFieldBegin(NBT_FIELD_DESC);
           {
             oprot.writeMapBegin(new org.apache.thrift.protocol.TMap(org.apache.thrift.protocol.TType.STRING, org.apache.thrift.protocol.TType.STRUCT, struct.nbt.size()));
-            for (java.util.Map.Entry<java.lang.String, NbtTag> _iter134 : struct.nbt.entrySet())
+            for (java.util.Map.Entry<java.lang.String, NbtTag> _iter144 : struct.nbt.entrySet())
             {
-              oprot.writeString(_iter134.getKey());
-              _iter134.getValue().write(oprot);
+              oprot.writeString(_iter144.getKey());
+              _iter144.getValue().write(oprot);
             }
             oprot.writeMapEnd();
           }
@@ -767,10 +767,10 @@ public class TileEntityInfo implements org.apache.thrift.TBase<TileEntityInfo, T
       if (struct.isSetNbt()) {
         {
           oprot.writeI32(struct.nbt.size());
-          for (java.util.Map.Entry<java.lang.String, NbtTag> _iter135 : struct.nbt.entrySet())
+          for (java.util.Map.Entry<java.lang.String, NbtTag> _iter145 : struct.nbt.entrySet())
           {
-            oprot.writeString(_iter135.getKey());
-            _iter135.getValue().write(oprot);
+            oprot.writeString(_iter145.getKey());
+            _iter145.getValue().write(oprot);
           }
         }
       }
@@ -794,16 +794,16 @@ public class TileEntityInfo implements org.apache.thrift.TBase<TileEntityInfo, T
       }
       if (incoming.get(3)) {
         {
-          org.apache.thrift.protocol.TMap _map136 = iprot.readMapBegin(org.apache.thrift.protocol.TType.STRING, org.apache.thrift.protocol.TType.STRUCT); 
-          struct.nbt = new java.util.HashMap<java.lang.String,NbtTag>(2*_map136.size);
-          @org.apache.thrift.annotation.Nullable java.lang.String _key137;
-          @org.apache.thrift.annotation.Nullable NbtTag _val138;
-          for (int _i139 = 0; _i139 < _map136.size; ++_i139)
+          org.apache.thrift.protocol.TMap _map146 = iprot.readMapBegin(org.apache.thrift.protocol.TType.STRING, org.apache.thrift.protocol.TType.STRUCT); 
+          struct.nbt = new java.util.HashMap<java.lang.String,NbtTag>(2*_map146.size);
+          @org.apache.thrift.annotation.Nullable java.lang.String _key147;
+          @org.apache.thrift.annotation.Nullable NbtTag _val148;
+          for (int _i149 = 0; _i149 < _map146.size; ++_i149)
           {
-            _key137 = iprot.readString();
-            _val138 = new NbtTag();
-            _val138.read(iprot);
-            struct.nbt.put(_key137, _val138);
+            _key147 = iprot.readString();
+            _val148 = new NbtTag();
+            _val148.read(iprot);
+            struct.nbt.put(_key147, _val148);
           }
         }
         struct.setNbtIsSet(true);

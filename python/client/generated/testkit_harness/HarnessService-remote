@@ -40,6 +40,7 @@ if len(sys.argv) <= 1 or sys.argv[1] == '--help':
     print('  OperationResult aimAt(AimAtRequest request, i32 waitMillis)')
     print('  BlockInfo getBlock(BlockQuery query)')
     print('  TileEntityInfo getTileEntity(BlockQuery query)')
+    print('  ItemStack getItemStack(ItemQuery query)')
     print('  BlockScanResult scanBlocks(BlockScanRequest request)')
     print('  EntityScanResult scanEntities(EntityScanRequest request)')
     print('  RaytraceResult raytrace(RaytraceRequest request)')
@@ -234,6 +235,12 @@ elif cmd == 'getTileEntity':
         print('getTileEntity requires 1 args')
         sys.exit(1)
     pp.pprint(client.getTileEntity(eval(args[0]),))
+
+elif cmd == 'getItemStack':
+    if len(args) != 1:
+        print('getItemStack requires 1 args')
+        sys.exit(1)
+    pp.pprint(client.getItemStack(eval(args[0]),))
 
 elif cmd == 'scanBlocks':
     if len(args) != 1:

@@ -17,7 +17,7 @@ from harness_client import ACTION_WAIT_MILLIS, require_success
 from harness_steps import HarnessSteps, WorldSettings
 from testkit_harness import constants
 from testkit_harness.ttypes import (AimAtRequest, AimRequest, BlockFace, BlockPosition, BlockQuery, BlockScanRequest,
-		HarnessFailure, HitType, MouseTargetType, RaytraceRequest, Vec3d)
+		HarnessFailure, HitType, ItemQuery, MouseTargetType, RaytraceRequest, Vec3d)
 
 WORLD_NAME = "block interaction"
 WORLD_COMMANDS = ("/gamemode creative", "/difficulty peaceful", "/time set day", "/gamerule doDaylightCycle false",
@@ -144,6 +144,30 @@ class BlockFlow:
 			report.check("getBlock does not load a distant chunk", not far.loaded and far.key is None, repr(far))
 		report.check("getBlock rejects an unknown dimension", self.is_rejected(harness.getBlock,
 				BlockQuery(position=BlockPosition(0, 4, 0), dimensionId="testkit:missing")))
+
+	def stage_get_item_stack(self):
+		harness, report = self.harness, self.report
+		self.steps.run_chat_commands(("/replaceitem entity @s hotbar.0 minecraft:diamond_sword{owner:\"Dev\"}",
+				"/replaceitem entity @s hotbar.1 minecraft:air"))
+		time.sleep(1.0)
+		name = harness.getPlayer("").name
+		for arguments in ({}, {"player": name}):
+			stack = harness.getItemStack(ItemQuery(slot=36, **arguments))
+			report.check("getItemStack returns the stack's NBT {}".format(sorted(arguments)),
+					stack.item.key == "minecraft:diamond_sword" and stack.count == 1
+					and stack.nbt["id"].stringValue == "minecraft:diamond_sword"
+					and stack.nbt["tag"].compoundValue["owner"].stringValue == "Dev", repr(stack))
+			report.check("getItemStack refuses an empty slot {}".format(sorted(arguments)),
+					self.item_refusal(ItemQuery(slot=37, **arguments)) == constants.ERROR_ITEM_NOT_FOUND)
+			report.check("getItemStack refuses a slot past the menu {}".format(sorted(arguments)),
+					self.item_refusal(ItemQuery(slot=1000, **arguments)) == constants.ERROR_REQUEST_INVALID)
+
+	def item_refusal(self, query):
+		try:
+			self.harness.getItemStack(query)
+		except HarnessFailure as failure:
+			return failure.error.key
+		return None
 
 	def stage_scan_blocks(self):
 		harness, report = self.harness, self.report
@@ -311,6 +335,7 @@ class BlockFlow:
 		self.stage_set_player_aim()
 		self.stage_aim_at()
 		self.stage_get_block()
+		self.stage_get_item_stack()
 		self.stage_scan_blocks()
 		self.stage_raytrace()
 		self.stage_block_helpers()

@@ -31,6 +31,8 @@ const string ERROR_ENTITY_NOT_FOUND = "error.entity.not_found"
 const string ERROR_TILE_ENTITY_SAVE_FAILED = "error.tile_entity.save_failed"
 const string ERROR_TILE_ENTITY_NOT_FOUND = "error.tile_entity.not_found"
 const string ERROR_CHUNK_NOT_LOADED = "error.chunk.not_loaded"
+const string ERROR_ITEM_NOT_FOUND = "error.item.not_found"
+const string ERROR_ITEM_SAVE_FAILED = "error.item.save_failed"
 const string ERROR_SCREEN_NO_CONTAINER = "error.screen.no_container"
 const string ERROR_SCREEN_NOT_CREATIVE = "error.screen.not_creative"
 const string ERROR_SCREEN_CREATIVE_TABS_UNAVAILABLE = "error.screen.creative_tabs_unavailable"
@@ -183,6 +185,23 @@ struct CreativeTabsInfo {
     5: i32 pageCount
 }
 
+/** One NBT tag. The field that is set is the type of the tag in the game. */
+union NbtTag {
+    1: i8 byteValue,
+    2: i16 shortValue,
+    3: i32 intValue,
+    4: i64 longValue,
+    5: double floatValue,
+    6: double doubleValue,
+    7: binary byteArrayValue,
+    8: string stringValue,
+    9: list<NbtTag> listValue,
+    /** A compound tag: its child tags by name. */
+    10: map<string, NbtTag> compoundValue,
+    11: list<i32> intArrayValue,
+    12: list<i64> longArrayValue
+}
+
 /** Snapshot of every slot in the active container screen's menu. */
 struct ContainerSlots {
     /** Simple class name of the screen whose container is being reported. */
@@ -208,7 +227,17 @@ struct ItemStack {
     /** Set together for damageable items. */
     3: optional i32 damage,
     /** Set together for damageable items. */
-    4: optional i32 maxDamage
+    4: optional i32 maxDamage,
+    /** The compound tag the stack saves (id, Count, tag, ForgeCaps), by tag name; set only by getItemStack. */
+    5: optional map<string, NbtTag> nbt
+}
+
+/** Which item stack to read. */
+struct ItemQuery {
+    /** Zero-based slot index in the menu the player has open, see ContainerSlot.index. */
+    1: i32 slot,
+    /** Player name or UUID; reads the server's copy. Unset or empty reads the local client player's copy. */
+    2: optional string player
 }
 
 /** Registry and localized display information for an item type. */
@@ -473,23 +502,6 @@ struct BlockPosition {
     1: i32 x,
     2: i32 y,
     3: i32 z
-}
-
-/** One NBT tag. The field that is set is the type of the tag in the game. */
-union NbtTag {
-    1: i8 byteValue,
-    2: i16 shortValue,
-    3: i32 intValue,
-    4: i64 longValue,
-    5: double floatValue,
-    6: double doubleValue,
-    7: binary byteArrayValue,
-    8: string stringValue,
-    9: list<NbtTag> listValue,
-    /** A compound tag: its child tags by name. */
-    10: map<string, NbtTag> compoundValue,
-    11: list<i32> intArrayValue,
-    12: list<i64> longArrayValue
 }
 
 /** The tile entity (BlockEntity) of a block. */
@@ -955,6 +967,13 @@ service HarnessService {
      * synced to it. Fails when the chunk is not loaded or there is no tile entity.
      */
     TileEntityInfo getTileEntity(1: BlockQuery query)
+        throws (1: HarnessFailure failure)
+
+    /**
+     * Reads the item stack in one slot of the menu a player has open, including the NBT it saves. With no screen open
+     * the menu is the player's inventory. A client only holds what was synced to it. Fails when the slot is empty.
+     */
+    ItemStack getItemStack(1: ItemQuery query)
         throws (1: HarnessFailure failure)
 
     /** Finds blocks in an area of the local client's world or of a server world. */

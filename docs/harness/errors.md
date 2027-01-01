@@ -42,6 +42,8 @@ except HarnessFailure as failure:
 | `error.tile_entity.save_failed` | A tile entity threw while saving its NBT |
 | `error.tile_entity.not_found` | There is no tile entity at the position |
 | `error.chunk.not_loaded` | The chunk at the position is not loaded |
+| `error.item.not_found` | The slot holds no item stack |
+| `error.item.save_failed` | An item stack threw while saving its NBT |
 | `error.screen.no_container` | No container screen is open |
 | `error.screen.not_creative` | The active screen is not a creative screen |
 | `error.screen.creative_tabs_unavailable` | Forge's selected tab/page could not be read, or its group identities are invalid |

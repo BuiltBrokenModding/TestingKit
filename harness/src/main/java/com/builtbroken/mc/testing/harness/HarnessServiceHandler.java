@@ -16,6 +16,8 @@ import com.builtbroken.mc.testing.harness.thrift.BlockScanResult;
 import com.builtbroken.mc.testing.harness.thrift.ContainerSlots;
 import com.builtbroken.mc.testing.harness.thrift.CreativeTabsInfo;
 import com.builtbroken.mc.testing.harness.thrift.EndpointCatalog;
+import com.builtbroken.mc.testing.harness.thrift.ItemQuery;
+import com.builtbroken.mc.testing.harness.thrift.ItemStack;
 import com.builtbroken.mc.testing.harness.thrift.EntityInfo;
 import com.builtbroken.mc.testing.harness.thrift.EntityScanRequest;
 import com.builtbroken.mc.testing.harness.thrift.EntityScanResult;
@@ -400,6 +402,24 @@ public class HarnessServiceHandler implements HarnessService.Iface
 		{
 			final WorldTarget target = requireBlockTarget(EndpointRegistry.GET_TILE_ENTITY, query);
 			return probe.tileEntity(query.getPosition(), target);
+		});
+	}
+
+	@Override
+	public ItemStack getItemStack(ItemQuery query) throws HarnessFailure
+	{
+		return call(EndpointRegistry.GET_ITEM_STACK, () ->
+		{
+			if (query == null)
+			{
+				throw invalidRequest("A query is required");
+			}
+			final String player = requireTarget(EndpointRegistry.GET_ITEM_STACK, query.getPlayer());
+			if (query.getSlot() < 0)
+			{
+				throw invalidRequest("The slot cannot be negative");
+			}
+			return probe.itemStack(query.getSlot(), player);
 		});
 	}
 

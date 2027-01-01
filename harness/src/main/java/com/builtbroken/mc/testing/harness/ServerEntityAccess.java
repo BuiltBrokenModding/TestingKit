@@ -1,6 +1,7 @@
 package com.builtbroken.mc.testing.harness;
 
 import com.builtbroken.mc.testing.harness.thrift.EntityInfo;
+import com.builtbroken.mc.testing.harness.thrift.ItemStack;
 import com.builtbroken.mc.testing.harness.thrift.PlayerAim;
 import com.builtbroken.mc.testing.harness.thrift.PlayerInfo;
 import com.builtbroken.mc.testing.harness.thrift.RaytraceRequest;
@@ -47,6 +48,12 @@ final class ServerEntityAccess
 	{
 		final ServerPlayerEntity player = findPlayer(server, identifier);
 		return player == null ? null : RayTracer.trace(player, player.isCreative(), request);
+	}
+
+	static ItemStack itemStack(MinecraftServer server, String identifier, int slot)
+	{
+		final ServerPlayerEntity player = findPlayer(server, identifier);
+		return player == null ? null : ItemStackInspector.read(player.openContainer, slot);
 	}
 
 	/** @return what was read, or null when the target has no loaded world */

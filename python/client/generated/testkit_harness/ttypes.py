@@ -1211,6 +1211,222 @@ class CreativeTabsInfo(object):
         return not (self == other)
 
 
+class NbtTag(object):
+    """
+    One NBT tag. The field that is set is the type of the tag in the game.
+
+    Attributes:
+     - byteValue
+     - shortValue
+     - intValue
+     - longValue
+     - floatValue
+     - doubleValue
+     - byteArrayValue
+     - stringValue
+     - listValue
+     - compoundValue: A compound tag: its child tags by name.
+     - intArrayValue
+     - longArrayValue
+
+    """
+
+
+    def __init__(self, byteValue=None, shortValue=None, intValue=None, longValue=None, floatValue=None, doubleValue=None, byteArrayValue=None, stringValue=None, listValue=None, compoundValue=None, intArrayValue=None, longArrayValue=None,):
+        self.byteValue = byteValue
+        self.shortValue = shortValue
+        self.intValue = intValue
+        self.longValue = longValue
+        self.floatValue = floatValue
+        self.doubleValue = doubleValue
+        self.byteArrayValue = byteArrayValue
+        self.stringValue = stringValue
+        self.listValue = listValue
+        self.compoundValue = compoundValue
+        self.intArrayValue = intArrayValue
+        self.longArrayValue = longArrayValue
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 1:
+                if ftype == TType.BYTE:
+                    self.byteValue = iprot.readByte()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 2:
+                if ftype == TType.I16:
+                    self.shortValue = iprot.readI16()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 3:
+                if ftype == TType.I32:
+                    self.intValue = iprot.readI32()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 4:
+                if ftype == TType.I64:
+                    self.longValue = iprot.readI64()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 5:
+                if ftype == TType.DOUBLE:
+                    self.floatValue = iprot.readDouble()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 6:
+                if ftype == TType.DOUBLE:
+                    self.doubleValue = iprot.readDouble()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 7:
+                if ftype == TType.STRING:
+                    self.byteArrayValue = iprot.readBinary()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 8:
+                if ftype == TType.STRING:
+                    self.stringValue = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 9:
+                if ftype == TType.LIST:
+                    self.listValue = []
+                    (_etype42, _size39) = iprot.readListBegin()
+                    for _i43 in range(_size39):
+                        _elem44 = NbtTag()
+                        _elem44.read(iprot)
+                        self.listValue.append(_elem44)
+                    iprot.readListEnd()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 10:
+                if ftype == TType.MAP:
+                    self.compoundValue = {}
+                    (_ktype46, _vtype47, _size45) = iprot.readMapBegin()
+                    for _i49 in range(_size45):
+                        _key50 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        _val51 = NbtTag()
+                        _val51.read(iprot)
+                        self.compoundValue[_key50] = _val51
+                    iprot.readMapEnd()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 11:
+                if ftype == TType.LIST:
+                    self.intArrayValue = []
+                    (_etype55, _size52) = iprot.readListBegin()
+                    for _i56 in range(_size52):
+                        _elem57 = iprot.readI32()
+                        self.intArrayValue.append(_elem57)
+                    iprot.readListEnd()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 12:
+                if ftype == TType.LIST:
+                    self.longArrayValue = []
+                    (_etype61, _size58) = iprot.readListBegin()
+                    for _i62 in range(_size58):
+                        _elem63 = iprot.readI64()
+                        self.longArrayValue.append(_elem63)
+                    iprot.readListEnd()
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('NbtTag')
+        if self.byteValue is not None:
+            oprot.writeFieldBegin('byteValue', TType.BYTE, 1)
+            oprot.writeByte(self.byteValue)
+            oprot.writeFieldEnd()
+        if self.shortValue is not None:
+            oprot.writeFieldBegin('shortValue', TType.I16, 2)
+            oprot.writeI16(self.shortValue)
+            oprot.writeFieldEnd()
+        if self.intValue is not None:
+            oprot.writeFieldBegin('intValue', TType.I32, 3)
+            oprot.writeI32(self.intValue)
+            oprot.writeFieldEnd()
+        if self.longValue is not None:
+            oprot.writeFieldBegin('longValue', TType.I64, 4)
+            oprot.writeI64(self.longValue)
+            oprot.writeFieldEnd()
+        if self.floatValue is not None:
+            oprot.writeFieldBegin('floatValue', TType.DOUBLE, 5)
+            oprot.writeDouble(self.floatValue)
+            oprot.writeFieldEnd()
+        if self.doubleValue is not None:
+            oprot.writeFieldBegin('doubleValue', TType.DOUBLE, 6)
+            oprot.writeDouble(self.doubleValue)
+            oprot.writeFieldEnd()
+        if self.byteArrayValue is not None:
+            oprot.writeFieldBegin('byteArrayValue', TType.STRING, 7)
+            oprot.writeBinary(self.byteArrayValue)
+            oprot.writeFieldEnd()
+        if self.stringValue is not None:
+            oprot.writeFieldBegin('stringValue', TType.STRING, 8)
+            oprot.writeString(self.stringValue.encode('utf-8') if sys.version_info[0] == 2 else self.stringValue)
+            oprot.writeFieldEnd()
+        if self.listValue is not None:
+            oprot.writeFieldBegin('listValue', TType.LIST, 9)
+            oprot.writeListBegin(TType.STRUCT, len(self.listValue))
+            for iter64 in self.listValue:
+                iter64.write(oprot)
+            oprot.writeListEnd()
+            oprot.writeFieldEnd()
+        if self.compoundValue is not None:
+            oprot.writeFieldBegin('compoundValue', TType.MAP, 10)
+            oprot.writeMapBegin(TType.STRING, TType.STRUCT, len(self.compoundValue))
+            for kiter65, viter66 in self.compoundValue.items():
+                oprot.writeString(kiter65.encode('utf-8') if sys.version_info[0] == 2 else kiter65)
+                viter66.write(oprot)
+            oprot.writeMapEnd()
+            oprot.writeFieldEnd()
+        if self.intArrayValue is not None:
+            oprot.writeFieldBegin('intArrayValue', TType.LIST, 11)
+            oprot.writeListBegin(TType.I32, len(self.intArrayValue))
+            for iter67 in self.intArrayValue:
+                oprot.writeI32(iter67)
+            oprot.writeListEnd()
+            oprot.writeFieldEnd()
+        if self.longArrayValue is not None:
+            oprot.writeFieldBegin('longArrayValue', TType.LIST, 12)
+            oprot.writeListBegin(TType.I64, len(self.longArrayValue))
+            for iter68 in self.longArrayValue:
+                oprot.writeI64(iter68)
+            oprot.writeListEnd()
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+
+
 class ContainerSlots(object):
     """
     Snapshot of every slot in the active container screen's menu.
@@ -1243,11 +1459,11 @@ class ContainerSlots(object):
             elif fid == 2:
                 if ftype == TType.LIST:
                     self.slots = []
-                    (_etype42, _size39) = iprot.readListBegin()
-                    for _i43 in range(_size39):
-                        _elem44 = ContainerSlot()
-                        _elem44.read(iprot)
-                        self.slots.append(_elem44)
+                    (_etype72, _size69) = iprot.readListBegin()
+                    for _i73 in range(_size69):
+                        _elem74 = ContainerSlot()
+                        _elem74.read(iprot)
+                        self.slots.append(_elem74)
                     iprot.readListEnd()
                 else:
                     iprot.skip(ftype)
@@ -1268,8 +1484,8 @@ class ContainerSlots(object):
         if self.slots is not None:
             oprot.writeFieldBegin('slots', TType.LIST, 2)
             oprot.writeListBegin(TType.STRUCT, len(self.slots))
-            for iter45 in self.slots:
-                iter45.write(oprot)
+            for iter75 in self.slots:
+                iter75.write(oprot)
             oprot.writeListEnd()
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
@@ -1382,15 +1598,17 @@ class ItemStack(object):
      - count
      - damage: Set together for damageable items.
      - maxDamage: Set together for damageable items.
+     - nbt: The compound tag the stack saves (id, Count, tag, ForgeCaps), by tag name; set only by getItemStack.
 
     """
 
 
-    def __init__(self, item=None, count=None, damage=None, maxDamage=None,):
+    def __init__(self, item=None, count=None, damage=None, maxDamage=None, nbt=None,):
         self.item = item
         self.count = count
         self.damage = damage
         self.maxDamage = maxDamage
+        self.nbt = nbt
 
     def read(self, iprot):
         if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
@@ -1422,6 +1640,18 @@ class ItemStack(object):
                     self.maxDamage = iprot.readI32()
                 else:
                     iprot.skip(ftype)
+            elif fid == 5:
+                if ftype == TType.MAP:
+                    self.nbt = {}
+                    (_ktype77, _vtype78, _size76) = iprot.readMapBegin()
+                    for _i80 in range(_size76):
+                        _key81 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        _val82 = NbtTag()
+                        _val82.read(iprot)
+                        self.nbt[_key81] = _val82
+                    iprot.readMapEnd()
+                else:
+                    iprot.skip(ftype)
             else:
                 iprot.skip(ftype)
             iprot.readFieldEnd()
@@ -1447,6 +1677,84 @@ class ItemStack(object):
         if self.maxDamage is not None:
             oprot.writeFieldBegin('maxDamage', TType.I32, 4)
             oprot.writeI32(self.maxDamage)
+            oprot.writeFieldEnd()
+        if self.nbt is not None:
+            oprot.writeFieldBegin('nbt', TType.MAP, 5)
+            oprot.writeMapBegin(TType.STRING, TType.STRUCT, len(self.nbt))
+            for kiter83, viter84 in self.nbt.items():
+                oprot.writeString(kiter83.encode('utf-8') if sys.version_info[0] == 2 else kiter83)
+                viter84.write(oprot)
+            oprot.writeMapEnd()
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+
+
+class ItemQuery(object):
+    """
+    Which item stack to read.
+
+    Attributes:
+     - slot: Zero-based slot index in the menu the player has open, see ContainerSlot.index.
+     - player: Player name or UUID; reads the server's copy. Unset or empty reads the local client player's copy.
+
+    """
+
+
+    def __init__(self, slot=None, player=None,):
+        self.slot = slot
+        self.player = player
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 1:
+                if ftype == TType.I32:
+                    self.slot = iprot.readI32()
+                else:
+                    iprot.skip(ftype)
+            elif fid == 2:
+                if ftype == TType.STRING:
+                    self.player = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('ItemQuery')
+        if self.slot is not None:
+            oprot.writeFieldBegin('slot', TType.I32, 1)
+            oprot.writeI32(self.slot)
+            oprot.writeFieldEnd()
+        if self.player is not None:
+            oprot.writeFieldBegin('player', TType.STRING, 2)
+            oprot.writeString(self.player.encode('utf-8') if sys.version_info[0] == 2 else self.player)
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
         oprot.writeStructEnd()
@@ -1939,22 +2247,22 @@ class GameStatus(object):
             elif fid == 5:
                 if ftype == TType.LIST:
                     self.phases = []
-                    (_etype49, _size46) = iprot.readListBegin()
-                    for _i50 in range(_size46):
-                        _elem51 = PhaseTransition()
-                        _elem51.read(iprot)
-                        self.phases.append(_elem51)
+                    (_etype88, _size85) = iprot.readListBegin()
+                    for _i89 in range(_size85):
+                        _elem90 = PhaseTransition()
+                        _elem90.read(iprot)
+                        self.phases.append(_elem90)
                     iprot.readListEnd()
                 else:
                     iprot.skip(ftype)
             elif fid == 6:
                 if ftype == TType.LIST:
                     self.startupMessages = []
-                    (_etype55, _size52) = iprot.readListBegin()
-                    for _i56 in range(_size52):
-                        _elem57 = StartupMessage()
-                        _elem57.read(iprot)
-                        self.startupMessages.append(_elem57)
+                    (_etype94, _size91) = iprot.readListBegin()
+                    for _i95 in range(_size91):
+                        _elem96 = StartupMessage()
+                        _elem96.read(iprot)
+                        self.startupMessages.append(_elem96)
                     iprot.readListEnd()
                 else:
                     iprot.skip(ftype)
@@ -1997,15 +2305,15 @@ class GameStatus(object):
         if self.phases is not None:
             oprot.writeFieldBegin('phases', TType.LIST, 5)
             oprot.writeListBegin(TType.STRUCT, len(self.phases))
-            for iter58 in self.phases:
-                iter58.write(oprot)
+            for iter97 in self.phases:
+                iter97.write(oprot)
             oprot.writeListEnd()
             oprot.writeFieldEnd()
         if self.startupMessages is not None:
             oprot.writeFieldBegin('startupMessages', TType.LIST, 6)
             oprot.writeListBegin(TType.STRUCT, len(self.startupMessages))
-            for iter59 in self.startupMessages:
-                iter59.write(oprot)
+            for iter98 in self.startupMessages:
+                iter98.write(oprot)
             oprot.writeListEnd()
             oprot.writeFieldEnd()
         if self.loadingFailed is not None:
@@ -2208,11 +2516,11 @@ class WorldSnapshot(object):
             elif fid == 12:
                 if ftype == TType.MAP:
                     self.gameRules = {}
-                    (_ktype61, _vtype62, _size60) = iprot.readMapBegin()
-                    for _i64 in range(_size60):
-                        _key65 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                        _val66 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                        self.gameRules[_key65] = _val66
+                    (_ktype100, _vtype101, _size99) = iprot.readMapBegin()
+                    for _i103 in range(_size99):
+                        _key104 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        _val105 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        self.gameRules[_key104] = _val105
                     iprot.readMapEnd()
                 else:
                     iprot.skip(ftype)
@@ -2278,9 +2586,9 @@ class WorldSnapshot(object):
         if self.gameRules is not None:
             oprot.writeFieldBegin('gameRules', TType.MAP, 12)
             oprot.writeMapBegin(TType.STRING, TType.STRING, len(self.gameRules))
-            for kiter67, viter68 in self.gameRules.items():
-                oprot.writeString(kiter67.encode('utf-8') if sys.version_info[0] == 2 else kiter67)
-                oprot.writeString(viter68.encode('utf-8') if sys.version_info[0] == 2 else viter68)
+            for kiter106, viter107 in self.gameRules.items():
+                oprot.writeString(kiter106.encode('utf-8') if sys.version_info[0] == 2 else kiter106)
+                oprot.writeString(viter107.encode('utf-8') if sys.version_info[0] == 2 else viter107)
             oprot.writeMapEnd()
             oprot.writeFieldEnd()
         if self.dimensionId is not None:
@@ -2588,11 +2896,11 @@ class EntityInfo(object):
             elif fid == 11:
                 if ftype == TType.MAP:
                     self.properties = {}
-                    (_ktype70, _vtype71, _size69) = iprot.readMapBegin()
-                    for _i73 in range(_size69):
-                        _key74 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                        _val75 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                        self.properties[_key74] = _val75
+                    (_ktype109, _vtype110, _size108) = iprot.readMapBegin()
+                    for _i112 in range(_size108):
+                        _key113 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        _val114 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        self.properties[_key113] = _val114
                     iprot.readMapEnd()
                 else:
                     iprot.skip(ftype)
@@ -2680,10 +2988,10 @@ class EntityInfo(object):
             elif fid == 27:
                 if ftype == TType.LIST:
                     self.passengerUuids = []
-                    (_etype79, _size76) = iprot.readListBegin()
-                    for _i80 in range(_size76):
-                        _elem81 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                        self.passengerUuids.append(_elem81)
+                    (_etype118, _size115) = iprot.readListBegin()
+                    for _i119 in range(_size115):
+                        _elem120 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        self.passengerUuids.append(_elem120)
                     iprot.readListEnd()
                 else:
                     iprot.skip(ftype)
@@ -2740,9 +3048,9 @@ class EntityInfo(object):
         if self.properties is not None:
             oprot.writeFieldBegin('properties', TType.MAP, 11)
             oprot.writeMapBegin(TType.STRING, TType.STRING, len(self.properties))
-            for kiter82, viter83 in self.properties.items():
-                oprot.writeString(kiter82.encode('utf-8') if sys.version_info[0] == 2 else kiter82)
-                oprot.writeString(viter83.encode('utf-8') if sys.version_info[0] == 2 else viter83)
+            for kiter121, viter122 in self.properties.items():
+                oprot.writeString(kiter121.encode('utf-8') if sys.version_info[0] == 2 else kiter121)
+                oprot.writeString(viter122.encode('utf-8') if sys.version_info[0] == 2 else viter122)
             oprot.writeMapEnd()
             oprot.writeFieldEnd()
         if self.isFlying is not None:
@@ -2808,8 +3116,8 @@ class EntityInfo(object):
         if self.passengerUuids is not None:
             oprot.writeFieldBegin('passengerUuids', TType.LIST, 27)
             oprot.writeListBegin(TType.STRING, len(self.passengerUuids))
-            for iter84 in self.passengerUuids:
-                oprot.writeString(iter84.encode('utf-8') if sys.version_info[0] == 2 else iter84)
+            for iter123 in self.passengerUuids:
+                oprot.writeString(iter123.encode('utf-8') if sys.version_info[0] == 2 else iter123)
             oprot.writeListEnd()
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
@@ -3337,222 +3645,6 @@ class BlockPosition(object):
         return not (self == other)
 
 
-class NbtTag(object):
-    """
-    One NBT tag. The field that is set is the type of the tag in the game.
-
-    Attributes:
-     - byteValue
-     - shortValue
-     - intValue
-     - longValue
-     - floatValue
-     - doubleValue
-     - byteArrayValue
-     - stringValue
-     - listValue
-     - compoundValue: A compound tag: its child tags by name.
-     - intArrayValue
-     - longArrayValue
-
-    """
-
-
-    def __init__(self, byteValue=None, shortValue=None, intValue=None, longValue=None, floatValue=None, doubleValue=None, byteArrayValue=None, stringValue=None, listValue=None, compoundValue=None, intArrayValue=None, longArrayValue=None,):
-        self.byteValue = byteValue
-        self.shortValue = shortValue
-        self.intValue = intValue
-        self.longValue = longValue
-        self.floatValue = floatValue
-        self.doubleValue = doubleValue
-        self.byteArrayValue = byteArrayValue
-        self.stringValue = stringValue
-        self.listValue = listValue
-        self.compoundValue = compoundValue
-        self.intArrayValue = intArrayValue
-        self.longArrayValue = longArrayValue
-
-    def read(self, iprot):
-        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
-            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
-            return
-        iprot.readStructBegin()
-        while True:
-            (fname, ftype, fid) = iprot.readFieldBegin()
-            if ftype == TType.STOP:
-                break
-            if fid == 1:
-                if ftype == TType.BYTE:
-                    self.byteValue = iprot.readByte()
-                else:
-                    iprot.skip(ftype)
-            elif fid == 2:
-                if ftype == TType.I16:
-                    self.shortValue = iprot.readI16()
-                else:
-                    iprot.skip(ftype)
-            elif fid == 3:
-                if ftype == TType.I32:
-                    self.intValue = iprot.readI32()
-                else:
-                    iprot.skip(ftype)
-            elif fid == 4:
-                if ftype == TType.I64:
-                    self.longValue = iprot.readI64()
-                else:
-                    iprot.skip(ftype)
-            elif fid == 5:
-                if ftype == TType.DOUBLE:
-                    self.floatValue = iprot.readDouble()
-                else:
-                    iprot.skip(ftype)
-            elif fid == 6:
-                if ftype == TType.DOUBLE:
-                    self.doubleValue = iprot.readDouble()
-                else:
-                    iprot.skip(ftype)
-            elif fid == 7:
-                if ftype == TType.STRING:
-                    self.byteArrayValue = iprot.readBinary()
-                else:
-                    iprot.skip(ftype)
-            elif fid == 8:
-                if ftype == TType.STRING:
-                    self.stringValue = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                else:
-                    iprot.skip(ftype)
-            elif fid == 9:
-                if ftype == TType.LIST:
-                    self.listValue = []
-                    (_etype88, _size85) = iprot.readListBegin()
-                    for _i89 in range(_size85):
-                        _elem90 = NbtTag()
-                        _elem90.read(iprot)
-                        self.listValue.append(_elem90)
-                    iprot.readListEnd()
-                else:
-                    iprot.skip(ftype)
-            elif fid == 10:
-                if ftype == TType.MAP:
-                    self.compoundValue = {}
-                    (_ktype92, _vtype93, _size91) = iprot.readMapBegin()
-                    for _i95 in range(_size91):
-                        _key96 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                        _val97 = NbtTag()
-                        _val97.read(iprot)
-                        self.compoundValue[_key96] = _val97
-                    iprot.readMapEnd()
-                else:
-                    iprot.skip(ftype)
-            elif fid == 11:
-                if ftype == TType.LIST:
-                    self.intArrayValue = []
-                    (_etype101, _size98) = iprot.readListBegin()
-                    for _i102 in range(_size98):
-                        _elem103 = iprot.readI32()
-                        self.intArrayValue.append(_elem103)
-                    iprot.readListEnd()
-                else:
-                    iprot.skip(ftype)
-            elif fid == 12:
-                if ftype == TType.LIST:
-                    self.longArrayValue = []
-                    (_etype107, _size104) = iprot.readListBegin()
-                    for _i108 in range(_size104):
-                        _elem109 = iprot.readI64()
-                        self.longArrayValue.append(_elem109)
-                    iprot.readListEnd()
-                else:
-                    iprot.skip(ftype)
-            else:
-                iprot.skip(ftype)
-            iprot.readFieldEnd()
-        iprot.readStructEnd()
-
-    def write(self, oprot):
-        if oprot._fast_encode is not None and self.thrift_spec is not None:
-            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
-            return
-        oprot.writeStructBegin('NbtTag')
-        if self.byteValue is not None:
-            oprot.writeFieldBegin('byteValue', TType.BYTE, 1)
-            oprot.writeByte(self.byteValue)
-            oprot.writeFieldEnd()
-        if self.shortValue is not None:
-            oprot.writeFieldBegin('shortValue', TType.I16, 2)
-            oprot.writeI16(self.shortValue)
-            oprot.writeFieldEnd()
-        if self.intValue is not None:
-            oprot.writeFieldBegin('intValue', TType.I32, 3)
-            oprot.writeI32(self.intValue)
-            oprot.writeFieldEnd()
-        if self.longValue is not None:
-            oprot.writeFieldBegin('longValue', TType.I64, 4)
-            oprot.writeI64(self.longValue)
-            oprot.writeFieldEnd()
-        if self.floatValue is not None:
-            oprot.writeFieldBegin('floatValue', TType.DOUBLE, 5)
-            oprot.writeDouble(self.floatValue)
-            oprot.writeFieldEnd()
-        if self.doubleValue is not None:
-            oprot.writeFieldBegin('doubleValue', TType.DOUBLE, 6)
-            oprot.writeDouble(self.doubleValue)
-            oprot.writeFieldEnd()
-        if self.byteArrayValue is not None:
-            oprot.writeFieldBegin('byteArrayValue', TType.STRING, 7)
-            oprot.writeBinary(self.byteArrayValue)
-            oprot.writeFieldEnd()
-        if self.stringValue is not None:
-            oprot.writeFieldBegin('stringValue', TType.STRING, 8)
-            oprot.writeString(self.stringValue.encode('utf-8') if sys.version_info[0] == 2 else self.stringValue)
-            oprot.writeFieldEnd()
-        if self.listValue is not None:
-            oprot.writeFieldBegin('listValue', TType.LIST, 9)
-            oprot.writeListBegin(TType.STRUCT, len(self.listValue))
-            for iter110 in self.listValue:
-                iter110.write(oprot)
-            oprot.writeListEnd()
-            oprot.writeFieldEnd()
-        if self.compoundValue is not None:
-            oprot.writeFieldBegin('compoundValue', TType.MAP, 10)
-            oprot.writeMapBegin(TType.STRING, TType.STRUCT, len(self.compoundValue))
-            for kiter111, viter112 in self.compoundValue.items():
-                oprot.writeString(kiter111.encode('utf-8') if sys.version_info[0] == 2 else kiter111)
-                viter112.write(oprot)
-            oprot.writeMapEnd()
-            oprot.writeFieldEnd()
-        if self.intArrayValue is not None:
-            oprot.writeFieldBegin('intArrayValue', TType.LIST, 11)
-            oprot.writeListBegin(TType.I32, len(self.intArrayValue))
-            for iter113 in self.intArrayValue:
-                oprot.writeI32(iter113)
-            oprot.writeListEnd()
-            oprot.writeFieldEnd()
-        if self.longArrayValue is not None:
-            oprot.writeFieldBegin('longArrayValue', TType.LIST, 12)
-            oprot.writeListBegin(TType.I64, len(self.longArrayValue))
-            for iter114 in self.longArrayValue:
-                oprot.writeI64(iter114)
-            oprot.writeListEnd()
-            oprot.writeFieldEnd()
-        oprot.writeFieldStop()
-        oprot.writeStructEnd()
-
-    def validate(self):
-        return
-
-    def __repr__(self):
-        L = ['%s=%r' % (key, value)
-             for key, value in self.__dict__.items()]
-        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
-
-    def __eq__(self, other):
-        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
-
-    def __ne__(self, other):
-        return not (self == other)
-
-
 class TileEntityInfo(object):
     """
     The tile entity (BlockEntity) of a block.
@@ -3599,12 +3691,12 @@ class TileEntityInfo(object):
             elif fid == 4:
                 if ftype == TType.MAP:
                     self.nbt = {}
-                    (_ktype116, _vtype117, _size115) = iprot.readMapBegin()
-                    for _i119 in range(_size115):
-                        _key120 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                        _val121 = NbtTag()
-                        _val121.read(iprot)
-                        self.nbt[_key120] = _val121
+                    (_ktype125, _vtype126, _size124) = iprot.readMapBegin()
+                    for _i128 in range(_size124):
+                        _key129 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        _val130 = NbtTag()
+                        _val130.read(iprot)
+                        self.nbt[_key129] = _val130
                     iprot.readMapEnd()
                 else:
                     iprot.skip(ftype)
@@ -3633,9 +3725,9 @@ class TileEntityInfo(object):
         if self.nbt is not None:
             oprot.writeFieldBegin('nbt', TType.MAP, 4)
             oprot.writeMapBegin(TType.STRING, TType.STRUCT, len(self.nbt))
-            for kiter122, viter123 in self.nbt.items():
-                oprot.writeString(kiter122.encode('utf-8') if sys.version_info[0] == 2 else kiter122)
-                viter123.write(oprot)
+            for kiter131, viter132 in self.nbt.items():
+                oprot.writeString(kiter131.encode('utf-8') if sys.version_info[0] == 2 else kiter131)
+                viter132.write(oprot)
             oprot.writeMapEnd()
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
@@ -3724,21 +3816,21 @@ class BlockInfo(object):
             elif fid == 5:
                 if ftype == TType.MAP:
                     self.properties = {}
-                    (_ktype125, _vtype126, _size124) = iprot.readMapBegin()
-                    for _i128 in range(_size124):
-                        _key129 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                        _val130 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                        self.properties[_key129] = _val130
+                    (_ktype134, _vtype135, _size133) = iprot.readMapBegin()
+                    for _i137 in range(_size133):
+                        _key138 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        _val139 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        self.properties[_key138] = _val139
                     iprot.readMapEnd()
                 else:
                     iprot.skip(ftype)
             elif fid == 6:
                 if ftype == TType.LIST:
                     self.tags = []
-                    (_etype134, _size131) = iprot.readListBegin()
-                    for _i135 in range(_size131):
-                        _elem136 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                        self.tags.append(_elem136)
+                    (_etype143, _size140) = iprot.readListBegin()
+                    for _i144 in range(_size140):
+                        _elem145 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        self.tags.append(_elem145)
                     iprot.readListEnd()
                 else:
                     iprot.skip(ftype)
@@ -3803,16 +3895,16 @@ class BlockInfo(object):
         if self.properties is not None:
             oprot.writeFieldBegin('properties', TType.MAP, 5)
             oprot.writeMapBegin(TType.STRING, TType.STRING, len(self.properties))
-            for kiter137, viter138 in self.properties.items():
-                oprot.writeString(kiter137.encode('utf-8') if sys.version_info[0] == 2 else kiter137)
-                oprot.writeString(viter138.encode('utf-8') if sys.version_info[0] == 2 else viter138)
+            for kiter146, viter147 in self.properties.items():
+                oprot.writeString(kiter146.encode('utf-8') if sys.version_info[0] == 2 else kiter146)
+                oprot.writeString(viter147.encode('utf-8') if sys.version_info[0] == 2 else viter147)
             oprot.writeMapEnd()
             oprot.writeFieldEnd()
         if self.tags is not None:
             oprot.writeFieldBegin('tags', TType.LIST, 6)
             oprot.writeListBegin(TType.STRING, len(self.tags))
-            for iter139 in self.tags:
-                oprot.writeString(iter139.encode('utf-8') if sys.version_info[0] == 2 else iter139)
+            for iter148 in self.tags:
+                oprot.writeString(iter148.encode('utf-8') if sys.version_info[0] == 2 else iter148)
             oprot.writeListEnd()
             oprot.writeFieldEnd()
         if self.isAir is not None:
@@ -3991,21 +4083,21 @@ class BlockScanRequest(object):
             elif fid == 3:
                 if ftype == TType.LIST:
                     self.keys = []
-                    (_etype143, _size140) = iprot.readListBegin()
-                    for _i144 in range(_size140):
-                        _elem145 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                        self.keys.append(_elem145)
+                    (_etype152, _size149) = iprot.readListBegin()
+                    for _i153 in range(_size149):
+                        _elem154 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        self.keys.append(_elem154)
                     iprot.readListEnd()
                 else:
                     iprot.skip(ftype)
             elif fid == 4:
                 if ftype == TType.MAP:
                     self.properties = {}
-                    (_ktype147, _vtype148, _size146) = iprot.readMapBegin()
-                    for _i150 in range(_size146):
-                        _key151 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                        _val152 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                        self.properties[_key151] = _val152
+                    (_ktype156, _vtype157, _size155) = iprot.readMapBegin()
+                    for _i159 in range(_size155):
+                        _key160 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        _val161 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        self.properties[_key160] = _val161
                     iprot.readMapEnd()
                 else:
                     iprot.skip(ftype)
@@ -4050,16 +4142,16 @@ class BlockScanRequest(object):
         if self.keys is not None:
             oprot.writeFieldBegin('keys', TType.LIST, 3)
             oprot.writeListBegin(TType.STRING, len(self.keys))
-            for iter153 in self.keys:
-                oprot.writeString(iter153.encode('utf-8') if sys.version_info[0] == 2 else iter153)
+            for iter162 in self.keys:
+                oprot.writeString(iter162.encode('utf-8') if sys.version_info[0] == 2 else iter162)
             oprot.writeListEnd()
             oprot.writeFieldEnd()
         if self.properties is not None:
             oprot.writeFieldBegin('properties', TType.MAP, 4)
             oprot.writeMapBegin(TType.STRING, TType.STRING, len(self.properties))
-            for kiter154, viter155 in self.properties.items():
-                oprot.writeString(kiter154.encode('utf-8') if sys.version_info[0] == 2 else kiter154)
-                oprot.writeString(viter155.encode('utf-8') if sys.version_info[0] == 2 else viter155)
+            for kiter163, viter164 in self.properties.items():
+                oprot.writeString(kiter163.encode('utf-8') if sys.version_info[0] == 2 else kiter163)
+                oprot.writeString(viter164.encode('utf-8') if sys.version_info[0] == 2 else viter164)
             oprot.writeMapEnd()
             oprot.writeFieldEnd()
         if self.includeAir is not None:
@@ -4127,11 +4219,11 @@ class BlockScanResult(object):
             if fid == 1:
                 if ftype == TType.LIST:
                     self.blocks = []
-                    (_etype159, _size156) = iprot.readListBegin()
-                    for _i160 in range(_size156):
-                        _elem161 = BlockInfo()
-                        _elem161.read(iprot)
-                        self.blocks.append(_elem161)
+                    (_etype168, _size165) = iprot.readListBegin()
+                    for _i169 in range(_size165):
+                        _elem170 = BlockInfo()
+                        _elem170.read(iprot)
+                        self.blocks.append(_elem170)
                     iprot.readListEnd()
                 else:
                     iprot.skip(ftype)
@@ -4163,8 +4255,8 @@ class BlockScanResult(object):
         if self.blocks is not None:
             oprot.writeFieldBegin('blocks', TType.LIST, 1)
             oprot.writeListBegin(TType.STRUCT, len(self.blocks))
-            for iter162 in self.blocks:
-                iter162.write(oprot)
+            for iter171 in self.blocks:
+                iter171.write(oprot)
             oprot.writeListEnd()
             oprot.writeFieldEnd()
         if self.scanned is not None:
@@ -4250,31 +4342,31 @@ class EntityScanRequest(object):
             elif fid == 3:
                 if ftype == TType.LIST:
                     self.keys = []
-                    (_etype166, _size163) = iprot.readListBegin()
-                    for _i167 in range(_size163):
-                        _elem168 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                        self.keys.append(_elem168)
+                    (_etype175, _size172) = iprot.readListBegin()
+                    for _i176 in range(_size172):
+                        _elem177 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        self.keys.append(_elem177)
                     iprot.readListEnd()
                 else:
                     iprot.skip(ftype)
             elif fid == 4:
                 if ftype == TType.LIST:
                     self.names = []
-                    (_etype172, _size169) = iprot.readListBegin()
-                    for _i173 in range(_size169):
-                        _elem174 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                        self.names.append(_elem174)
+                    (_etype181, _size178) = iprot.readListBegin()
+                    for _i182 in range(_size178):
+                        _elem183 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        self.names.append(_elem183)
                     iprot.readListEnd()
                 else:
                     iprot.skip(ftype)
             elif fid == 5:
                 if ftype == TType.MAP:
                     self.properties = {}
-                    (_ktype176, _vtype177, _size175) = iprot.readMapBegin()
-                    for _i179 in range(_size175):
-                        _key180 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                        _val181 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                        self.properties[_key180] = _val181
+                    (_ktype185, _vtype186, _size184) = iprot.readMapBegin()
+                    for _i188 in range(_size184):
+                        _key189 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        _val190 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        self.properties[_key189] = _val190
                     iprot.readMapEnd()
                 else:
                     iprot.skip(ftype)
@@ -4314,23 +4406,23 @@ class EntityScanRequest(object):
         if self.keys is not None:
             oprot.writeFieldBegin('keys', TType.LIST, 3)
             oprot.writeListBegin(TType.STRING, len(self.keys))
-            for iter182 in self.keys:
-                oprot.writeString(iter182.encode('utf-8') if sys.version_info[0] == 2 else iter182)
+            for iter191 in self.keys:
+                oprot.writeString(iter191.encode('utf-8') if sys.version_info[0] == 2 else iter191)
             oprot.writeListEnd()
             oprot.writeFieldEnd()
         if self.names is not None:
             oprot.writeFieldBegin('names', TType.LIST, 4)
             oprot.writeListBegin(TType.STRING, len(self.names))
-            for iter183 in self.names:
-                oprot.writeString(iter183.encode('utf-8') if sys.version_info[0] == 2 else iter183)
+            for iter192 in self.names:
+                oprot.writeString(iter192.encode('utf-8') if sys.version_info[0] == 2 else iter192)
             oprot.writeListEnd()
             oprot.writeFieldEnd()
         if self.properties is not None:
             oprot.writeFieldBegin('properties', TType.MAP, 5)
             oprot.writeMapBegin(TType.STRING, TType.STRING, len(self.properties))
-            for kiter184, viter185 in self.properties.items():
-                oprot.writeString(kiter184.encode('utf-8') if sys.version_info[0] == 2 else kiter184)
-                oprot.writeString(viter185.encode('utf-8') if sys.version_info[0] == 2 else viter185)
+            for kiter193, viter194 in self.properties.items():
+                oprot.writeString(kiter193.encode('utf-8') if sys.version_info[0] == 2 else kiter193)
+                oprot.writeString(viter194.encode('utf-8') if sys.version_info[0] == 2 else viter194)
             oprot.writeMapEnd()
             oprot.writeFieldEnd()
         if self.maxResults is not None:
@@ -4394,11 +4486,11 @@ class EntityScanResult(object):
             if fid == 1:
                 if ftype == TType.LIST:
                     self.entities = []
-                    (_etype189, _size186) = iprot.readListBegin()
-                    for _i190 in range(_size186):
-                        _elem191 = EntityInfo()
-                        _elem191.read(iprot)
-                        self.entities.append(_elem191)
+                    (_etype198, _size195) = iprot.readListBegin()
+                    for _i199 in range(_size195):
+                        _elem200 = EntityInfo()
+                        _elem200.read(iprot)
+                        self.entities.append(_elem200)
                     iprot.readListEnd()
                 else:
                     iprot.skip(ftype)
@@ -4430,8 +4522,8 @@ class EntityScanResult(object):
         if self.entities is not None:
             oprot.writeFieldBegin('entities', TType.LIST, 1)
             oprot.writeListBegin(TType.STRUCT, len(self.entities))
-            for iter192 in self.entities:
-                iter192.write(oprot)
+            for iter201 in self.entities:
+                iter201.write(oprot)
             oprot.writeListEnd()
             oprot.writeFieldEnd()
         if self.scanned is not None:
@@ -4738,10 +4830,10 @@ class EndpointInfo(object):
             elif fid == 3:
                 if ftype == TType.LIST:
                     self.supportedEnvironments = []
-                    (_etype196, _size193) = iprot.readListBegin()
-                    for _i197 in range(_size193):
-                        _elem198 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                        self.supportedEnvironments.append(_elem198)
+                    (_etype205, _size202) = iprot.readListBegin()
+                    for _i206 in range(_size202):
+                        _elem207 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        self.supportedEnvironments.append(_elem207)
                     iprot.readListEnd()
                 else:
                     iprot.skip(ftype)
@@ -4776,8 +4868,8 @@ class EndpointInfo(object):
         if self.supportedEnvironments is not None:
             oprot.writeFieldBegin('supportedEnvironments', TType.LIST, 3)
             oprot.writeListBegin(TType.STRING, len(self.supportedEnvironments))
-            for iter199 in self.supportedEnvironments:
-                oprot.writeString(iter199.encode('utf-8') if sys.version_info[0] == 2 else iter199)
+            for iter208 in self.supportedEnvironments:
+                oprot.writeString(iter208.encode('utf-8') if sys.version_info[0] == 2 else iter208)
             oprot.writeListEnd()
             oprot.writeFieldEnd()
         if self.available is not None:
@@ -4834,21 +4926,21 @@ class EndpointCatalog(object):
             if fid == 1:
                 if ftype == TType.LIST:
                     self.activeEnvironments = []
-                    (_etype203, _size200) = iprot.readListBegin()
-                    for _i204 in range(_size200):
-                        _elem205 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
-                        self.activeEnvironments.append(_elem205)
+                    (_etype212, _size209) = iprot.readListBegin()
+                    for _i213 in range(_size209):
+                        _elem214 = iprot.readString().decode('utf-8', errors='replace') if sys.version_info[0] == 2 else iprot.readString()
+                        self.activeEnvironments.append(_elem214)
                     iprot.readListEnd()
                 else:
                     iprot.skip(ftype)
             elif fid == 2:
                 if ftype == TType.LIST:
                     self.endpoints = []
-                    (_etype209, _size206) = iprot.readListBegin()
-                    for _i210 in range(_size206):
-                        _elem211 = EndpointInfo()
-                        _elem211.read(iprot)
-                        self.endpoints.append(_elem211)
+                    (_etype218, _size215) = iprot.readListBegin()
+                    for _i219 in range(_size215):
+                        _elem220 = EndpointInfo()
+                        _elem220.read(iprot)
+                        self.endpoints.append(_elem220)
                     iprot.readListEnd()
                 else:
                     iprot.skip(ftype)
@@ -4865,15 +4957,15 @@ class EndpointCatalog(object):
         if self.activeEnvironments is not None:
             oprot.writeFieldBegin('activeEnvironments', TType.LIST, 1)
             oprot.writeListBegin(TType.STRING, len(self.activeEnvironments))
-            for iter212 in self.activeEnvironments:
-                oprot.writeString(iter212.encode('utf-8') if sys.version_info[0] == 2 else iter212)
+            for iter221 in self.activeEnvironments:
+                oprot.writeString(iter221.encode('utf-8') if sys.version_info[0] == 2 else iter221)
             oprot.writeListEnd()
             oprot.writeFieldEnd()
         if self.endpoints is not None:
             oprot.writeFieldBegin('endpoints', TType.LIST, 2)
             oprot.writeListBegin(TType.STRUCT, len(self.endpoints))
-            for iter213 in self.endpoints:
-                iter213.write(oprot)
+            for iter222 in self.endpoints:
+                iter222.write(oprot)
             oprot.writeListEnd()
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
@@ -5305,11 +5397,11 @@ class SequenceResult(object):
             if fid == 1:
                 if ftype == TType.LIST:
                     self.steps = []
-                    (_etype217, _size214) = iprot.readListBegin()
-                    for _i218 in range(_size214):
-                        _elem219 = SequenceStepResult()
-                        _elem219.read(iprot)
-                        self.steps.append(_elem219)
+                    (_etype226, _size223) = iprot.readListBegin()
+                    for _i227 in range(_size223):
+                        _elem228 = SequenceStepResult()
+                        _elem228.read(iprot)
+                        self.steps.append(_elem228)
                     iprot.readListEnd()
                 else:
                     iprot.skip(ftype)
@@ -5326,8 +5418,8 @@ class SequenceResult(object):
         if self.steps is not None:
             oprot.writeFieldBegin('steps', TType.LIST, 1)
             oprot.writeListBegin(TType.STRUCT, len(self.steps))
-            for iter220 in self.steps:
-                iter220.write(oprot)
+            for iter229 in self.steps:
+                iter229.write(oprot)
             oprot.writeListEnd()
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
@@ -6770,6 +6862,22 @@ CreativeTabsInfo.thrift_spec = (
     (4, TType.I32, 'currentPage', None, None, ),  # 4
     (5, TType.I32, 'pageCount', None, None, ),  # 5
 )
+all_structs.append(NbtTag)
+NbtTag.thrift_spec = (
+    None,  # 0
+    (1, TType.BYTE, 'byteValue', None, None, ),  # 1
+    (2, TType.I16, 'shortValue', None, None, ),  # 2
+    (3, TType.I32, 'intValue', None, None, ),  # 3
+    (4, TType.I64, 'longValue', None, None, ),  # 4
+    (5, TType.DOUBLE, 'floatValue', None, None, ),  # 5
+    (6, TType.DOUBLE, 'doubleValue', None, None, ),  # 6
+    (7, TType.STRING, 'byteArrayValue', 'BINARY', None, ),  # 7
+    (8, TType.STRING, 'stringValue', 'UTF8', None, ),  # 8
+    (9, TType.LIST, 'listValue', (TType.STRUCT, [NbtTag, None], False), None, ),  # 9
+    (10, TType.MAP, 'compoundValue', (TType.STRING, 'UTF8', TType.STRUCT, [NbtTag, None], False), None, ),  # 10
+    (11, TType.LIST, 'intArrayValue', (TType.I32, None, False), None, ),  # 11
+    (12, TType.LIST, 'longArrayValue', (TType.I64, None, False), None, ),  # 12
+)
 all_structs.append(ContainerSlots)
 ContainerSlots.thrift_spec = (
     None,  # 0
@@ -6790,6 +6898,13 @@ ItemStack.thrift_spec = (
     (2, TType.I32, 'count', None, None, ),  # 2
     (3, TType.I32, 'damage', None, None, ),  # 3
     (4, TType.I32, 'maxDamage', None, None, ),  # 4
+    (5, TType.MAP, 'nbt', (TType.STRING, 'UTF8', TType.STRUCT, [NbtTag, None], False), None, ),  # 5
+)
+all_structs.append(ItemQuery)
+ItemQuery.thrift_spec = (
+    None,  # 0
+    (1, TType.I32, 'slot', None, None, ),  # 1
+    (2, TType.STRING, 'player', 'UTF8', None, ),  # 2
 )
 all_structs.append(Item)
 Item.thrift_spec = (
@@ -6949,22 +7064,6 @@ BlockPosition.thrift_spec = (
     (1, TType.I32, 'x', None, None, ),  # 1
     (2, TType.I32, 'y', None, None, ),  # 2
     (3, TType.I32, 'z', None, None, ),  # 3
-)
-all_structs.append(NbtTag)
-NbtTag.thrift_spec = (
-    None,  # 0
-    (1, TType.BYTE, 'byteValue', None, None, ),  # 1
-    (2, TType.I16, 'shortValue', None, None, ),  # 2
-    (3, TType.I32, 'intValue', None, None, ),  # 3
-    (4, TType.I64, 'longValue', None, None, ),  # 4
-    (5, TType.DOUBLE, 'floatValue', None, None, ),  # 5
-    (6, TType.DOUBLE, 'doubleValue', None, None, ),  # 6
-    (7, TType.STRING, 'byteArrayValue', 'BINARY', None, ),  # 7
-    (8, TType.STRING, 'stringValue', 'UTF8', None, ),  # 8
-    (9, TType.LIST, 'listValue', (TType.STRUCT, [NbtTag, None], False), None, ),  # 9
-    (10, TType.MAP, 'compoundValue', (TType.STRING, 'UTF8', TType.STRUCT, [NbtTag, None], False), None, ),  # 10
-    (11, TType.LIST, 'intArrayValue', (TType.I32, None, False), None, ),  # 11
-    (12, TType.LIST, 'longArrayValue', (TType.I64, None, False), None, ),  # 12
 )
 all_structs.append(TileEntityInfo)
 TileEntityInfo.thrift_spec = (

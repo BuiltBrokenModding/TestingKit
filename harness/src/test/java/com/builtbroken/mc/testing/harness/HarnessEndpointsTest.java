@@ -356,8 +356,8 @@ class HarnessEndpointsTest
 		assertEquals(
 				Arrays.asList("isReady", "getStatus", "getCurrentPlayerWorld", "getWorldInfo", "getWorlds",
 						"setGameRule", "getEntity", "getPlayer", "teleportPlayer", "getPlayerAim", "setPlayerAim",
-						"aimAt", "getBlock", "getTileEntity", "scanBlocks", "scanEntities", "raytrace", "getScreen",
-						"getCreativeTabs", "getContainerSlots", "getMousePosition", "setMousePosition",
+						"aimAt", "getBlock", "getTileEntity", "getItemStack", "scanBlocks", "scanEntities", "raytrace",
+						"getScreen", "getCreativeTabs", "getContainerSlots", "getMousePosition", "setMousePosition",
 						"sendMouseButtonEvent", "clickMouseButton", "scrollMouseWheel", "sendKeyEvent", "clickKey",
 						"typeText", "getWindowFocus", "setWindowFocus", "clearWindowFocus", "takeScreenshot",
 						"takeScreenshotRegion", "runSequence", "waitForOperation", "getEndpoints"),

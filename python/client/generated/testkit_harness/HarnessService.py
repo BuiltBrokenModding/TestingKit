@@ -201,6 +201,17 @@ class Iface(object):
         """
         pass
 
+    def getItemStack(self, query):
+        """
+        Reads the item stack in one slot of the menu a player has open, including the NBT it saves. With no screen open
+        the menu is the player's inventory. A client only holds what was synced to it. Fails when the slot is empty.
+
+        Parameters:
+         - query
+
+        """
+        pass
+
     def scanBlocks(self, request):
         """
         Finds blocks in an area of the local client's world or of a server world.
@@ -1039,6 +1050,43 @@ class Client(Iface):
             raise result.failure
         raise TApplicationException(TApplicationException.MISSING_RESULT, "getTileEntity failed: unknown result")
 
+    def getItemStack(self, query):
+        """
+        Reads the item stack in one slot of the menu a player has open, including the NBT it saves. With no screen open
+        the menu is the player's inventory. A client only holds what was synced to it. Fails when the slot is empty.
+
+        Parameters:
+         - query
+
+        """
+        self.send_getItemStack(query)
+        return self.recv_getItemStack()
+
+    def send_getItemStack(self, query):
+        self._oprot.writeMessageBegin('getItemStack', TMessageType.CALL, self._seqid)
+        args = getItemStack_args()
+        args.query = query
+        args.write(self._oprot)
+        self._oprot.writeMessageEnd()
+        self._oprot.trans.flush()
+
+    def recv_getItemStack(self):
+        iprot = self._iprot
+        (fname, mtype, rseqid) = iprot.readMessageBegin()
+        if mtype == TMessageType.EXCEPTION:
+            x = TApplicationException()
+            x.read(iprot)
+            iprot.readMessageEnd()
+            raise x
+        result = getItemStack_result()
+        result.read(iprot)
+        iprot.readMessageEnd()
+        if result.success is not None:
+            return result.success
+        if result.failure is not None:
+            raise result.failure
+        raise TApplicationException(TApplicationException.MISSING_RESULT, "getItemStack failed: unknown result")
+
     def scanBlocks(self, request):
         """
         Finds blocks in an area of the local client's world or of a server world.
@@ -1819,6 +1867,7 @@ class Processor(Iface, TProcessor):
         self._processMap["aimAt"] = Processor.process_aimAt
         self._processMap["getBlock"] = Processor.process_getBlock
         self._processMap["getTileEntity"] = Processor.process_getTileEntity
+        self._processMap["getItemStack"] = Processor.process_getItemStack
         self._processMap["scanBlocks"] = Processor.process_scanBlocks
         self._processMap["scanEntities"] = Processor.process_scanEntities
         self._processMap["raytrace"] = Processor.process_raytrace
@@ -2273,6 +2322,32 @@ class Processor(Iface, TProcessor):
             msg_type = TMessageType.EXCEPTION
             result = TApplicationException(TApplicationException.INTERNAL_ERROR, 'Internal error')
         oprot.writeMessageBegin("getTileEntity", msg_type, seqid)
+        result.write(oprot)
+        oprot.writeMessageEnd()
+        oprot.trans.flush()
+
+    def process_getItemStack(self, seqid, iprot, oprot):
+        args = getItemStack_args()
+        args.read(iprot)
+        iprot.readMessageEnd()
+        result = getItemStack_result()
+        try:
+            result.success = self._handler.getItemStack(args.query)
+            msg_type = TMessageType.REPLY
+        except TTransport.TTransportException:
+            raise
+        except HarnessFailure as failure:
+            msg_type = TMessageType.REPLY
+            result.failure = failure
+        except TApplicationException as ex:
+            logging.exception('TApplication exception in handler')
+            msg_type = TMessageType.EXCEPTION
+            result = ex
+        except Exception:
+            logging.exception('Unexpected exception in handler')
+            msg_type = TMessageType.EXCEPTION
+            result = TApplicationException(TApplicationException.INTERNAL_ERROR, 'Internal error')
+        oprot.writeMessageBegin("getItemStack", msg_type, seqid)
         result.write(oprot)
         oprot.writeMessageEnd()
         oprot.trans.flush()
@@ -2825,11 +2900,11 @@ class runSequence_args(object):
             if fid == 1:
                 if ftype == TType.LIST:
                     self.steps = []
-                    (_etype224, _size221) = iprot.readListBegin()
-                    for _i225 in range(_size221):
-                        _elem226 = SequenceStep()
-                        _elem226.read(iprot)
-                        self.steps.append(_elem226)
+                    (_etype233, _size230) = iprot.readListBegin()
+                    for _i234 in range(_size230):
+                        _elem235 = SequenceStep()
+                        _elem235.read(iprot)
+                        self.steps.append(_elem235)
                     iprot.readListEnd()
                 else:
                     iprot.skip(ftype)
@@ -2851,8 +2926,8 @@ class runSequence_args(object):
         if self.steps is not None:
             oprot.writeFieldBegin('steps', TType.LIST, 1)
             oprot.writeListBegin(TType.STRUCT, len(self.steps))
-            for iter227 in self.steps:
-                iter227.write(oprot)
+            for iter236 in self.steps:
+                iter236.write(oprot)
             oprot.writeListEnd()
             oprot.writeFieldEnd()
         if self.waitMillis is not None:
@@ -3659,11 +3734,11 @@ class getWorlds_result(object):
             if fid == 0:
                 if ftype == TType.LIST:
                     self.success = []
-                    (_etype231, _size228) = iprot.readListBegin()
-                    for _i232 in range(_size228):
-                        _elem233 = WorldReference()
-                        _elem233.read(iprot)
-                        self.success.append(_elem233)
+                    (_etype240, _size237) = iprot.readListBegin()
+                    for _i241 in range(_size237):
+                        _elem242 = WorldReference()
+                        _elem242.read(iprot)
+                        self.success.append(_elem242)
                     iprot.readListEnd()
                 else:
                     iprot.skip(ftype)
@@ -3685,8 +3760,8 @@ class getWorlds_result(object):
         if self.success is not None:
             oprot.writeFieldBegin('success', TType.LIST, 0)
             oprot.writeListBegin(TType.STRUCT, len(self.success))
-            for iter234 in self.success:
-                iter234.write(oprot)
+            for iter243 in self.success:
+                iter243.write(oprot)
             oprot.writeListEnd()
             oprot.writeFieldEnd()
         if self.failure is not None:
@@ -5025,6 +5100,143 @@ class getTileEntity_result(object):
 all_structs.append(getTileEntity_result)
 getTileEntity_result.thrift_spec = (
     (0, TType.STRUCT, 'success', [TileEntityInfo, None], None, ),  # 0
+    (1, TType.STRUCT, 'failure', [HarnessFailure, None], None, ),  # 1
+)
+
+
+class getItemStack_args(object):
+    """
+    Attributes:
+     - query
+
+    """
+
+
+    def __init__(self, query=None,):
+        self.query = query
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 1:
+                if ftype == TType.STRUCT:
+                    self.query = ItemQuery()
+                    self.query.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('getItemStack_args')
+        if self.query is not None:
+            oprot.writeFieldBegin('query', TType.STRUCT, 1)
+            self.query.write(oprot)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+all_structs.append(getItemStack_args)
+getItemStack_args.thrift_spec = (
+    None,  # 0
+    (1, TType.STRUCT, 'query', [ItemQuery, None], None, ),  # 1
+)
+
+
+class getItemStack_result(object):
+    """
+    Attributes:
+     - success
+     - failure
+
+    """
+
+
+    def __init__(self, success=None, failure=None,):
+        self.success = success
+        self.failure = failure
+
+    def read(self, iprot):
+        if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
+            iprot._fast_decode(self, iprot, [self.__class__, self.thrift_spec])
+            return
+        iprot.readStructBegin()
+        while True:
+            (fname, ftype, fid) = iprot.readFieldBegin()
+            if ftype == TType.STOP:
+                break
+            if fid == 0:
+                if ftype == TType.STRUCT:
+                    self.success = ItemStack()
+                    self.success.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            elif fid == 1:
+                if ftype == TType.STRUCT:
+                    self.failure = HarnessFailure.read(iprot)
+                else:
+                    iprot.skip(ftype)
+            else:
+                iprot.skip(ftype)
+            iprot.readFieldEnd()
+        iprot.readStructEnd()
+
+    def write(self, oprot):
+        if oprot._fast_encode is not None and self.thrift_spec is not None:
+            oprot.trans.write(oprot._fast_encode(self, [self.__class__, self.thrift_spec]))
+            return
+        oprot.writeStructBegin('getItemStack_result')
+        if self.success is not None:
+            oprot.writeFieldBegin('success', TType.STRUCT, 0)
+            self.success.write(oprot)
+            oprot.writeFieldEnd()
+        if self.failure is not None:
+            oprot.writeFieldBegin('failure', TType.STRUCT, 1)
+            self.failure.write(oprot)
+            oprot.writeFieldEnd()
+        oprot.writeFieldStop()
+        oprot.writeStructEnd()
+
+    def validate(self):
+        return
+
+    def __repr__(self):
+        L = ['%s=%r' % (key, value)
+             for key, value in self.__dict__.items()]
+        return '%s(%s)' % (self.__class__.__name__, ', '.join(L))
+
+    def __eq__(self, other):
+        return isinstance(other, self.__class__) and self.__dict__ == other.__dict__
+
+    def __ne__(self, other):
+        return not (self == other)
+all_structs.append(getItemStack_result)
+getItemStack_result.thrift_spec = (
+    (0, TType.STRUCT, 'success', [ItemStack, None], None, ),  # 0
     (1, TType.STRUCT, 'failure', [HarnessFailure, None], None, ),  # 1
 )
 

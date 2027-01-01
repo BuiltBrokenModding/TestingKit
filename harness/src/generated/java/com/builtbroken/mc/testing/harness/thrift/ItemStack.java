@@ -17,6 +17,7 @@ public class ItemStack implements org.apache.thrift.TBase<ItemStack, ItemStack._
   private static final org.apache.thrift.protocol.TField COUNT_FIELD_DESC = new org.apache.thrift.protocol.TField("count", org.apache.thrift.protocol.TType.I32, (short)2);
   private static final org.apache.thrift.protocol.TField DAMAGE_FIELD_DESC = new org.apache.thrift.protocol.TField("damage", org.apache.thrift.protocol.TType.I32, (short)3);
   private static final org.apache.thrift.protocol.TField MAX_DAMAGE_FIELD_DESC = new org.apache.thrift.protocol.TField("maxDamage", org.apache.thrift.protocol.TType.I32, (short)4);
+  private static final org.apache.thrift.protocol.TField NBT_FIELD_DESC = new org.apache.thrift.protocol.TField("nbt", org.apache.thrift.protocol.TType.MAP, (short)5);
 
   private static final org.apache.thrift.scheme.SchemeFactory STANDARD_SCHEME_FACTORY = new ItemStackStandardSchemeFactory();
   private static final org.apache.thrift.scheme.SchemeFactory TUPLE_SCHEME_FACTORY = new ItemStackTupleSchemeFactory();
@@ -31,6 +32,10 @@ public class ItemStack implements org.apache.thrift.TBase<ItemStack, ItemStack._
    * Set together for damageable items.
    */
   public int maxDamage; // optional
+  /**
+   * The compound tag the stack saves (id, Count, tag, ForgeCaps), by tag name; set only by getItemStack.
+   */
+  public @org.apache.thrift.annotation.Nullable java.util.Map<java.lang.String,NbtTag> nbt; // optional
 
   /** The set of fields this struct contains, along with convenience methods for finding and manipulating them. */
   public enum _Fields implements org.apache.thrift.TFieldIdEnum {
@@ -43,7 +48,11 @@ public class ItemStack implements org.apache.thrift.TBase<ItemStack, ItemStack._
     /**
      * Set together for damageable items.
      */
-    MAX_DAMAGE((short)4, "maxDamage");
+    MAX_DAMAGE((short)4, "maxDamage"),
+    /**
+     * The compound tag the stack saves (id, Count, tag, ForgeCaps), by tag name; set only by getItemStack.
+     */
+    NBT((short)5, "nbt");
 
     private static final java.util.Map<java.lang.String, _Fields> byName = new java.util.HashMap<java.lang.String, _Fields>();
 
@@ -67,6 +76,8 @@ public class ItemStack implements org.apache.thrift.TBase<ItemStack, ItemStack._
           return DAMAGE;
         case 4: // MAX_DAMAGE
           return MAX_DAMAGE;
+        case 5: // NBT
+          return NBT;
         default:
           return null;
       }
@@ -114,7 +125,7 @@ public class ItemStack implements org.apache.thrift.TBase<ItemStack, ItemStack._
   private static final int __DAMAGE_ISSET_ID = 1;
   private static final int __MAXDAMAGE_ISSET_ID = 2;
   private byte __isset_bitfield = 0;
-  private static final _Fields optionals[] = {_Fields.DAMAGE,_Fields.MAX_DAMAGE};
+  private static final _Fields optionals[] = {_Fields.DAMAGE,_Fields.MAX_DAMAGE,_Fields.NBT};
   public static final java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> metaDataMap;
   static {
     java.util.Map<_Fields, org.apache.thrift.meta_data.FieldMetaData> tmpMap = new java.util.EnumMap<_Fields, org.apache.thrift.meta_data.FieldMetaData>(_Fields.class);
@@ -126,6 +137,10 @@ public class ItemStack implements org.apache.thrift.TBase<ItemStack, ItemStack._
         new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.I32)));
     tmpMap.put(_Fields.MAX_DAMAGE, new org.apache.thrift.meta_data.FieldMetaData("maxDamage", org.apache.thrift.TFieldRequirementType.OPTIONAL, 
         new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.I32)));
+    tmpMap.put(_Fields.NBT, new org.apache.thrift.meta_data.FieldMetaData("nbt", org.apache.thrift.TFieldRequirementType.OPTIONAL, 
+        new org.apache.thrift.meta_data.MapMetaData(org.apache.thrift.protocol.TType.MAP, 
+            new org.apache.thrift.meta_data.FieldValueMetaData(org.apache.thrift.protocol.TType.STRING), 
+            new org.apache.thrift.meta_data.StructMetaData(org.apache.thrift.protocol.TType.STRUCT, NbtTag.class))));
     metaDataMap = java.util.Collections.unmodifiableMap(tmpMap);
     org.apache.thrift.meta_data.FieldMetaData.addStructMetaDataMap(ItemStack.class, metaDataMap);
   }
@@ -154,6 +169,21 @@ public class ItemStack implements org.apache.thrift.TBase<ItemStack, ItemStack._
     this.count = other.count;
     this.damage = other.damage;
     this.maxDamage = other.maxDamage;
+    if (other.isSetNbt()) {
+      java.util.Map<java.lang.String,NbtTag> __this__nbt = new java.util.HashMap<java.lang.String,NbtTag>(other.nbt.size());
+      for (java.util.Map.Entry<java.lang.String, NbtTag> other_element : other.nbt.entrySet()) {
+
+        java.lang.String other_element_key = other_element.getKey();
+        NbtTag other_element_value = other_element.getValue();
+
+        java.lang.String __this__nbt_copy_key = other_element_key;
+
+        NbtTag __this__nbt_copy_value = new NbtTag(other_element_value);
+
+        __this__nbt.put(__this__nbt_copy_key, __this__nbt_copy_value);
+      }
+      this.nbt = __this__nbt;
+    }
   }
 
   @Override
@@ -170,6 +200,7 @@ public class ItemStack implements org.apache.thrift.TBase<ItemStack, ItemStack._
     this.damage = 0;
     setMaxDamageIsSet(false);
     this.maxDamage = 0;
+    this.nbt = null;
   }
 
   @org.apache.thrift.annotation.Nullable
@@ -278,6 +309,48 @@ public class ItemStack implements org.apache.thrift.TBase<ItemStack, ItemStack._
     __isset_bitfield = org.apache.thrift.EncodingUtils.setBit(__isset_bitfield, __MAXDAMAGE_ISSET_ID, value);
   }
 
+  public int getNbtSize() {
+    return (this.nbt == null) ? 0 : this.nbt.size();
+  }
+
+  public void putToNbt(java.lang.String key, NbtTag val) {
+    if (this.nbt == null) {
+      this.nbt = new java.util.HashMap<java.lang.String,NbtTag>();
+    }
+    this.nbt.put(key, val);
+  }
+
+  /**
+   * The compound tag the stack saves (id, Count, tag, ForgeCaps), by tag name; set only by getItemStack.
+   */
+  @org.apache.thrift.annotation.Nullable
+  public java.util.Map<java.lang.String,NbtTag> getNbt() {
+    return this.nbt;
+  }
+
+  /**
+   * The compound tag the stack saves (id, Count, tag, ForgeCaps), by tag name; set only by getItemStack.
+   */
+  public ItemStack setNbt(@org.apache.thrift.annotation.Nullable java.util.Map<java.lang.String,NbtTag> nbt) {
+    this.nbt = nbt;
+    return this;
+  }
+
+  public void unsetNbt() {
+    this.nbt = null;
+  }
+
+  /** Returns true if field nbt is set (has been assigned a value) and false otherwise */
+  public boolean isSetNbt() {
+    return this.nbt != null;
+  }
+
+  public void setNbtIsSet(boolean value) {
+    if (!value) {
+      this.nbt = null;
+    }
+  }
+
   @Override
   public void setFieldValue(_Fields field, @org.apache.thrift.annotation.Nullable java.lang.Object value) {
     switch (field) {
@@ -313,6 +386,14 @@ public class ItemStack implements org.apache.thrift.TBase<ItemStack, ItemStack._
       }
       break;
 
+    case NBT:
+      if (value == null) {
+        unsetNbt();
+      } else {
+        setNbt((java.util.Map<java.lang.String,NbtTag>)value);
+      }
+      break;
+
     }
   }
 
@@ -331,6 +412,9 @@ public class ItemStack implements org.apache.thrift.TBase<ItemStack, ItemStack._
 
     case MAX_DAMAGE:
       return getMaxDamage();
+
+    case NBT:
+      return getNbt();
 
     }
     throw new java.lang.IllegalStateException();
@@ -352,6 +436,8 @@ public class ItemStack implements org.apache.thrift.TBase<ItemStack, ItemStack._
       return isSetDamage();
     case MAX_DAMAGE:
       return isSetMaxDamage();
+    case NBT:
+      return isSetNbt();
     }
     throw new java.lang.IllegalStateException();
   }
@@ -405,6 +491,15 @@ public class ItemStack implements org.apache.thrift.TBase<ItemStack, ItemStack._
         return false;
     }
 
+    boolean this_present_nbt = true && this.isSetNbt();
+    boolean that_present_nbt = true && that.isSetNbt();
+    if (this_present_nbt || that_present_nbt) {
+      if (!(this_present_nbt && that_present_nbt))
+        return false;
+      if (!this.nbt.equals(that.nbt))
+        return false;
+    }
+
     return true;
   }
 
@@ -425,6 +520,10 @@ public class ItemStack implements org.apache.thrift.TBase<ItemStack, ItemStack._
     hashCode = hashCode * 8191 + ((isSetMaxDamage()) ? 131071 : 524287);
     if (isSetMaxDamage())
       hashCode = hashCode * 8191 + maxDamage;
+
+    hashCode = hashCode * 8191 + ((isSetNbt()) ? 131071 : 524287);
+    if (isSetNbt())
+      hashCode = hashCode * 8191 + nbt.hashCode();
 
     return hashCode;
   }
@@ -477,6 +576,16 @@ public class ItemStack implements org.apache.thrift.TBase<ItemStack, ItemStack._
         return lastComparison;
       }
     }
+    lastComparison = java.lang.Boolean.compare(isSetNbt(), other.isSetNbt());
+    if (lastComparison != 0) {
+      return lastComparison;
+    }
+    if (isSetNbt()) {
+      lastComparison = org.apache.thrift.TBaseHelper.compareTo(this.nbt, other.nbt);
+      if (lastComparison != 0) {
+        return lastComparison;
+      }
+    }
     return 0;
   }
 
@@ -522,6 +631,16 @@ public class ItemStack implements org.apache.thrift.TBase<ItemStack, ItemStack._
       if (!first) sb.append(", ");
       sb.append("maxDamage:");
       sb.append(this.maxDamage);
+      first = false;
+    }
+    if (isSetNbt()) {
+      if (!first) sb.append(", ");
+      sb.append("nbt:");
+      if (this.nbt == null) {
+        sb.append("null");
+      } else {
+        sb.append(this.nbt);
+      }
       first = false;
     }
     sb.append(")");
@@ -607,6 +726,27 @@ public class ItemStack implements org.apache.thrift.TBase<ItemStack, ItemStack._
               org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
             }
             break;
+          case 5: // NBT
+            if (schemeField.type == org.apache.thrift.protocol.TType.MAP) {
+              {
+                org.apache.thrift.protocol.TMap _map86 = iprot.readMapBegin();
+                struct.nbt = new java.util.HashMap<java.lang.String,NbtTag>(2*_map86.size);
+                @org.apache.thrift.annotation.Nullable java.lang.String _key87;
+                @org.apache.thrift.annotation.Nullable NbtTag _val88;
+                for (int _i89 = 0; _i89 < _map86.size; ++_i89)
+                {
+                  _key87 = iprot.readString();
+                  _val88 = new NbtTag();
+                  _val88.read(iprot);
+                  struct.nbt.put(_key87, _val88);
+                }
+                iprot.readMapEnd();
+              }
+              struct.setNbtIsSet(true);
+            } else { 
+              org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
+            }
+            break;
           default:
             org.apache.thrift.protocol.TProtocolUtil.skip(iprot, schemeField.type);
         }
@@ -641,6 +781,21 @@ public class ItemStack implements org.apache.thrift.TBase<ItemStack, ItemStack._
         oprot.writeI32(struct.maxDamage);
         oprot.writeFieldEnd();
       }
+      if (struct.nbt != null) {
+        if (struct.isSetNbt()) {
+          oprot.writeFieldBegin(NBT_FIELD_DESC);
+          {
+            oprot.writeMapBegin(new org.apache.thrift.protocol.TMap(org.apache.thrift.protocol.TType.STRING, org.apache.thrift.protocol.TType.STRUCT, struct.nbt.size()));
+            for (java.util.Map.Entry<java.lang.String, NbtTag> _iter90 : struct.nbt.entrySet())
+            {
+              oprot.writeString(_iter90.getKey());
+              _iter90.getValue().write(oprot);
+            }
+            oprot.writeMapEnd();
+          }
+          oprot.writeFieldEnd();
+        }
+      }
       oprot.writeFieldStop();
       oprot.writeStructEnd();
     }
@@ -672,7 +827,10 @@ public class ItemStack implements org.apache.thrift.TBase<ItemStack, ItemStack._
       if (struct.isSetMaxDamage()) {
         optionals.set(3);
       }
-      oprot.writeBitSet(optionals, 4);
+      if (struct.isSetNbt()) {
+        optionals.set(4);
+      }
+      oprot.writeBitSet(optionals, 5);
       if (struct.isSetItem()) {
         struct.item.write(oprot);
       }
@@ -685,12 +843,22 @@ public class ItemStack implements org.apache.thrift.TBase<ItemStack, ItemStack._
       if (struct.isSetMaxDamage()) {
         oprot.writeI32(struct.maxDamage);
       }
+      if (struct.isSetNbt()) {
+        {
+          oprot.writeI32(struct.nbt.size());
+          for (java.util.Map.Entry<java.lang.String, NbtTag> _iter91 : struct.nbt.entrySet())
+          {
+            oprot.writeString(_iter91.getKey());
+            _iter91.getValue().write(oprot);
+          }
+        }
+      }
     }
 
     @Override
     public void read(org.apache.thrift.protocol.TProtocol prot, ItemStack struct) throws org.apache.thrift.TException {
       org.apache.thrift.protocol.TTupleProtocol iprot = (org.apache.thrift.protocol.TTupleProtocol) prot;
-      java.util.BitSet incoming = iprot.readBitSet(4);
+      java.util.BitSet incoming = iprot.readBitSet(5);
       if (incoming.get(0)) {
         struct.item = new Item();
         struct.item.read(iprot);
@@ -707,6 +875,22 @@ public class ItemStack implements org.apache.thrift.TBase<ItemStack, ItemStack._
       if (incoming.get(3)) {
         struct.maxDamage = iprot.readI32();
         struct.setMaxDamageIsSet(true);
+      }
+      if (incoming.get(4)) {
+        {
+          org.apache.thrift.protocol.TMap _map92 = iprot.readMapBegin(org.apache.thrift.protocol.TType.STRING, org.apache.thrift.protocol.TType.STRUCT); 
+          struct.nbt = new java.util.HashMap<java.lang.String,NbtTag>(2*_map92.size);
+          @org.apache.thrift.annotation.Nullable java.lang.String _key93;
+          @org.apache.thrift.annotation.Nullable NbtTag _val94;
+          for (int _i95 = 0; _i95 < _map92.size; ++_i95)
+          {
+            _key93 = iprot.readString();
+            _val94 = new NbtTag();
+            _val94.read(iprot);
+            struct.nbt.put(_key93, _val94);
+          }
+        }
+        struct.setNbtIsSet(true);
       }
     }
   }

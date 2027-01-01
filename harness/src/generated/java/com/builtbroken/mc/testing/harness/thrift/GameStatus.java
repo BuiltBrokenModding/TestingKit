@@ -1050,14 +1050,14 @@ public class GameStatus implements org.apache.thrift.TBase<GameStatus, GameStatu
           case 5: // PHASES
             if (schemeField.type == org.apache.thrift.protocol.TType.LIST) {
               {
-                org.apache.thrift.protocol.TList _list52 = iprot.readListBegin();
-                struct.phases = new java.util.ArrayList<PhaseTransition>(_list52.size);
-                @org.apache.thrift.annotation.Nullable PhaseTransition _elem53;
-                for (int _i54 = 0; _i54 < _list52.size; ++_i54)
+                org.apache.thrift.protocol.TList _list96 = iprot.readListBegin();
+                struct.phases = new java.util.ArrayList<PhaseTransition>(_list96.size);
+                @org.apache.thrift.annotation.Nullable PhaseTransition _elem97;
+                for (int _i98 = 0; _i98 < _list96.size; ++_i98)
                 {
-                  _elem53 = new PhaseTransition();
-                  _elem53.read(iprot);
-                  struct.phases.add(_elem53);
+                  _elem97 = new PhaseTransition();
+                  _elem97.read(iprot);
+                  struct.phases.add(_elem97);
                 }
                 iprot.readListEnd();
               }
@@ -1069,14 +1069,14 @@ public class GameStatus implements org.apache.thrift.TBase<GameStatus, GameStatu
           case 6: // STARTUP_MESSAGES
             if (schemeField.type == org.apache.thrift.protocol.TType.LIST) {
               {
-                org.apache.thrift.protocol.TList _list55 = iprot.readListBegin();
-                struct.startupMessages = new java.util.ArrayList<StartupMessage>(_list55.size);
-                @org.apache.thrift.annotation.Nullable StartupMessage _elem56;
-                for (int _i57 = 0; _i57 < _list55.size; ++_i57)
+                org.apache.thrift.protocol.TList _list99 = iprot.readListBegin();
+                struct.startupMessages = new java.util.ArrayList<StartupMessage>(_list99.size);
+                @org.apache.thrift.annotation.Nullable StartupMessage _elem100;
+                for (int _i101 = 0; _i101 < _list99.size; ++_i101)
                 {
-                  _elem56 = new StartupMessage();
-                  _elem56.read(iprot);
-                  struct.startupMessages.add(_elem56);
+                  _elem100 = new StartupMessage();
+                  _elem100.read(iprot);
+                  struct.startupMessages.add(_elem100);
                 }
                 iprot.readListEnd();
               }
@@ -1137,9 +1137,9 @@ public class GameStatus implements org.apache.thrift.TBase<GameStatus, GameStatu
         oprot.writeFieldBegin(PHASES_FIELD_DESC);
         {
           oprot.writeListBegin(new org.apache.thrift.protocol.TList(org.apache.thrift.protocol.TType.STRUCT, struct.phases.size()));
-          for (PhaseTransition _iter58 : struct.phases)
+          for (PhaseTransition _iter102 : struct.phases)
           {
-            _iter58.write(oprot);
+            _iter102.write(oprot);
           }
           oprot.writeListEnd();
         }
@@ -1149,9 +1149,9 @@ public class GameStatus implements org.apache.thrift.TBase<GameStatus, GameStatu
         oprot.writeFieldBegin(STARTUP_MESSAGES_FIELD_DESC);
         {
           oprot.writeListBegin(new org.apache.thrift.protocol.TList(org.apache.thrift.protocol.TType.STRUCT, struct.startupMessages.size()));
-          for (StartupMessage _iter59 : struct.startupMessages)
+          for (StartupMessage _iter103 : struct.startupMessages)
           {
-            _iter59.write(oprot);
+            _iter103.write(oprot);
           }
           oprot.writeListEnd();
         }
@@ -1222,18 +1222,18 @@ public class GameStatus implements org.apache.thrift.TBase<GameStatus, GameStatu
       if (struct.isSetPhases()) {
         {
           oprot.writeI32(struct.phases.size());
-          for (PhaseTransition _iter60 : struct.phases)
+          for (PhaseTransition _iter104 : struct.phases)
           {
-            _iter60.write(oprot);
+            _iter104.write(oprot);
           }
         }
       }
       if (struct.isSetStartupMessages()) {
         {
           oprot.writeI32(struct.startupMessages.size());
-          for (StartupMessage _iter61 : struct.startupMessages)
+          for (StartupMessage _iter105 : struct.startupMessages)
           {
-            _iter61.write(oprot);
+            _iter105.write(oprot);
           }
         }
       }
@@ -1267,28 +1267,28 @@ public class GameStatus implements org.apache.thrift.TBase<GameStatus, GameStatu
       }
       if (incoming.get(4)) {
         {
-          org.apache.thrift.protocol.TList _list62 = iprot.readListBegin(org.apache.thrift.protocol.TType.STRUCT);
-          struct.phases = new java.util.ArrayList<PhaseTransition>(_list62.size);
-          @org.apache.thrift.annotation.Nullable PhaseTransition _elem63;
-          for (int _i64 = 0; _i64 < _list62.size; ++_i64)
+          org.apache.thrift.protocol.TList _list106 = iprot.readListBegin(org.apache.thrift.protocol.TType.STRUCT);
+          struct.phases = new java.util.ArrayList<PhaseTransition>(_list106.size);
+          @org.apache.thrift.annotation.Nullable PhaseTransition _elem107;
+          for (int _i108 = 0; _i108 < _list106.size; ++_i108)
           {
-            _elem63 = new PhaseTransition();
-            _elem63.read(iprot);
-            struct.phases.add(_elem63);
+            _elem107 = new PhaseTransition();
+            _elem107.read(iprot);
+            struct.phases.add(_elem107);
           }
         }
         struct.setPhasesIsSet(true);
       }
       if (incoming.get(5)) {
         {
-          org.apache.thrift.protocol.TList _list65 = iprot.readListBegin(org.apache.thrift.protocol.TType.STRUCT);
-          struct.startupMessages = new java.util.ArrayList<StartupMessage>(_list65.size);
-          @org.apache.thrift.annotation.Nullable StartupMessage _elem66;
-          for (int _i67 = 0; _i67 < _list65.size; ++_i67)
+          org.apache.thrift.protocol.TList _list109 = iprot.readListBegin(org.apache.thrift.protocol.TType.STRUCT);
+          struct.startupMessages = new java.util.ArrayList<StartupMessage>(_list109.size);
+          @org.apache.thrift.annotation.Nullable StartupMessage _elem110;
+          for (int _i111 = 0; _i111 < _list109.size; ++_i111)
           {
-            _elem66 = new StartupMessage();
-            _elem66.read(iprot);
-            struct.startupMessages.add(_elem66);
+            _elem110 = new StartupMessage();
+            _elem110.read(iprot);
+            struct.startupMessages.add(_elem110);
           }
         }
         struct.setStartupMessagesIsSet(true);

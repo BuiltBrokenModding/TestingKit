@@ -10,6 +10,7 @@ import com.builtbroken.mc.testing.harness.thrift.ContainerSlots;
 import com.builtbroken.mc.testing.harness.thrift.CreativeTabsInfo;
 import com.builtbroken.mc.testing.harness.thrift.EntityInfo;
 import com.builtbroken.mc.testing.harness.thrift.GameRuleResult;
+import com.builtbroken.mc.testing.harness.thrift.ItemStack;
 import com.builtbroken.mc.testing.harness.thrift.InputResult;
 import com.builtbroken.mc.testing.harness.thrift.KeyAction;
 import com.builtbroken.mc.testing.harness.thrift.MouseButtonAction;
@@ -241,6 +242,20 @@ public interface EnvironmentProbe
 	 *             is no tile entity or it fails to save
 	 */
 	default TileEntityInfo tileEntity(BlockPosition position, WorldTarget target)
+	{
+		throw HarnessErrors.refusal(harnessConstants.ERROR_WORLD_NOT_LOADED);
+	}
+
+	/**
+	 * @param player
+	 *            whose server copy to read, or null for the local client player
+	 * @return the item stack in the slot of the menu the player has open, with its
+	 *         NBT
+	 * @throws HarnessRefusal
+	 *             if there is no such player or slot, the slot is empty or the
+	 *             stack fails to save
+	 */
+	default ItemStack itemStack(int slot, String player)
 	{
 		throw HarnessErrors.refusal(harnessConstants.ERROR_WORLD_NOT_LOADED);
 	}

@@ -2770,15 +2770,15 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
           case 11: // PROPERTIES
             if (schemeField.type == org.apache.thrift.protocol.TType.MAP) {
               {
-                org.apache.thrift.protocol.TMap _map78 = iprot.readMapBegin();
-                struct.properties = new java.util.HashMap<java.lang.String,java.lang.String>(2*_map78.size);
-                @org.apache.thrift.annotation.Nullable java.lang.String _key79;
-                @org.apache.thrift.annotation.Nullable java.lang.String _val80;
-                for (int _i81 = 0; _i81 < _map78.size; ++_i81)
+                org.apache.thrift.protocol.TMap _map122 = iprot.readMapBegin();
+                struct.properties = new java.util.HashMap<java.lang.String,java.lang.String>(2*_map122.size);
+                @org.apache.thrift.annotation.Nullable java.lang.String _key123;
+                @org.apache.thrift.annotation.Nullable java.lang.String _val124;
+                for (int _i125 = 0; _i125 < _map122.size; ++_i125)
                 {
-                  _key79 = iprot.readString();
-                  _val80 = iprot.readString();
-                  struct.properties.put(_key79, _val80);
+                  _key123 = iprot.readString();
+                  _val124 = iprot.readString();
+                  struct.properties.put(_key123, _val124);
                 }
                 iprot.readMapEnd();
               }
@@ -2916,13 +2916,13 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
           case 27: // PASSENGER_UUIDS
             if (schemeField.type == org.apache.thrift.protocol.TType.LIST) {
               {
-                org.apache.thrift.protocol.TList _list82 = iprot.readListBegin();
-                struct.passengerUuids = new java.util.ArrayList<java.lang.String>(_list82.size);
-                @org.apache.thrift.annotation.Nullable java.lang.String _elem83;
-                for (int _i84 = 0; _i84 < _list82.size; ++_i84)
+                org.apache.thrift.protocol.TList _list126 = iprot.readListBegin();
+                struct.passengerUuids = new java.util.ArrayList<java.lang.String>(_list126.size);
+                @org.apache.thrift.annotation.Nullable java.lang.String _elem127;
+                for (int _i128 = 0; _i128 < _list126.size; ++_i128)
                 {
-                  _elem83 = iprot.readString();
-                  struct.passengerUuids.add(_elem83);
+                  _elem127 = iprot.readString();
+                  struct.passengerUuids.add(_elem127);
                 }
                 iprot.readListEnd();
               }
@@ -2991,10 +2991,10 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
         oprot.writeFieldBegin(PROPERTIES_FIELD_DESC);
         {
           oprot.writeMapBegin(new org.apache.thrift.protocol.TMap(org.apache.thrift.protocol.TType.STRING, org.apache.thrift.protocol.TType.STRING, struct.properties.size()));
-          for (java.util.Map.Entry<java.lang.String, java.lang.String> _iter85 : struct.properties.entrySet())
+          for (java.util.Map.Entry<java.lang.String, java.lang.String> _iter129 : struct.properties.entrySet())
           {
-            oprot.writeString(_iter85.getKey());
-            oprot.writeString(_iter85.getValue());
+            oprot.writeString(_iter129.getKey());
+            oprot.writeString(_iter129.getValue());
           }
           oprot.writeMapEnd();
         }
@@ -3071,9 +3071,9 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
         oprot.writeFieldBegin(PASSENGER_UUIDS_FIELD_DESC);
         {
           oprot.writeListBegin(new org.apache.thrift.protocol.TList(org.apache.thrift.protocol.TType.STRING, struct.passengerUuids.size()));
-          for (java.lang.String _iter86 : struct.passengerUuids)
+          for (java.lang.String _iter130 : struct.passengerUuids)
           {
-            oprot.writeString(_iter86);
+            oprot.writeString(_iter130);
           }
           oprot.writeListEnd();
         }
@@ -3213,10 +3213,10 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
       if (struct.isSetProperties()) {
         {
           oprot.writeI32(struct.properties.size());
-          for (java.util.Map.Entry<java.lang.String, java.lang.String> _iter87 : struct.properties.entrySet())
+          for (java.util.Map.Entry<java.lang.String, java.lang.String> _iter131 : struct.properties.entrySet())
           {
-            oprot.writeString(_iter87.getKey());
-            oprot.writeString(_iter87.getValue());
+            oprot.writeString(_iter131.getKey());
+            oprot.writeString(_iter131.getValue());
           }
         }
       }
@@ -3268,9 +3268,9 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
       if (struct.isSetPassengerUuids()) {
         {
           oprot.writeI32(struct.passengerUuids.size());
-          for (java.lang.String _iter88 : struct.passengerUuids)
+          for (java.lang.String _iter132 : struct.passengerUuids)
           {
-            oprot.writeString(_iter88);
+            oprot.writeString(_iter132);
           }
         }
       }
@@ -3323,15 +3323,15 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
       }
       if (incoming.get(10)) {
         {
-          org.apache.thrift.protocol.TMap _map89 = iprot.readMapBegin(org.apache.thrift.protocol.TType.STRING, org.apache.thrift.protocol.TType.STRING); 
-          struct.properties = new java.util.HashMap<java.lang.String,java.lang.String>(2*_map89.size);
-          @org.apache.thrift.annotation.Nullable java.lang.String _key90;
-          @org.apache.thrift.annotation.Nullable java.lang.String _val91;
-          for (int _i92 = 0; _i92 < _map89.size; ++_i92)
+          org.apache.thrift.protocol.TMap _map133 = iprot.readMapBegin(org.apache.thrift.protocol.TType.STRING, org.apache.thrift.protocol.TType.STRING); 
+          struct.properties = new java.util.HashMap<java.lang.String,java.lang.String>(2*_map133.size);
+          @org.apache.thrift.annotation.Nullable java.lang.String _key134;
+          @org.apache.thrift.annotation.Nullable java.lang.String _val135;
+          for (int _i136 = 0; _i136 < _map133.size; ++_i136)
           {
-            _key90 = iprot.readString();
-            _val91 = iprot.readString();
-            struct.properties.put(_key90, _val91);
+            _key134 = iprot.readString();
+            _val135 = iprot.readString();
+            struct.properties.put(_key134, _val135);
           }
         }
         struct.setPropertiesIsSet(true);
@@ -3404,13 +3404,13 @@ public class EntityInfo implements org.apache.thrift.TBase<EntityInfo, EntityInf
       }
       if (incoming.get(26)) {
         {
-          org.apache.thrift.protocol.TList _list93 = iprot.readListBegin(org.apache.thrift.protocol.TType.STRING);
-          struct.passengerUuids = new java.util.ArrayList<java.lang.String>(_list93.size);
-          @org.apache.thrift.annotation.Nullable java.lang.String _elem94;
-          for (int _i95 = 0; _i95 < _list93.size; ++_i95)
+          org.apache.thrift.protocol.TList _list137 = iprot.readListBegin(org.apache.thrift.protocol.TType.STRING);
+          struct.passengerUuids = new java.util.ArrayList<java.lang.String>(_list137.size);
+          @org.apache.thrift.annotation.Nullable java.lang.String _elem138;
+          for (int _i139 = 0; _i139 < _list137.size; ++_i139)
           {
-            _elem94 = iprot.readString();
-            struct.passengerUuids.add(_elem94);
+            _elem138 = iprot.readString();
+            struct.passengerUuids.add(_elem138);
           }
         }
         struct.setPassengerUuidsIsSet(true);

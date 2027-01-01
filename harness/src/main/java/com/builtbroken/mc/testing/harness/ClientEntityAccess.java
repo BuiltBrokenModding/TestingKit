@@ -1,6 +1,7 @@
 package com.builtbroken.mc.testing.harness;
 
 import com.builtbroken.mc.testing.harness.thrift.EntityInfo;
+import com.builtbroken.mc.testing.harness.thrift.ItemStack;
 import com.builtbroken.mc.testing.harness.thrift.PlayerAim;
 import com.builtbroken.mc.testing.harness.thrift.PlayerInfo;
 import com.builtbroken.mc.testing.harness.thrift.RaytraceRequest;
@@ -69,6 +70,15 @@ final class ClientEntityAccess
 					? null
 					: RayTracer.trace(minecraft.player, minecraft.playerController.getCurrentGameType().isCreative(),
 							request);
+		});
+	}
+
+	static ItemStack itemStack(int slot)
+	{
+		return ClientMouseCheck.callOnClientThread(() ->
+		{
+			final ClientPlayerEntity player = Minecraft.getInstance().player;
+			return player == null ? null : ItemStackInspector.read(player.openContainer, slot);
 		});
 	}
 
