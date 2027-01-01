@@ -276,6 +276,13 @@ public class ForgeEnvironmentProbe implements EnvironmentProbe
 	}
 
 	@Override
+	public List<BlockTypeInfo> registeredBlocks()
+	{
+		return DistExecutor.runForDist(() -> () -> ClientEntityAccess.registeredBlocks(),
+				() -> () -> onServer(server -> new BlockCatalogInspector().all()));
+	}
+
+	@Override
 	public TileEntityInfo tileEntity(BlockPosition position, WorldTarget target)
 	{
 		return readWorld(target, world -> TileEntityInspector.read(world, toBlockPos(position)));

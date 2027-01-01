@@ -411,6 +411,12 @@ public class HarnessServiceHandler implements HarnessService.Iface
 	}
 
 	@Override
+	public List<BlockTypeInfo> getBlockInfos() throws HarnessFailure
+	{
+		return call(EndpointRegistry.GET_BLOCK_INFOS, probe::registeredBlocks);
+	}
+
+	@Override
 	public TileEntityInfo getTileEntity(BlockQuery query) throws HarnessFailure
 	{
 		return call(EndpointRegistry.GET_TILE_ENTITY, () ->

@@ -357,12 +357,12 @@ class HarnessEndpointsTest
 		// Assert
 		assertEquals(Arrays.asList("isReady", "getStatus", "getCurrentPlayerWorld", "getWorldInfo", "getWorlds",
 				"setGameRule", "getEntity", "getPlayer", "teleportPlayer", "getPlayerAim", "setPlayerAim", "aimAt",
-				"getBlock", "getBlockInfo", "getTileEntity", "getItemStack", "getItem", "getItems", "scanBlocks",
-				"scanEntities", "raytrace", "getScreen", "getCreativeTabs", "getContainerSlots", "getMousePosition",
-				"setMousePosition", "sendMouseButtonEvent", "clickMouseButton", "scrollMouseWheel", "sendKeyEvent",
-				"clickKey", "typeText", "getWindowFocus", "setWindowFocus", "clearWindowFocus", "takeScreenshot",
-				"takeScreenshotRegion", "runSequence", "waitForOperation", "getEndpoints"), endpointNames(catalog),
-				"The catalog must list each call of the service");
+				"getBlock", "getBlockInfo", "getBlockInfos", "getTileEntity", "getItemStack", "getItem", "getItems",
+				"scanBlocks", "scanEntities", "raytrace", "getScreen", "getCreativeTabs", "getContainerSlots",
+				"getMousePosition", "setMousePosition", "sendMouseButtonEvent", "clickMouseButton", "scrollMouseWheel",
+				"sendKeyEvent", "clickKey", "typeText", "getWindowFocus", "setWindowFocus", "clearWindowFocus",
+				"takeScreenshot", "takeScreenshotRegion", "runSequence", "waitForOperation", "getEndpoints"),
+				endpointNames(catalog), "The catalog must list each call of the service");
 	}
 
 	@Test
@@ -1120,6 +1120,7 @@ class HarnessEndpointsTest
 		private List<Item> itemEntries = Collections.emptyList();
 		private final BlockTypeInfo blockTypeInfo = new BlockTypeInfo("minecraft:stone", "Stone")
 				.setTranslationKey("block.minecraft.stone");
+		private List<BlockTypeInfo> blockTypeEntries = Collections.emptyList();
 		private String requestedRuleDimensionId;
 		private String requestedRuleName;
 		private String requestedRuleValue;
@@ -1176,6 +1177,12 @@ class HarnessEndpointsTest
 		public BlockTypeInfo blockInfo(String key)
 		{
 			return blockTypeInfo;
+		}
+
+		@Override
+		public List<BlockTypeInfo> registeredBlocks()
+		{
+			return blockTypeEntries;
 		}
 
 		@Override
@@ -1315,6 +1322,21 @@ class HarnessEndpointsTest
 		}
 
 		@Test
+		@DisplayName("returns the block registry over the Thrift wire")
+		void blockListTravelsOverTheWire() throws TException
+		{
+			// Arrange
+			probe.blockTypeEntries = Collections.singletonList(probe.blockTypeInfo);
+
+			// Act
+			final List<BlockTypeInfo> actual = client.getBlockInfos();
+
+			// Assert
+			assertEquals(Collections.singletonList(probe.blockTypeInfo), actual,
+					"Block metadata must survive a Thrift round trip");
+		}
+
+		@Test
 		@DisplayName("returns game-rule update success over the Thrift wire")
 		void gameRuleUpdateResultTravelsOverTheWire() throws TException
 		{
@@ -1397,6 +1419,7 @@ class HarnessEndpointsTest
 							new EndpointDefinition(EndpointRegistry.GET_WORLDS, "world list", SERVER_WORLDS),
 							new EndpointDefinition(EndpointRegistry.SET_GAME_RULE, "set game rule", SERVER_WORLDS),
 							new EndpointDefinition(EndpointRegistry.GET_BLOCK_INFO, "block info", EVERYWHERE),
+							new EndpointDefinition(EndpointRegistry.GET_BLOCK_INFOS, "block list", EVERYWHERE),
 							new EndpointDefinition(EndpointRegistry.GET_ITEMS, "item list", EVERYWHERE),
 							new EndpointDefinition(EndpointRegistry.GET_SCREEN, "screen", CLIENT_ONLY),
 							new EndpointDefinition(EndpointRegistry.GET_ENDPOINTS, "list", EVERYWHERE)));

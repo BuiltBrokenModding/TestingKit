@@ -249,6 +249,15 @@ public interface EnvironmentProbe
 	}
 
 	/**
+	 * @return every registered block type and its localized properties
+	 */
+	default List<BlockTypeInfo> registeredBlocks()
+	{
+		throw HarnessErrors.refusal(harnessConstants.ERROR_ENDPOINT_UNSUPPORTED_ENVIRONMENT,
+				"This probe does not provide block registry access");
+	}
+
+	/**
 	 * @return the tile entity at the position in the target world, with its NBT
 	 * @throws HarnessRefusal
 	 *             if the target has no loaded world, the chunk is not loaded, there

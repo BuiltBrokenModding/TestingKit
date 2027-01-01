@@ -95,6 +95,11 @@ final class ClientEntityAccess
 		return ClientMouseCheck.callOnClientThread(() -> new BlockTypeInfoInspector().lookup(key));
 	}
 
+	static List<BlockTypeInfo> registeredBlocks()
+	{
+		return ClientMouseCheck.callOnClientThread(() -> new BlockCatalogInspector().all());
+	}
+
 	static List<Item> registeredItems()
 	{
 		return ClientMouseCheck.callOnClientThread(() -> new ItemCatalogInspector().all());

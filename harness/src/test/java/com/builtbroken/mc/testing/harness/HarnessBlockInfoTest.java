@@ -61,6 +61,36 @@ class HarnessBlockInfoTest
 	}
 
 	@Test
+	@DisplayName("the registry listing returns all block details")
+	void registryListingReturnsBlockDetails() throws Exception
+	{
+		// Arrange
+		probe.environments = EnumSet.of(HarnessEnvironment.CLIENT);
+
+		// Act
+		final List<BlockTypeInfo> blocks = handler.getBlockInfos();
+
+		// Assert
+		assertEquals(probe.blocks, blocks, "Every registered block must be returned with its properties");
+	}
+
+	@Test
+	@DisplayName("block registry listing is available in every environment")
+	void blockRegistryListingIsAvailableEverywhere() throws Exception
+	{
+		// Arrange
+		probe.environments = EnumSet.allOf(HarnessEnvironment.class);
+
+		// Act
+		final EndpointInfo info = find(handler.getEndpoints(), EndpointRegistry.GET_BLOCK_INFOS);
+
+		// Assert
+		assertEquals(Arrays.asList(Arrays.asList("CLIENT", "LAN_SERVER", "DEDICATED_SERVER"), true),
+				Arrays.asList(info.getSupportedEnvironments(), info.isAvailable()),
+				"Block registry listing must be available in client and server environments");
+	}
+
+	@Test
 	@DisplayName("an empty registry name is rejected")
 	void rejectsEmptyRegistryNames()
 	{
@@ -94,6 +124,7 @@ class HarnessBlockInfoTest
 	private static class FakeProbe implements EnvironmentProbe
 	{
 		private final BlockTypeInfo reply = new BlockTypeInfo(KEY, "Stone").setTranslationKey("block.minecraft.stone");
+		private final List<BlockTypeInfo> blocks = Collections.singletonList(reply);
 		private Set<HarnessEnvironment> environments;
 		private String key;
 
@@ -108,6 +139,12 @@ class HarnessBlockInfoTest
 		{
 			key = requestedKey;
 			return reply;
+		}
+
+		@Override
+		public List<BlockTypeInfo> registeredBlocks()
+		{
+			return blocks;
 		}
 
 		@Override

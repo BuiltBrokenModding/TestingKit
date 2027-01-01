@@ -37,7 +37,7 @@ final class BlockTypeInfoInspector
 		return describe(block);
 	}
 
-	private static BlockTypeInfo describe(net.minecraft.block.Block block)
+	static BlockTypeInfo describe(net.minecraft.block.Block block)
 	{
 		final ResourceLocation registryName = block.getRegistryName();
 		if (registryName == null)

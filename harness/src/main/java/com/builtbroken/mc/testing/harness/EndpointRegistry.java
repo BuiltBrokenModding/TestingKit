@@ -33,6 +33,7 @@ public final class EndpointRegistry
 	public static final String AIM_AT = "aimAt";
 	public static final String GET_BLOCK = "getBlock";
 	public static final String GET_BLOCK_INFO = "getBlockInfo";
+	public static final String GET_BLOCK_INFOS = "getBlockInfos";
 	public static final String GET_TILE_ENTITY = "getTileEntity";
 	public static final String GET_ITEM_STACK = "getItemStack";
 	public static final String GET_ITEM = "getItem";
@@ -94,6 +95,8 @@ public final class EndpointRegistry
 				new EndpointDefinition(AIM_AT, "Turns a player to look at a point", everywhere),
 				new EndpointDefinition(GET_BLOCK, "Reports one block in a world", everywhere),
 				new EndpointDefinition(GET_BLOCK_INFO, "Reports a block's registry and localized properties",
+						everywhere),
+				new EndpointDefinition(GET_BLOCK_INFOS, "Lists registered blocks and their localized properties",
 						everywhere),
 				new EndpointDefinition(GET_TILE_ENTITY, "Reports a block's tile entity and its NBT", everywhere),
 				new EndpointDefinition(GET_ITEM_STACK, "Reports an item stack in a player's menu and its NBT",
